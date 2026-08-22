@@ -338,11 +338,12 @@ mod tests {
     fn a_latin_query_reaches_a_cjk_name_through_the_index() {
         let dir = tempfile::tempdir().unwrap();
         let ni = crate::name_index::NameIndex::open(dir.path()).unwrap();
-        ni.upsert(1, "文件.txt").unwrap();
-        ni.upsert(2, "report.txt").unwrap();
+        ni.upsert(&crate::test_row(1, "文件.txt")).unwrap();
+        ni.upsert(&crate::test_row(2, "report.txt")).unwrap();
 
         let mut hit = false;
-        ni.for_each_candidate_named("wenjian", 0, |fid, key| {
+        ni.for_each_candidate_named("wenjian", 0, |r| {
+            let (fid, key) = (r.file_id, r.key);
             if fid == 1 {
                 hit = true;
                 // The name half is still the real filename, so sorting

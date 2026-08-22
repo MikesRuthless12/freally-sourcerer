@@ -32,6 +32,7 @@ pub mod cache;
 pub mod error;
 pub mod exec;
 pub mod keywords;
+pub mod narrowing;
 pub mod natural;
 pub mod optimizer;
 pub mod opts;
@@ -46,10 +47,11 @@ pub use ast::{
 pub use cache::PlanCache;
 pub use error::{ParseError, QueryError};
 pub use exec::{
-    DupeGroup, ExecPlan, ExecStats, Hit, ResultSet, VolumeCatalogs, execute, execute_with,
-    execute_with_audio, execute_with_catalogs,
+    DupeGroup, ExecPlan, ExecStats, Hit, ResultSet, VolumeCatalogs, execute, execute_narrowing,
+    execute_with, execute_with_audio, execute_with_catalogs,
 };
 pub use keywords::{MODIFIER_KEYS, QUICK_FILTER_KEYS};
+pub use narrowing::Narrowing;
 pub use optimizer::{is_audio_only_route, is_similarity_route, optimize, selectivity_rank};
 pub use opts::{ExecOpts, MatchMode, SortField, SortOrder, SortSpec};
 pub use parser::{ParseOpts, parse, parse_with};

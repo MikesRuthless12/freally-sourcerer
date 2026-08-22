@@ -190,6 +190,110 @@ See [`docs/CHANGELOG.md`](docs/CHANGELOG.md) for per-phase notes.
 
 ---
 
+## Search performance
+
+**Read the machine before you read the numbers.** These were measured on one
+laptop, and the same binary on the same data measured **two to three times
+slower** on that same laptop a few hours earlier, purely because other
+applications were resident. Free memory moves these figures more than CPU does.
+Treat them as a shape, not a promise.
+
+### The machine
+
+| | Windows | Linux |
+| --- | --- | --- |
+| CPU | Intel Core i9-13900HX — 24 cores / 32 threads, 2.2 GHz base | same host |
+| RAM | 15.7 GB total, **~7 GB free** during the run | Docker VM allocated **8.16 GB** |
+| OS | Windows 11 Home 26200 | `ubuntu:22.04`, glibc 2.35, Docker Desktop 29.7.2 |
+| Toolchain | rustc 1.97.1, `--release` | rustc 1.97.1, `--release` |
+| Fixture | on the system NVMe | on a Docker named volume |
+
+Docker Desktop runs Linux through WSL2, not QEMU. QEMU only enters for
+*cross-architecture* images, and timing anything under emulation measures the
+emulator — so these Linux figures are native `linux/amd64`.
+
+### Results
+
+Every number is P50 / P99 in milliseconds over 200 runs of a complete query —
+parse, candidate walk, predicate evaluation, and hydration of the page returned.
+`cand` is how many indexed names the trigram seed handed the filter; it is **not**
+the corpus size.
+
+**Linux, 200 000 files** — every scenario inside the 8 ms / 16 ms target:
+
+| scenario | query | P50 | P99 | cand |
+| --- | --- | ---: | ---: | ---: |
+| `literal-hot` | `report` | 2.86 | 4.02 | 10 035 |
+| `literal-rare` | `lighthouse` | 2.93 | 5.79 | 9 962 |
+| `wildcard` | `*.rs` | 5.34 | 7.14 | 19 934 |
+| `modifier` | `ext:json` | 3.25 | 4.80 | 20 057 |
+| `compound` | `report ext:pdf size:>1mb` | 0.67 | 0.90 | 10 035 |
+| `regex-anchor` | `regex:^report-` | 2.91 | 4.37 | 10 035 |
+| `path-filter` | `report path:horizon` | 3.54 | 5.62 | 10 035 |
+| `typing` | `report`, one character at a time | 2.90 | 4.32 | 10 035 |
+
+**One million files** — Windows and Linux side by side:
+
+| scenario | Win P50 | Win P99 | Linux P50 | Linux P99 | cand |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `literal-hot` | 7.91 | 9.72 | 11.19 | 14.19 | 49 891 |
+| `literal-rare` | 7.97 | 9.46 | 8.72 | 13.48 | 50 057 |
+| `wildcard` | 19.46 | 22.97 | 21.02 | 27.72 | 99 262 |
+| `modifier` | 11.06 | 12.91 | 10.54 | 13.96 | 99 839 |
+| `compound` | 3.81 | 5.08 | 3.51 | 4.92 | 49 891 |
+| `regex-anchor` | 9.53 | 11.26 | 8.54 | 12.76 | 49 891 |
+| `path-filter` | 11.63 | 13.93 | 14.27 | 21.30 | 49 891 |
+| `typing` | 6.96 | 8.52 | 7.17 | 10.94 | 49 891 |
+
+**Two million files, Windows.** Peak resident memory **757 MB**; fixture 1.6 GB
+on disk.
+
+| scenario | P50 | P99 | cand |
+| --- | ---: | ---: | ---: |
+| `literal-hot` | 18.76 | 25.27 | 99 769 |
+| `literal-rare` | 16.16 | 20.92 | 100 000 |
+| `wildcard` | 17.90 | 23.10 | 100 000 |
+| `modifier` | 11.77 | 17.42 | 100 000 |
+| `compound` | 8.13 | 9.84 | 99 769 |
+| `regex-anchor` | 16.81 | 19.23 | 99 769 |
+| `path-filter` | 25.03 | 34.06 | 99 769 |
+| `typing` | 12.41 | 16.73 | 99 769 |
+
+### What these say, including the unflattering part
+
+The 8 ms / 16 ms target is met across the board at 200 000 files and missed by
+most scenarios at one and two million. It is **not met at five million**, which
+is the size the target is actually specified at.
+
+The reason is visible in the `cand` column: it doubles when the corpus doubles.
+The synthetic fixture draws names from a fixed vocabulary, so a constant ~5 % of
+files contain `report` however many files there are, and the walk is linear in
+candidates. A real filesystem's vocabulary grows with it, so its candidate counts
+should grow more slowly — but that is a reason to distrust the fixture at scale,
+not a reason to claim the target is met.
+
+Memory is the other open item. 757 MB at two million rows extrapolates past the
+1.5 GB budget at five million.
+
+### Reproducing them
+
+```bash
+cargo bench -p freally-query --bench filename_lens                  # 50 000 rows, temp dir
+FREALLY_BENCH_COUNT=1000000 cargo bench -p freally-query --bench filename_lens
+FREALLY_BENCH_LADDER=1000000,2000000,5000000 \
+FREALLY_BENCH_DIR=/tmp/freally-fixture \
+  cargo bench -p freally-query --bench filename_lens
+```
+
+`FREALLY_BENCH_DIR` keeps the fixture and records its progress beside it, so a
+run that is interrupted — or a ladder that would otherwise take hours to rebuild
+— resumes where it stopped. Defaults are `limit = 1000` and
+`candidate_cap = 100 000`. The Linux image is
+`scripts/docker/bench-linux.Dockerfile`; run it with **no `--memory` cap**, or you
+measure the cap.
+
+---
+
 ## Building from source
 
 > Freally's source is licensed for viewing only. See [`LICENSE.md`](LICENSE.md) before building or running. No redistribution rights are granted.

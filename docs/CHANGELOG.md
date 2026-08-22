@@ -61,6 +61,24 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ### Changed
 
+- **[all platforms]** **Filename search is dramatically faster for filtered
+  queries.** Measured at one million files, `ext:json` went 229 ms → 11 ms
+  (20.7×), `regex:^report-` 76 ms → 9.5 ms (7.9×), `*.rs` 60 ms → 19 ms (3.1×),
+  and `report path:horizon` 31 ms → 12 ms (2.6×). Plain one-word searches were
+  already fast and are unchanged. Four things did it: those query shapes now
+  produce a trigram seed instead of walking every indexed name; the name index
+  carries each row's extension, size, date and attribute bits so those filters
+  are answered from memory rather than by fetching every matching row out of
+  SQLite; a directory's path is stored once instead of once per file it holds,
+  which lets `path:` reject rows before they are fetched; and typing a longer
+  word now narrows the previous keystroke's results instead of starting over.
+  On Linux at 200 000 files every benchmark scenario is now under 8 ms. See
+  the README's **Search performance** section for the full tables, the machine
+  they were measured on, and why your machine will differ.
+- **[all platforms]** Quick filters now match on a file's real extension rather
+  than on whatever follows the last dot in its name. A dotfile like `.jsonrc`
+  has no extension, so it no longer appears under a JSON quick filter — which
+  is what `ext:json` always did, and the two now agree.
 - **[all platforms]** Menu submenus are **click-to-pin**. A click holds one
   open regardless of where the pointer then travels, which is what a trackpad
   wants and what an automated test needs; hover still opens them.

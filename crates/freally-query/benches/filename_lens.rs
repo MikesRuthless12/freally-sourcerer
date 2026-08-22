@@ -53,7 +53,7 @@ use std::time::{Duration, Instant};
 
 use freally_index::Index;
 use freally_journal::JournalEvent;
-use freally_query::{ExecOpts, execute, parse};
+use freally_query::{ExecOpts, Narrowing, execute, execute_narrowing, parse};
 
 const ADJECTIVES: &[&str] = &[
     "alpha",
@@ -105,6 +105,13 @@ const EXTS: &[&str] = &[
 
 const COMMIT_BATCH: usize = 5_000;
 
+/// Search-as-you-type: the same needle as `literal-hot`, but reached one
+/// character at a time through a [`Narrowing`], and timed on the last
+/// keystroke only. Read the two side by side — `literal-hot` is what a
+/// keystroke costs walking the index, `typing` is what it costs refining
+/// the keystroke before it.
+const TYPING: (&str, &str) = ("typing", "report");
+
 const SCENARIOS: &[(&str, &str)] = &[
     ("literal-hot", "report"),
     ("literal-rare", "lighthouse"),
@@ -112,6 +119,9 @@ const SCENARIOS: &[(&str, &str)] = &[
     ("modifier", "ext:json"),
     ("compound", "report ext:pdf size:>1mb"),
     ("regex-anchor", r"regex:^report-"),
+    // Change 4: the path prefix table lets this reject candidates during
+    // the walk instead of hydrating each one to look at its path.
+    ("path-filter", "report path:horizon"),
 ];
 
 fn main() {
@@ -240,8 +250,12 @@ fn run_scenarios(idx: &Arc<Index>, in_ladder: bool) -> bool {
     let p50_target = Duration::from_millis(8);
     let p99_target = Duration::from_millis(16);
     let mut all_passed = true;
-    for (label, q) in SCENARIOS {
-        let summary = bench_query(idx, q, 200);
+    for (label, q) in SCENARIOS.iter().chain(std::iter::once(&TYPING)) {
+        let summary = if *label == TYPING.0 {
+            bench_typing(idx, q, 200)
+        } else {
+            bench_query(idx, q, 200)
+        };
         let p50_str = if summary.p50 <= p50_target {
             "OK"
         } else {
@@ -350,6 +364,52 @@ fn bench_query(idx: &Arc<Index>, q: &str, samples: usize) -> Summary {
         candidates,
         survivors,
         used_seed,
+    }
+}
+
+/// Time the final keystroke of typing `q` one character at a time.
+///
+/// The whole word is re-typed for every sample, so each measurement is a
+/// full `r` → `re` → … sequence and the timed keystroke always refines a
+/// set built by this same run. Timing a cache the previous *sample* left
+/// behind would measure a repeated query, which is not what anybody does.
+fn bench_typing(idx: &Arc<Index>, q: &str, samples: usize) -> Summary {
+    let prefixes: Vec<_> = (1..=q.len())
+        .map(|end| parse(&q[..end]).expect("bench prefix parses"))
+        .collect();
+    let (last, lead) = prefixes.split_last().expect("a non-empty query");
+    let mut hits = 0usize;
+    let mut candidates = 0usize;
+    let mut survivors = 0usize;
+    let mut narrowed = false;
+    let mut samples_v: Vec<Duration> = Vec::with_capacity(samples);
+    for _ in 0..samples {
+        let mut narrowing = Narrowing::new();
+        for p in lead {
+            let _ = execute_narrowing(idx, None, &mut narrowing, p, ExecOpts::default())
+                .expect("bench execute");
+        }
+        let t0 = Instant::now();
+        let rs = execute_narrowing(idx, None, &mut narrowing, last, ExecOpts::default())
+            .expect("bench execute");
+        let elapsed = t0.elapsed();
+        hits = rs.rows().len();
+        candidates = rs.stats.candidates;
+        survivors = rs.stats.name_survivors;
+        narrowed = rs.stats.narrowed;
+        samples_v.push(elapsed);
+    }
+    samples_v.sort();
+    Summary {
+        p50: samples_v[samples / 2],
+        p99: samples_v[(samples * 99 / 100).min(samples_v.len() - 1)],
+        hits,
+        candidates,
+        survivors,
+        // The seed column reads "yes" when the row came from somewhere
+        // other than a full scan, and a refinement is the strongest form
+        // of that — it did not read the index at all.
+        used_seed: narrowed,
     }
 }
 

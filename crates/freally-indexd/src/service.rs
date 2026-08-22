@@ -498,14 +498,32 @@ async fn filename_lens_hits(
     // SRC-M14: snapshot the registry once so `volume:` can be typed as a
     // catalog name, and so every hit can carry its own badge.
     let catalogs = state.catalogs.read().await.clone();
-    let result = freally_query::execute_with_catalogs(
-        state.index.as_ref(),
-        None,
-        None,
-        Some(&catalogs),
-        query,
-        opts,
-    );
+    // Search-as-you-type: this query is usually the previous one plus a
+    // character, and then it is answered from the previous one's
+    // survivors instead of from the trigram postings.
+    //
+    // `try_lock`, never `lock`. The executor holds this for the whole
+    // query — tens of milliseconds on a large index — and blocking on it
+    // would serialize filename searches that used to run concurrently
+    // behind the index's own read lock. The cache is a bonus, not a
+    // dependency: a query that cannot have it walks the index, which is
+    // exactly what every query did before it existed.
+    let mut narrowing = match state.narrowing.try_lock() {
+        Ok(guard) => Some(guard),
+        // A previous query panicked holding it. The cache is a plain
+        // struct with no invariant a panic could have broken halfway, and
+        // disabling it for the life of the daemon is the worse outcome.
+        Err(std::sync::TryLockError::Poisoned(p)) => Some(p.into_inner()),
+        Err(std::sync::TryLockError::WouldBlock) => None,
+    };
+    let index = state.index.as_ref();
+    let result = match narrowing.as_deref_mut() {
+        Some(n) => freally_query::execute_narrowing(index, Some(&catalogs), n, query, opts),
+        None => {
+            freally_query::execute_with_catalogs(index, None, None, Some(&catalogs), query, opts)
+        }
+    };
+    drop(narrowing);
     let (rows, groups) = match result {
         Ok(rs) => {
             // SRC-M07: read the clusters before `collect()` consumes

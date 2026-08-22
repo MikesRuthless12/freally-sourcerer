@@ -79,6 +79,17 @@ pub struct DaemonState {
     /// the length of a push; there is no contention to speak of.
     pub permissions: Arc<std::sync::Mutex<crate::permissions::PermissionLedger>>,
     pub config_dir: PathBuf,
+    /// The last filename query's survivors, so the next keystroke can
+    /// narrow them instead of walking the index again.
+    ///
+    /// One per daemon rather than one per connection: the app is a single
+    /// search bar, and two clients typing different words only cost each
+    /// other a cache miss — every condition that makes a reuse legal is
+    /// checked against the query itself, never against who asked.
+    ///
+    /// A `std::sync::Mutex` because it is taken and released inside one
+    /// synchronous executor call with no await in between.
+    pub narrowing: std::sync::Mutex<freally_query::Narrowing>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -214,6 +225,7 @@ impl DaemonState {
             shared_multi_user: opts.shared_multi_user,
             permissions: Arc::new(std::sync::Mutex::new(permissions)),
             config_dir,
+            narrowing: std::sync::Mutex::new(freally_query::Narrowing::new()),
         }))
     }
 

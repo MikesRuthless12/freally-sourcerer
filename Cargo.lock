@@ -1393,6 +1393,7 @@ dependencies = [
  "freally-index",
  "freally-journal",
  "freally-similarity",
+ "memchr",
  "parking_lot",
  "regex",
  "serde",

@@ -35,6 +35,7 @@ use crate::ast::{
     SizeOp, TextPattern,
 };
 use crate::error::QueryError;
+use crate::narrowing::Narrowing;
 use crate::opts::{ExecOpts, MatchMode, SortField, SortOrder, SortSpec};
 use crate::parser;
 
@@ -57,6 +58,11 @@ pub struct ExecStats {
     pub name_survivors: usize,
     pub final_hits: usize,
     pub used_seed: bool,
+    /// True when the candidates came from the previous keystroke's
+    /// survivors rather than from the index — see [`crate::Narrowing`].
+    /// `candidates` then counts rows re-tested, not rows read out of the
+    /// trigram postings.
+    pub narrowed: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -159,15 +165,66 @@ pub fn plan(q: &Query, _opts: &ExecOpts) -> ExecPlan {
     }
 }
 
+/// Whether the only thing forcing this query to hydrate is a `path:`
+/// the name index can answer from its own prefix table.
+///
+/// `path:` is a pre-filter rather than an answer, because a row whose
+/// path did not decompose into prefix + name has no prefix and is waved
+/// through for the hydrated pass to judge. But if a query's *only*
+/// hydrating modifier is `path:`, and every row it actually kept did
+/// decompose, then the name pass already answered it exactly — and
+/// fetching those rows out of SQLite to re-derive the same answer is
+/// wasted I/O. On the 1M-row bench that was 10 301 rows fetched to show
+/// 1 000, and 14 ms of a 33 ms query.
+///
+/// Whether the survivors all decomposed is not known until the walk has
+/// run, so this only reports that the *shape* of the query allows it;
+/// [`execute_full`] makes the decision afterwards from the rows it saw.
+/// Deciding from the rows rather than from an index-wide flag is what
+/// makes it safe: a file indexed while the query was running cannot
+/// change an answer about rows the query already looked at.
+///
+/// A `Not` anywhere disqualifies the query. `eval_name` waves a negation
+/// of an undecidable modifier straight through, so hydration is what
+/// really answers it, and working out which negations are exceptions is
+/// not worth the chance of getting one wrong: declining here costs a
+/// hydration that used to happen unconditionally.
+fn hydration_is_only_path(node: &QueryNode) -> bool {
+    fn walk(node: &QueryNode, saw_path: &mut bool) -> bool {
+        match node {
+            QueryNode::Not(_) => false,
+            QueryNode::Modifier(m) => match &m.kind {
+                ModifierKind::Path(_) => {
+                    *saw_path = true;
+                    true
+                }
+                _ => !needs_hydration(node),
+            },
+            QueryNode::And(parts) | QueryNode::Or(parts) => parts.iter().all(|p| walk(p, saw_path)),
+            QueryNode::Lens { inner, .. } => walk(inner, saw_path),
+            QueryNode::Text(_) | QueryNode::QuickFilter(_) | QueryNode::True => true,
+        }
+    }
+    let mut saw_path = false;
+    walk(node, &mut saw_path) && saw_path
+}
+
 fn needs_hydration(node: &QueryNode) -> bool {
     match node {
         QueryNode::Modifier(m) => match &m.kind {
+            ModifierKind::Path(_) | ModifierKind::Parent(_) => true,
+            // The name index carries the extension, size, mtime and
+            // attribute bits alongside every name, so these four are
+            // decided during the candidate walk from the same values
+            // SQLite would have returned. Before the columns existed
+            // they forced a hydration of *every* survivor: `ext:json`
+            // fetched 20 057 rows out of the store to show 1 000 of
+            // them, which is why it benchmarked an order of magnitude
+            // slower than a bare literal over the same corpus.
             ModifierKind::Size { .. }
             | ModifierKind::Date(_)
-            | ModifierKind::Path(_)
-            | ModifierKind::Parent(_)
             | ModifierKind::Attrib(_)
-            | ModifierKind::Ext(_) => true,
+            | ModifierKind::Ext(_) => false,
             // SRC-M23 — anchored on the filename, which the name index
             // already carries, so no hydration either.
             ModifierKind::Child(_) | ModifierKind::NamePrefix(_) | ModifierKind::NameSuffix(_) => {
@@ -203,14 +260,96 @@ fn needs_hydration(node: &QueryNode) -> bool {
     }
 }
 
-/// Pick the longest literal substring (lowercased, ASCII-folded) we
-/// can use as a trigram seed. Wildcards / regexes don't contribute —
-/// the executor falls through to the live-row scan when none is found.
+/// The longest literal run a wildcard pattern requires.
+///
+/// `*` and `?` are the only metacharacters, and every segment between
+/// them must appear verbatim in a matching name — so the longest one is a
+/// sound trigram seed. `*report*.txt` yields `report`; `*.rs` yields
+/// `.rs`, which is under three bytes and so seeds nothing, correctly.
+fn wildcard_literal(raw: &str) -> String {
+    trigram_sized(
+        raw.split(['*', '?'])
+            .max_by_key(|seg| seg.len())
+            .unwrap_or(""),
+    )
+}
+
+/// A seed the trigram index can actually use, or nothing.
+///
+/// Under three bytes there are no trigrams to intersect and
+/// `emit_candidates` falls back to walking every live row — so a short
+/// seed buys nothing *and* makes `ExecStats::used_seed` report `yes` for
+/// a query that is really still scanning. Returning empty keeps that
+/// statistic honest, which matters because it is the number the bench
+/// prints and the one that says which scenarios still need work.
+fn trigram_sized(s: &str) -> String {
+    let lowered = s.to_lowercase();
+    if lowered.len() < 3 {
+        return String::new();
+    }
+    lowered
+}
+
+/// The literal prefix an anchored regex requires, if any.
+///
+/// Deliberately a small, conservative subset: a leading `^` followed by
+/// characters that carry no regex meaning. Anything else ends the run.
+/// Over-reading here would not produce a slow query, it would produce a
+/// **wrong** one — the seed is a filter, so claiming a literal the
+/// pattern does not actually require silently drops matching rows.
+///
+/// Two subtleties that make this correct rather than nearly correct:
+///
+/// - A quantifier makes the character before it optional (`^abc*` needs
+///   only `ab`), so the run gives that character back before stopping.
+///   `+` is the exception — one occurrence is still required.
+/// - A backslash ends the run rather than being decoded. An escape can be
+///   a character class or a literal, and telling them apart is exactly
+///   the kind of cleverness that turns a fast path into a wrong answer.
+fn regex_literal_prefix(raw: &str) -> String {
+    let Some(body) = raw.strip_prefix('^') else {
+        return String::new();
+    };
+    let mut lit = String::new();
+    for ch in body.chars() {
+        match ch {
+            // No regex meaning, and common in file names.
+            'a'..='z' | 'A'..='Z' | '0'..='9' | '_' | '-' | ' ' | '/' => lit.push(ch),
+            // The preceding character can occur zero times, so it is not
+            // required at all — hand it back.
+            '*' | '?' => {
+                lit.pop();
+                break;
+            }
+            // One occurrence is still required, so keep what we have.
+            '+' => break,
+            // Every other character — including the escape — ends it.
+            _ => break,
+        }
+    }
+    trigram_sized(&lit)
+}
+
+/// Pick the longest substring every matching name must contain, for the
+/// trigram pre-filter. An empty result means "no usable seed" and the
+/// executor falls through to walking every live row.
+///
+/// Every contributor here has to be a substring the query *requires*, not
+/// merely one it often has: a seed is a filter, so a literal the pattern
+/// does not really demand silently drops matching rows. Wildcards and
+/// anchored regexes contribute through `wildcard_literal` and
+/// `regex_literal_prefix`, which take that obligation seriously.
 fn pick_seed(node: &QueryNode) -> String {
     fn collect(node: &QueryNode, out: &mut Vec<String>) {
         match node {
             QueryNode::Text(TextPattern::Literal(l)) => out.push(l.to_lowercase()),
-            QueryNode::Text(_) => {}
+            // A wildcard's literal segments and an anchored regex's
+            // literal prefix are both required substrings of any name
+            // that matches, so they seed trigrams exactly as a bare
+            // literal does. Without this, `*.rs` and `regex:^report-`
+            // walked every live row in the index.
+            QueryNode::Text(TextPattern::Wildcard { raw, .. }) => out.push(wildcard_literal(raw)),
+            QueryNode::Text(TextPattern::Regex { raw, .. }) => out.push(regex_literal_prefix(raw)),
             QueryNode::And(parts) => parts.iter().for_each(|p| collect(p, out)),
             QueryNode::Or(_) => {
                 // OR breaks the seed monotonicity — bail on a seed and
@@ -225,6 +364,18 @@ fn pick_seed(node: &QueryNode) -> String {
                 ModifierKind::Child(c)
                 | ModifierKind::NamePrefix(c)
                 | ModifierKind::NameSuffix(c) => out.push(c.to_lowercase()),
+                // `ext:json` means the name ends in `.json`, so the
+                // dotted extension is a required substring and seeds
+                // trigrams. This is the scenario that gained most: `ext:`
+                // needs hydration, so before this it hydrated every one
+                // of the candidates it had no way to narrow.
+                //
+                // **Exactly one** extension. `ext:json;txt` is a union,
+                // and seeding on either half would filter out the other
+                // half's matches — a wrong answer, not a slow one.
+                ModifierKind::Ext(exts) if exts.len() == 1 => {
+                    out.push(format!(".{}", exts[0].to_ascii_lowercase()))
+                }
                 _ => {}
             },
             QueryNode::QuickFilter(_) | QueryNode::True | QueryNode::Not(_) => {}
@@ -298,6 +449,36 @@ pub fn execute_with_catalogs(
     similarity: Option<&SimilarityIndex>,
     audio: Option<&dyn AudioAttributesProvider>,
     catalogs: Option<&dyn VolumeCatalogs>,
+    q: &Query,
+    opts: ExecOpts,
+) -> Result<ResultSet, QueryError> {
+    execute_full(idx, similarity, audio, catalogs, None, q, opts)
+}
+
+/// Search-as-you-type entry point. Carries a [`Narrowing`] across
+/// keystrokes so a query that only extends the previous one re-tests its
+/// survivors instead of walking the index again.
+///
+/// Identical results to [`execute`] — the narrowing is a cache, and
+/// every query it cannot prove is a narrowing falls through to the normal
+/// path. Callers that hold one per search session get the speedup;
+/// callers that do not are unaffected.
+pub fn execute_narrowing(
+    idx: &Index,
+    catalogs: Option<&dyn VolumeCatalogs>,
+    narrow: &mut Narrowing,
+    q: &Query,
+    opts: ExecOpts,
+) -> Result<ResultSet, QueryError> {
+    execute_full(idx, None, None, catalogs, Some(narrow), q, opts)
+}
+
+fn execute_full(
+    idx: &Index,
+    similarity: Option<&SimilarityIndex>,
+    audio: Option<&dyn AudioAttributesProvider>,
+    catalogs: Option<&dyn VolumeCatalogs>,
+    mut narrow: Option<&mut Narrowing>,
     q: &Query,
     opts: ExecOpts,
 ) -> Result<ResultSet, QueryError> {
@@ -383,16 +564,43 @@ pub fn execute_with_catalogs(
     // page that survives the sort can be picked *before* hydrating — a
     // thousand rows instead of every survivor. Which fields qualify is
     // `name_order_serves`'s answer, not a second list here.
-    let push_limit =
-        !needs_full && dupe_keys.is_empty() && opts.limit > 0 && name_order_serves(opts.sort.field);
+    // `path:` may turn out to have been decided during the walk — see
+    // [`hydration_is_only_path`]. That is not known yet, so the survivor
+    // names are collected on the chance of it and the decision is made
+    // below, once the walk can say whether every survivor had a prefix.
+    // The two modes below are also the two that set `skip_name_filter`,
+    // which would leave the survivors unfiltered and the walk with no
+    // opinion to hold. Its third cause, an audio-only route, carries an
+    // audio modifier — and that hydrates, so `hydration_is_only_path`
+    // has already said no.
+    let path_may_decide = needs_full
+        && !opts.match_mode.match_path
+        && !opts.match_mode.match_case
+        && hydration_is_only_path(&per_row_root);
+    let may_push = (!needs_full || path_may_decide)
+        && dupe_keys.is_empty()
+        && opts.limit > 0
+        && name_order_serves(opts.sort.field);
+    // Set when a surviving row had no path prefix, so `path:` could not
+    // be decided for it and the hydrated pass has to run after all.
+    let mut path_undecided = false;
     let mut survivors_ids: Vec<u64> = Vec::new();
     // Survivor names, for the pushdown only — nothing else pays for them.
     //
     // One flat buffer with an end offset per name, not a `String` each.
     // On the default (pushdown-eligible) path survivors are bounded only
     // by `candidate_cap`, so a short query would otherwise allocate up to
-    // 100 000 separate strings to choose 1 000 of them. This also makes
-    // the names contiguous, which is what the partition below walks.
+    // 100 000 separate strings to choose 1 000 of them.
+    //
+    // Contiguous is the load-bearing word, and it was measured. A bounded
+    // top-`limit` heap accumulated during the walk looks strictly better
+    // on paper — one comparison per survivor instead of a partitioning
+    // pass, and a name copied only when it earns a place. It benchmarked
+    // **slower**: the heap's thousand `String`s are scattered, so every
+    // comparison chases a pointer, where the partition below walks one
+    // buffer. Normalised against an unrelated scenario to cancel machine
+    // drift, the survivor-side cost went 3.6 ms to 4.2 ms at a million
+    // rows. Locality beat asymptotics; do not re-derive the heap.
     let mut names_buf = String::new();
     let mut names_end: Vec<u32> = Vec::new();
     let mut stats = ExecStats {
@@ -428,18 +636,73 @@ pub fn execute_with_catalogs(
         || opts.match_mode.match_path
         || crate::optimizer::is_audio_only_route(q.root());
 
-    if seedable {
-        let mut collect = |fid: u64, key: &[u8]| {
+    // Change 2 — incremental narrowing. A query this run can seed the
+    // *next* keystroke with, and possibly answer from the last one. Both
+    // directions need the same three facts: the query is one bare
+    // literal, the name pass actually filtered on it, and Whole Word is
+    // off. See `crate::narrowing` for why each matters.
+    let sole = sole_literal(&per_row_root)
+        .filter(|_| narrow.is_some() && !skip_name_filter && !opts.match_mode.whole_word);
+    let generation = idx.mutation_generation();
+    // Survivor keys, kept only when this run can seed the next keystroke.
+    let mut keys_buf: Vec<u8> = Vec::new();
+    let mut keys_end: Vec<u32> = Vec::new();
+    // Whether the candidate walk stopped at the cap. A truncated set is
+    // a sample, so it must not be cached — see `crate::narrowing`.
+    let mut truncated = false;
+    let refined = sole.and_then(|needle| {
+        narrow
+            .as_deref_mut()?
+            .take_refinable(needle, &opts.match_mode, generation)
+    });
+
+    if let Some(prev) = refined {
+        let needle = sole.expect("refined implies a sole literal");
+        let mm = &opts.match_mode;
+        // The guard proved the query is one literal, so the re-test is
+        // that literal and nothing else. This is `eval_name`'s
+        // `QueryNode::Text` arm with the pattern already destructured —
+        // going back through the evaluator would need the index columns,
+        // which the cache does not keep and does not need to.
+        let hit =
+            |bytes: &[u8]| std::str::from_utf8(bytes).is_ok_and(|t| literal_match(t, needle, mm));
+        for (i, &fid) in prev.ids.iter().enumerate() {
+            stats.candidates += 1;
+            let key = prev.key_at(i);
+            let (name, phonetic) = split_phonetic(key);
+            let phon = if mm.match_phonetic { phonetic } else { None };
+            if hit(name) || phon.is_some_and(hit) {
+                survivors_ids.push(fid);
+                if may_push {
+                    names_buf.push_str(&String::from_utf8_lossy(name));
+                    names_end.push(names_buf.len() as u32);
+                }
+                keys_buf.extend_from_slice(key);
+                keys_end.push(keys_buf.len() as u32);
+            }
+        }
+        stats.narrowed = true;
+        // The rows came from the cache, not the postings.
+        stats.used_seed = false;
+    } else if seedable {
+        let mut collect = |row: freally_index::name_index::NameRow<'_>| {
             stats.candidates += 1;
             // The stored key may carry SRC-M12 readings; only the
             // name half is the row's identity, so that is what
             // sorting and hydration see.
-            let (name, phonetic) = split_phonetic(key);
-            if skip_name_filter || evaluator.matches(name, phonetic) {
-                survivors_ids.push(fid);
-                if push_limit {
-                    names_buf.push_str(&String::from_utf8_lossy(name));
+            let cand = NameCand::from_row(row);
+            if skip_name_filter || evaluator.matches(&cand) {
+                survivors_ids.push(row.file_id);
+                if path_may_decide && row.prefix().is_none() {
+                    path_undecided = true;
+                }
+                if may_push {
+                    names_buf.push_str(&String::from_utf8_lossy(cand.name));
                     names_end.push(names_buf.len() as u32);
+                }
+                if sole.is_some() {
+                    keys_buf.extend_from_slice(row.key);
+                    keys_end.push(keys_buf.len() as u32);
                 }
             }
         };
@@ -451,19 +714,33 @@ pub fn execute_with_catalogs(
             idx.name_index()
                 .for_each_candidate_named(&plan.seed, cap, &mut collect);
         }
+        // The seeded walk caps *candidates* and does not report having
+        // stopped, so reaching the cap is the only signal there is. It
+        // over-reports by one walk in the rare case the postings held
+        // exactly `cap` rows, which costs a slower keystroke and cannot
+        // be wrong.
+        truncated = stats.candidates >= cap;
     } else {
         let mut emitted = 0usize;
-        idx.name_index().for_each_live(|fid, key| {
+        idx.name_index().for_each_live(|row| {
             stats.candidates += 1;
             if emitted >= cap {
+                truncated = true;
                 return false;
             }
-            let (name, phonetic) = split_phonetic(key);
-            if skip_name_filter || evaluator.matches(name, phonetic) {
-                survivors_ids.push(fid);
-                if push_limit {
-                    names_buf.push_str(&String::from_utf8_lossy(name));
+            let cand = NameCand::from_row(row);
+            if skip_name_filter || evaluator.matches(&cand) {
+                survivors_ids.push(row.file_id);
+                if path_may_decide && row.prefix().is_none() {
+                    path_undecided = true;
+                }
+                if may_push {
+                    names_buf.push_str(&String::from_utf8_lossy(cand.name));
                     names_end.push(names_buf.len() as u32);
+                }
+                if sole.is_some() {
+                    keys_buf.extend_from_slice(row.key);
+                    keys_end.push(keys_buf.len() as u32);
                 }
                 emitted += 1;
             }
@@ -471,6 +748,28 @@ pub fn execute_with_catalogs(
         });
     }
     stats.name_survivors = survivors_ids.len();
+
+    // Every survivor had a prefix, so the name pass answered `path:`
+    // exactly and the hydrated pass has nothing to add.
+    let path_decided = path_may_decide && !path_undecided;
+    let needs_full = needs_full && !path_decided;
+    let push_limit = may_push && !needs_full;
+
+    // Seed the next keystroke. Only a complete set is cacheable: one cut
+    // short by the cap would hand its missing rows to every query that
+    // narrows from it.
+    if let (Some(needle), Some(n)) = (sole, narrow)
+        && !truncated
+    {
+        n.store(crate::narrowing::State {
+            needle: needle.clone(),
+            mode: opts.match_mode,
+            generation,
+            ids: survivors_ids.clone(),
+            keys: keys_buf,
+            ends: keys_end,
+        });
+    }
 
     // Hydrate via SQLite — every survivor, or under the pushdown only the
     // page the name sort keeps. `select_nth_unstable_by` partitions
@@ -885,16 +1184,17 @@ impl<'a> NameEvaluator<'a> {
         Self { root, opts }
     }
 
-    /// Name-side eval. The bytes are the lowercased filename from the
-    /// name index. Modifiers that need SQLite return true (the full
-    /// pass filters them out later).
+    /// Name-side eval over one candidate as the name index holds it.
+    /// Modifiers that still need SQLite return true (the full pass
+    /// filters them out later); the ones the index has columns for are
+    /// decided here.
     ///
-    /// `phonetic` carries SRC-M12's readings for a CJK name. Only text
-    /// predicates consult it — `ext:` and the quick filters read the
-    /// name alone, because `文件.txt`'s reading has no extension and
-    /// matching one against it would be nonsense.
-    fn matches(&self, name_lower: &[u8], phonetic: Option<&[u8]>) -> bool {
-        eval_name(self.root, name_lower, phonetic, &self.opts.match_mode)
+    /// `NameCand::phonetic` carries SRC-M12's readings for a CJK name.
+    /// Only text predicates consult it — `ext:` and the quick filters
+    /// read the extension column, because `文件.txt`'s reading has no
+    /// extension and matching one against it would be nonsense.
+    fn matches(&self, cand: &NameCand<'_>) -> bool {
+        eval_name(self.root, cand, &self.opts.match_mode)
     }
 }
 
@@ -1152,6 +1452,15 @@ fn name_decidable(node: &QueryNode) -> bool {
                 | ModifierKind::NamePrefix(_)
                 | ModifierKind::NameSuffix(_)
                 | ModifierKind::Ext(_)
+                // Answerable from the name index's columns, so a
+                // negation of one is safe to decide here too. This list
+                // is the inverse of `needs_hydration`'s and has to stay
+                // that way: a modifier that hydrates but reads as
+                // decidable would be answered from a row nobody
+                // fetched.
+                | ModifierKind::Size { .. }
+                | ModifierKind::Date(_)
+                | ModifierKind::Attrib(_)
         ),
         QueryNode::Text(_) | QueryNode::QuickFilter(_) | QueryNode::True => true,
         QueryNode::Not(inner) => name_decidable(inner),
@@ -1160,7 +1469,82 @@ fn name_decidable(node: &QueryNode) -> bool {
     }
 }
 
-fn eval_name(node: &QueryNode, name_lower: &[u8], phonetic: Option<&[u8]>, mm: &MatchMode) -> bool {
+/// The one bare literal a query consists of, or `None` if it is
+/// anything else at all.
+///
+/// Read off the *prepared* tree, so the needle returned has already been
+/// through the normalization ladder — which is what makes
+/// "`repor` is a substring of `report`" mean the same thing as
+/// "every name matching `report` matches `repor`".
+fn sole_literal(node: &QueryNode) -> Option<&String> {
+    match node {
+        QueryNode::Text(TextPattern::Literal(l)) => Some(l),
+        _ => None,
+    }
+}
+
+/// One candidate as the name-side pass sees it: the row the name index
+/// holds, with its stored key already split into the name and its SRC-M12
+/// reading.
+///
+/// The split is eager because every query does it; the row's columns stay
+/// behind [`NameRow`]'s accessors because most queries never read them.
+#[derive(Clone, Copy)]
+struct NameCand<'a> {
+    name: &'a [u8],
+    phonetic: Option<&'a [u8]>,
+    row: freally_index::name_index::NameRow<'a>,
+}
+
+impl<'a> NameCand<'a> {
+    fn from_row(row: freally_index::name_index::NameRow<'a>) -> Self {
+        let (name, phonetic) = split_phonetic(row.key);
+        Self {
+            name,
+            phonetic,
+            row,
+        }
+    }
+
+    /// Does this row's full lowercased path contain `needle`?
+    ///
+    /// A **pre-filter**, not an answer: `true` when the index has no
+    /// prefix for the row, so an undecidable row reaches hydration
+    /// instead of being dropped. `eval_modifier` stays the authority.
+    ///
+    /// Tested against the two halves and the seam between them rather
+    /// than by joining them. A bare `path:` query has no trigram seed, so
+    /// this runs once per row in the whole index — joining would be five
+    /// million allocations to answer one predicate.
+    fn path_contains(&self, needle: &str) -> bool {
+        let Some(prefix) = self.row.prefix() else {
+            return true;
+        };
+        let (p, n, nd) = (prefix.as_bytes(), self.name, needle.as_bytes());
+        if nd.is_empty() {
+            return true;
+        }
+        if contains_bytes(p, nd) || contains_bytes(n, nd) {
+            return true;
+        }
+        // A match neither half holds alone must straddle the join, taking
+        // its first `k` bytes from the end of the prefix and the rest from
+        // the front of the name. UTF-8 is self-synchronizing, so working
+        // in bytes here cannot match across a character boundary that the
+        // string comparison would not.
+        (1..nd.len().min(p.len() + 1)).any(|k| p.ends_with(&nd[..k]) && n.starts_with(&nd[k..]))
+    }
+
+    fn has_any_ext(&self, exts: &[impl AsRef<str>]) -> bool {
+        self.row
+            .ext()
+            .is_some_and(|e| exts.iter().any(|x| x.as_ref().eq_ignore_ascii_case(e)))
+    }
+}
+
+fn eval_name(node: &QueryNode, cand: &NameCand<'_>, mm: &MatchMode) -> bool {
+    let name_lower = cand.name;
+    let phonetic = cand.phonetic;
     // SRC-M12: a text predicate matches if either the name or its
     // phonetic reading satisfies it. Gated on the toggle, so with the
     // setting off the readings sitting in the index are inert and
@@ -1176,9 +1560,9 @@ fn eval_name(node: &QueryNode, name_lower: &[u8], phonetic: Option<&[u8]>, mm: &
         // `!size:>1mb`, `!empty:folder`, `NOT lufs:<-14` all need the
         // hydrated pass to answer.
         QueryNode::Not(inner) if !name_decidable(inner) => true,
-        QueryNode::Not(inner) => !eval_name(inner, name_lower, phonetic, mm),
-        QueryNode::And(parts) => parts.iter().all(|p| eval_name(p, name_lower, phonetic, mm)),
-        QueryNode::Or(parts) => parts.iter().any(|p| eval_name(p, name_lower, phonetic, mm)),
+        QueryNode::Not(inner) => !eval_name(inner, cand, mm),
+        QueryNode::And(parts) => parts.iter().all(|p| eval_name(p, cand, mm)),
+        QueryNode::Or(parts) => parts.iter().any(|p| eval_name(p, cand, mm)),
         QueryNode::Modifier(m) => match &m.kind {
             ModifierKind::Child(needle) => {
                 substring_match(name_lower, needle, mm)
@@ -1189,17 +1573,30 @@ fn eval_name(node: &QueryNode, name_lower: &[u8], phonetic: Option<&[u8]>, mm: &
             // with" against it would anchor on the wrong text.
             ModifierKind::NamePrefix(needle) => anchored_match(name_lower, needle, mm, true),
             ModifierKind::NameSuffix(needle) => anchored_match(name_lower, needle, mm, false),
-            // Modifiers we can pre-filter by extension/name from the
-            // lowercase name buffer. They still re-evaluate at the
-            // full-record stage when hydration reads the canonical
-            // value.
-            ModifierKind::Ext(exts) => name_has_any_ext(name_lower, exts),
+            // Answered from the name index's own columns, which hold
+            // exactly the values `eval_modifier` would read off the
+            // hydrated row. Each arm below is the same predicate as its
+            // `eval_modifier` twin — they must agree, because on a query
+            // made only of these the hydrated pass never runs.
+            ModifierKind::Ext(exts) => cand.has_any_ext(exts),
+            ModifierKind::Size { op, bytes } => cmp_op(*op, cand.row.size(), *bytes),
+            ModifierKind::Date(b) => eval_date(b, cand.row.mtime_ns()),
+            ModifierKind::Attrib(flags) => {
+                let mask: u64 = flags.iter().copied().fold(0u64, |m, f| m | f.bit());
+                cand.row.attrs() & mask == mask
+            }
+            // A pre-filter, unlike the four above: `eval_modifier` still
+            // decides `path:` on the hydrated row. Narrowing here is
+            // worth it anyway — it is the difference between fetching
+            // every name-matching row out of SQLite and fetching the ones
+            // whose path could match.
+            ModifierKind::Path(needle) => cand.path_contains(needle),
             // Everything else can't be decided on the name alone — let
             // it through and re-evaluate post-hydration.
             _ => true,
         },
-        QueryNode::QuickFilter(qf) => name_has_any_ext(name_lower, qf.extensions()),
-        QueryNode::Lens { inner, .. } => eval_name(inner, name_lower, phonetic, mm),
+        QueryNode::QuickFilter(qf) => cand.has_any_ext(qf.extensions()),
+        QueryNode::Lens { inner, .. } => eval_name(inner, cand, mm),
     }
 }
 
@@ -1468,6 +1865,23 @@ fn eval_date(bound: &DateBound, mtime_ns: i64) -> bool {
     }
 }
 
+/// `haystack.contains(needle)` over bytes.
+///
+/// `[u8]` has no `contains` for a subslice, and the `str` version is
+/// unavailable here: the name comes off the index as bytes and validating
+/// it as UTF-8 per row, per predicate, is work this does not need.
+///
+/// `memmem` rather than a `windows().any()` scan, because a bare `path:`
+/// query has no trigram seed and so runs this once per row in the whole
+/// index, against a path prefix of thirty-odd bytes. The naive form
+/// issues a `memcmp` per starting offset; this skips to the offsets worth
+/// testing. Measured on the 1M-row bench, that scan was most of the 8 ms
+/// `path-filter`'s walk spent above a plain literal's. `memchr` is
+/// already in the tree under `regex`, so it adds nothing to audit.
+fn contains_bytes(haystack: &[u8], needle: &[u8]) -> bool {
+    memchr::memmem::find(haystack, needle).is_some()
+}
+
 fn cmp_op<T: Ord>(op: SizeOp, a: T, b: T) -> bool {
     match op {
         SizeOp::Lt => a < b,
@@ -1476,19 +1890,6 @@ fn cmp_op<T: Ord>(op: SizeOp, a: T, b: T) -> bool {
         SizeOp::Ge => a >= b,
         SizeOp::Gt => a > b,
     }
-}
-
-fn name_has_any_ext(name_lower: &[u8], exts: &[impl AsRef<str>]) -> bool {
-    let s = match std::str::from_utf8(name_lower) {
-        Ok(s) => s,
-        Err(_) => return false,
-    };
-    let dot = match s.rfind('.') {
-        Some(i) => i,
-        None => return false,
-    };
-    let ext = &s[dot + 1..];
-    exts.iter().any(|e| ext.eq_ignore_ascii_case(e.as_ref()))
 }
 
 fn match_text(pattern: &TextPattern, target: &[u8], mm: &MatchMode) -> bool {
@@ -1630,6 +2031,23 @@ fn pathish_mode(mm: &MatchMode) -> MatchMode {
 /// of `no5`. There is no case where one side should fold and the other
 /// should not, so there is no knob for it.
 fn normalized<'a>(s: &'a str, mm: &MatchMode) -> Cow<'a, str> {
+    // Fast path for the string this function actually spends its life on:
+    // an all-ASCII, already-lowercased name out of the name index, under
+    // the default match mode. It runs once per candidate row, so a
+    // million-row corpus asks it tens of thousands of times per keystroke.
+    //
+    // The general ladder below asks `char::to_lowercase` per character —
+    // an iterator construction and a case-mapping lookup each — only to
+    // conclude that nothing changes. For ASCII that question is settled by
+    // a byte comparison, and `is_ascii` is the guard that makes the two
+    // answers identical: no diacritics to fold, and no character whose
+    // lowercase differs from `to_ascii_lowercase`'s.
+    if s.is_ascii()
+        && (mm.match_case || !s.as_bytes().iter().any(u8::is_ascii_uppercase))
+        && !(mm.rewrites_text() && s.chars().any(|c| is_ignored(c, mm)))
+    {
+        return Cow::Borrowed(s);
+    }
     let fold_case = !mm.match_case;
     // Diacritics first, then case. NFKD is a *compatibility* decomposition,
     // so it can turn an uncased character into cased letters — `№` becomes
