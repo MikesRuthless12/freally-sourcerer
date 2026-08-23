@@ -11,6 +11,9 @@
   import * as indexApi from "../../lib/ipc/index_api";
   import { t } from "../../lib/i18n/t";
 
+  const matchCount = $derived(resultsStore.matchTotal.count);
+  const matchExact = $derived(resultsStore.matchTotal.exact);
+
   const phaseLabel = $derived.by(() => {
     const s = indexStateStore.state;
     switch (s.phase) {
@@ -68,9 +71,16 @@
     </span>
 
     <span class="seg count">
-      {resultsStore.total === 1
-        ? t("status-result-count-one", { count: formatCount(resultsStore.total) })
-        : t("status-result-count-many", { count: formatCount(resultsStore.total) })}
+      <!-- How many files matched, not how many rows arrived. A filter over
+           half a million files ships one page of them, so counting the
+           rows would report the page size. `exact` is false when the
+           search stopped at its candidate ceiling, and the trailing `+`
+           is what stops a floor from reading as a total. -->
+      {matchCount === 1
+        ? t("status-result-count-one", { count: formatCount(matchCount) })
+        : t("status-result-count-many", {
+            count: matchExact ? formatCount(matchCount) : `${formatCount(matchCount)}+`
+          })}
       {#if selectionStore.count > 0}
         {t("status-selection", { count: formatCount(selectionStore.count) })}
       {/if}

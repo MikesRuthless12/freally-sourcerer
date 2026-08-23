@@ -229,7 +229,10 @@ impl NameIndex {
             suffix_mmap: Arc::new(RwLock::new(None)),
         };
         s.load_if_exists()?;
-        s.remap_suffix_array_if_present()?;
+        // Deliberately not mapping `name.suf` here. Nothing reads it —
+        // see [`NameIndex::build_suffix_array`] — and an index left over
+        // from a build that still wrote one would otherwise cost a
+        // multi-hundred-megabyte mapping on every open to serve no read.
         Ok(s)
     }
 
@@ -667,6 +670,76 @@ impl NameIndex {
         }
     }
 
+    /// Yield every live row whose extension is one of `exts`, in row
+    /// order, up to `cap`.
+    ///
+    /// **A sequential scan of one column, which is how Everything answers
+    /// its Audio and Compressed filters in a few milliseconds over half a
+    /// million matches.** The extension of every row lives in `ext_ids` —
+    /// four bytes each, contiguous — so testing all of them reads 20 MB
+    /// straight down memory at five million rows. The alternative this
+    /// replaces walked the same rows through [`for_each_live`], which
+    /// reaches `file_ids`, then `rows`, then the name heap for *every*
+    /// row: three sparse gathers and a per-row predicate to answer a
+    /// question already sitting in one flat array.
+    ///
+    /// Why a filter like Everything's Audio has no faster option: it is a
+    /// union of sixty-odd extensions, and a trigram seed on one of them
+    /// would drop the other fifty-nine's matches. There is no needle to
+    /// narrow by, so the choice is between scanning cheaply and scanning
+    /// expensively.
+    ///
+    /// Extensions are matched by interned id, not by string. They are
+    /// resolved once here, into a bitmap indexed by id — a corpus of
+    /// millions of files has tens of distinct extensions, so the bitmap is
+    /// tens of bytes and stays in L1 for the whole scan.
+    pub fn for_each_with_ext<F>(&self, exts: &[impl AsRef<str>], cap: usize, mut f: F)
+    where
+        F: FnMut(NameRow<'_>),
+    {
+        let inner = self.inner.read();
+        let mut wanted = vec![false; inner.ext_names.len()];
+        let mut any = false;
+        for e in exts {
+            // `ext_intern` holds the lowercased form `FileRow::ext` was
+            // interned under, and `ext:` is case-insensitive, so the
+            // needle folds to match.
+            if let Some(&id) = inner
+                .ext_intern
+                .get(e.as_ref().to_ascii_lowercase().as_str())
+                && let Some(slot) = wanted.get_mut(id as usize)
+            {
+                *slot = true;
+                any = true;
+            }
+        }
+        // Not one of these extensions is in the index. Nothing can match,
+        // and the scan would be twenty megabytes of `false`.
+        if !any {
+            return;
+        }
+        let mut emitted = 0usize;
+        for (row_id, &eid) in inner.ext_ids.iter().enumerate() {
+            if eid == NO_EXT || !wanted.get(eid as usize).copied().unwrap_or(false) {
+                continue;
+            }
+            let Some(&fid) = inner.file_ids.get(row_id) else {
+                continue;
+            };
+            if fid == u64::MAX {
+                continue;
+            }
+            let Some(row) = row_at(&inner, row_id as u32, fid) else {
+                continue;
+            };
+            f(row);
+            emitted += 1;
+            if cap != 0 && emitted >= cap {
+                return;
+            }
+        }
+    }
+
     /// Phase-5 fallback path for queries with no trigram seed (regex,
     /// pure-modifier, or wildcard like `*.txt` whose static body is
     /// shorter than three bytes). Walks every live row in `RowId`
@@ -730,11 +803,37 @@ impl NameIndex {
             }
         }
         atomic_write(&self.idx_path, &idx)?;
+        Ok(())
+    }
 
-        // Suffix array: every byte position in the heap that isn't the
-        // tail of a tombstoned row contributes a (row_id, offset) pair,
-        // sorted by the suffix it points to. This is the simplest
-        // correct construction; Phase 13's perf pass swaps in DC3 / SA-IS.
+    /// Build and persist the suffix array over the packed heap.
+    ///
+    /// **Not called from [`flush`](Self::flush), and that is the point.**
+    /// It used to be, and the cost was not visible until somebody built a
+    /// large fixture: a single flush at 200 000 rows spent **1.34 s** here
+    /// against 25 ms building the rest of `name.idx` and 30 ms writing it
+    /// — 93 % of every commit — and it grows superlinearly, because the
+    /// array is rebuilt from scratch over the *entire* heap each time and
+    /// sorted by comparing byte tails into it. At 5 000 rows a flush cost
+    /// 20 ms; at 200 000, 1.34 s.
+    ///
+    /// `Index::commit` runs every 5 000 events during a scan, so this was
+    /// quadratic in the size of the index for the whole of an initial
+    /// scan — and every byte of it was thrown away, because nothing reads
+    /// the suffix array. `suffix_mmap` is assigned and never queried; the
+    /// substring search that Phase 5 was to have built on it went to the
+    /// trigram postings instead.
+    ///
+    /// Kept rather than deleted because the construction is correct and
+    /// the format is part of the on-disk layout. When a search that wants
+    /// it lands, this is what it calls — but from a maintenance pass, not
+    /// from the commit path, and after swapping this naive sort for
+    /// DC3 / SA-IS.
+    pub fn build_suffix_array(&self) -> Result<(), IndexError> {
+        let inner = self.inner.read();
+        // Every byte position in the heap that is not the tail of a
+        // tombstoned row contributes a (row_id, offset) pair, sorted by
+        // the suffix it points to.
         let mut suffixes: Vec<(u32, u32)> = Vec::with_capacity(inner.heap.len());
         for (row_id, (start, len)) in inner.rows.iter().enumerate() {
             if *len == 0 {
@@ -759,7 +858,6 @@ impl NameIndex {
         }
         atomic_write(&self.suf_path, &suf_bytes)?;
         drop(inner);
-        // Re-mmap so subsequent reads see the just-written file.
         self.remap_suffix_array_if_present()?;
         Ok(())
     }
@@ -1081,6 +1179,46 @@ mod tests {
             ni.upsert(&crate::test_row(i as i64, n)).expect("upsert");
         }
         (dir, ni)
+    }
+
+    /// The commit path must not build the suffix array.
+    ///
+    /// It did, and at 200 000 rows that was 1.34 s of a 1.4 s flush —
+    /// rebuilt over the whole heap, every commit, for an artifact nothing
+    /// reads. `Index::commit` runs every 5 000 events during a scan, so
+    /// the cost was quadratic in the size of the index across an initial
+    /// scan of a large disk.
+    ///
+    /// Asserting on the *file* rather than on a duration: a timing
+    /// assertion on a shared runner measures the runner, and the thing
+    /// that actually went wrong is that a flush produced this at all.
+    #[test]
+    fn flushing_does_not_build_the_suffix_array() {
+        let (dir, ni) = index_with(&["alpha.txt", "beta.txt", "gamma.txt"]);
+        ni.flush().expect("flush");
+        assert!(
+            dir.path().join("name.idx").exists(),
+            "flush should still write the index itself"
+        );
+        assert!(
+            !dir.path().join("name.suf").exists(),
+            "flush rebuilt the suffix array — that cost 93% of every commit"
+        );
+    }
+
+    /// And the builder still works, so the capability is parked rather
+    /// than lost.
+    #[test]
+    fn the_suffix_array_can_still_be_built_on_demand() {
+        let (dir, ni) = index_with(&["alpha.txt", "beta.txt"]);
+        ni.build_suffix_array().expect("build");
+        let suf = dir.path().join("name.suf");
+        assert!(suf.exists());
+        let bytes = std::fs::read(&suf).expect("read");
+        assert_eq!(&bytes[0..8], MAGIC);
+        // Header is magic + version + count; one entry per live byte.
+        let count = u64::from_le_bytes(bytes[12..20].try_into().unwrap());
+        assert_eq!(count as usize, "alpha.txt".len() + "beta.txt".len());
     }
 
     fn fuzzy(ni: &NameIndex, q: &str, min_shared: usize) -> Vec<String> {

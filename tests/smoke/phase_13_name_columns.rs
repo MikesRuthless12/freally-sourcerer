@@ -174,3 +174,45 @@ fn a_rename_carries_the_columns_to_the_new_row() {
 
     agree(&idx, "size:>1mb", &["renamed.json"]);
 }
+
+#[test]
+fn a_multi_extension_filter_is_answered_by_scanning_the_extension_column() {
+    // Everything's Audio and Compressed filters are unions of dozens of
+    // extensions. A union cannot seed the trigram index — seeding on one
+    // arm drops the other arms' matches — so before the column scan this
+    // walked every row in the index through the per-row evaluator.
+    //
+    // The scan must return *exactly* what that walk returned. Asserting on
+    // the rows rather than on the time: a faster wrong answer is the only
+    // way this change can fail, and it would fail silently.
+    let idx = fixture();
+
+    // `json;txt` is a union, so it takes the scan path; each half alone
+    // seeds the trigram index and takes the ordinary one. The union of the
+    // two single-extension answers is what the scan has to reproduce.
+    let mut want: Vec<String> = names(&idx, "ext:json");
+    want.extend(names(&idx, "ext:txt"));
+    want.sort();
+
+    assert_eq!(names(&idx, "ext:json;txt"), want);
+
+    // And the quick filter that expands to a much larger union agrees
+    // with the explicit `ext:` spelling of the same set.
+    assert_eq!(
+        names(&idx, "document:"),
+        names(&idx, "ext:json;txt;md;csv;pdf;docx"),
+        "the quick filter and the extension list it expands to disagree"
+    );
+}
+
+#[test]
+fn an_extension_no_indexed_file_has_returns_nothing_rather_than_everything() {
+    // The scan resolves each needle to an interned id. A needle that was
+    // never interned has no id, and the bug to guard against is treating
+    // "no ids matched" as "no filter" — which would return the whole
+    // index instead of nothing.
+    let idx = fixture();
+    assert!(names(&idx, "ext:nosuchext").is_empty());
+    // A union where only one arm exists returns that arm, not both.
+    assert_eq!(names(&idx, "ext:nosuchext;txt"), names(&idx, "ext:txt"));
+}

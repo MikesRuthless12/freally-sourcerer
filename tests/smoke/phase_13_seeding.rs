@@ -223,16 +223,28 @@ fn a_seeded_query_and_an_unseedable_spelling_of_it_give_the_same_answer() {
     let scanned = execute(&idx, &parse("ext:json;json").unwrap(), ExecOpts::default()).unwrap();
     assert!(seeded_rows.stats.used_seed, "ext:json should seed");
     assert!(!scanned.stats.used_seed, "a union must not seed");
-    assert!(
-        scanned.stats.candidates > seeded_rows.stats.candidates,
-        "the seed should have looked at fewer rows: {} vs {}",
-        seeded_rows.stats.candidates,
-        scanned.stats.candidates
-    );
 
     let mut a: Vec<String> = seeded_rows.rows().iter().map(|r| r.name.clone()).collect();
     let mut b: Vec<String> = scanned.rows().iter().map(|r| r.name.clone()).collect();
     a.sort();
     b.sort();
     assert_eq!(a, b, "seeding changed the answer");
+
+    // This used to assert that the unseeded spelling looked at *more*
+    // rows, on the reasoning that refusing a seed meant walking the whole
+    // index. That stopped being true when the extension column scan
+    // landed: a union now reads `ext_ids` straight down and visits only
+    // the rows that really carry one of its extensions — three here,
+    // against the seeded path's five, because the trigram `.json` also
+    // admits `notes.json5` and `archive.json.backup` for the per-row test
+    // to reject.
+    //
+    // So the union is now the *narrower* of the two, which is the whole
+    // point of the scan and worth pinning rather than deleting.
+    assert!(
+        scanned.stats.candidates < seeded_rows.stats.candidates,
+        "the column scan should visit only real matches: {} scanned vs {} seeded",
+        scanned.stats.candidates,
+        seeded_rows.stats.candidates
+    );
 }

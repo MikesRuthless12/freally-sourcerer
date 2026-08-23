@@ -275,9 +275,21 @@ export interface DidYouMean {
   distance: number;
 }
 
+/** How many rows one lens matched — not how many it sent. */
+export interface LensTotal {
+  lens: LensId;
+  matched: number;
+  /** True when the search stopped at its candidate ceiling, so `matched`
+   *  is a floor. Render `1,000,000+`, not a number that looks exact. */
+  truncated: boolean;
+}
+
 export interface QueryDone {
   handle: string;
   timings: LensTimings;
+  /** Per-lens match counts. Empty on a pre-Build-4 daemon, in which case
+   *  the caller counts the hits it received, as it did before. */
+  totals?: LensTotal[];
   /** Absent on pre-Build-2 daemons, and whenever the query matched
    *  something or no plausible correction exists. */
   did_you_mean?: DidYouMean;

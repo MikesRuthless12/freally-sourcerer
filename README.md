@@ -216,64 +216,75 @@ emulator — so these Linux figures are native `linux/amd64`.
 
 Every number is P50 / P99 in milliseconds over 200 runs of a complete query —
 parse, candidate walk, predicate evaluation, and hydration of the page returned.
-`cand` is how many indexed names the trigram seed handed the filter; it is **not**
-the corpus size.
+`cand` is how many indexed names the candidate walk handed the filter; it is
+**not** the corpus size.
 
-**Linux, 200 000 files** — every scenario inside the 8 ms / 16 ms target:
+**Read the scenarios in hot/rare pairs.** `-hot` searches a term 5 % of the
+corpus carries at every size; `-rare` searches one that appears roughly once
+per √N names, which is what a specific word on a real disk looks like. An
+earlier fixture drew from twenty words whatever its size, so *every* scenario
+was a worst case and no realistic search existed in the table at all. Both
+belong here: the rare pair says what a user's typical search costs, the hot
+pair says what the worst case costs, and neither answers for the other.
+
+**One million files, Windows** — measured on an already-built fixture, so no
+write-back is in flight:
 
 | scenario | query | P50 | P99 | cand |
 | --- | --- | ---: | ---: | ---: |
-| `literal-hot` | `report` | 2.86 | 4.02 | 10 035 |
-| `literal-rare` | `lighthouse` | 2.93 | 5.79 | 9 962 |
-| `wildcard` | `*.rs` | 5.34 | 7.14 | 19 934 |
-| `modifier` | `ext:json` | 3.25 | 4.80 | 20 057 |
-| `compound` | `report ext:pdf size:>1mb` | 0.67 | 0.90 | 10 035 |
-| `regex-anchor` | `regex:^report-` | 2.91 | 4.37 | 10 035 |
-| `path-filter` | `report path:horizon` | 3.54 | 5.62 | 10 035 |
-| `typing` | `report`, one character at a time | 2.90 | 4.32 | 10 035 |
+| `literal-rare` | `lighthouse` | **1.78** | 2.59 | 485 |
+| `compound` | `report ext:pdf size:>1mb` | 12.88 | 16.17 | 99 733 |
+| `ext-union` | `ext:json;csv` | 15.07 | 20.36 | 100 000 |
+| `modifier` | `ext:json` | 16.09 | 19.65 | 100 000 |
+| `typing` | `report`, one character at a time | 18.33 | 25.56 | 99 733 |
+| `literal-hot` | `report` | 21.77 | 28.37 | 99 733 |
+| `regex-anchor` | `regex:^report-` | 22.98 | 26.97 | 99 733 |
+| `wildcard` | `*.rs` | 33.42 | 57.91 | 100 000 |
+| `path-hot` | `report path:report` | 42.97 | 77.24 | 99 733 |
 
-**One million files** — Windows and Linux side by side:
+**Two hundred thousand files, Linux** (`ubuntu:22.04` under Docker on the same
+host) — every scenario inside the 8 ms / 16 ms target:
 
-| scenario | Win P50 | Win P99 | Linux P50 | Linux P99 | cand |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `literal-hot` | 7.91 | 9.72 | 11.19 | 14.19 | 49 891 |
-| `literal-rare` | 7.97 | 9.46 | 8.72 | 13.48 | 50 057 |
-| `wildcard` | 19.46 | 22.97 | 21.02 | 27.72 | 99 262 |
-| `modifier` | 11.06 | 12.91 | 10.54 | 13.96 | 99 839 |
-| `compound` | 3.81 | 5.08 | 3.51 | 4.92 | 49 891 |
-| `regex-anchor` | 9.53 | 11.26 | 8.54 | 12.76 | 49 891 |
-| `path-filter` | 11.63 | 13.93 | 14.27 | 21.30 | 49 891 |
-| `typing` | 6.96 | 8.52 | 7.17 | 10.94 | 49 891 |
+| scenario | P50 | P99 |
+| --- | ---: | ---: |
+| `compound` | 0.67 | 0.90 |
+| `literal-hot` | 2.86 | 4.02 |
+| `typing` | 2.90 | 4.32 |
+| `regex-anchor` | 2.91 | 4.37 |
+| `literal-rare` | 2.93 | 5.79 |
+| `modifier` | 3.25 | 4.80 |
+| `path-filter` | 3.54 | 5.62 |
+| `wildcard` | 5.34 | 7.14 |
 
-**Two million files, Windows.** Peak resident memory **757 MB**; fixture 1.6 GB
-on disk.
-
-| scenario | P50 | P99 | cand |
-| --- | ---: | ---: | ---: |
-| `literal-hot` | 18.76 | 25.27 | 99 769 |
-| `literal-rare` | 16.16 | 20.92 | 100 000 |
-| `wildcard` | 17.90 | 23.10 | 100 000 |
-| `modifier` | 11.77 | 17.42 | 100 000 |
-| `compound` | 8.13 | 9.84 | 99 769 |
-| `regex-anchor` | 16.81 | 19.23 | 99 769 |
-| `path-filter` | 25.03 | 34.06 | 99 769 |
-| `typing` | 12.41 | 16.73 | 99 769 |
+Memory: peak resident **757 MB at two million rows**.
 
 ### What these say, including the unflattering part
 
-The 8 ms / 16 ms target is met across the board at 200 000 files and missed by
-most scenarios at one and two million. It is **not met at five million**, which
-is the size the target is actually specified at.
+**A realistic search is about a millisecond and stays there.** `literal-rare`
+matches 485 files out of a million and costs 1.78 ms, most of which is fetching
+the rows to display. That cost is bounded by how many results you asked for, not
+by how big the disk is — which is why it barely moves between one and two
+million files.
 
-The reason is visible in the `cand` column: it doubles when the corpus doubles.
-The synthetic fixture draws names from a fixed vocabulary, so a constant ~5 % of
-files contain `report` however many files there are, and the walk is linear in
-candidates. A real filesystem's vocabulary grows with it, so its candidate counts
-should grow more slowly — but that is a reason to distrust the fixture at scale,
-not a reason to claim the target is met.
+**A term matching 5 % of the disk is not, and that is a real workload.** Someone
+with five million files searching `img` or `2024` hits it. Those queries stop at
+the 100 000-candidate ceiling, so they do not degrade further as the corpus
+grows, but 100 000 rows in 8 ms needs ~80 ns a row and the walk currently spends
+roughly three cache misses there. That is the next piece of work, and it is not
+a 5 M problem — it is visible at one million.
 
-Memory is the other open item. 757 MB at two million rows extrapolates past the
-1.5 GB budget at five million.
+**The 8 ms / 16 ms target is met at 200 000 files and missed above it** for
+every scenario except the rare pair. It is specified at five million and has not
+been measured there; see below.
+
+**Two optimizations were built, measured, and thrown away** — both faster on
+paper, both slower in fact, and both for the same reason. A bounded top-`limit`
+heap during the walk (3.6 → 4.2 ms of survivor-side cost), and holding survivors
+as row ids so the page comparator could read names in place with no copy at all
+(`literal-hot` 21.8 → 41.6 ms — every scenario with more survivors than `limit`
+regressed and every scenario with fewer did not, which is the signature that
+names the comparator). The copy was never the expensive part; the access pattern
+was. Both attempts are written into the code so nobody re-derives them.
 
 ### Reproducing them
 

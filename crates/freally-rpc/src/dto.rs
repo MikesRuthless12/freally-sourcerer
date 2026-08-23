@@ -135,10 +135,35 @@ pub struct DidYouMean {
     pub distance: u32,
 }
 
+/// How many rows one lens matched, and whether that count is exact.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LensTotal {
+    pub lens: LensId,
+    /// Rows that matched the query.
+    pub matched: u64,
+    /// True when the search stopped at its candidate ceiling, so
+    /// `matched` is a floor rather than a count. A UI should render
+    /// `1 000 000+` rather than a number that looks exact and is not.
+    pub truncated: bool,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct QueryDone {
     pub handle: String,
     pub timings: LensTimings,
+    /// How many files matched, per lens — not how many hits were sent.
+    ///
+    /// A filter over half a million files ships one page of them and says
+    /// `531_129` here, which is the number the status bar shows. Without
+    /// it the only count available is the length of what arrived, so a
+    /// broad search reported its page size and looked like it had found a
+    /// thousand files.
+    ///
+    /// `#[serde(default)]` keeps pre-Build-4 daemons and recorded fixtures
+    /// readable; an older daemon sends nothing and the UI falls back to
+    /// counting hits, exactly as it did before.
+    #[serde(default)]
+    pub totals: Vec<LensTotal>,
     /// Present only when every lens came back empty and a plausible
     /// correction exists. `#[serde(default)]` keeps pre-Build-2 daemons
     /// and recorded fixtures readable.

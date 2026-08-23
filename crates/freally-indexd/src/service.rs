@@ -39,8 +39,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use freally_rpc::error::codes;
 use freally_rpc::{
     CustomExtractorEntry, ExcludeRules, ExtractorInfo, IndexPhase, IndexState, LensId, LensTimings,
-    NotificationSink, QueryBatch, QueryDone, QueryRunHandle, RpcError, SandboxView, Service,
-    VolumeInfo, VolumeStatus, VolumeUpdate, WatchedFolder,
+    LensTotal, NotificationSink, QueryBatch, QueryDone, QueryRunHandle, RpcError, SandboxView,
+    Service, VolumeInfo, VolumeStatus, VolumeUpdate, WatchedFolder,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -321,6 +321,9 @@ async fn run_query_streaming(
     };
     let parsed = freally_query::parse_with(&source, parse_opts);
     let mut total_hits = 0usize;
+    // Per-lens match counts for the status bar. Distinct from total_hits,
+    // which counts the rows actually shipped.
+    let mut totals: Vec<LensTotal> = Vec::new();
 
     for lens in lenses {
         if cancel.load(Ordering::Acquire) {
@@ -333,7 +336,7 @@ async fn run_query_streaming(
             return timings;
         }
         let lens_started = std::time::Instant::now();
-        let (hits, groups) = match (lens, &parsed) {
+        let (hits, groups, total) = match (lens, &parsed) {
             (LensId::Filename, Ok(query)) => {
                 filename_lens_hits(
                     handle,
@@ -349,7 +352,15 @@ async fn run_query_streaming(
             // executor wiring; for Phase 12 we surface an empty batch
             // that the UI's lens-grouped renderer treats as "no hits"
             // rather than as an error. Phase 13 lights up these paths.
-            _ => (Vec::new(), Vec::new()),
+            _ => (
+                Vec::new(),
+                Vec::new(),
+                LensTotal {
+                    lens,
+                    matched: 0,
+                    truncated: false,
+                },
+            ),
         };
         let elapsed_ms = lens_started.elapsed().as_secs_f32() * 1000.0;
         match lens {
@@ -359,6 +370,7 @@ async fn run_query_streaming(
             LensId::Similarity => timings.similarity_ms = elapsed_ms,
         }
         total_hits += hits.len();
+        totals.push(LensTotal { lens, ..total });
         let batch = QueryBatch {
             handle: handle.to_string(),
             lens,
@@ -393,6 +405,7 @@ async fn run_query_streaming(
     let done = QueryDone {
         handle: handle.to_string(),
         timings,
+        totals,
         did_you_mean,
     };
     let _ = sink
@@ -487,7 +500,11 @@ async fn filename_lens_hits(
     limit: u32,
     match_mode: freally_query::MatchMode,
     sort: freally_query::SortSpec,
-) -> (Vec<freally_rpc::QueryHit>, Vec<freally_rpc::HitGroup>) {
+) -> (
+    Vec<freally_rpc::QueryHit>,
+    Vec<freally_rpc::HitGroup>,
+    freally_rpc::LensTotal,
+) {
     let _ = handle;
     let opts = freally_query::ExecOpts {
         limit: limit as usize,
@@ -524,7 +541,7 @@ async fn filename_lens_hits(
         }
     };
     drop(narrowing);
-    let (rows, groups) = match result {
+    let (rows, groups, total) = match result {
         Ok(rs) => {
             // SRC-M07: read the clusters before `collect()` consumes
             // the set — group offsets index into these same rows.
@@ -538,9 +555,29 @@ async fn filename_lens_hits(
                     len: g.len as u32,
                 })
                 .collect();
-            (rs.collect(), groups)
+            // The count the status bar shows: everything that matched,
+            // not the page being shipped. Read before `collect()` for the
+            // same reason the groups are.
+            let total = freally_rpc::LensTotal {
+                lens: LensId::Filename,
+                matched: rs.stats.total_matches as u64,
+                truncated: rs.stats.truncated,
+            };
+            (rs.collect(), groups, total)
         }
-        Err(_) => return (Vec::new(), Vec::new()),
+        // A query that failed to execute matched nothing, and saying so
+        // is better than leaving the previous search's count on screen.
+        Err(_) => {
+            return (
+                Vec::new(),
+                Vec::new(),
+                freally_rpc::LensTotal {
+                    lens: LensId::Filename,
+                    matched: 0,
+                    truncated: false,
+                },
+            );
+        }
     };
     let hits = rows
         .into_iter()
@@ -575,7 +612,7 @@ async fn filename_lens_hits(
             }
         })
         .collect();
-    (hits, groups)
+    (hits, groups, total)
 }
 
 // ---------- index ----------

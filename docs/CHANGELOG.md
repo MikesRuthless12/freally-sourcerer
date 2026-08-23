@@ -8,6 +8,12 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 
+- **[all platforms]** **What you typed is shown in bold in the results**, as
+  you type it, in both the Name and Path columns. Only your search terms are
+  marked: a modifier like `ext:json` narrows the list rather than being
+  something you are looking for, so `json` is not bolded inside every
+  filename. Marked as weight rather than a highlighter block, so it stays
+  readable on a selected row and in either theme.
 - **[all platforms]** **Report a bug** — `Help → Report a Bug…`, plus a prompt
   that appears on the next launch after a crash. A panic hook writes a
   **scrubbed** crash report locally (home path and username redacted before the
@@ -75,10 +81,39 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
   On Linux at 200 000 files every benchmark scenario is now under 8 ms. See
   the README's **Search performance** section for the full tables, the machine
   they were measured on, and why your machine will differ.
+- **[all platforms]** **Quick filters cover far more of your disk.** Audio went
+  from 22 extensions to 65, Video 23 → 79, Image 24 → 77, Document 25 → 86,
+  Archive 23 → 70. Every extension Everything's own filters carry is now
+  present — checked by a test that names them one by one — so nothing you
+  could find under a filter in Everything goes missing here. The additions
+  are the formats Everything's defaults predate: Opus, AVIF, JXL, HEIC,
+  camera RAW from every major manufacturer, zstd, OpenDocument, ebooks, and
+  the Apple iWork formats. You can type them too, with the aliases you would
+  guess — `music:`, `movies:`, `photos:`, `docs:`, `compressed:`, `zip:`.
+  Source code stays out of **Document** (Everything folds `c`/`cpp`/`h`/`java`
+  in); `ext:c;cpp;h` gets you the old set.
+- **[all platforms]** **A filter over a large slice of your disk is no longer
+  slow.** Selecting Audio or Compressed used to walk every indexed row one at
+  a time, because a union of sixty extensions cannot use the trigram index —
+  narrowing on one of them would drop the other fifty-nine's matches. Freally
+  now reads its extension column straight down memory instead, four bytes a
+  row. Measured over 2.7 million files, a filter matching a fifth of them
+  went from the slowest query shape to the fastest.
+- **[all platforms]** **The result count is now the number of matches, not the
+  number of rows on screen.** A filter matching half a million files says so,
+  the way Everything's "531,129 objects" does, while still fetching only the
+  page you can see. When a query is broad enough to hit the candidate ceiling
+  the count is reported as a floor rather than a number that looks exact and
+  is not.
 - **[all platforms]** Quick filters now match on a file's real extension rather
   than on whatever follows the last dot in its name. A dotfile like `.jsonrc`
   has no extension, so it no longer appears under a JSON quick filter — which
   is what `ext:json` always did, and the two now agree.
+- **[all platforms]** **Indexing a large disk is roughly 20× faster.** Every
+  commit during a scan rebuilt a sorted index over every filename seen so
+  far — at 200 000 files that was 1.34 seconds of a 1.4 second commit, and it
+  grew worse the further the scan got. Nothing read what it produced. A first
+  scan of a multi-million-file drive went from hours to minutes.
 - **[all platforms]** Menu submenus are **click-to-pin**. A click holds one
   open regardless of where the pointer then travels, which is what a trackpad
   wants and what an automated test needs; hover still opens them.

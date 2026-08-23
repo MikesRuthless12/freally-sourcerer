@@ -58,6 +58,20 @@ pub struct ExecStats {
     pub name_survivors: usize,
     pub final_hits: usize,
     pub used_seed: bool,
+    /// How many rows matched, in total — not how many were returned.
+    ///
+    /// This is the number a status bar shows: Everything's "531,129
+    /// objects" beside a first page of twenty-five rows. It counts every
+    /// survivor the walk saw, whether or not the row was kept for the
+    /// page.
+    ///
+    /// Exact unless [`ExecStats::truncated`] says otherwise.
+    pub total_matches: usize,
+    /// True when the candidate cap stopped the walk before it ran out of
+    /// rows, so `total_matches` is a floor rather than a count. A caller
+    /// showing it should render "100 000+" rather than a number it cannot
+    /// stand behind.
+    pub truncated: bool,
     /// True when the candidates came from the previous keystroke's
     /// survivors rather than from the index — see [`crate::Narrowing`].
     /// `candidates` then counts rows re-tested, not rows read out of the
@@ -588,19 +602,28 @@ fn execute_full(
     // Survivor names, for the pushdown only — nothing else pays for them.
     //
     // One flat buffer with an end offset per name, not a `String` each.
-    // On the default (pushdown-eligible) path survivors are bounded only
-    // by `candidate_cap`, so a short query would otherwise allocate up to
-    // 100 000 separate strings to choose 1 000 of them.
     //
-    // Contiguous is the load-bearing word, and it was measured. A bounded
-    // top-`limit` heap accumulated during the walk looks strictly better
-    // on paper — one comparison per survivor instead of a partitioning
-    // pass, and a name copied only when it earns a place. It benchmarked
-    // **slower**: the heap's thousand `String`s are scattered, so every
-    // comparison chases a pointer, where the partition below walks one
-    // buffer. Normalised against an unrelated scenario to cancel machine
-    // drift, the survivor-side cost went 3.6 ms to 4.2 ms at a million
-    // rows. Locality beat asymptotics; do not re-derive the heap.
+    // **Contiguous is the load-bearing word, and it has now cost two
+    // rewrites to learn.** Both replacements looked strictly better on
+    // paper and both benchmarked worse, for the same reason:
+    //
+    // * A bounded top-`limit` **heap** built during the walk — one
+    //   comparison per survivor instead of a partitioning pass, and a
+    //   name copied only when it earns a place. Its thousand `String`s
+    //   are scattered, so every comparison chases a pointer. Survivor-side
+    //   cost 3.6 ms → 4.2 ms at a million rows.
+    // * **Row ids** with the comparator reading names out of the packed
+    //   heap in place — no copy at all. But `select_nth` runs ~2.5
+    //   comparisons per element and each one gathers *two* names at random
+    //   row ids, so a 97 000-survivor query took a quarter of a million
+    //   random reads across a 28 MB working set. `literal-hot` went
+    //   22.3 ms → 41.6 ms at a million rows; every scenario with more
+    //   survivors than `limit` regressed and every scenario with fewer
+    //   did not, which is the signature that names the comparator.
+    //
+    // The copy is not the expensive part. The *access pattern* is: this
+    // buffer is written once in survivor order and then read sequentially,
+    // and neither replacement could say that. Do not re-derive either.
     let mut names_buf = String::new();
     let mut names_end: Vec<u32> = Vec::new();
     let mut stats = ExecStats {
@@ -720,6 +743,42 @@ fn execute_full(
         // exactly `cap` rows, which costs a slower keystroke and cannot
         // be wrong.
         truncated = stats.candidates >= cap;
+    } else if let Some(exts) = (!seedable)
+        .then(|| required_extensions(&per_row_root))
+        .flatten()
+    {
+        // No trigram seed, but the query cannot match outside this
+        // extension set — so read the extension column instead of every
+        // row.
+        //
+        // `cap` still applies, and for a filter like Everything's Audio it
+        // bites: a union matching a fifth of the disk reaches 100 000
+        // candidates long before it runs out of rows, so the count the UI
+        // shows is the cap rather than the truth. Everything reports the
+        // real total — 531 129 objects in the user's screenshot — because
+        // it keeps its result set as indices and never materialises names.
+        // Matching that means separating "how many matched" from "which
+        // page to show", which the executor does not do yet.
+        let mut collect = |row: freally_index::name_index::NameRow<'_>| {
+            stats.candidates += 1;
+            let cand = NameCand::from_row(row);
+            if skip_name_filter || evaluator.matches(&cand) {
+                survivors_ids.push(row.file_id);
+                if path_may_decide && row.prefix().is_none() {
+                    path_undecided = true;
+                }
+                if may_push {
+                    names_buf.push_str(&String::from_utf8_lossy(cand.name));
+                    names_end.push(names_buf.len() as u32);
+                }
+                if sole.is_some() {
+                    keys_buf.extend_from_slice(row.key);
+                    keys_end.push(keys_buf.len() as u32);
+                }
+            }
+        };
+        idx.name_index().for_each_with_ext(&exts, cap, &mut collect);
+        truncated = cap != 0 && stats.candidates >= cap;
     } else {
         let mut emitted = 0usize;
         idx.name_index().for_each_live(|row| {
@@ -748,6 +807,11 @@ fn execute_full(
         });
     }
     stats.name_survivors = survivors_ids.len();
+    // What a status bar shows. Distinct from `final_hits`, which is the
+    // size of the page, and from `candidates`, which counts rows looked
+    // at rather than rows that matched.
+    stats.total_matches = survivors_ids.len();
+    stats.truncated = truncated;
 
     // Every survivor had a prefix, so the name pass answered `path:`
     // exactly and the hydrated pass has nothing to add.
@@ -1466,6 +1530,39 @@ fn name_decidable(node: &QueryNode) -> bool {
         QueryNode::Not(inner) => name_decidable(inner),
         QueryNode::And(parts) | QueryNode::Or(parts) => parts.iter().all(name_decidable),
         QueryNode::Lens { inner, .. } => name_decidable(inner),
+    }
+}
+
+/// The extension set a query *requires*, when it requires one.
+///
+/// A query that must match one of a handful of extensions can be answered
+/// by scanning the name index's extension column instead of walking every
+/// row — see [`freally_index::name_index::NameIndex::for_each_with_ext`].
+/// This is the shape Everything's Audio and Compressed filters have, and
+/// the shape that has no trigram seed available: a union of sixty
+/// extensions cannot seed on one of them without dropping the other
+/// fifty-nine's matches.
+///
+/// Only a **required** conjunct counts. Under an `Or` the extension test
+/// is one alternative among several, so rows failing it can still match;
+/// under a `Not` it is the rows *outside* the set that qualify. Either
+/// would turn a scan of the set into a wrong answer rather than a slow
+/// one, so both give up.
+fn required_extensions(node: &QueryNode) -> Option<Vec<String>> {
+    match node {
+        QueryNode::Modifier(m) => match &m.kind {
+            ModifierKind::Ext(exts) if !exts.is_empty() => Some(exts.clone()),
+            _ => None,
+        },
+        QueryNode::QuickFilter(qf) => {
+            Some(qf.extensions().iter().map(|e| (*e).to_string()).collect())
+        }
+        // Every arm of an AND must hold, so any one of them that names an
+        // extension set bounds the whole query. The first is as good as
+        // any: they would have to agree to both be satisfiable.
+        QueryNode::And(parts) => parts.iter().find_map(required_extensions),
+        QueryNode::Lens { inner, .. } => required_extensions(inner),
+        _ => None,
     }
 }
 

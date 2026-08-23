@@ -8,6 +8,8 @@
   import { registry } from "../../lib/commands/registry.svelte";
   import * as files from "../../lib/ipc/files";
   import { formatBytes, formatDateMs } from "../../lib/util/format";
+  import { queryStore } from "../../lib/stores/query.svelte";
+  import { matchSegments, termsFromTokens } from "../../lib/util/match_marks";
   import { t } from "../../lib/i18n/t";
 
   interface Props {
@@ -45,6 +47,22 @@
       case "ext": return hit.ext;
     }
   }
+  // The literal terms the user typed, for bolding them inside the row.
+  //
+  // Derived once per row from the shared parse report rather than per
+  // cell: the report changes on a keystroke, not on a row, and every
+  // visible row wants the same answer.
+  const terms = $derived(termsFromTokens(queryStore.report?.tokens));
+  // Only the two text columns are worth marking. Bolding a fragment of a
+  // formatted size or date would mark a coincidence — `report` cannot
+  // appear in `1.2 MB`, but a term like `2024` very much can, and it
+  // would not be why the row matched.
+  function marks(id: ColumnId, text: string) {
+    return id === "name" || id === "path"
+      ? matchSegments(text, terms)
+      : [{ text, hit: false }];
+  }
+
   // View → Rendering → Show tooltips: when enabled, hovering a row
   // surfaces the full path (the same string the Path column truncates).
   const showTooltips = $derived(
@@ -112,7 +130,8 @@
           <span class="row-icon fallback" aria-hidden="true">{iconFallback}</span>
         {/if}
       {/if}
-      {cellText(col.id)}
+      {#each marks(col.id, cellText(col.id)) as seg, i (i)}{#if seg.hit}<mark
+            class="match">{seg.text}</mark>{:else}{seg.text}{/if}{/each}
       {#if col.id === "name" && hit.volume_offline}
         <!-- SRC-M14: the drive this file lives on is not plugged in.
              Shown on the name cell because that is the one column the
@@ -152,6 +171,19 @@
     white-space: nowrap;
     background: rgba(127, 127, 127, 0.2);
     color: var(--text-secondary);
+  }
+  /* The run of characters the user typed.
+     `<mark>` for the semantics — a screen reader announces it as marked
+     text, which is exactly what it is — but none of the default styling.
+     The browser default is a yellow block that fights every theme and
+     turns a list of fifty rows into a highlighter accident; weight is
+     what the eye needs here, and `inherit` on colour and background keeps
+     the mark legible on a selected or hovered row instead of punching a
+     light rectangle through it. */
+  .row :global(mark.match) {
+    background: transparent;
+    color: inherit;
+    font-weight: 700;
   }
   .row:hover {
     background: var(--row-highlighted-bg, var(--bg-surface-2));

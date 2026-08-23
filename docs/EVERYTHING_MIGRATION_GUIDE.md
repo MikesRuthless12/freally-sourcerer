@@ -57,7 +57,25 @@ parentheses for grouping.
 Diacritics — are in Search, with the same meanings.
 
 **Quick filters** (Everything, Audio, Compressed, Document, Executable,
-Folder, Picture, Video) are the same set, in the same place.
+Folder, Picture, Video) are the same set, in the same place — and every
+extension Everything's own filters carry is in Freally's, checked by a test
+that names them one by one. Nothing you could find under a filter in
+Everything goes missing here.
+
+Freally's lists are longer: 65 audio extensions against Everything's 33, 79
+video, 77 image, 86 document, 70 archive. The additions are formats
+Everything's defaults predate or omit — Opus, AVIF, JXL, HEIC, camera RAW
+from every major manufacturer, zstd, the OpenDocument family, ebooks, and
+the Apple iWork formats. Everything's `r00`…`r29` split-RAR volumes are
+kept, because a split archive really does land on disk as thirty files.
+
+**One deliberate difference.** Everything files source code — `c`, `cpp`,
+`h`, `java`, `lua` — under **Document**. Freally does not: it indexes 32
+languages through a dedicated code extractor, and answering "show me
+documents" with a directory of `.rs` files is not what the filter is for.
+Plain-text data formats (`ini`, `csv`, `xml`, `json`, `yaml`, `log`) do stay
+under Document, because those are what people mean by it. If you relied on
+Everything's behaviour, `ext:c;cpp;h` gets you the old set.
 
 ---
 

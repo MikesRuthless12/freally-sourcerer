@@ -159,3 +159,78 @@ fn a_predicate_that_needs_hydration_still_pages_correctly() {
     assert_page_matches(&idx, "item size:>1005", sort);
     assert_page_matches(&idx, "item ext:txt", sort);
 }
+
+/// The status-bar number is the whole match count, not the page size.
+///
+/// Everything reports "531,129 objects" beside a first page of twenty-five
+/// rows. Freally reported the page, because the only count it kept was the
+/// number of rows it had hydrated. `total_matches` is the number a user
+/// reads to know how big their result actually is, and it must not move
+/// when `limit` does.
+#[test]
+fn the_match_count_is_the_total_not_the_page() {
+    let idx = fixture();
+    let parsed = parse("item").expect("parses");
+
+    let wide = execute(
+        &idx,
+        &parsed,
+        ExecOpts {
+            limit: 1000,
+            ..Default::default()
+        },
+    )
+    .expect("execute");
+
+    let narrow = execute(
+        &idx,
+        &parsed,
+        ExecOpts {
+            limit: 3,
+            ..Default::default()
+        },
+    )
+    .expect("execute");
+
+    assert_eq!(
+        wide.stats.total_matches, narrow.stats.total_matches,
+        "the total moved when the page size did"
+    );
+    assert!(
+        wide.stats.total_matches > 3,
+        "fixture too small to tell a total from a page"
+    );
+    assert_eq!(narrow.rows().len(), 3, "the page should honour the limit");
+    assert!(!wide.stats.truncated, "nothing here should hit the cap");
+}
+
+/// And the page a small limit returns is the front of the page a large
+/// one returns — the row-id selection must order the same way the full
+/// sort does, or the first three rows would not be the first three.
+#[test]
+fn a_small_page_is_the_front_of_a_large_one() {
+    let idx = fixture();
+    let parsed = parse("item").expect("parses");
+    let wide = execute(
+        &idx,
+        &parsed,
+        ExecOpts {
+            limit: 1000,
+            ..Default::default()
+        },
+    )
+    .expect("execute");
+    let narrow = execute(
+        &idx,
+        &parsed,
+        ExecOpts {
+            limit: 3,
+            ..Default::default()
+        },
+    )
+    .expect("execute");
+
+    let wide_names: Vec<String> = wide.rows().iter().take(3).map(|r| r.name.clone()).collect();
+    let narrow_names: Vec<String> = narrow.rows().iter().map(|r| r.name.clone()).collect();
+    assert_eq!(wide_names, narrow_names);
+}
