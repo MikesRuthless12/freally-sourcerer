@@ -775,24 +775,53 @@ impl NameIndex {
     /// background task.
     pub fn flush(&self) -> Result<(), IndexError> {
         let inner = self.inner.read();
-        // Header.
-        let mut idx = Vec::with_capacity(64 + inner.heap.len());
+        atomic_write(&self.idx_path, &Self::header(&inner))
+    }
+
+    /// `name.idx`'s header: magic, version, row count, heap length.
+    ///
+    /// **This is all `flush` writes, and the body below is why.**
+    fn header(inner: &Inner) -> Vec<u8> {
+        let mut idx = Vec::with_capacity(24);
         idx.extend_from_slice(MAGIC);
         idx.extend_from_slice(&VERSION.to_le_bytes());
         idx.extend_from_slice(&(inner.rows.len() as u32).to_le_bytes());
         idx.extend_from_slice(&(inner.heap.len() as u64).to_le_bytes());
-        // Heap.
+        idx
+    }
+
+    /// Serialize the whole index — heap, row table, file ids, trigram
+    /// postings — and write it beside the header.
+    ///
+    /// **Not called from [`flush`](Self::flush), for the same reason
+    /// [`build_suffix_array`](Self::build_suffix_array) is not.** It was,
+    /// and it made every commit cost the size of the entire index rather
+    /// than the size of what had changed. `Index::commit` runs every
+    /// 5 000 events during a scan, so growing a fixture to five million
+    /// rows wrote a quarter of a *terabyte* — the body is roughly 350 MB
+    /// by then, and there are a thousand commits on the way. Fixture
+    /// construction fell from 2 272 rows/s at two hundred thousand to
+    /// 362 rows/s at one and a half million, all of it here.
+    ///
+    /// And nothing reads it. [`load_if_exists`](Self::load_if_exists)
+    /// validates the header and stops; the in-memory index is re-derived
+    /// from SQLite on open, which is what makes SQLite the canonical
+    /// store rather than a second copy. Kept, rather than deleted,
+    /// because the format is part of the on-disk layout and a load path
+    /// that wanted it would want exactly this — but from a maintenance
+    /// pass, not from every commit.
+    pub fn write_full_index(&self) -> Result<(), IndexError> {
+        let inner = self.inner.read();
+        let mut idx = Self::header(&inner);
+        idx.reserve(inner.heap.len() + inner.rows.len() * 16);
         idx.extend_from_slice(&inner.heap);
-        // Row table.
         for (start, len) in &inner.rows {
             idx.extend_from_slice(&start.to_le_bytes());
             idx.extend_from_slice(&len.to_le_bytes());
         }
-        // file_id table parallel to rows.
         for fid in &inner.file_ids {
             idx.extend_from_slice(&fid.to_le_bytes());
         }
-        // Trigram postings: count + (key, count, payload).
         idx.extend_from_slice(&(inner.trigrams.len() as u32).to_le_bytes());
         for (key, postings) in &inner.trigrams {
             idx.extend_from_slice(key);
@@ -802,8 +831,7 @@ impl NameIndex {
                 idx.extend_from_slice(&r.to_le_bytes());
             }
         }
-        atomic_write(&self.idx_path, &idx)?;
-        Ok(())
+        atomic_write(&self.idx_path, &idx)
     }
 
     /// Build and persist the suffix array over the packed heap.
@@ -1179,6 +1207,34 @@ mod tests {
             ni.upsert(&crate::test_row(i as i64, n)).expect("upsert");
         }
         (dir, ni)
+    }
+
+    /// A commit must cost what changed, not what the index holds.
+    ///
+    /// Both halves of `flush` used to be O(entire index): the suffix
+    /// array, and the serialized body of `name.idx`. Neither is read.
+    /// Asserting on the *file size* rather than on a duration — a timing
+    /// assertion on a shared runner measures the runner, and the thing
+    /// that went wrong is that a commit produced hundreds of megabytes at
+    /// all.
+    #[test]
+    fn a_commit_writes_a_header_not_the_whole_index() {
+        let (dir, ni) = index_with(&["alpha.txt", "beta.txt", "gamma.txt"]);
+        ni.flush().expect("flush");
+        let idx = dir.path().join("name.idx");
+        let flushed = std::fs::metadata(&idx).expect("stat").len();
+        assert_eq!(flushed, 24, "flush wrote a body, not just the header");
+
+        // The body is still writable on demand, and is bigger — which is
+        // the whole point of not writing it a thousand times per scan.
+        ni.write_full_index().expect("full");
+        let full = std::fs::metadata(&idx).expect("stat").len();
+        assert!(full > flushed, "the full index should exceed the header");
+
+        // And a header-only file still opens: the load path validates the
+        // header and re-derives everything from SQLite.
+        ni.flush().expect("reflush");
+        NameIndex::open(dir.path()).expect("a header-only index must open");
     }
 
     /// The commit path must not build the suffix array.
