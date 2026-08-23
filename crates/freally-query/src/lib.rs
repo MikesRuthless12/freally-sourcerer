@@ -32,24 +32,29 @@ pub mod cache;
 pub mod error;
 pub mod exec;
 pub mod keywords;
+pub mod narrowing;
 pub mod natural;
 pub mod optimizer;
 pub mod opts;
 pub mod parser;
 pub mod quick_filters;
 pub mod report;
+pub mod stats;
 
 pub use ast::{
     AttribFlag, AudioPredicate, DateBound, DupeKey, EmptyKind, LensKind, ModifierKind,
-    ModifierPredicate, Query, QueryNode, RelativeDate, SizeOp, SizeUnit, TextPattern,
+    ModifierPredicate, PropertyPredicate, PropertyTest, Query, QueryNode, RelativeDate, SizeOp,
+    SizeUnit, TextPattern,
 };
 pub use cache::PlanCache;
 pub use error::{ParseError, QueryError};
 pub use exec::{
-    DupeGroup, ExecPlan, ExecStats, Hit, ResultSet, VolumeCatalogs, execute, execute_with,
-    execute_with_audio, execute_with_catalogs,
+    DupeGroup, ExecPlan, ExecStats, Hit, Lenses, ResultSet, VolumeCatalogs, execute,
+    execute_narrowing, execute_narrowing_with_lenses, execute_with, execute_with_audio,
+    execute_with_catalogs, execute_with_lenses,
 };
-pub use keywords::{MODIFIER_KEYS, QUICK_FILTER_KEYS};
+pub use keywords::{MODIFIER_KEYS, QUICK_FILTER_KEYS, all_modifier_keys, property_modifier_keys};
+pub use narrowing::Narrowing;
 pub use optimizer::{is_audio_only_route, is_similarity_route, optimize, selectivity_rank};
 pub use opts::{ExecOpts, MatchMode, SortField, SortOrder, SortSpec};
 pub use parser::{ParseOpts, parse, parse_with};
@@ -58,3 +63,4 @@ pub use report::{
     AstNode, ErrorCode, ErrorInfo, ModifierDetail, ParseReport, TokenInfo, TokenKind, TokenSpan,
     parse_to_report,
 };
+pub use stats::{Breakdown, ResultStats, StatRow, summarize};

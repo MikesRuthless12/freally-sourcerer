@@ -56,6 +56,29 @@ pub use pipeline::{DEFAULT_CAPACITY, EventQueue};
 pub use store::FileRow;
 pub use volume_map::VolumeMap;
 
+/// A minimal [`FileRow`] for unit tests that only exercise the name.
+///
+/// Lives here rather than in either module's `mod tests` because both
+/// `name_index` and `phonetic` need it, and a second copy is how the two
+/// would drift into disagreeing about what a row looks like.
+#[cfg(test)]
+pub(crate) fn test_row(file_id: i64, name: &str) -> FileRow {
+    FileRow {
+        file_id,
+        path: std::path::PathBuf::from(format!("/t/{name}")),
+        name: name.to_string(),
+        name_lower: name.to_lowercase(),
+        ext: std::path::Path::new(name)
+            .extension()
+            .map(|e| e.to_string_lossy().to_lowercase()),
+        size: 0,
+        mtime_ns: 0,
+        ctime_ns: 0,
+        attrs: 0,
+        volume: "t".into(),
+    }
+}
+
 /// Tantivy writer heap. Bumped to 256 MiB so the bulk-bootstrap path
 /// can ingest a full NTFS MFT walk (~1M files) without forcing
 /// intermediate segment commits — those are the dominant cost in the
@@ -172,7 +195,7 @@ impl Index {
         // tombstones the old row and writes a fresh one — idempotent
         // by file_id.
         self.store.iter_all(|row| {
-            if let Err(e) = self.name_index.upsert(row.file_id as u64, &row.name_lower) {
+            if let Err(e) = self.name_index.upsert(&row) {
                 warn!(?e, file_id = row.file_id, "name-index recovery upsert");
             }
         })?;
@@ -225,6 +248,16 @@ impl Index {
         let built = Arc::new(dirstats::DirStats::build(&self.store)?);
         *self.dir_stats.lock() = Some((generation, Arc::clone(&built)));
         Ok(built)
+    }
+
+    /// How many events this index has applied.
+    ///
+    /// A monotonic stamp for "the contents have not changed since", which
+    /// is what [`Index::dir_stats`] memoizes on and what the query side's
+    /// incremental narrowing needs: a cached survivor set is only safe to
+    /// refine while no create, delete or rename has landed under it.
+    pub fn mutation_generation(&self) -> u64 {
+        self.manifest.lock().applied_events
     }
 
     pub fn stats(&self) -> Result<IndexStats, IndexError> {
@@ -330,7 +363,7 @@ impl Index {
                     if batch.len() >= 8192 {
                         self.store.bulk_upsert(&batch)?;
                         for r in &batch {
-                            self.name_index.upsert(r.file_id as u64, &r.name_lower)?;
+                            self.name_index.upsert(r)?;
                         }
                         rebuilt += batch.len() as u64;
                         batch.clear();
@@ -341,7 +374,7 @@ impl Index {
         if !batch.is_empty() {
             self.store.bulk_upsert(&batch)?;
             for r in &batch {
-                self.name_index.upsert(r.file_id as u64, &r.name_lower)?;
+                self.name_index.upsert(r)?;
             }
             rebuilt += batch.len() as u64;
         }
@@ -441,8 +474,7 @@ impl Index {
             self.fields.volume => row.volume.clone(),
         ))?;
         self.store.upsert(&row)?;
-        self.name_index
-            .upsert(row.file_id as u64, &row.name_lower)?;
+        self.name_index.upsert(&row)?;
         Ok(())
     }
 
@@ -480,6 +512,12 @@ impl Index {
             ))?;
             self.store
                 .update_modify(row.file_id, row.size, row.mtime_ns, row.attrs)?;
+            // The name is unchanged, so the name index keeps its row and
+            // its postings — but it caches these three columns to answer
+            // `size:` / `date:` / `attrib:` without hydrating, and a
+            // stale cache is a wrong answer.
+            self.name_index
+                .update_columns(row.file_id as u64, row.size, row.mtime_ns, row.attrs);
         } else {
             // Modify before Create — synthesize a Create. Only happens
             // when the index opened mid-stream.
@@ -554,8 +592,7 @@ impl Index {
         ))?;
         // Update the name index: remove old file_id, upsert under new.
         self.name_index.remove(old_id as u64)?;
-        self.name_index
-            .upsert(new_row.file_id as u64, &new_row.name_lower)?;
+        self.name_index.upsert(&new_row)?;
         Ok(())
     }
 
@@ -585,6 +622,8 @@ impl Index {
                 self.fields.volume => row.volume.clone(),
             ))?;
             self.store.update_attrs(file_id, attrs as u64)?;
+            self.name_index
+                .update_columns(row.file_id as u64, row.size, row.mtime_ns, row.attrs);
         }
         Ok(())
     }

@@ -63,3 +63,30 @@ describe("sortStore", () => {
     expect(sortStore.applied(hits).map((h) => h.file_id)).toEqual(["b", "c", "a"]);
   });
 });
+
+describe("sorting a property column", () => {
+  // SRC-N06. `applied()` multiplies `compare`'s answer by the direction,
+  // so a fixed `1` for "this row has no value" meant last ascending and
+  // *first* descending — a page of blanks where the largest values
+  // should have been, which is the opposite of what the code said it
+  // did.
+  const mixed: QueryHit[] = [
+    { ...hits[0]!, file_id: "big", props: { width: 4000 } },
+    { ...hits[1]!, file_id: "small", props: { width: 100 } },
+    { ...hits[2]!, file_id: "none" }
+  ];
+
+  beforeEach(() => {
+    sortStore.setField("prop:width");
+    sortStore.setOrder("asc");
+  });
+
+  it("sorts by the property value ascending, blanks last", () => {
+    expect(sortStore.applied(mixed).map((h) => h.file_id)).toEqual(["small", "big", "none"]);
+  });
+
+  it("keeps blanks last when the arrow flips", () => {
+    sortStore.setOrder("desc");
+    expect(sortStore.applied(mixed).map((h) => h.file_id)).toEqual(["big", "small", "none"]);
+  });
+});

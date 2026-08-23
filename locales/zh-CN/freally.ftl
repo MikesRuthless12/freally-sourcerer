@@ -1019,3 +1019,33 @@ media-volume = 音量
 
 ops-not-undoable-trash-restore-unsupported = This delete cannot be undone: macOS does not let apps restore from the Trash. Open the Trash in Finder and use Put Back.
 ops-not-undoable-source-changed = This cannot be undone: the file has moved or changed since the operation.
+
+# SRC-N01 .. N07 — 属性透镜。属性名称由注册表键派生，不做翻译。
+lens-property = 属性
+settings-lp-blurb = 在查询首次问到某个文件时读取其容器头部 — 图像尺寸、EXIF、文档作者、二进制架构 — 并缓存结果，直到文件发生变化。
+settings-lp-enable = 启用属性透镜
+settings-lp-budget = 每个文件的提取时间上限
+section-lp-groups = 属性分组
+section-lp-columns = 列
+settings-lp-auto-layouts = 仅选择一种类型时自动切换列
+section-lp-sqlite = SQLite 数据库
+settings-lp-sqlite-blurb = 表名和列名始终会被索引。行内容不会，除非你打开此项 — 下载文件夹里的数据库是别人应用的数据。
+settings-lp-sqlite-rows = 索引文本列的前若干行
+column-add = 添加列
+column-remove = 移除“{ $name }”列
+stats-title = 结果统计
+stats-open-hint = 显示这些结果的统计
+stats-loading = 正在汇总…
+stats-failed = 无法汇总这些结果：{ $error }
+stats-truncated = 已统计前 200,000 个匹配项；下面的每个数字都是下限。
+stats-files = 文件
+stats-folders = 文件夹
+stats-total-bytes = 总大小
+stats-extremes = 极值
+stats-largest = 最大
+stats-oldest = 最旧
+stats-newest = 最新
+stats-by-kind = 按种类
+stats-by-extension = 按扩展名
+yes = 是
+no = 否

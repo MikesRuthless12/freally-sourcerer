@@ -212,6 +212,16 @@ const FALLBACK: SettingsState = {
     silence_threshold_dbfs: -60,
     re_extract_on_modify: true
   },
+  // SRC-N01. Kept in step with the Rust defaults in
+  // `src-tauri/src/commands/settings.rs`; this copy is what the UI
+  // renders from before the first `settings_get` answers.
+  lens_property: {
+    enabled: true,
+    disabled_groups: [],
+    budget_ms: 750,
+    sqlite_row_peek: false,
+    auto_layouts: true
+  },
   // §8.19
   lens_similarity: { enabled: true, signature_size: 128, bands: 16, recall_threshold: 0.95, result_cap: 50 },
   // §8.23
@@ -329,6 +339,7 @@ const PANEL_KEYS: Record<PanelId, (keyof SettingsState)[]> = {
   "lenses.filename": ["lens_filename"],
   "lenses.content": ["lens_content"],
   "lenses.audio": ["lens_audio"],
+  "lenses.property": ["lens_property"],
   "lenses.similarity": ["lens_similarity"],
   "lenses.custom": [],
   "network.https": [],
@@ -353,6 +364,22 @@ class SettingsStore {
       console.warn("[settings] using fallback (IPC unavailable):", e);
     }
     this.loaded = true;
+    // The daemon keeps none of this across a restart. `PropertyCache`
+    // comes back enabled, with no groups disabled and the default
+    // budget, because nothing on its side is persisted: only `flush()`
+    // ever told it. So a lens the user switched off, or that privacy
+    // mode switched off, was quietly back on after the next daemon
+    // start, with the UI still showing it off. Replaying the loaded
+    // state here closes that window.
+    //
+    // Silent, unlike `flush`: at bootstrap the daemon may not be
+    // listening yet, and a toast about that would be the first thing
+    // the user sees. The next flush re-sends the same state anyway.
+    try {
+      await invoke("settings_apply_to_daemon", { state: this.state });
+    } catch (e) {
+      console.warn("[settings] daemon not ready for settings.apply:", e);
+    }
   }
 
   snapshot() {

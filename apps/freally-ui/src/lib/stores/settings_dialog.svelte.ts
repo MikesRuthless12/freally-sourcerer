@@ -44,6 +44,7 @@ export type PanelId =
   | "lenses.filename"
   | "lenses.content"
   | "lenses.audio"
+  | "lenses.property"
   | "lenses.similarity"
   | "lenses.custom"
   | "network.https"
@@ -73,6 +74,7 @@ export const PANEL_IDS: PanelId[] = [
   "lenses.filename",
   "lenses.content",
   "lenses.audio",
+  "lenses.property",
   "lenses.similarity",
   "lenses.custom",
   "network.https",
@@ -214,6 +216,7 @@ class SettingsDialogModel {
         break;
       case "lenses.content":
       case "lenses.audio":
+      case "lenses.property":
       case "lenses.similarity":
         await settingsStore.resetPanel(p);
         break;

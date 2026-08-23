@@ -1019,3 +1019,33 @@ media-volume = Âm lượng
 
 ops-not-undoable-trash-restore-unsupported = This delete cannot be undone: macOS does not let apps restore from the Trash. Open the Trash in Finder and use Put Back.
 ops-not-undoable-source-changed = This cannot be undone: the file has moved or changed since the operation.
+
+# SRC-N01 .. N07 — thấu kính thuộc tính. Tên thuộc tính bắt nguồn từ khóa sổ đăng ký và không được dịch.
+lens-property = Thuộc tính
+settings-lp-blurb = Đọc phần đầu của tệp — kích thước ảnh, EXIF, tác giả tài liệu, kiến trúc tệp nhị phân — ngay khi một truy vấn hỏi tới, rồi lưu kết quả cho đến khi tệp thay đổi.
+settings-lp-enable = Bật thấu kính thuộc tính
+settings-lp-budget = Giới hạn thời gian trích xuất mỗi tệp
+section-lp-groups = Nhóm thuộc tính
+section-lp-columns = Cột
+settings-lp-auto-layouts = Tự đổi cột khi chỉ chọn một loại
+section-lp-sqlite = Cơ sở dữ liệu SQLite
+settings-lp-sqlite-blurb = Tên bảng và tên cột luôn được lập chỉ mục. Nội dung hàng thì không, trừ khi bạn bật mục này — một cơ sở dữ liệu trong thư mục tải về là dữ liệu ứng dụng của ai đó.
+settings-lp-sqlite-rows = Lập chỉ mục các hàng đầu tiên của cột văn bản
+column-add = Thêm cột
+column-remove = Bỏ cột { $name }
+stats-title = Thống kê kết quả
+stats-open-hint = Hiện thống kê của các kết quả này
+stats-loading = Đang tổng hợp…
+stats-failed = Không thể tổng hợp các kết quả này: { $error }
+stats-truncated = Đã đếm 200.000 kết quả đầu tiên; mọi con số bên dưới là mức tối thiểu.
+stats-files = Tệp
+stats-folders = Thư mục
+stats-total-bytes = Tổng dung lượng
+stats-extremes = Giá trị cực trị
+stats-largest = Lớn nhất
+stats-oldest = Cũ nhất
+stats-newest = Mới nhất
+stats-by-kind = Theo loại
+stats-by-extension = Theo phần mở rộng
+yes = Có
+no = Không

@@ -1019,3 +1019,33 @@ media-volume = Volume
 
 ops-not-undoable-trash-restore-unsupported = This delete cannot be undone: macOS does not let apps restore from the Trash. Open the Trash in Finder and use Put Back.
 ops-not-undoable-source-changed = This cannot be undone: the file has moved or changed since the operation.
+
+# SRC-N01 .. N07 — de eigenschappenlens. Eigenschapsnamen komen uit de registersleutel en worden niet vertaald.
+lens-property = Eigenschappen
+settings-lp-blurb = Leest bestandsheaders — afbeeldingsafmetingen, EXIF, documentauteurs, binaire architectuur — zodra een zoekopdracht ernaar vraagt, en onthoudt het antwoord tot het bestand verandert.
+settings-lp-enable = Eigenschappenlens inschakelen
+settings-lp-budget = Extractietijd per bestand
+section-lp-groups = Eigenschapsgroepen
+section-lp-columns = Kolommen
+settings-lp-auto-layouts = Kolommen automatisch wisselen bij één gekozen type
+section-lp-sqlite = SQLite-databases
+settings-lp-sqlite-blurb = Tabel- en kolomnamen worden altijd geïndexeerd. Rij-inhoud niet, tenzij u dit inschakelt — een database in de downloadmap is iemands toepassingsgegevens.
+settings-lp-sqlite-rows = Eerste rijen van tekstkolommen indexeren
+column-add = Kolom toevoegen
+column-remove = Kolom { $name } verwijderen
+stats-title = Resultaatstatistieken
+stats-open-hint = Statistieken van deze resultaten tonen
+stats-loading = Samenvatten…
+stats-failed = Kon deze resultaten niet samenvatten: { $error }
+stats-truncated = De eerste 200.000 treffers zijn geteld; elk getal hieronder is een ondergrens.
+stats-files = Bestanden
+stats-folders = Mappen
+stats-total-bytes = Totale grootte
+stats-extremes = Uitersten
+stats-largest = Grootste
+stats-oldest = Oudste
+stats-newest = Nieuwste
+stats-by-kind = Op soort
+stats-by-extension = Op extensie
+yes = Ja
+no = Nee

@@ -36,6 +36,7 @@ freally-journal = { path = "../freally-journal" }
 freally-query = { path = "../freally-query" }
 freally-extractors = { path = "../freally-extractors" }
 freally-audio = { path = "../freally-audio" }
+freally-properties = { path = "../freally-properties" }
 freally-similarity = { path = "../freally-similarity" }
 freally-extractor-host = { path = "../freally-extractor-host" }
 

@@ -1019,3 +1019,33 @@ media-volume = مستوى الصوت
 
 ops-not-undoable-trash-restore-unsupported = This delete cannot be undone: macOS does not let apps restore from the Trash. Open the Trash in Finder and use Put Back.
 ops-not-undoable-source-changed = This cannot be undone: the file has moved or changed since the operation.
+
+# SRC-N01 .. N07 — عدسة الخصائص. أسماء الخصائص نفسها مشتقة من مفتاح السجل ولا تُترجم.
+lens-property = الخصائص
+settings-lp-blurb = يقرأ ترويسات الملفات — أبعاد الصور وبيانات EXIF ومؤلفي المستندات ومعمارية البرامج — عند أول استعلام يسأل عن الملف، ثم يخزّن النتيجة حتى يتغيّر الملف.
+settings-lp-enable = تفعيل عدسة الخصائص
+settings-lp-budget = حدّ زمني لاستخراج كل ملف
+section-lp-groups = مجموعات الخصائص
+section-lp-columns = الأعمدة
+settings-lp-auto-layouts = تبديل الأعمدة تلقائيًا عند اختيار نوع واحد
+section-lp-sqlite = قواعد بيانات SQLite
+settings-lp-sqlite-blurb = تُفهرس أسماء الجداول والأعمدة دائمًا. أما محتويات الصفوف فلا تُفهرس إلا إذا فعّلت هذا الخيار — فقاعدة البيانات في مجلد التنزيلات هي بيانات تطبيق يخصّ أحدهم.
+settings-lp-sqlite-rows = فهرسة أوائل صفوف الأعمدة النصية
+column-add = إضافة عمود
+column-remove = إزالة عمود { $name }
+stats-title = إحصاءات النتائج
+stats-open-hint = عرض إحصاءات هذه النتائج
+stats-loading = جارٍ التلخيص…
+stats-failed = تعذّر تلخيص هذه النتائج: { $error }
+stats-truncated = جرى عدّ أول 200000 نتيجة؛ كل رقم أدناه هو حدّ أدنى.
+stats-files = الملفات
+stats-folders = المجلدات
+stats-total-bytes = الحجم الإجمالي
+stats-extremes = القيم القصوى
+stats-largest = الأكبر
+stats-oldest = الأقدم
+stats-newest = الأحدث
+stats-by-kind = حسب النوع
+stats-by-extension = حسب الامتداد
+yes = نعم
+no = لا

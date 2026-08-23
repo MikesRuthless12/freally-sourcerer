@@ -50,8 +50,11 @@ const ATTR_DIRECTORY: u32 = 0x0000_0010;
 /// query crate; `freally-indexd` sees both and asserts they match
 /// (`audio_extensions_match_the_quick_filter`).
 pub const AUDIO_EXTENSIONS: &[&str] = &[
-    "aac", "aif", "aiff", "alac", "ape", "flac", "m4a", "mid", "midi", "mka", "mp1", "mp2", "mp3",
-    "mpc", "ogg", "oga", "opus", "ra", "tta", "wav", "wma", "wv",
+    "669", "aa", "aac", "aax", "ac3", "aif", "aifc", "aiff", "alac", "amr", "ape", "at3", "au",
+    "caf", "cda", "dff", "dsf", "dts", "eac3", "fla", "flac", "gsm", "it", "kar", "la", "m1a",
+    "m2a", "m4a", "m4b", "m4r", "mid", "midi", "mka", "mod", "mp1", "mp2", "mp3", "mpa", "mpc",
+    "mtm", "ofr", "ofs", "oga", "ogg", "oma", "opus", "pcm", "ra", "rmi", "s3m", "shn", "snd",
+    "spc", "spx", "stm", "tak", "tta", "umx", "voc", "vqf", "w64", "wav", "wma", "wv", "xm",
 ];
 
 /// Every interop format Freally reads or writes.
@@ -484,6 +487,7 @@ mod tests {
             volume: String::new(),
             volume_label: None,
             volume_offline: false,
+            props: Default::default(),
         }
     }
 

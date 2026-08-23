@@ -1019,3 +1019,33 @@ media-volume = Ses düzeyi
 
 ops-not-undoable-trash-restore-unsupported = This delete cannot be undone: macOS does not let apps restore from the Trash. Open the Trash in Finder and use Put Back.
 ops-not-undoable-source-changed = This cannot be undone: the file has moved or changed since the operation.
+
+# SRC-N01 .. N07 — özellik merceği. Özellik adları kayıt anahtarından türetilir ve çevrilmez.
+lens-property = Özellikler
+settings-lp-blurb = Bir arama ilk kez sorduğunda dosya başlıklarını okur — görüntü boyutları, EXIF, belge yazarları, ikili mimari — ve dosya değişene kadar yanıtı saklar.
+settings-lp-enable = Özellik merceğini etkinleştir
+settings-lp-budget = Dosya başına çıkarma süresi
+section-lp-groups = Özellik grupları
+section-lp-columns = Sütunlar
+settings-lp-auto-layouts = Tek bir tür süzgeci seçildiğinde sütunları otomatik değiştir
+section-lp-sqlite = SQLite veritabanları
+settings-lp-sqlite-blurb = Tablo ve sütun adları her zaman dizinlenir. Satır içerikleri ise yalnızca bunu açarsanız — indirilenler klasöründeki bir veritabanı birinin uygulama verisidir.
+settings-lp-sqlite-rows = Metin sütunlarının ilk satırlarını dizinle
+column-add = Sütun ekle
+column-remove = { $name } sütununu kaldır
+stats-title = Sonuç istatistikleri
+stats-open-hint = Bu sonuçların istatistiklerini göster
+stats-loading = Özetleniyor…
+stats-failed = Bu sonuçlar özetlenemedi: { $error }
+stats-truncated = İlk 200.000 eşleşme sayıldı; aşağıdaki her sayı bir alt sınırdır.
+stats-files = Dosyalar
+stats-folders = Klasörler
+stats-total-bytes = Toplam boyut
+stats-extremes = Uç değerler
+stats-largest = En büyük
+stats-oldest = En eski
+stats-newest = En yeni
+stats-by-kind = Türe göre
+stats-by-extension = Uzantıya göre
+yes = Evet
+no = Hayır

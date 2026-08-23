@@ -26,6 +26,7 @@
 //! load/flush. The Phase-5 query side will reuse the same maps without
 //! changes.
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::fs::OpenOptions;
 use std::io::Write;
@@ -37,6 +38,7 @@ use parking_lot::RwLock;
 use unicode_normalization::UnicodeNormalization;
 
 use crate::error::IndexError;
+use crate::store::FileRow;
 
 const MAGIC: &[u8; 8] = b"SRC-NAME";
 const VERSION: u32 = 1;
@@ -44,6 +46,16 @@ const VERSION: u32 = 1;
 /// Reserved row-id sentinel meaning "the row was logically removed but
 /// the slot has not yet been reclaimed by a compaction pass."
 const TOMBSTONE: u32 = u32::MAX;
+
+/// Extension id for a name that has no extension. Distinct from "the
+/// empty extension", which cannot occur — `path_to_row` yields `None`
+/// rather than `Some("")`.
+const NO_EXT: u32 = u32::MAX;
+
+/// Prefix id for a row whose path could not be split into
+/// prefix + lowercased name. Callers must treat it as "no answer here",
+/// never as "the path is empty" — see [`NameRow::prefix`].
+const NO_PREFIX: u32 = u32::MAX;
 
 #[derive(Default)]
 struct Inner {
@@ -53,6 +65,43 @@ struct Inner {
     rows: Vec<(u32, u32)>,
     /// `file_id` (from `Index`) for each row. Parallel to `rows`.
     file_ids: Vec<u64>,
+    /// Interned extension id per row, parallel to `rows`; `NO_EXT` for a
+    /// name with no extension. See [`Inner::ext_names`].
+    ext_ids: Vec<u32>,
+    /// Size, modified time and attributes per row, parallel to `rows`.
+    ///
+    /// These four columns are the difference between answering `ext:`,
+    /// `size:`, `date:` and `attrib:` from memory and hydrating every
+    /// surviving row out of SQLite first. Before they existed, `ext:json`
+    /// fetched 20 057 rows to return 1 000 — which is why it ran 17×
+    /// slower than a plain literal over the same corpus.
+    ///
+    /// The cost is about 180 MB at 5 M rows (8 + 8 + 8 + 4 bytes a row),
+    /// against the PRD's 1.5 GB budget. Extensions are interned rather
+    /// than stored, because a corpus of millions of files has tens of
+    /// distinct extensions.
+    sizes: Vec<u64>,
+    mtimes: Vec<i64>,
+    attrs: Vec<u64>,
+    /// Distinct extensions, indexed by the ids in `ext_ids`.
+    ext_names: Vec<String>,
+    /// Reverse of `ext_names`, for interning on upsert.
+    ext_intern: HashMap<String, u32>,
+    /// Interned path prefix per row — the id of everything before the
+    /// file name — parallel to `rows`; `NO_PREFIX` when the path could
+    /// not be split (see `Inner::prefixes`).
+    prefix_ids: Vec<u32>,
+    /// Distinct path prefixes, lowercased, trailing separator included,
+    /// indexed by the ids in `prefix_ids`.
+    ///
+    /// One entry per **directory**, not per file: `C:\\photos\\2024\\`
+    /// is stored once no matter how many photos are in it. That is the
+    /// whole reason this table exists rather than a path string on every
+    /// row — a real filesystem has one directory for every few dozen
+    /// files, so the text shrinks by that factor, and it is what makes
+    /// keeping paths in memory affordable at all.
+    prefixes: Vec<Box<str>>,
+    prefix_intern: HashMap<Box<str>, u32>,
     /// Reverse map for delete / rename — `file_id → RowId`.
     by_file_id: HashMap<u64, u32>,
     /// Trigram → `RowId` postings (sorted, deduped on flush).
@@ -66,6 +115,94 @@ struct Inner {
     /// this map and never pay its memory; once built, `upsert` keeps it
     /// current like the raw one.
     seed_trigrams: Option<HashMap<[u8; 3], Vec<u32>>>,
+}
+
+/// One candidate row, as the name index holds it.
+///
+/// Everything here is answerable without touching SQLite, which is the
+/// point: the query executor can settle `ext:`, `size:`, `date:`,
+/// `attrib:` and `path:` from these accessors and hydrate only the page
+/// it is actually going to return.
+///
+/// **The columns are accessors, not fields, and that is a performance
+/// decision.** They live in five parallel arrays, and at five million
+/// rows those arrays are tens of megabytes that a candidate walk touches
+/// at random row ids. Reading all five up front costs a handful of cache
+/// misses per candidate — which the great majority of queries then throw
+/// away, because a bare `report` never asks what size anything is.
+/// Measured at one million rows, eagerly filling this struct cost
+/// `literal-hot` 1.5 ms of its 9.2 ms. A predicate that wants a column
+/// pays for it; one that does not, does not.
+#[derive(Clone, Copy)]
+pub struct NameRow<'a> {
+    pub file_id: u64,
+    /// The stored key: lowercased name, plus SRC-M12 phonetic readings
+    /// after a separator when the name is CJK. Callers split it with
+    /// their own `split_phonetic` — the name half is the row's identity.
+    pub key: &'a [u8],
+    inner: &'a Inner,
+    row_id: u32,
+}
+
+impl<'a> NameRow<'a> {
+    fn slot(&self) -> usize {
+        self.row_id as usize
+    }
+
+    /// Lowercased extension, or `None` for a name without one.
+    pub fn ext(&self) -> Option<&'a str> {
+        // The column arrays are appended in lockstep with `rows` inside
+        // one write lock, so a present name implies present columns. The
+        // `get`-with-default shape is here so a future partial write
+        // cannot turn a bookkeeping slip into a panic on the query path.
+        match self.inner.ext_ids.get(self.slot()).copied() {
+            Some(id) if id != NO_EXT => self.inner.ext_names.get(id as usize).map(String::as_str),
+            _ => None,
+        }
+    }
+
+    pub fn size(&self) -> u64 {
+        self.inner.sizes.get(self.slot()).copied().unwrap_or(0)
+    }
+
+    pub fn mtime_ns(&self) -> i64 {
+        self.inner.mtimes.get(self.slot()).copied().unwrap_or(0)
+    }
+
+    pub fn attrs(&self) -> u64 {
+        self.inner.attrs.get(self.slot()).copied().unwrap_or(0)
+    }
+
+    /// The lowercased text before the file name, separator included, so
+    /// that `prefix()` + the row's lowercased name is byte-identical to
+    /// `row.path.to_string_lossy().to_lowercase()`.
+    ///
+    /// `None` means the index could not establish that identity for this
+    /// row and has no opinion about its path. A caller must then fall
+    /// back to the hydrated `FileRow` rather than concluding the path
+    /// does not match — the difference is a missing search result.
+    pub fn prefix(&self) -> Option<&'a str> {
+        match self.inner.prefix_ids.get(self.slot()).copied() {
+            Some(id) if id != NO_PREFIX => self.inner.prefixes.get(id as usize).map(|p| &**p),
+            _ => None,
+        }
+    }
+}
+
+impl std::fmt::Debug for NameRow<'_> {
+    /// Hand-written because `Inner` is the whole index — deriving this
+    /// would make `{:?}` on one candidate print every name in it.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("NameRow")
+            .field("file_id", &self.file_id)
+            .field("key", &String::from_utf8_lossy(self.key))
+            .field("ext", &self.ext())
+            .field("size", &self.size())
+            .field("mtime_ns", &self.mtime_ns())
+            .field("attrs", &self.attrs())
+            .field("prefix", &self.prefix())
+            .finish()
+    }
 }
 
 /// Custom name index. Cheap to clone — internally an `Arc<RwLock<…>>`.
@@ -92,7 +229,10 @@ impl NameIndex {
             suffix_mmap: Arc::new(RwLock::new(None)),
         };
         s.load_if_exists()?;
-        s.remap_suffix_array_if_present()?;
+        // Deliberately not mapping `name.suf` here. Nothing reads it —
+        // see [`NameIndex::build_suffix_array`] — and an index left over
+        // from a build that still wrote one would otherwise cost a
+        // multi-hundred-megabyte mapping on every open to serve no read.
         Ok(s)
     }
 
@@ -136,7 +276,16 @@ impl NameIndex {
         Ok(())
     }
 
-    /// Index `name_lower` under `file_id`.
+    /// Index one row.
+    ///
+    /// Takes the whole [`FileRow`] rather than a name and an id, because
+    /// the index now keeps that row's extension, size, mtime, attributes
+    /// and path prefix beside the name — that is what lets the query
+    /// executor answer `ext:`, `size:`, `date:`, `attrib:` and `path:`
+    /// without hydrating out of SQLite. Those columns have to agree with
+    /// the canonical store exactly, and a caller that assembles them by
+    /// hand is a caller that can get one wrong: a stale size answers a
+    /// `size:` query with the wrong files rather than with an error.
     ///
     /// SRC-M12: a CJK name is stored as `name` + [`PHONETIC_SEP`] +
     /// its phonetic readings, so the trigram postings cover `wenjian`
@@ -145,8 +294,9 @@ impl NameIndex {
     /// Readers split the key with
     /// [`phonetic::plain_name`](crate::phonetic::plain_name); latin
     /// names are stored byte-for-byte as before.
-    pub fn upsert(&self, file_id: u64, name_lower: &str) -> Result<(), IndexError> {
-        let key = crate::phonetic::with_phonetic_keys(name_lower);
+    pub fn upsert(&self, row: &FileRow) -> Result<(), IndexError> {
+        let file_id = row.file_id as u64;
+        let key = crate::phonetic::with_phonetic_keys(&row.name_lower);
         let mut inner = self.inner.write();
         if let Some(&existing_row) = inner.by_file_id.get(&file_id) {
             Self::tombstone_row_locked(&mut inner, existing_row);
@@ -164,6 +314,16 @@ impl NameIndex {
         }
         inner.rows.push((start as u32, len));
         inner.file_ids.push(file_id);
+        let ext_id = match row.ext.as_deref() {
+            Some(e) => Self::intern_ext_locked(&mut inner, e),
+            None => NO_EXT,
+        };
+        inner.ext_ids.push(ext_id);
+        let prefix_id = Self::intern_prefix_locked(&mut inner, row);
+        inner.prefix_ids.push(prefix_id);
+        inner.sizes.push(row.size);
+        inner.mtimes.push(row.mtime_ns);
+        inner.attrs.push(row.attrs);
         inner.by_file_id.insert(file_id, row_id);
         // Trigrams over the lowercased bytes. We use a literal byte
         // window — non-ASCII multi-byte sequences are still valid
@@ -196,6 +356,94 @@ impl NameIndex {
         if let Some((_, len)) = inner.rows.get_mut(row_id as usize) {
             *len = 0; // mark empty; the heap bytes get reclaimed on flush.
         }
+        // The column arrays are left as they are. Nothing reads a
+        // tombstoned row — every iteration path skips `file_id ==
+        // u64::MAX` first — and zeroing them would cost a write per
+        // delete for no observable difference.
+    }
+
+    /// Intern the row's path prefix, or `NO_PREFIX` if the path does not
+    /// decompose into one.
+    ///
+    /// The decomposition is *checked*, not assumed: the lowercased path
+    /// has to end with the lowercased name, or the two halves would not
+    /// rejoin into the string the hydrated evaluator compares against.
+    /// A trailing separator on a directory path is enough to break it,
+    /// and a row that silently rejoined wrong would answer `path:` about
+    /// a path no file has.
+    fn intern_prefix_locked(inner: &mut Inner, row: &FileRow) -> u32 {
+        let full = row.path.to_string_lossy().to_lowercase();
+        let Some(prefix) = full.strip_suffix(&row.name_lower) else {
+            return NO_PREFIX;
+        };
+        if let Some(&id) = inner.prefix_intern.get(prefix) {
+            return id;
+        }
+        let id = inner.prefixes.len() as u32;
+        // Same sentinel reasoning as `intern_ext_locked`: refusing to
+        // intern past the sentinel leaves those rows deferring to
+        // hydration, which is slower and still correct.
+        if id == NO_PREFIX {
+            return NO_PREFIX;
+        }
+        let boxed: Box<str> = prefix.into();
+        inner.prefixes.push(boxed.clone());
+        inner.prefix_intern.insert(boxed, id);
+        id
+    }
+
+    /// Intern an extension, returning its id.
+    ///
+    /// A corpus of millions of files has tens of distinct extensions, so
+    /// this turns a per-row `String` into a per-row `u32` and a handful
+    /// of strings.
+    fn intern_ext_locked(inner: &mut Inner, ext: &str) -> u32 {
+        if let Some(&id) = inner.ext_intern.get(ext) {
+            return id;
+        }
+        let id = inner.ext_names.len() as u32;
+        // `NO_EXT` is the id space's sentinel. Overflowing into it would
+        // make one real extension read as "no extension"; refusing to
+        // intern past that point leaves those rows matching nothing on
+        // `ext:`, which is wrong in a way that shows up rather than one
+        // that quietly reclassifies files.
+        if id == NO_EXT {
+            return NO_EXT;
+        }
+        inner.ext_names.push(ext.to_string());
+        inner.ext_intern.insert(ext.to_string(), id);
+        id
+    }
+
+    /// Refresh the cached size / mtime / attribute columns for a row
+    /// whose **name** has not changed.
+    ///
+    /// A modify or attribute-change event rewrites those three fields in
+    /// SQLite and tantivy but leaves the filename alone, so the name
+    /// index would otherwise keep answering `size:` and `attrib:` from
+    /// whatever the file looked like when it was first seen. Going
+    /// through `upsert` would be correct but wasteful — it tombstones
+    /// the row and re-appends the name and all its trigram postings to
+    /// say that a byte count changed.
+    ///
+    /// Unknown `file_id`s are ignored: a modify for a file this index
+    /// has never seen is the caller's business, and `Index::apply`
+    /// synthesizes a create for it.
+    pub fn update_columns(&self, file_id: u64, size: u64, mtime_ns: i64, attrs: u64) {
+        let mut inner = self.inner.write();
+        let Some(&row_id) = inner.by_file_id.get(&file_id) else {
+            return;
+        };
+        let i = row_id as usize;
+        if let Some(slot) = inner.sizes.get_mut(i) {
+            *slot = size;
+        }
+        if let Some(slot) = inner.mtimes.get_mut(i) {
+            *slot = mtime_ns;
+        }
+        if let Some(slot) = inner.attrs.get_mut(i) {
+            *slot = attrs;
+        }
     }
 
     pub fn live_row_count(&self) -> usize {
@@ -207,6 +455,12 @@ impl NameIndex {
     /// without reaching into private state.
     pub fn trigram_buckets(&self) -> usize {
         self.inner.read().trigrams.len()
+    }
+
+    /// Distinct path prefixes held. One per directory that contains an
+    /// indexed file, however many files that is.
+    pub fn prefix_count(&self) -> usize {
+        self.inner.read().prefixes.len()
     }
 
     /// Return RowIds whose name shares any trigram with `q_lower`. The
@@ -250,7 +504,7 @@ impl NameIndex {
     /// in this loop.
     pub fn for_each_candidate_named<F>(&self, q_lower: &str, cap: usize, f: F)
     where
-        F: FnMut(u64, &[u8]),
+        F: FnMut(NameRow<'_>),
     {
         let inner = self.inner.read();
         emit_candidates(&inner, &inner.trigrams, q_lower.as_bytes(), cap, f);
@@ -273,7 +527,7 @@ impl NameIndex {
     /// raw path.
     pub fn for_each_seed_candidate_named<F>(&self, q_seed: &str, cap: usize, f: F)
     where
-        F: FnMut(u64, &[u8]),
+        F: FnMut(NameRow<'_>),
     {
         let bytes = q_seed.as_bytes();
         // A needle this short has no trigrams to intersect, so every live
@@ -416,23 +670,93 @@ impl NameIndex {
         }
     }
 
+    /// Yield every live row whose extension is one of `exts`, in row
+    /// order, up to `cap`.
+    ///
+    /// **A sequential scan of one column, which is how Everything answers
+    /// its Audio and Compressed filters in a few milliseconds over half a
+    /// million matches.** The extension of every row lives in `ext_ids` —
+    /// four bytes each, contiguous — so testing all of them reads 20 MB
+    /// straight down memory at five million rows. The alternative this
+    /// replaces walked the same rows through [`for_each_live`], which
+    /// reaches `file_ids`, then `rows`, then the name heap for *every*
+    /// row: three sparse gathers and a per-row predicate to answer a
+    /// question already sitting in one flat array.
+    ///
+    /// Why a filter like Everything's Audio has no faster option: it is a
+    /// union of sixty-odd extensions, and a trigram seed on one of them
+    /// would drop the other fifty-nine's matches. There is no needle to
+    /// narrow by, so the choice is between scanning cheaply and scanning
+    /// expensively.
+    ///
+    /// Extensions are matched by interned id, not by string. They are
+    /// resolved once here, into a bitmap indexed by id — a corpus of
+    /// millions of files has tens of distinct extensions, so the bitmap is
+    /// tens of bytes and stays in L1 for the whole scan.
+    pub fn for_each_with_ext<F>(&self, exts: &[impl AsRef<str>], cap: usize, mut f: F)
+    where
+        F: FnMut(NameRow<'_>),
+    {
+        let inner = self.inner.read();
+        let mut wanted = vec![false; inner.ext_names.len()];
+        let mut any = false;
+        for e in exts {
+            // `ext_intern` holds the lowercased form `FileRow::ext` was
+            // interned under, and `ext:` is case-insensitive, so the
+            // needle folds to match.
+            if let Some(&id) = inner
+                .ext_intern
+                .get(e.as_ref().to_ascii_lowercase().as_str())
+                && let Some(slot) = wanted.get_mut(id as usize)
+            {
+                *slot = true;
+                any = true;
+            }
+        }
+        // Not one of these extensions is in the index. Nothing can match,
+        // and the scan would be twenty megabytes of `false`.
+        if !any {
+            return;
+        }
+        let mut emitted = 0usize;
+        for (row_id, &eid) in inner.ext_ids.iter().enumerate() {
+            if eid == NO_EXT || !wanted.get(eid as usize).copied().unwrap_or(false) {
+                continue;
+            }
+            let Some(&fid) = inner.file_ids.get(row_id) else {
+                continue;
+            };
+            if fid == u64::MAX {
+                continue;
+            }
+            let Some(row) = row_at(&inner, row_id as u32, fid) else {
+                continue;
+            };
+            f(row);
+            emitted += 1;
+            if cap != 0 && emitted >= cap {
+                return;
+            }
+        }
+    }
+
     /// Phase-5 fallback path for queries with no trigram seed (regex,
     /// pure-modifier, or wildcard like `*.txt` whose static body is
     /// shorter than three bytes). Walks every live row in `RowId`
     /// order. Stops early when the callback returns `false`.
     pub fn for_each_live<F>(&self, mut f: F)
     where
-        F: FnMut(u64, &[u8]) -> bool,
+        F: FnMut(NameRow<'_>) -> bool,
     {
         let inner = self.inner.read();
         for (row_id, &fid) in inner.file_ids.iter().enumerate() {
             if fid == u64::MAX {
                 continue;
             }
-            if let Some(name) = name_bytes(&inner, row_id as u32) {
-                if !f(fid, name) {
-                    return;
-                }
+            if let Some(row) = row_at(&inner, row_id as u32, fid)
+                && !f(row)
+            {
+                return;
             }
         }
     }
@@ -451,24 +775,53 @@ impl NameIndex {
     /// background task.
     pub fn flush(&self) -> Result<(), IndexError> {
         let inner = self.inner.read();
-        // Header.
-        let mut idx = Vec::with_capacity(64 + inner.heap.len());
+        atomic_write(&self.idx_path, &Self::header(&inner))
+    }
+
+    /// `name.idx`'s header: magic, version, row count, heap length.
+    ///
+    /// **This is all `flush` writes, and the body below is why.**
+    fn header(inner: &Inner) -> Vec<u8> {
+        let mut idx = Vec::with_capacity(24);
         idx.extend_from_slice(MAGIC);
         idx.extend_from_slice(&VERSION.to_le_bytes());
         idx.extend_from_slice(&(inner.rows.len() as u32).to_le_bytes());
         idx.extend_from_slice(&(inner.heap.len() as u64).to_le_bytes());
-        // Heap.
+        idx
+    }
+
+    /// Serialize the whole index — heap, row table, file ids, trigram
+    /// postings — and write it beside the header.
+    ///
+    /// **Not called from [`flush`](Self::flush), for the same reason
+    /// [`build_suffix_array`](Self::build_suffix_array) is not.** It was,
+    /// and it made every commit cost the size of the entire index rather
+    /// than the size of what had changed. `Index::commit` runs every
+    /// 5 000 events during a scan, so growing a fixture to five million
+    /// rows wrote a quarter of a *terabyte* — the body is roughly 350 MB
+    /// by then, and there are a thousand commits on the way. Fixture
+    /// construction fell from 2 272 rows/s at two hundred thousand to
+    /// 362 rows/s at one and a half million, all of it here.
+    ///
+    /// And nothing reads it. [`load_if_exists`](Self::load_if_exists)
+    /// validates the header and stops; the in-memory index is re-derived
+    /// from SQLite on open, which is what makes SQLite the canonical
+    /// store rather than a second copy. Kept, rather than deleted,
+    /// because the format is part of the on-disk layout and a load path
+    /// that wanted it would want exactly this — but from a maintenance
+    /// pass, not from every commit.
+    pub fn write_full_index(&self) -> Result<(), IndexError> {
+        let inner = self.inner.read();
+        let mut idx = Self::header(&inner);
+        idx.reserve(inner.heap.len() + inner.rows.len() * 16);
         idx.extend_from_slice(&inner.heap);
-        // Row table.
         for (start, len) in &inner.rows {
             idx.extend_from_slice(&start.to_le_bytes());
             idx.extend_from_slice(&len.to_le_bytes());
         }
-        // file_id table parallel to rows.
         for fid in &inner.file_ids {
             idx.extend_from_slice(&fid.to_le_bytes());
         }
-        // Trigram postings: count + (key, count, payload).
         idx.extend_from_slice(&(inner.trigrams.len() as u32).to_le_bytes());
         for (key, postings) in &inner.trigrams {
             idx.extend_from_slice(key);
@@ -478,12 +831,37 @@ impl NameIndex {
                 idx.extend_from_slice(&r.to_le_bytes());
             }
         }
-        atomic_write(&self.idx_path, &idx)?;
+        atomic_write(&self.idx_path, &idx)
+    }
 
-        // Suffix array: every byte position in the heap that isn't the
-        // tail of a tombstoned row contributes a (row_id, offset) pair,
-        // sorted by the suffix it points to. This is the simplest
-        // correct construction; Phase 13's perf pass swaps in DC3 / SA-IS.
+    /// Build and persist the suffix array over the packed heap.
+    ///
+    /// **Not called from [`flush`](Self::flush), and that is the point.**
+    /// It used to be, and the cost was not visible until somebody built a
+    /// large fixture: a single flush at 200 000 rows spent **1.34 s** here
+    /// against 25 ms building the rest of `name.idx` and 30 ms writing it
+    /// — 93 % of every commit — and it grows superlinearly, because the
+    /// array is rebuilt from scratch over the *entire* heap each time and
+    /// sorted by comparing byte tails into it. At 5 000 rows a flush cost
+    /// 20 ms; at 200 000, 1.34 s.
+    ///
+    /// `Index::commit` runs every 5 000 events during a scan, so this was
+    /// quadratic in the size of the index for the whole of an initial
+    /// scan — and every byte of it was thrown away, because nothing reads
+    /// the suffix array. `suffix_mmap` is assigned and never queried; the
+    /// substring search that Phase 5 was to have built on it went to the
+    /// trigram postings instead.
+    ///
+    /// Kept rather than deleted because the construction is correct and
+    /// the format is part of the on-disk layout. When a search that wants
+    /// it lands, this is what it calls — but from a maintenance pass, not
+    /// from the commit path, and after swapping this naive sort for
+    /// DC3 / SA-IS.
+    pub fn build_suffix_array(&self) -> Result<(), IndexError> {
+        let inner = self.inner.read();
+        // Every byte position in the heap that is not the tail of a
+        // tombstoned row contributes a (row_id, offset) pair, sorted by
+        // the suffix it points to.
         let mut suffixes: Vec<(u32, u32)> = Vec::with_capacity(inner.heap.len());
         for (row_id, (start, len)) in inner.rows.iter().enumerate() {
             if *len == 0 {
@@ -508,7 +886,6 @@ impl NameIndex {
         }
         atomic_write(&self.suf_path, &suf_bytes)?;
         drop(inner);
-        // Re-mmap so subsequent reads see the just-written file.
         self.remap_suffix_array_if_present()?;
         Ok(())
     }
@@ -522,7 +899,7 @@ impl NameIndex {
 /// `aaa` twice). The `BTreeSet` predecessor was the documented Phase-5
 /// perf swap — Build Guide §`name_index` PERF note.
 fn trigram_intersection(inner: &Inner, bytes: &[u8]) -> Vec<u32> {
-    trigram_intersection_in(&inner.trigrams, inner, bytes)
+    trigram_intersection_in(&inner.trigrams, inner, bytes).into_owned()
 }
 
 /// SRC-M23 — `is_punctuation` and `seed_key` are the one definition of
@@ -614,7 +991,20 @@ fn push_trigrams(map: &mut HashMap<[u8; 3], Vec<u32>>, bytes: &[u8], row_id: u32
         return;
     }
     for w in bytes.windows(3) {
-        map.entry([w[0], w[1], w[2]]).or_default().push(row_id);
+        let postings = map.entry([w[0], w[1], w[2]]).or_default();
+        // Every posting list is ascending, and `trigram_intersection_in`
+        // depends on it: it merges the lists as they are, without sorting
+        // them first. That holds because a row id is `rows.len()` at the
+        // moment the row is appended, so it only ever grows, and because
+        // `ensure_seed_trigrams` walks row ids in order. Asserted rather
+        // than assumed — a future caller that pushes out of order would
+        // otherwise make queries quietly return fewer rows.
+        debug_assert!(
+            postings.last().is_none_or(|&prev| prev <= row_id),
+            "trigram postings must stay ascending: pushed {row_id} after {:?}",
+            postings.last()
+        );
+        postings.push(row_id);
     }
 }
 
@@ -634,14 +1024,14 @@ fn emit_candidates<F>(
     cap: usize,
     mut f: F,
 ) where
-    F: FnMut(u64, &[u8]),
+    F: FnMut(NameRow<'_>),
 {
     let mut emitted = 0usize;
     let mut emit = |row_id: u32, fid: u64, f: &mut F| -> bool {
-        let Some(name) = name_bytes(inner, row_id) else {
+        let Some(row) = row_at(inner, row_id, fid) else {
             return true;
         };
-        f(fid, name);
+        f(row);
         emitted += 1;
         cap == 0 || emitted < cap
     };
@@ -656,7 +1046,19 @@ fn emit_candidates<F>(
         }
         return;
     }
-    for r in trigram_intersection_in(trigrams, inner, bytes) {
+    // A single-trigram needle gets the posting list borrowed rather than
+    // copied, and that list repeats a row once per occurrence of the
+    // trigram in its name. Skipping repeats here rather than materializing
+    // a deduped copy is the point of borrowing it.
+    let mut last: Option<u32> = None;
+    for r in trigram_intersection_in(trigrams, inner, bytes)
+        .iter()
+        .copied()
+    {
+        if last == Some(r) {
+            continue;
+        }
+        last = Some(r);
         if let Some(&fid) = inner.file_ids.get(r as usize)
             && fid != u64::MAX
             && !emit(r, fid, &mut f)
@@ -666,36 +1068,58 @@ fn emit_candidates<F>(
     }
 }
 
-fn trigram_intersection_in(
-    trigrams: &HashMap<[u8; 3], Vec<u32>>,
+/// Row ids whose name carries every trigram of `bytes`, ascending.
+///
+/// **Borrows rather than copies whenever it can.** The old shape ran
+/// `postings.to_vec()` + `sort_unstable()` on the *first* trigram's
+/// posting list before intersecting anything — on every query, on a list
+/// that for a common trigram is a sizeable fraction of the whole index.
+/// Neither the copy nor the sort was buying anything: `push_trigrams`
+/// only ever appends the row id it is currently creating, so a posting
+/// list is already ascending, and [`intersect_sorted`] already tolerates
+/// the repeats a name like `aaaa` produces. The one caller that sees a
+/// borrowed list unfiltered is [`emit_candidates`], which skips repeats
+/// as it walks.
+///
+/// **Rarest trigram first.** Each merge costs the length of both inputs,
+/// so intersecting from the shortest posting list keeps the running set —
+/// and therefore every later merge — as small as the query allows.
+/// `report` typically has one rare trigram and three common ones; leading
+/// with the rare one means the common lists are walked against a handful
+/// of rows instead of against each other.
+fn trigram_intersection_in<'a>(
+    trigrams: &'a HashMap<[u8; 3], Vec<u32>>,
     inner: &Inner,
     bytes: &[u8],
-) -> Vec<u32> {
+) -> Cow<'a, [u32]> {
     if bytes.len() < 3 {
         // Caller (the Phase-5 fallbacks) handles short needles.
-        return inner
-            .file_ids
-            .iter()
-            .enumerate()
-            .filter_map(|(i, fid)| (*fid != u64::MAX).then_some(i as u32))
-            .collect();
+        return Cow::Owned(
+            inner
+                .file_ids
+                .iter()
+                .enumerate()
+                .filter_map(|(i, fid)| (*fid != u64::MAX).then_some(i as u32))
+                .collect(),
+        );
     }
-    let mut row_hits: Option<Vec<u32>> = None;
+    let mut lists: Vec<&[u32]> = Vec::with_capacity(bytes.len() - 2);
     for w in bytes.windows(3) {
-        let key = [w[0], w[1], w[2]];
-        let postings = match trigrams.get(&key) {
-            Some(v) => v,
-            None => return Vec::new(),
-        };
-        row_hits = Some(match row_hits {
-            None => dedup_sorted_view(postings),
-            Some(prev) => intersect_sorted(&prev, postings),
-        });
-        if row_hits.as_ref().is_some_and(Vec::is_empty) {
-            return Vec::new();
+        match trigrams.get(&[w[0], w[1], w[2]]) {
+            // A trigram nothing carries means nothing can match.
+            None => return Cow::Owned(Vec::new()),
+            Some(v) => lists.push(v),
         }
     }
-    row_hits.unwrap_or_default()
+    lists.sort_unstable_by_key(|l| l.len());
+    let mut acc = Cow::Borrowed(lists[0]);
+    for l in &lists[1..] {
+        if acc.is_empty() {
+            break;
+        }
+        acc = Cow::Owned(intersect_sorted(&acc, l));
+    }
+    acc
 }
 
 fn intersect_sorted(a: &[u32], b: &[u32]) -> Vec<u32> {
@@ -717,6 +1141,20 @@ fn intersect_sorted(a: &[u32], b: &[u32]) -> Vec<u32> {
         }
     }
     out
+}
+
+/// A [`NameRow`] view of a live row, or `None` if the row is tombstoned.
+///
+/// Reads the name and nothing else — every column is behind an accessor.
+/// See [`NameRow`] for why.
+fn row_at(inner: &Inner, row_id: u32, file_id: u64) -> Option<NameRow<'_>> {
+    let key = name_bytes(inner, row_id)?;
+    Some(NameRow {
+        file_id,
+        key,
+        inner,
+        row_id,
+    })
 }
 
 fn name_bytes(inner: &Inner, row_id: u32) -> Option<&[u8]> {
@@ -766,9 +1204,77 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let ni = NameIndex::open(dir.path()).expect("open");
         for (i, n) in names.iter().enumerate() {
-            ni.upsert(i as u64, &n.to_lowercase()).expect("upsert");
+            ni.upsert(&crate::test_row(i as i64, n)).expect("upsert");
         }
         (dir, ni)
+    }
+
+    /// A commit must cost what changed, not what the index holds.
+    ///
+    /// Both halves of `flush` used to be O(entire index): the suffix
+    /// array, and the serialized body of `name.idx`. Neither is read.
+    /// Asserting on the *file size* rather than on a duration — a timing
+    /// assertion on a shared runner measures the runner, and the thing
+    /// that went wrong is that a commit produced hundreds of megabytes at
+    /// all.
+    #[test]
+    fn a_commit_writes_a_header_not_the_whole_index() {
+        let (dir, ni) = index_with(&["alpha.txt", "beta.txt", "gamma.txt"]);
+        ni.flush().expect("flush");
+        let idx = dir.path().join("name.idx");
+        let flushed = std::fs::metadata(&idx).expect("stat").len();
+        assert_eq!(flushed, 24, "flush wrote a body, not just the header");
+
+        // The body is still writable on demand, and is bigger — which is
+        // the whole point of not writing it a thousand times per scan.
+        ni.write_full_index().expect("full");
+        let full = std::fs::metadata(&idx).expect("stat").len();
+        assert!(full > flushed, "the full index should exceed the header");
+
+        // And a header-only file still opens: the load path validates the
+        // header and re-derives everything from SQLite.
+        ni.flush().expect("reflush");
+        NameIndex::open(dir.path()).expect("a header-only index must open");
+    }
+
+    /// The commit path must not build the suffix array.
+    ///
+    /// It did, and at 200 000 rows that was 1.34 s of a 1.4 s flush —
+    /// rebuilt over the whole heap, every commit, for an artifact nothing
+    /// reads. `Index::commit` runs every 5 000 events during a scan, so
+    /// the cost was quadratic in the size of the index across an initial
+    /// scan of a large disk.
+    ///
+    /// Asserting on the *file* rather than on a duration: a timing
+    /// assertion on a shared runner measures the runner, and the thing
+    /// that actually went wrong is that a flush produced this at all.
+    #[test]
+    fn flushing_does_not_build_the_suffix_array() {
+        let (dir, ni) = index_with(&["alpha.txt", "beta.txt", "gamma.txt"]);
+        ni.flush().expect("flush");
+        assert!(
+            dir.path().join("name.idx").exists(),
+            "flush should still write the index itself"
+        );
+        assert!(
+            !dir.path().join("name.suf").exists(),
+            "flush rebuilt the suffix array — that cost 93% of every commit"
+        );
+    }
+
+    /// And the builder still works, so the capability is parked rather
+    /// than lost.
+    #[test]
+    fn the_suffix_array_can_still_be_built_on_demand() {
+        let (dir, ni) = index_with(&["alpha.txt", "beta.txt"]);
+        ni.build_suffix_array().expect("build");
+        let suf = dir.path().join("name.suf");
+        assert!(suf.exists());
+        let bytes = std::fs::read(&suf).expect("read");
+        assert_eq!(&bytes[0..8], MAGIC);
+        // Header is magic + version + count; one entry per live byte.
+        let count = u64::from_le_bytes(bytes[12..20].try_into().unwrap());
+        assert_eq!(count as usize, "alpha.txt".len() + "beta.txt".len());
     }
 
     fn fuzzy(ni: &NameIndex, q: &str, min_shared: usize) -> Vec<String> {
@@ -786,8 +1292,8 @@ mod tests {
         // `lll` in the typo collapses it to nothing. That failure is
         // exactly what SRC-M11 exists to rescue.
         let mut strict = Vec::new();
-        ni.for_each_candidate_named("freallly", 32, |_, n| {
-            strict.push(String::from_utf8_lossy(n).to_string())
+        ni.for_each_candidate_named("freallly", 32, |r| {
+            strict.push(String::from_utf8_lossy(r.key).to_string())
         });
         assert!(
             strict.is_empty(),

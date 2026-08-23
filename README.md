@@ -20,14 +20,15 @@
 
 Every operating system ships a search box, and they're all variously broken. Spotlight indexes content but not technical attributes. Windows Search is slow and uneven. Linux ships nothing in particular. *Everything* (voidtools) solved instant filename search on Windows fifteen years ago and has remained Windows-locked ever since.
 
-Freally is the cross-platform answer. A single Rust core subscribes to the OS filesystem journal — **NTFS USN on Windows, FSEvents on macOS, inotify+fanotify on Linux** — and maintains a unified on-disk index. Four query lenses read from the same index:
+Freally is the cross-platform answer. A single Rust core subscribes to the OS filesystem journal — **NTFS USN on Windows, FSEvents on macOS, inotify+fanotify on Linux** — and maintains a unified on-disk index. Five query lenses read from the same index:
 
 1. **Filename lens** — instant filename / glob / regex search on multi-million-file disks. Sub-16 ms results.
 2. **Content lens** — full-text search across documents, code, archives (peeks inside without extracting), JSON / CSV / YAML.
 3. **Audio lens** — query by length, LUFS, codec, sample rate, channels, silence ratio, peak alignment. The first general-purpose audio-attribute searcher.
-4. **Similarity lens** — find near-duplicate filenames via bigram MinHash. *"I named it something like…"* actually works.
+4. **Property lens** — query what the file's own header says: `width:>1920`, `camera-model:R5`, `author:lovelace`, `binary-type:arm64`, `broken-link:`. Seventy-two properties, read lazily and cached until the file changes.
+5. **Similarity lens** — find near-duplicate filenames via bigram MinHash. *"I named it something like…"* actually works.
 
-You type, and Freally streams matches across all four lenses in parallel.
+You type, and Freally streams matches across all five lenses in parallel.
 
 ### The magic moment
 
@@ -118,6 +119,7 @@ Freally ships **every** feature voidtools' *Everything* offers, on **all three**
 |---|---|
 | **Content** | Full-text search across documents (PDF, Office, txt, md), code, archive contents (peeks inside without extraction), structured data (JSON, CSV, YAML). |
 | **Audio** | Search audio files by length, sample rate, codec, channels, average LUFS, peak amplitude, silence ratio, dynamic range — the first general-purpose audio-attribute searcher. |
+| **Properties** | Search what a file's own header says: image dimensions and EXIF, video codec and duration, document author and page count, binary architecture and signature, installer version, shortcut target, archive entry count, font scripts, mail headers, SQLite schema. Seventy-two properties, read lazily on the first query that asks and cached until the file changes. |
 | **Similarity** | Find near-duplicate filenames via bigram MinHash. *"I named it something like…"* actually works. |
 | **Cross-platform** | Feature parity — Win, macOS, Linux. Same query DSL, same UI, same on-disk index format. |
 | **Privacy** | Zero outbound calls. The index never leaves the machine. No telemetry, no AI services, no account. |
@@ -187,6 +189,121 @@ what changed in each is in [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 - [ ] Phase 14 — public launch
 
 See [`docs/CHANGELOG.md`](docs/CHANGELOG.md) for per-phase notes.
+
+---
+
+## Search performance
+
+**Read the machine before you read the numbers.** These were measured on one
+laptop, and the same binary on the same data measured **two to three times
+slower** on that same laptop a few hours earlier, purely because other
+applications were resident. Free memory moves these figures more than CPU does.
+Treat them as a shape, not a promise.
+
+### The machine
+
+| | Windows | Linux |
+| --- | --- | --- |
+| CPU | Intel Core i9-13900HX — 24 cores / 32 threads, 2.2 GHz base | same host |
+| RAM | 15.7 GB total, **~7 GB free** during the run | Docker VM allocated **8.16 GB** |
+| OS | Windows 11 Home 26200 | `ubuntu:22.04`, glibc 2.35, Docker Desktop 29.7.2 |
+| Toolchain | rustc 1.97.1, `--release` | rustc 1.97.1, `--release` |
+| Fixture | on the system NVMe | on a Docker named volume |
+
+Docker Desktop runs Linux through WSL2, not QEMU. QEMU only enters for
+*cross-architecture* images, and timing anything under emulation measures the
+emulator — so these Linux figures are native `linux/amd64`.
+
+### Results
+
+Every number is P50 / P99 in milliseconds over 200 runs of a complete query —
+parse, candidate walk, predicate evaluation, and hydration of the page returned.
+`cand` is how many indexed names the candidate walk handed the filter; it is
+**not** the corpus size.
+
+**Read the scenarios in hot/rare pairs.** `-hot` searches a term 5 % of the
+corpus carries at every size; `-rare` searches one that appears roughly once
+per √N names, which is what a specific word on a real disk looks like. An
+earlier fixture drew from twenty words whatever its size, so *every* scenario
+was a worst case and no realistic search existed in the table at all. Both
+belong here: the rare pair says what a user's typical search costs, the hot
+pair says what the worst case costs, and neither answers for the other.
+
+**One million files, Windows** — measured on an already-built fixture, so no
+write-back is in flight:
+
+| scenario | query | P50 | P99 | cand |
+| --- | --- | ---: | ---: | ---: |
+| `literal-rare` | `lighthouse` | **1.78** | 2.59 | 485 |
+| `compound` | `report ext:pdf size:>1mb` | 12.88 | 16.17 | 99 733 |
+| `ext-union` | `ext:json;csv` | 15.07 | 20.36 | 100 000 |
+| `modifier` | `ext:json` | 16.09 | 19.65 | 100 000 |
+| `typing` | `report`, one character at a time | 18.33 | 25.56 | 99 733 |
+| `literal-hot` | `report` | 21.77 | 28.37 | 99 733 |
+| `regex-anchor` | `regex:^report-` | 22.98 | 26.97 | 99 733 |
+| `wildcard` | `*.rs` | 33.42 | 57.91 | 100 000 |
+| `path-hot` | `report path:report` | 42.97 | 77.24 | 99 733 |
+
+**Two hundred thousand files, Linux** (`ubuntu:22.04` under Docker on the same
+host) — every scenario inside the 8 ms / 16 ms target:
+
+| scenario | P50 | P99 |
+| --- | ---: | ---: |
+| `compound` | 0.67 | 0.90 |
+| `literal-hot` | 2.86 | 4.02 |
+| `typing` | 2.90 | 4.32 |
+| `regex-anchor` | 2.91 | 4.37 |
+| `literal-rare` | 2.93 | 5.79 |
+| `modifier` | 3.25 | 4.80 |
+| `path-filter` | 3.54 | 5.62 |
+| `wildcard` | 5.34 | 7.14 |
+
+Memory: peak resident **757 MB at two million rows**.
+
+### What these say, including the unflattering part
+
+**A realistic search is about a millisecond and stays there.** `literal-rare`
+matches 485 files out of a million and costs 1.78 ms, most of which is fetching
+the rows to display. That cost is bounded by how many results you asked for, not
+by how big the disk is — which is why it barely moves between one and two
+million files.
+
+**A term matching 5 % of the disk is not, and that is a real workload.** Someone
+with five million files searching `img` or `2024` hits it. Those queries stop at
+the 100 000-candidate ceiling, so they do not degrade further as the corpus
+grows, but 100 000 rows in 8 ms needs ~80 ns a row and the walk currently spends
+roughly three cache misses there. That is the next piece of work, and it is not
+a 5 M problem — it is visible at one million.
+
+**The 8 ms / 16 ms target is met at 200 000 files and missed above it** for
+every scenario except the rare pair. It is specified at five million and has not
+been measured there; see below.
+
+**Two optimizations were built, measured, and thrown away** — both faster on
+paper, both slower in fact, and both for the same reason. A bounded top-`limit`
+heap during the walk (3.6 → 4.2 ms of survivor-side cost), and holding survivors
+as row ids so the page comparator could read names in place with no copy at all
+(`literal-hot` 21.8 → 41.6 ms — every scenario with more survivors than `limit`
+regressed and every scenario with fewer did not, which is the signature that
+names the comparator). The copy was never the expensive part; the access pattern
+was. Both attempts are written into the code so nobody re-derives them.
+
+### Reproducing them
+
+```bash
+cargo bench -p freally-query --bench filename_lens                  # 50 000 rows, temp dir
+FREALLY_BENCH_COUNT=1000000 cargo bench -p freally-query --bench filename_lens
+FREALLY_BENCH_LADDER=1000000,2000000,5000000 \
+FREALLY_BENCH_DIR=/tmp/freally-fixture \
+  cargo bench -p freally-query --bench filename_lens
+```
+
+`FREALLY_BENCH_DIR` keeps the fixture and records its progress beside it, so a
+run that is interrupted — or a ladder that would otherwise take hours to rebuild
+— resumes where it stopped. Defaults are `limit = 1000` and
+`candidate_cap = 100 000`. The Linux image is
+`scripts/docker/bench-linux.Dockerfile`; run it with **no `--memory` cap**, or you
+measure the cap.
 
 ---
 

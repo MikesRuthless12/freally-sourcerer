@@ -1019,3 +1019,33 @@ media-volume = आवाज़
 
 ops-not-undoable-trash-restore-unsupported = This delete cannot be undone: macOS does not let apps restore from the Trash. Open the Trash in Finder and use Put Back.
 ops-not-undoable-source-changed = This cannot be undone: the file has moved or changed since the operation.
+
+# SRC-N01 .. N07 — प्रॉपर्टी लेंस। प्रॉपर्टी के नाम रजिस्ट्री कुंजी से बनते हैं और अनूदित नहीं होते।
+lens-property = गुण
+settings-lp-blurb = जब कोई खोज पहली बार पूछती है तब फ़ाइल के हेडर पढ़ता है — छवि आयाम, EXIF, दस्तावेज़ लेखक, बाइनरी आर्किटेक्चर — और फ़ाइल बदलने तक उत्तर सहेज कर रखता है।
+settings-lp-enable = गुण लेंस सक्षम करें
+settings-lp-budget = प्रति फ़ाइल निष्कर्षण समय-सीमा
+section-lp-groups = गुण समूह
+section-lp-columns = कॉलम
+settings-lp-auto-layouts = एक ही प्रकार चुनने पर कॉलम स्वतः बदलें
+section-lp-sqlite = SQLite डेटाबेस
+settings-lp-sqlite-blurb = तालिका और कॉलम नाम हमेशा अनुक्रमित होते हैं। पंक्तियों की सामग्री तभी, जब आप इसे चालू करें — डाउनलोड फ़ोल्डर का डेटाबेस किसी के ऐप का डेटा है।
+settings-lp-sqlite-rows = टेक्स्ट कॉलम की पहली पंक्तियाँ अनुक्रमित करें
+column-add = कॉलम जोड़ें
+column-remove = { $name } कॉलम हटाएँ
+stats-title = परिणाम आँकड़े
+stats-open-hint = इन परिणामों के आँकड़े दिखाएँ
+stats-loading = सारांश बन रहा है…
+stats-failed = इन परिणामों का सारांश नहीं बन सका: { $error }
+stats-truncated = पहले 2,00,000 मिलान गिने गए; नीचे हर संख्या न्यूनतम है।
+stats-files = फ़ाइलें
+stats-folders = फ़ोल्डर
+stats-total-bytes = कुल आकार
+stats-extremes = चरम मान
+stats-largest = सबसे बड़ा
+stats-oldest = सबसे पुराना
+stats-newest = सबसे नया
+stats-by-kind = प्रकार अनुसार
+stats-by-extension = एक्सटेंशन अनुसार
+yes = हाँ
+no = नहीं

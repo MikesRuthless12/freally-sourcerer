@@ -6,6 +6,8 @@
 //! `Phase 12 → Phase 13` parity audit asserts byte-stable JSON output
 //! against checked-in fixtures.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -48,6 +50,17 @@ pub struct QueryHit {
     /// attached — what the "offline — Orange WD 4TB" badge keys off.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub volume_offline: bool,
+    /// SRC-N06. Property values for the columns the client asked for,
+    /// keyed by the registry key (`width`, `camera-model`, …).
+    ///
+    /// Sent per hit rather than fetched by the UI for the same reason
+    /// `volume_label` is: the daemon already holds the row and the
+    /// cache, and a second round trip per visible row would cost more
+    /// than the whole query. Empty — and omitted from the JSON — for a
+    /// client whose column profile has no property columns, which is
+    /// the default.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub props: BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
@@ -135,15 +148,105 @@ pub struct DidYouMean {
     pub distance: u32,
 }
 
+/// How many rows one lens matched, and whether that count is exact.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LensTotal {
+    pub lens: LensId,
+    /// Rows that matched the query.
+    pub matched: u64,
+    /// True when the search stopped at its candidate ceiling, so
+    /// `matched` is a floor rather than a count. A UI should render
+    /// `1 000 000+` rather than a number that looks exact and is not.
+    pub truncated: bool,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct QueryDone {
     pub handle: String,
     pub timings: LensTimings,
+    /// How many files matched, per lens — not how many hits were sent.
+    ///
+    /// A filter over half a million files ships one page of them and says
+    /// `531_129` here, which is the number the status bar shows. Without
+    /// it the only count available is the length of what arrived, so a
+    /// broad search reported its page size and looked like it had found a
+    /// thousand files.
+    ///
+    /// `#[serde(default)]` keeps pre-Build-4 daemons and recorded fixtures
+    /// readable; an older daemon sends nothing and the UI falls back to
+    /// counting hits, exactly as it did before.
+    #[serde(default)]
+    pub totals: Vec<LensTotal>,
     /// Present only when every lens came back empty and a plausible
     /// correction exists. `#[serde(default)]` keeps pre-Build-2 daemons
     /// and recorded fixtures readable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub did_you_mean: Option<DidYouMean>,
+}
+
+// ---------- SRC-N07: result-set statistics -----------------------------
+//
+// Mirrors `freally_query::stats`. Duplicated rather than imported for
+// the reason the module docs give: this crate is the transport and
+// deliberately depends on neither the query nor the index crate.
+// `crates/freally-indexd/tests/shared_tables_lockstep.rs` is where the
+// two copies are held against each other.
+
+/// One row of a breakdown — an extension, or a kind.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StatBreakdown {
+    pub key: String,
+    pub count: u64,
+    pub bytes: u64,
+}
+
+/// The largest / oldest / newest row of a result set.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StatRow {
+    pub name: String,
+    pub path: String,
+    pub size: u64,
+    pub modified_ms: u64,
+}
+
+/// One bar of a property histogram.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StatBucket {
+    pub label: String,
+    pub count: u64,
+}
+
+/// The distribution of one property across the result set.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StatHistogram {
+    /// The property's DSL key, so a bucket can be turned back into a
+    /// query.
+    pub key: String,
+    pub buckets: Vec<StatBucket>,
+    /// Rows that carried this property at all.
+    pub counted: u64,
+}
+
+/// SRC-N07 — what the status-bar result count opens onto.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ResultStats {
+    pub files: u64,
+    pub folders: u64,
+    pub total_bytes: u64,
+    pub by_extension: Vec<StatBreakdown>,
+    pub by_kind: Vec<StatBreakdown>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub largest: Option<StatRow>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub oldest: Option<StatRow>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub newest: Option<StatRow>,
+    #[serde(default)]
+    pub histograms: Vec<StatHistogram>,
+    /// True when the summary stopped at its row ceiling, so every
+    /// number above is a floor.
+    #[serde(default)]
+    pub truncated: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

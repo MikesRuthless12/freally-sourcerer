@@ -1019,3 +1019,33 @@ media-volume = Lautstärke
 
 ops-not-undoable-trash-restore-unsupported = This delete cannot be undone: macOS does not let apps restore from the Trash. Open the Trash in Finder and use Put Back.
 ops-not-undoable-source-changed = This cannot be undone: the file has moved or changed since the operation.
+
+# SRC-N01 .. N07 — die Eigenschaften-Lens. Die Eigenschaftsnamen selbst werden aus dem Registry-Schlüssel abgeleitet und nicht übersetzt.
+lens-property = Eigenschaften
+settings-lp-blurb = Liest Container-Header — Bildabmessungen, EXIF, Dokumentautoren, Binärarchitektur — sobald eine Suche zum ersten Mal danach fragt, und merkt sich die Antwort, bis sich die Datei ändert.
+settings-lp-enable = Eigenschaften-Lens aktivieren
+settings-lp-budget = Zeitbudget pro Datei
+section-lp-groups = Eigenschaftsgruppen
+section-lp-columns = Spalten
+settings-lp-auto-layouts = Spalten automatisch wechseln, wenn ein einzelner Typfilter gewählt wird
+section-lp-sqlite = SQLite-Datenbanken
+settings-lp-sqlite-blurb = Tabellen- und Spaltennamen werden immer indiziert. Zeileninhalte nur, wenn Sie dies einschalten — eine Datenbank im Download-Ordner sind die Anwendungsdaten von jemandem.
+settings-lp-sqlite-rows = Erste Zeilen von Textspalten indizieren
+column-add = Spalte hinzufügen
+column-remove = Spalte { $name } entfernen
+stats-title = Ergebnisstatistik
+stats-open-hint = Statistik zu diesen Ergebnissen anzeigen
+stats-loading = Wird zusammengefasst…
+stats-failed = Diese Ergebnisse konnten nicht zusammengefasst werden: { $error }
+stats-truncated = Die ersten 200.000 Treffer wurden gezählt; jede Zahl unten ist eine Untergrenze.
+stats-files = Dateien
+stats-folders = Ordner
+stats-total-bytes = Gesamtgröße
+stats-extremes = Extremwerte
+stats-largest = Größte
+stats-oldest = Älteste
+stats-newest = Neueste
+stats-by-kind = Nach Art
+stats-by-extension = Nach Endung
+yes = Ja
+no = Nein

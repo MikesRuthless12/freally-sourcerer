@@ -41,6 +41,11 @@ pub const MODIFIER_KEYS: &[&str] = &[
     "name^",
     "parent",
     "path",
+    // SRC-N01. The generic namespace is listed; the seventy individual
+    // property keys come from the registry through
+    // [`all_modifier_keys`] rather than being copied here, because a
+    // second copy of that list is a second thing to keep sorted.
+    "property",
     "rate",
     "silence",
     "similar",
@@ -48,6 +53,33 @@ pub const MODIFIER_KEYS: &[&str] = &[
     "size-dupe",
     "volume",
 ];
+
+/// Every property key that can be typed as a bare modifier (SRC-N01).
+///
+/// Read from [`freally_properties::PROPERTIES`] rather than restated,
+/// so a property added to the registry is offered by the completions
+/// on the next build. Shadowed keys are excluded — `duration:` belongs
+/// to the audio lens, and completing it here would suggest a spelling
+/// that means something else.
+pub fn property_modifier_keys() -> Vec<&'static str> {
+    let mut keys: Vec<&'static str> = freally_properties::PROPERTIES
+        .iter()
+        .filter(|s| !s.shadowed)
+        .map(|s| s.key)
+        .collect();
+    keys.sort_unstable();
+    keys
+}
+
+/// Everything a completion should offer: [`MODIFIER_KEYS`] plus the
+/// property registry, sorted and free of duplicates.
+pub fn all_modifier_keys() -> Vec<&'static str> {
+    let mut keys: Vec<&'static str> = MODIFIER_KEYS.to_vec();
+    keys.extend(property_modifier_keys());
+    keys.sort_unstable();
+    keys.dedup();
+    keys
+}
 
 /// Quick-filter aliases, usable bare (`audio:`) or as a lens prefix.
 pub const QUICK_FILTER_KEYS: &[&str] = &[
@@ -138,6 +170,50 @@ mod tests {
         assert_eq!(parse("ext:txt").unwrap().sole_literal_term(), None);
         // Correcting an exclusion cannot add results.
         assert_eq!(parse("!freallly").unwrap().sole_literal_term(), None);
+    }
+
+    /// SRC-N01. Same contract as the core list: every advertised key
+    /// has to reach the parser as a modifier, or the completion menu is
+    /// walking people into `UnknownModifier`.
+    #[test]
+    fn every_property_key_parses_as_a_modifier() {
+        use crate::ast::QueryNode;
+        for key in property_modifier_keys() {
+            let source = format!("{key}:1");
+            match parse(&source) {
+                Err(ParseError::UnknownModifier { name, .. }) => {
+                    panic!("advertised property `{name}:` is not known to the parser")
+                }
+                Ok(q) => assert!(
+                    matches!(q.root(), QueryNode::Modifier(_) | QueryNode::And(_)),
+                    "`{source}` parsed as {:?}, not a modifier",
+                    q.root()
+                ),
+                // An invalid *value* for this key is fine — `flash:1`
+                // is a bool and `width:1` is a number, and only one of
+                // those accepts every spelling.
+                Err(_) => {}
+            }
+        }
+    }
+
+    #[test]
+    fn the_shadowed_key_is_not_advertised() {
+        assert!(!property_modifier_keys().contains(&"duration"));
+        assert!(property_modifier_keys().contains(&"width"));
+        // ...but the merged list still offers the namespace that
+        // reaches it.
+        assert!(all_modifier_keys().contains(&"property"));
+    }
+
+    #[test]
+    fn the_merged_list_is_sorted_and_free_of_duplicates() {
+        let all = all_modifier_keys();
+        let mut sorted = all.clone();
+        sorted.sort_unstable();
+        sorted.dedup();
+        assert_eq!(sorted, all);
+        assert!(all.len() > MODIFIER_KEYS.len());
     }
 
     #[test]

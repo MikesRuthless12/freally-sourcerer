@@ -1019,3 +1019,33 @@ media-volume = 音量
 
 ops-not-undoable-trash-restore-unsupported = This delete cannot be undone: macOS does not let apps restore from the Trash. Open the Trash in Finder and use Put Back.
 ops-not-undoable-source-changed = This cannot be undone: the file has moved or changed since the operation.
+
+# SRC-N01 .. N07 — プロパティレンズ。プロパティ名はレジストリキーから生成され、翻訳されません。
+lens-property = プロパティ
+settings-lp-blurb = 画像の寸法、EXIF、文書の作成者、バイナリのアーキテクチャなど、コンテナのヘッダーを検索が最初に必要としたときに読み取り、ファイルが変わるまで結果をキャッシュします。
+settings-lp-enable = プロパティレンズを有効にする
+settings-lp-budget = ファイルごとの抽出時間の上限
+section-lp-groups = プロパティのグループ
+section-lp-columns = 列
+settings-lp-auto-layouts = 種類フィルターを 1 つだけ選んだときに列を自動で切り替える
+section-lp-sqlite = SQLite データベース
+settings-lp-sqlite-blurb = テーブル名と列名は常にインデックスされます。行の内容は、これを有効にしない限りインデックスされません — ダウンロードフォルダーのデータベースは誰かのアプリのデータです。
+settings-lp-sqlite-rows = テキスト列の先頭行をインデックスする
+column-add = 列を追加
+column-remove = { $name } 列を削除
+stats-title = 結果の統計
+stats-open-hint = この結果の統計を表示
+stats-loading = 集計中…
+stats-failed = この結果を集計できませんでした: { $error }
+stats-truncated = 最初の 200,000 件を数えました。以下の数値はすべて下限です。
+stats-files = ファイル
+stats-folders = フォルダー
+stats-total-bytes = 合計サイズ
+stats-extremes = 最大・最小
+stats-largest = 最大
+stats-oldest = 最古
+stats-newest = 最新
+stats-by-kind = 種類別
+stats-by-extension = 拡張子別
+yes = はい
+no = いいえ

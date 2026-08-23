@@ -202,6 +202,9 @@ fn run_foreground(index_root: Option<String>, socket: Option<String>) -> Result<
         // process without this abandons applied-but-uncommitted events.
         state.watchers.shutdown();
         let _ = state.persist().await;
+        // SRC-N01. Separate from `persist` on purpose (see its docs);
+        // shutdown is where it belongs.
+        state.flush_property_cache();
         Ok::<(), anyhow::Error>(())
     })?;
     Ok(())

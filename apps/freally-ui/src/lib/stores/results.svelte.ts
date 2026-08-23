@@ -21,8 +21,10 @@ import type {
   LensTimings,
   QueryBatch,
   QueryDone,
+  LensTotal,
   QueryHit
 } from "../ipc/types";
+import { columnsStore } from "./columns.svelte";
 import { fileListStore } from "./file_list.svelte";
 import { refineStore } from "./refine.svelte";
 import { selectionStore } from "./selection.svelte";
@@ -51,6 +53,9 @@ class ResultsStore {
    *  found a plausible correction. Cleared at the start of every run so
    *  a stale suggestion never outlives the search that produced it. */
   didYouMean = $state<DidYouMean | null>(null);
+  /** Per-lens match counts from the last `query:done`. Empty until one
+   *  arrives, and on a daemon too old to send them. */
+  totals = $state<LensTotal[]>([]);
   private seq = 0;
   private batchUnlisten: UnlistenFn | null = null;
   private doneUnlisten: UnlistenFn | null = null;
@@ -94,6 +99,7 @@ class ResultsStore {
         this.timings = done.timings;
         this.lastQueryMs = Math.round(performance.now() - cur.startedAt);
         this.didYouMean = done.did_you_mean ?? null;
+        this.totals = done.totals ?? [];
         this.running = null;
       });
     }
@@ -109,6 +115,7 @@ class ResultsStore {
     // the query being replaced, and leaving it up while the new one
     // runs would offer a correction for a term no longer on screen.
     this.didYouMean = null;
+    this.totals = [];
     // SRC-M03: an imported file list catalogues a volume the daemon
     // has never indexed, so it answers its own queries. Cancel any
     // in-flight daemon work first — a stale batch arriving afterwards
@@ -162,7 +169,11 @@ class ResultsStore {
         // SRC-M24 — the daemon sorts too, and `freally search` reads it
         // straight from there, so the toggle has to cross the wire and
         // not just reach the client-side comparator.
-        natural_sort: settingsStore.state.natural_sort
+        natural_sort: settingsStore.state.natural_sort,
+        // SRC-N06 — only the property columns actually on screen. The
+        // daemon reads its property cache for these and nothing else,
+        // so the default profile costs exactly what it did before.
+        property_columns: columnsStore.propertyKeys
       }));
     } catch (e) {
       // A search that throws leaves the previous batches in place or an
@@ -270,6 +281,38 @@ class ResultsStore {
 
   get total(): number {
     return this.visibleHits.length;
+  }
+
+  /** What the status bar shows: how many files matched, which is not how
+   *  many rows arrived.
+   *
+   *  A filter over half a million files ships one page of them, so
+   *  counting the rows reports the page size — Everything says "531,129
+   *  objects" for exactly this query and Freally used to say 1,000.
+   *
+   *  Falls back to the row count in the three cases where the daemon's
+   *  number would be the wrong one to show:
+   *
+   *  - a refinement is active, so the user narrowed the rows themselves
+   *    and expects to see what survived;
+   *  - a lens is hidden, so the daemon counted rows that are not on
+   *    screen;
+   *  - the daemon sent no totals at all, being older than this field.
+   */
+  get matchTotal(): { count: number; exact: boolean } {
+    const hidden = this.batches.some(
+      (b) => settingsStore.state.lens_visibility[b.lens] === false
+    );
+    if (refineStore.active || hidden || this.totals.length === 0) {
+      return { count: this.visibleHits.length, exact: true };
+    }
+    let count = 0;
+    let exact = true;
+    for (const t of this.totals) {
+      count += t.matched;
+      if (t.truncated) exact = false;
+    }
+    return { count, exact };
   }
 
   /** Hits the daemon returned, before refinement — but still only for

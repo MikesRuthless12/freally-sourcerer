@@ -24,7 +24,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::ast::{
-    AudioPredicate, DateBound, LensKind, ModifierKind, QueryNode, RelativeDate, SizeOp, TextPattern,
+    AudioPredicate, DateBound, LensKind, ModifierKind, PropertyTest, QueryNode, RelativeDate,
+    SizeOp, TextPattern,
 };
 use crate::error::ParseError;
 use crate::parser::{ParseOpts, TokKind, is_freally_only_modifier, parse_with, tokenize};
@@ -166,29 +167,93 @@ pub enum AstNode {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", tag = "shape")]
 pub enum ModifierDetail {
-    Size { op: String, bytes: u64 },
-    DateRelative { name: String },
-    DateDay { op: String, epoch_day: i64 },
-    Ext { extensions: Vec<String> },
-    Attrib { letters: String },
-    Path { needle: String },
-    Volume { needle: String },
-    Parent { needle: String },
-    Child { needle: String },
-    NamePrefix { needle: String },
-    NameSuffix { needle: String },
-    Similar { needle: String },
-    AudioLufs { op: String, lufs: f32 },
-    AudioCodec { codecs: Vec<String> },
-    AudioLength { op: String, seconds: f32 },
-    AudioRate { op: String, hz: u32 },
-    AudioSilence { op: String, ratio: f32 },
-    AudioDynamicRange { op: String, lu: f32 },
-    Empty { scope: String },
-    ChildCount { op: String, count: u64 },
-    DescendantCount { op: String, count: u64 },
-    Dupe { key: String },
-    Reserved { value: String },
+    Size {
+        op: String,
+        bytes: u64,
+    },
+    DateRelative {
+        name: String,
+    },
+    DateDay {
+        op: String,
+        epoch_day: i64,
+    },
+    Ext {
+        extensions: Vec<String>,
+    },
+    Attrib {
+        letters: String,
+    },
+    Path {
+        needle: String,
+    },
+    Volume {
+        needle: String,
+    },
+    Parent {
+        needle: String,
+    },
+    Child {
+        needle: String,
+    },
+    NamePrefix {
+        needle: String,
+    },
+    NameSuffix {
+        needle: String,
+    },
+    Similar {
+        needle: String,
+    },
+    AudioLufs {
+        op: String,
+        lufs: f32,
+    },
+    AudioCodec {
+        codecs: Vec<String>,
+    },
+    AudioLength {
+        op: String,
+        seconds: f32,
+    },
+    AudioRate {
+        op: String,
+        hz: u32,
+    },
+    AudioSilence {
+        op: String,
+        ratio: f32,
+    },
+    AudioDynamicRange {
+        op: String,
+        lu: f32,
+    },
+    Empty {
+        scope: String,
+    },
+    ChildCount {
+        op: String,
+        count: u64,
+    },
+    DescendantCount {
+        op: String,
+        count: u64,
+    },
+    Dupe {
+        key: String,
+    },
+    /// SRC-N01. `op` is a comparator (`>`, `=`), `has` for a presence
+    /// test, or `any-of` for a `;`-separated text match; `value` is
+    /// already rendered, because a property value is one of four types
+    /// and the search bar wants one string.
+    Property {
+        key: String,
+        op: String,
+        value: String,
+    },
+    Reserved {
+        value: String,
+    },
 }
 
 /// Pure-function entry point. Returns a complete report for the
@@ -502,6 +567,9 @@ fn modifier_name(kind: &ModifierKind) -> &'static str {
         ModifierKind::ChildCount { .. } => "child-count",
         ModifierKind::DescendantCount { .. } => "descendant-count",
         ModifierKind::Dupe(k) => k.as_str(),
+        // SRC-N01. The registry key is `&'static str`, so a property
+        // names itself here the way every other modifier does.
+        ModifierKind::Property(p) => p.id.key(),
         ModifierKind::Reserved { .. } => "reserved",
     }
 }
@@ -614,6 +682,36 @@ impl From<&ModifierKind> for ModifierDetail {
             ModifierKind::Dupe(k) => ModifierDetail::Dupe {
                 key: k.as_str().to_string(),
             },
+            ModifierKind::Property(p) => {
+                let (op, value) = match &p.test {
+                    PropertyTest::Number { op, value } => (op_str(*op).to_string(), {
+                        // Whole numbers read as whole numbers: a width
+                        // of `1920` should not surface as `1920.0`.
+                        if value.fract() == 0.0 {
+                            format!("{value:.0}")
+                        } else {
+                            value.to_string()
+                        }
+                    }),
+                    PropertyTest::Text(needles) => {
+                        let op = if needles.len() > 1 { "any-of" } else { "=" };
+                        (op.to_string(), needles.join(";"))
+                    }
+                    PropertyTest::Bool(b) => ("=".to_string(), b.to_string()),
+                    PropertyTest::Date(DateBound::Relative(rd)) => {
+                        ("=".to_string(), rel_date_name(*rd).to_string())
+                    }
+                    PropertyTest::Date(DateBound::Day { op, epoch_day }) => {
+                        (op_str(*op).to_string(), epoch_day.to_string())
+                    }
+                    PropertyTest::Present => ("has".to_string(), String::new()),
+                };
+                ModifierDetail::Property {
+                    key: p.id.key().to_string(),
+                    op,
+                    value,
+                }
+            }
             ModifierKind::Reserved { value, .. } => ModifierDetail::Reserved {
                 value: value.clone(),
             },

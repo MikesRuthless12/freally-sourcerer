@@ -117,6 +117,7 @@ where
     // abandons applied-but-uncommitted events.
     state.watchers.shutdown();
     let _ = state.persist().await;
+    state.flush_property_cache();
     tracing::info!("installed daemon: clean shutdown");
     Ok(())
 }

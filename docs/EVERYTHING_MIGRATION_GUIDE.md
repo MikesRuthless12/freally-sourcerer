@@ -57,7 +57,25 @@ parentheses for grouping.
 Diacritics — are in Search, with the same meanings.
 
 **Quick filters** (Everything, Audio, Compressed, Document, Executable,
-Folder, Picture, Video) are the same set, in the same place.
+Folder, Picture, Video) are the same set, in the same place — and every
+extension Everything's own filters carry is in Freally's, checked by a test
+that names them one by one. Nothing you could find under a filter in
+Everything goes missing here.
+
+Freally's lists are longer: 65 audio extensions against Everything's 33, 79
+video, 77 image, 86 document, 70 archive. The additions are formats
+Everything's defaults predate or omit — Opus, AVIF, JXL, HEIC, camera RAW
+from every major manufacturer, zstd, the OpenDocument family, ebooks, and
+the Apple iWork formats. Everything's `r00`…`r29` split-RAR volumes are
+kept, because a split archive really does land on disk as thirty files.
+
+**One deliberate difference.** Everything files source code — `c`, `cpp`,
+`h`, `java`, `lua` — under **Document**. Freally does not: it indexes 32
+languages through a dedicated code extractor, and answering "show me
+documents" with a directory of `.rs` files is not what the filter is for.
+Plain-text data formats (`ini`, `csv`, `xml`, `json`, `yaml`, `log`) do stay
+under Document, because those are what people mean by it. If you relied on
+Everything's behaviour, `ext:c;cpp;h` gets you the old set.
 
 ---
 
@@ -66,7 +84,7 @@ Folder, Picture, Video) are the same set, in the same place.
 None of these exist in Everything. All are optional: a query that does not
 use them behaves identically.
 
-### Three more lenses
+### Four more lenses
 
 Everything searches names. Freally searches names **and**:
 
@@ -75,6 +93,15 @@ Everything searches names. Freally searches names **and**:
   through matches).
 - **Audio** — measured properties, not tags. `lufs:>-20`, `codec:flac`,
   `length:>5m`, `rate:48000`, `silence:`, `dr:`.
+- **Properties** — what a file's own header says about it. Everything 1.5
+  indexes a handful of these (`width:`, `height:`, `bpp:`, `author:`,
+  `binary-type:`); Freally indexes seventy-two, across images, EXIF, video,
+  documents, binaries, installers, shortcuts, archives, fonts, mail and
+  SQLite databases. `width:>1920 orientation:landscape`,
+  `camera-model:R5 iso:>1600`, `binary-type:arm64 signature:valid`,
+  `package-version:0.23`, `font-scripts:cyrillic`, `broken-link:`.
+  Read lazily, on the first query that asks, and cached until the file
+  changes.
 - **Similarity** — `similar:<path>` finds near-duplicates of a file by
   content, not by name.
 
@@ -85,7 +112,23 @@ see which lens answered and how fast.
 
 `similar:`, `volume:`, `dupe:` / `name-dupe:` / `size-dupe:`,
 `child-count:`, `descendant-count:`, `name^:` and `name$:` (prefix and
-suffix anchors), and the audio family above.
+suffix anchors), the audio family above, and every property key as a
+modifier of its own. `property:<key>` is the long form, and the only way to
+reach a key an older modifier already spells — `property:duration>60` asks
+about a video's length where bare `duration:` has meant the audio lens
+since it shipped.
+
+### Property columns and result statistics
+
+Any property can become a result column: right-click the column header, or
+use the `+` at its right edge. Narrowing to a single type filter swaps in
+that type's columns — Pictures shows dimensions, Video shows duration and
+resolution.
+
+Clicking the result count in the status bar opens a summary of the whole
+result set: total bytes, counts and sizes by extension and by kind, the
+largest, oldest and newest file, and a distribution for each property the
+set carries. Everything has no equivalent.
 
 ### Extra match modes
 

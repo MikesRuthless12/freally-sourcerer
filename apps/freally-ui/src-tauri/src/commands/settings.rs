@@ -2,6 +2,7 @@
 //! subset of SettingsModel that Phase 11 actually consumes (Phase 12
 //! settings dialog will extend).
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
@@ -24,8 +25,24 @@ pub enum RowDensity {
     Comfortable,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+/// A results column: one of the six built-ins, or â since SRC-N06 â a
+/// property column spelled `prop:<registry key>`.
+///
+/// Hand-written rather than derived, because the property half is not a
+/// closed set at the type level. It *is* closed at the registry, which
+/// is where the check belongs: `prop:width` is a column, `prop:wdith`
+/// is a typo, and accepting any `prop:*` string would hand back the
+/// schema-bloat hole H17 closed. A variant per property would have to
+/// be regenerated every time the registry grows, and would drift.
+///
+/// This being a plain six-variant enum is what broke: the TypeScript
+/// side widened `ColumnId` to carry `prop:<key>`, so the first time a
+/// user added a property column, `settings_set` rejected the whole
+/// patch â every column width, every profile edit â with `unknown
+/// variant`. The UI logged it and moved on, so the column simply never
+/// appeared. Nothing caught it: the Playwright test that adds a column
+/// runs against the IPC mock, which has no schema.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ColumnId {
     Name,
     Path,
@@ -33,6 +50,63 @@ pub enum ColumnId {
     Modified,
     Type,
     Ext,
+    /// A validated registry key, held without its `prop:` prefix.
+    Property(String),
+}
+
+/// The prefix that tells a property column from a built-in one. Must
+/// match `PROPERTY_COLUMN_PREFIX` in `src/lib/properties.ts`.
+const PROPERTY_COLUMN_PREFIX: &str = "prop:";
+
+impl ColumnId {
+    fn as_wire(&self) -> Cow<'static, str> {
+        match self {
+            ColumnId::Name => Cow::Borrowed("name"),
+            ColumnId::Path => Cow::Borrowed("path"),
+            ColumnId::Size => Cow::Borrowed("size"),
+            ColumnId::Modified => Cow::Borrowed("modified"),
+            ColumnId::Type => Cow::Borrowed("type"),
+            ColumnId::Ext => Cow::Borrowed("ext"),
+            ColumnId::Property(key) => Cow::Owned(format!("{PROPERTY_COLUMN_PREFIX}{key}")),
+        }
+    }
+
+    fn from_wire(s: &str) -> Option<Self> {
+        Some(match s {
+            "name" => ColumnId::Name,
+            "path" => ColumnId::Path,
+            "size" => ColumnId::Size,
+            "modified" => ColumnId::Modified,
+            "type" => ColumnId::Type,
+            "ext" => ColumnId::Ext,
+            other => {
+                let key = other.strip_prefix(PROPERTY_COLUMN_PREFIX)?;
+                // Against the whole registry, shadowed keys included:
+                // `duration` is shadowed as a *modifier* because the
+                // audio lens owns `duration:`, but it is a perfectly
+                // ordinary column and one of the auto-layouts uses it.
+                let known = freally_properties::PROPERTIES.iter().any(|p| p.key == key);
+                if !known {
+                    return None;
+                }
+                ColumnId::Property(key.to_string())
+            }
+        })
+    }
+}
+
+impl Serialize for ColumnId {
+    fn serialize<S: serde::Serializer>(&self, ser: S) -> Result<S::Ok, S::Error> {
+        ser.serialize_str(&self.as_wire())
+    }
+}
+
+impl<'de> Deserialize<'de> for ColumnId {
+    fn deserialize<D: serde::Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(de)?;
+        ColumnId::from_wire(&s)
+            .ok_or_else(|| serde::de::Error::custom(format!("unknown column id `{s}`")))
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -400,6 +474,23 @@ fn phase_12_default_extras() -> HashMap<String, serde_json::Value> {
                 "peak_compute": "true_peak",
                 "silence_threshold_dbfs": -60,
                 "re_extract_on_modify": true,
+            }),
+        ),
+        // SRC-N01 Lenses → Properties
+        (
+            "lens_property",
+            serde_json::json!({
+                "enabled": true,
+                // Every group on. The panel lists them; the daemon reads
+                // this list and switches the named ones off.
+                "disabled_groups": [],
+                "budget_ms": 750,
+                // SRC-N15. Reading the rows of somebody's database is a
+                // decision only its owner can make.
+                "sqlite_row_peek": false,
+                // SRC-N06 — Pictures shows dimensions, Video shows
+                // duration and resolution.
+                "auto_layouts": true,
             }),
         ),
         // §8.19 Lenses → Similarity
@@ -808,6 +899,47 @@ pub fn settings_apply_to_daemon(state: SettingsState) -> Result<(), String> {
             payload.insert("auto_include_removable".into(), serde_json::Value::Bool(b));
         }
     }
+    // SRC-N01. The property lens lives in the daemon, so its toggles
+    // have to cross the wire — a switched-off group that never reached
+    // the daemon would keep answering queries.
+    if let Some(lens) = extras.get("lens_property") {
+        // Privacy mode turns the lens off wholesale: it reads inside
+        // files, which is exactly what privacy mode is about.
+        let enabled = !state.privacy_mode
+            && lens
+                .get("enabled")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(true);
+        payload.insert(
+            "property_lens_enabled".into(),
+            serde_json::Value::Bool(enabled),
+        );
+        payload.insert(
+            "property_groups_disabled".into(),
+            lens.get("disabled_groups")
+                .cloned()
+                .unwrap_or_else(|| serde_json::json!([])),
+        );
+        payload.insert(
+            "property_budget_ms".into(),
+            serde_json::Value::Number(
+                lens.get("budget_ms")
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or(750)
+                    .into(),
+            ),
+        );
+        payload.insert(
+            "property_sqlite_row_peek".into(),
+            serde_json::Value::Bool(
+                !state.privacy_mode
+                    && lens
+                        .get("sqlite_row_peek")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false),
+            ),
+        );
+    }
     daemon
         .call_void("settings.apply", serde_json::Value::Object(payload))
         .map_err(|e| e.to_string())
@@ -1032,5 +1164,70 @@ mod custom_command_bounds {
             { "id": "diff", "name": "Diff", "program": "code", "args": ["--diff"] }
         ]));
         assert!(validate_and_clamp(&mut s).is_ok());
+    }
+}
+
+/// SRC-N06 — the column id, which grew a property half and very nearly
+/// shipped without the Rust side knowing.
+#[cfg(test)]
+mod column_id_tests {
+    use super::*;
+
+    /// The regression. `settings_set` merges the patch into the current
+    /// state and deserializes the whole thing, so one unknown column id
+    /// does not lose that one column — it rejects the entire settings
+    /// write. The UI logs the failure and carries on, which is why the
+    /// symptom was "the column never appears" rather than an error.
+    #[test]
+    fn a_property_column_survives_a_settings_round_trip() {
+        let profile: ColumnProfile = serde_json::from_value(serde_json::json!({
+            "id": "default",
+            "name": "Default",
+            "columns": [
+                { "id": "name", "width_px": 320, "visible": true },
+                { "id": "prop:width", "width_px": 120, "visible": true },
+                // Shadowed as a *modifier* — the audio lens owns
+                // `duration:` — but an ordinary column, and one the
+                // media auto-layout adds.
+                { "id": "prop:duration", "width_px": 90, "visible": true }
+            ]
+        }))
+        .expect("a property column must deserialize");
+
+        assert_eq!(profile.columns[1].id, ColumnId::Property("width".into()));
+        assert_eq!(profile.columns[2].id, ColumnId::Property("duration".into()));
+
+        // And back out in the spelling the TypeScript side reads.
+        let wire = serde_json::to_value(&profile).unwrap();
+        assert_eq!(wire["columns"][1]["id"], "prop:width");
+        assert_eq!(wire["columns"][2]["id"], "prop:duration");
+    }
+
+    /// H17's guarantee, still held: the id is checked against the
+    /// registry, so a patch cannot park arbitrary strings in the
+    /// on-disk settings file by calling them columns.
+    #[test]
+    fn an_unregistered_property_key_is_still_rejected() {
+        for bad in ["prop:wdith", "prop:", "prop:../../etc/passwd", "nonsense"] {
+            let r: Result<ColumnId, _> = serde_json::from_value(serde_json::json!(bad));
+            assert!(r.is_err(), "{bad:?} should not deserialize as a column id");
+        }
+    }
+
+    /// The six built-ins keep their exact wire spelling — a rename here
+    /// would silently reset every user's saved profile.
+    #[test]
+    fn the_builtin_ids_are_unchanged() {
+        for (id, wire) in [
+            (ColumnId::Name, "name"),
+            (ColumnId::Path, "path"),
+            (ColumnId::Size, "size"),
+            (ColumnId::Modified, "modified"),
+            (ColumnId::Type, "type"),
+            (ColumnId::Ext, "ext"),
+        ] {
+            assert_eq!(serde_json::to_value(&id).unwrap(), wire);
+            assert_eq!(ColumnId::from_wire(wire), Some(id));
+        }
     }
 }

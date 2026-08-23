@@ -3,11 +3,14 @@
   import { selectionStore } from "../../lib/stores/selection.svelte";
   import { contextMenuStore } from "../../lib/stores/context_menu.svelte";
   import { columnsStore } from "../../lib/stores/columns.svelte";
+  import { propertyByKey, propertyKeyOf } from "../../lib/properties";
   import { settingsStore } from "../../lib/stores/settings.svelte";
   import { iconStore } from "../../lib/stores/icon_store.svelte";
   import { registry } from "../../lib/commands/registry.svelte";
   import * as files from "../../lib/ipc/files";
-  import { formatBytes, formatDateMs } from "../../lib/util/format";
+  import { formatBytes, formatClock, formatDateMs } from "../../lib/util/format";
+  import { queryStore } from "../../lib/stores/query.svelte";
+  import { matchSegments, termsFromTokens } from "../../lib/util/match_marks";
   import { t } from "../../lib/i18n/t";
 
   interface Props {
@@ -29,22 +32,71 @@
   );
   const iconFallback = $derived(isDir ? "📁" : "📄");
 
+  // View → Display format → Size format. Read once per row rather than
+  // per cell, and used by both the Size column and SRC-N06's
+  // byte-valued property columns so the two agree.
+  const sizeFormat = $derived(settingsStore.state.size_format);
+
   function cellText(id: ColumnId): string {
+    // SRC-N06. A property column reads the value the daemon sent for it;
+    // a row with no such property renders empty rather than "undefined",
+    // because "this file has no camera model" is the common case, not an
+    // error.
+    const propKey = propertyKeyOf(id);
+    if (propKey !== null) {
+      const value = hit.props?.[propKey];
+      if (value === undefined) return "";
+      if (typeof value === "boolean") return value ? t("yes") : t("no");
+      if (typeof value === "number") return formatPropertyNumber(propKey, value);
+      return value;
+    }
     switch (id) {
       case "name": return hit.name;
       case "path": return hit.path;
-      case "size": {
-        // Honor View → Display format → Size format. Stored under the
-        // catch-all `extras`, so a runtime cast keeps the typed surface
-        // narrow without growing SettingsState.
-        const fmt = (settingsStore.state as unknown as { size_format?: string }).size_format;
-        return formatBytes(hit.size, (fmt ?? "auto_binary") as Parameters<typeof formatBytes>[1]);
-      }
+      // Honors View → Display format → Size format, via `sizeFormat`.
+      case "size": return formatBytes(hit.size, sizeFormat);
       case "modified": return formatDateMs(hit.modified_ms);
       case "type": return hit.type;
       case "ext": return hit.ext;
+      default: return "";
     }
   }
+
+  // Property numbers, rendered the way the property means them: a byte
+  // count as bytes, a date as a date, a duration as a clock, everything
+  // else as a plain number.
+  //
+  // The two by-key cases are the exceptions the registry cannot express
+  // — it carries a `kind`, not a unit — and they are listed here rather
+  // than guessed at. A new byte- or seconds-valued property needs a line
+  // added, which is a thing a reviewer can see.
+  function formatPropertyNumber(key: string, value: number): string {
+    const spec = propertyByKey(key);
+    if (spec?.kind === "date") return formatDateMs(value * 1000);
+    // The user's chosen size format, the same as the Size column above —
+    // GiB in one column and GB in the next would be the app disagreeing
+    // with itself on one screen.
+    if (key === "uncompressed-size") return formatBytes(value, sizeFormat);
+    if (key === "duration") return formatClock(value);
+    // A float with a long tail is noise in a 120px column.
+    return Number.isInteger(value) ? String(value) : value.toFixed(2);
+  }
+  // The literal terms the user typed, for bolding them inside the row.
+  //
+  // Derived once per row from the shared parse report rather than per
+  // cell: the report changes on a keystroke, not on a row, and every
+  // visible row wants the same answer.
+  const terms = $derived(termsFromTokens(queryStore.report?.tokens));
+  // Only the two text columns are worth marking. Bolding a fragment of a
+  // formatted size or date would mark a coincidence — `report` cannot
+  // appear in `1.2 MB`, but a term like `2024` very much can, and it
+  // would not be why the row matched.
+  function marks(id: ColumnId, text: string) {
+    return id === "name" || id === "path"
+      ? matchSegments(text, terms)
+      : [{ text, hit: false }];
+  }
+
   // View → Rendering → Show tooltips: when enabled, hovering a row
   // surfaces the full path (the same string the Path column truncates).
   const showTooltips = $derived(
@@ -112,7 +164,8 @@
           <span class="row-icon fallback" aria-hidden="true">{iconFallback}</span>
         {/if}
       {/if}
-      {cellText(col.id)}
+      {#each marks(col.id, cellText(col.id)) as seg, i (i)}{#if seg.hit}<mark
+            class="match">{seg.text}</mark>{:else}{seg.text}{/if}{/each}
       {#if col.id === "name" && hit.volume_offline}
         <!-- SRC-M14: the drive this file lives on is not plugged in.
              Shown on the name cell because that is the one column the
@@ -152,6 +205,19 @@
     white-space: nowrap;
     background: rgba(127, 127, 127, 0.2);
     color: var(--text-secondary);
+  }
+  /* The run of characters the user typed.
+     `<mark>` for the semantics — a screen reader announces it as marked
+     text, which is exactly what it is — but none of the default styling.
+     The browser default is a yellow block that fights every theme and
+     turns a list of fifty rows into a highlighter accident; weight is
+     what the eye needs here, and `inherit` on colour and background keeps
+     the mark legible on a selected or hovered row instead of punching a
+     light rectangle through it. */
+  .row :global(mark.match) {
+    background: transparent;
+    color: inherit;
+    font-weight: 700;
   }
   .row:hover {
     background: var(--row-highlighted-bg, var(--bg-surface-2));

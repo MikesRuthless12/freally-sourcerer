@@ -98,6 +98,11 @@ pub fn selectivity_rank(node: &QueryNode) -> u8 {
             // LSH lookup is per-query, not per-row, but the routing
             // cost dominates so it sorts late among siblings.
             ModifierKind::Similar(_) => 85,
+            // SRC-N01: a per-row provider lookup like the audio one,
+            // and ranked beside it. Warm it is a map read; cold it is a
+            // header read, which is still an order of magnitude less
+            // than decoding audio — hence 78 rather than 80.
+            ModifierKind::Property(_) => 78,
             ModifierKind::Reserved { .. } => 90,
         },
         QueryNode::Text(TextPattern::Wildcard { .. }) => 40,

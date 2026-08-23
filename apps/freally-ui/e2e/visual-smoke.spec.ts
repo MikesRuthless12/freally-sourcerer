@@ -176,3 +176,72 @@ test("sidebar lists bookmarks, filters, volumes and recent searches (SRC-M22)", 
   await expect(sidebar.getByText("Big videos")).toBeVisible();
   await page.screenshot({ path: SHOT("12-sidebar"), fullPage: true });
 });
+
+test("property column can be added from the header and shows its value (SRC-N06)", async ({
+  page,
+}) => {
+  await bootMain(page);
+  // The `+` at the end of the header row opens the registry, grouped
+  // the way the settings panel groups it.
+  // Four lens sections each carry a header row, so the button is
+  // pinned per section; the filename one is the first.
+  await page.getByRole("button", { name: "Add column" }).first().click();
+  const menu = page.getByRole("menu", { name: "Add column" }).first();
+  await expect(menu).toBeVisible();
+  // `menuitemcheckbox`, not `menuitem`: the entries toggle, so a
+  // property already on screen comes back off from the same place.
+  await menu.getByRole("menuitemcheckbox", { name: "Dimensions", exact: true }).click();
+
+  // The header gains the column, and the row that has the property
+  // renders its value. A row without one stays blank rather than
+  // rendering "undefined".
+  await expect(page.getByRole("columnheader").filter({ hasText: "Dimensions" }).first()).toBeVisible();
+  await expect(page.getByText("4032x3024").first()).toBeVisible({ timeout: 15_000 });
+  await page.screenshot({ path: SHOT("13-property-columns"), fullPage: true });
+
+  // And it comes back off the same way it went on — from the menu,
+  // which is the route that works whether or not the column itself fits
+  // on screen.
+  await page.getByRole("button", { name: "Add column" }).first().click();
+  const reopened = page.getByRole("menu", { name: "Add column" }).first();
+  await expect(
+    reopened.getByRole("menuitemcheckbox", { name: "Dimensions", exact: true }),
+  ).toBeChecked();
+  await reopened.getByRole("menuitemcheckbox", { name: "Dimensions", exact: true }).click();
+  await expect(
+    page.getByRole("columnheader").filter({ hasText: "Dimensions" }),
+  ).toHaveCount(0);
+});
+
+test("status-bar count opens the statistics popover (SRC-N07)", async ({ page }) => {
+  await bootMain(page);
+  await page.getByTestId("result-count").click();
+  const popover = page.getByRole("dialog", { name: "Result statistics" });
+  await expect(popover).toBeVisible();
+  // Totals, a breakdown, and a property histogram — the three things
+  // the popover exists to show.
+  await expect(popover.getByText("Total size")).toBeVisible();
+  await expect(popover.getByText("By extension")).toBeVisible();
+  await expect(popover.getByText("Orientation")).toBeVisible();
+  await expect(popover.getByText("landscape")).toBeVisible();
+  await page.screenshot({ path: SHOT("14-result-statistics"), fullPage: true });
+
+  // Escape closes it, which is the keyboard route the Build-4 pass
+  // found missing on every other dialog in this app.
+  await page.keyboard.press("Escape");
+  await expect(popover).toHaveCount(0);
+});
+
+test("property lens settings panel lists its groups (SRC-N01)", async ({ page }) => {
+  await bootMain(page);
+  await page.keyboard.press("Control+,");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Properties", exact: true }).click();
+  await expect(dialog.getByText("Property groups")).toBeVisible();
+  await expect(dialog.getByLabel(/^image \(/)).toBeVisible();
+  // SRC-N15's switch is off, and the panel says why.
+  const rowPeek = dialog.getByLabel("Index the first rows of text columns");
+  await expect(rowPeek).not.toBeChecked();
+  await page.screenshot({ path: SHOT("15-property-lens-settings"), fullPage: true });
+});

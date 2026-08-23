@@ -67,6 +67,13 @@ pub enum QueryError {
     AudioProviderUnavailable,
     #[error("audio extractor: {0}")]
     Audio(#[from] freally_audio::AudioError),
+    #[error(
+        "query uses a property modifier (width / author / binary-type / …) but no property \
+         provider was supplied — call execute_with_lenses with `Lenses.properties` set"
+    )]
+    PropertyProviderUnavailable,
+    #[error("property lens: {0}")]
+    Property(#[from] freally_properties::PropertyError),
     #[error("execution cancelled")]
     Cancelled,
 }

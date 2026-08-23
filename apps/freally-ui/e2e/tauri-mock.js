@@ -35,7 +35,7 @@
 
   const NOW = 1752900000000; // fixed clock for deterministic dates
 
-  const hit = (n, lens, name, path, ext, size, type, score, attrs) => ({
+  const hit = (n, lens, name, path, ext, size, type, score, attrs, props) => ({
     file_id: `f-${lens}-${n}`,
     lens,
     name,
@@ -46,6 +46,11 @@
     type,
     score,
     attrs: attrs || 0,
+    // SRC-N06 — the daemon sends property values for the columns the
+    // client asked for. The mock sends them unconditionally; a real
+    // daemon sends only what was requested, and the column reads the
+    // same field either way.
+    ...(props ? { props } : {}),
   });
 
   const HITS = {
@@ -54,7 +59,14 @@
       hit(2, "filename", "report-draft.docx", "C:\\Users\\mike\\Documents\\report-draft.docx", "docx", 88_420, "Word Document", 0.95),
       hit(3, "filename", "Projects", "C:\\Users\\mike\\Projects", "", 0, "Folder", 0.93, 0x10),
       hit(4, "filename", "notes.txt", "C:\\Users\\mike\\Desktop\\notes.txt", "txt", 2_130, "Text Document", 0.9),
-      hit(5, "filename", "holiday-photo.jpg", "C:\\Users\\mike\\Pictures\\holiday-photo.jpg", "jpg", 3_214_881, "JPEG Image", 0.88),
+      hit(5, "filename", "holiday-photo.jpg", "C:\\Users\\mike\\Pictures\\holiday-photo.jpg", "jpg", 3_214_881, "JPEG Image", 0.88, 0, {
+        width: 4032,
+        height: 3024,
+        dimensions: "4032x3024",
+        megapixels: 12.19,
+        "camera-model": "Canon EOS R5",
+        orientation: "landscape",
+      }),
       hit(6, "filename", "setup-installer.exe", "C:\\Users\\mike\\Downloads\\setup-installer.exe", "exe", 48_211_002, "Application", 0.85),
       hit(7, "filename", "archive-2025.zip", "D:\\Backups\\archive-2025.zip", "zip", 812_441_990, "ZIP Archive", 0.82),
       hit(8, "filename", "main.rs", "C:\\Users\\mike\\Projects\\sourcerer\\src\\main.rs", "rs", 14_882, "Rust Source", 0.8),
@@ -207,6 +219,63 @@
     },
     query_cancel: () => null,
     query_lens_timings: () => TIMINGS,
+
+    // SRC-N07 — the statistics popover. Shaped exactly like the
+    // daemon's `ResultStats`: numbers, not rendered text, because the
+    // popover formats bytes and dates in the user's locale.
+    query_stats: () => ({
+      files: 15,
+      folders: 1,
+      total_bytes: 923_456_789,
+      by_extension: [
+        { key: "jpg", count: 4, bytes: 12_859_524 },
+        { key: "pdf", count: 3, bytes: 1_922_539 },
+        { key: "docx", count: 2, bytes: 176_410 },
+        { key: "zip", count: 1, bytes: 812_441_990 },
+      ],
+      by_kind: [
+        { key: "image", count: 4, bytes: 12_859_524 },
+        { key: "document", count: 5, bytes: 2_098_949 },
+        { key: "archive", count: 1, bytes: 812_441_990 },
+      ],
+      largest: {
+        name: "archive-2025.zip",
+        path: "D:\\Backups\\archive-2025.zip",
+        size: 812_441_990,
+        modified_ms: NOW - 7 * 86_400_000,
+      },
+      oldest: {
+        name: "main.rs",
+        path: "C:\\Users\\mike\\Projects\\sourcerer\\src\\main.rs",
+        size: 14_882,
+        modified_ms: NOW - 800 * 86_400_000,
+      },
+      newest: {
+        name: "notes.txt",
+        path: "C:\\Users\\mike\\Desktop\\notes.txt",
+        size: 2_130,
+        modified_ms: NOW,
+      },
+      histograms: [
+        {
+          key: "orientation",
+          counted: 4,
+          buckets: [
+            { label: "landscape", count: 3 },
+            { label: "portrait", count: 1 },
+          ],
+        },
+        {
+          key: "megapixels",
+          counted: 4,
+          buckets: [
+            { label: "10-20", count: 3 },
+            { label: "2-5", count: 1 },
+          ],
+        },
+      ],
+      truncated: false,
+    }),
 
     volumes_list: () => [
       {

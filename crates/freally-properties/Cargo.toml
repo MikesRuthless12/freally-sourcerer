@@ -1,0 +1,59 @@
+[package]
+name = "freally-properties"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+description = "Freally property lens (SRC-N01…N15) — lazily-extracted, mtime-invalidated file properties for images, video, documents, binaries and packages."
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+thiserror = { workspace = true }
+tracing = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+parking_lot = "0.12"
+
+# Container readers. Every one of these is already in the workspace
+# lock via another crate, so the property lens adds no new supply
+# chain — it re-uses what `freally-extractors` and `freally-index`
+# already vendored.
+zip = { version = "5", default-features = false, features = ["deflate"] }
+quick-xml = "0.41"
+flate2 = "1"
+tar = "0.4"
+# PDF info dictionaries. `pdf-extract` (the content lens's PDF path)
+# is built on this same crate, so the version is already resolved.
+lopdf = "0.42"
+# SRC-N13 fonts. MIT.
+ttf-parser = "0.25"
+# SRC-N10 installers. MIT.
+# `msi` is the crate the roadmap names: it reads the MSI Property table
+# through the compound-file container, which is where ProductName /
+# ProductVersion / Manufacturer actually live. SummaryInformation alone
+# carries no version.
+msi = "0.10"
+# `.deb` control archives are xz far more often than gzip on Debian.
+# Pure Rust (no liblzma to build), MIT.
+lzma-rs = "0.3"
+zstd = "0.13"
+# SRC-N12 — the same reader the archive-peek extractor uses, so `.7z`
+# entry counts come from one implementation rather than two.
+sevenz-rust2 = "0.21"
+# SRC-N15 SQLite peek. Same `bundled` build `freally-index` links.
+rusqlite = { version = "0.37", features = ["bundled"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Security_Cryptography",
+    "Win32_Security_WinTrust",
+] }
+
+[dev-dependencies]
+tempfile = "3"

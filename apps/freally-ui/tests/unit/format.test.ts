@@ -79,3 +79,26 @@ describe("formatDateMs", () => {
     expect(formatDateMs(-1_000_000_000)).toBe("—");
   });
 });
+
+describe("formatBytes — the settings vocabulary", () => {
+  it("renders every size format the settings panel offers", () => {
+    // The type used to be a second vocabulary, and the two values it
+    // did not share with the settings schema — `b` and `auto_decimal` —
+    // fell through to `auto_binary`. Two of six settings did nothing.
+    expect(formatBytes(1536, "b")).toBe("1,536 B");
+    expect(formatBytes(1536, "kb")).toBe("1.5 KB");
+    expect(formatBytes(1024 ** 2 * 3, "mb")).toBe("3.00 MB");
+    expect(formatBytes(1024 ** 3 * 2, "gb")).toBe("2.00 GB");
+    expect(formatBytes(1024, "auto_binary")).toBe("1.0 KB");
+  });
+
+  it("counts in thousands for auto_decimal", () => {
+    // A disk vendor's gigabyte, which is what the setting means.
+    expect(formatBytes(1000, "auto_decimal")).toBe("1.0 kB");
+    expect(formatBytes(1_500_000, "auto_decimal")).toBe("1.5 MB");
+    // 1024 is over the decimal step but under the binary one, which is
+    // the whole difference between the two settings.
+    expect(formatBytes(1024, "auto_decimal")).toBe("1.0 kB");
+    expect(formatBytes(999, "auto_decimal")).toBe("999 B");
+  });
+});

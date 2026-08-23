@@ -42,6 +42,7 @@
         { id: "lenses.filename", labelKey: "lens-filename", keywords: ["trigram", "wildcard", "regex"] },
         { id: "lenses.content", labelKey: "lens-content", keywords: ["pdf", "office", "code"] },
         { id: "lenses.audio", labelKey: "lens-audio", keywords: ["lufs", "codec", "silence"] },
+        { id: "lenses.property", labelKey: "lens-property", keywords: ["width", "exif", "author", "binary", "font"] },
         { id: "lenses.similarity", labelKey: "lens-similarity", keywords: ["minhash", "lsh", "jaccard"] },
         { id: "lenses.custom", labelKey: "settings-tree-custom-lens", keywords: ["wasm", "sandbox", "community"] }
       ]

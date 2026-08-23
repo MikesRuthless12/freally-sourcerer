@@ -1,23 +1,33 @@
 // UI-side formatters. Keep them deterministic; tests pin against them.
 
 /** View → Display format → Size format. `auto_binary` matches voidtools
- *  Everything's behavior (picks the unit that fits); the fixed units
- *  force KB / MB / GB regardless of magnitude. */
-export type SizeFormat = "auto_binary" | "bytes" | "kb" | "mb" | "gb";
+ *  Everything's behavior (picks the unit that fits); `auto_decimal` does
+ *  the same in powers of a thousand, the way a disk vendor counts; the
+ *  fixed units force KB / MB / GB regardless of magnitude.
+ *
+ *  The vocabulary is the settings schema's
+ *  ([`SizeFormatChoice`](../ipc/types)), so a caller passes what the
+ *  user chose without a translation step in between. It used not to be:
+ *  every call site cast its way past the mismatch, and the two values
+ *  the formatter did not know — `b` and `auto_decimal` — fell through
+ *  and rendered as `auto_binary`. Two of the six settings did nothing. */
+export type SizeFormat = "auto_binary" | "auto_decimal" | "b" | "kb" | "mb" | "gb";
 
 export function formatBytes(n: number, fmt: SizeFormat = "auto_binary"): string {
   if (!Number.isFinite(n) || n < 0) return "—";
-  if (fmt === "bytes") return `${n.toLocaleString()} B`;
+  if (fmt === "b") return `${n.toLocaleString()} B`;
   if (fmt === "kb") return `${(n / 1024).toFixed(1)} KB`;
   if (fmt === "mb") return `${(n / 1024 / 1024).toFixed(2)} MB`;
   if (fmt === "gb") return `${(n / 1024 / 1024 / 1024).toFixed(2)} GB`;
-  // auto_binary — pick the unit that fits.
-  if (n < 1024) return `${n} B`;
-  const units = ["KB", "MB", "GB", "TB"];
-  let v = n / 1024;
+  // Pick the unit that fits, in the base the user asked for.
+  const step = fmt === "auto_decimal" ? 1000 : 1024;
+  if (n < step) return `${n} B`;
+  const units =
+    fmt === "auto_decimal" ? ["kB", "MB", "GB", "TB"] : ["KB", "MB", "GB", "TB"];
+  let v = n / step;
   let i = 0;
-  while (v >= 1024 && i < units.length - 1) {
-    v /= 1024;
+  while (v >= step && i < units.length - 1) {
+    v /= step;
     i++;
   }
   return `${v.toFixed(v < 10 ? 1 : 0)} ${units[i]}`;
@@ -55,4 +65,14 @@ export function formatCount(n: number): string {
 export function formatLensTiming(ms: number): string {
   if (ms < 1) return "<1 ms";
   return `${Math.round(ms)} ms`;
+}
+
+/** Seconds as `m:ss`. Used by the media player's transport and by
+ *  SRC-N06's `duration` column, which are the same number shown in two
+ *  places and should not drift apart. */
+export function formatClock(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
 }

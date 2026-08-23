@@ -8,7 +8,7 @@
   import * as files from "../../lib/ipc/files";
   import * as media from "../../lib/ipc/media";
   import type { Waveform } from "../../lib/ipc/media";
-  import { formatBytes } from "../../lib/util/format";
+  import { formatBytes, formatClock as clock } from "../../lib/util/format";
   import { t } from "../../lib/i18n/t";
 
   interface Props {
@@ -85,13 +85,6 @@
     const box = (ev.currentTarget as HTMLElement).getBoundingClientRect();
     const ratio = Math.min(1, Math.max(0, (ev.clientX - box.left) / box.width));
     position = ratio * duration;
-  }
-
-  function clock(seconds: number): string {
-    if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
-    const m = Math.floor(seconds / 60);
-    const s = Math.floor(seconds % 60);
-    return `${m}:${String(s).padStart(2, "0")}`;
   }
 
   const progress = $derived(duration > 0 ? position / duration : 0);

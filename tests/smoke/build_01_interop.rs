@@ -37,6 +37,7 @@ fn hit(name: &str, path: &str, ext: &str, size: u64, attrs: u32) -> QueryHit {
         volume: String::new(),
         volume_label: None,
         volume_offline: false,
+        props: Default::default(),
     }
 }
 
