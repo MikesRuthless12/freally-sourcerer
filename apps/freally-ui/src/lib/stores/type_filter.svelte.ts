@@ -67,7 +67,48 @@ class TypeFilterStore {
     const next = new Set(this.selected);
     if (next.has(id)) next.delete(id);
     else next.add(id);
-    this.selected = next;
+    // SRC-N06 — narrowing to exactly one kind swaps in that kind's
+    // automatic column set: Pictures shows dimensions, Video shows
+    // duration and resolution.
+    //
+    // Only on the way *down* to one kind. Applying a layout every time
+    // the set changed would fight a user who had just picked their own
+    // columns, and there is no sensible layout for "audio and archives".
+    //
+    // Applied *before* `selected` is assigned, because that assignment
+    // is what drives the re-query, and the query reads
+    // `columnsStore.propertyKeys` synchronously. Adding the columns
+    // after the fact asked the daemon for the previous set, so the new
+    // columns rendered blank until some unrelated keystroke searched
+    // again. `finally`, so a layout that fails still lets the filter
+    // through: the chip is the thing the user clicked.
+    if (next.size === 1) {
+      void this.applyAutoLayout([...next][0]!).finally(() => {
+        this.selected = next;
+      });
+    } else {
+      this.selected = next;
+    }
+  }
+
+  /** The registry name a filter chip maps to. `picture` is the chip;
+   *  `image` is what the property registry and the quick filter call
+   *  it, and one of the two had to give. */
+  private layoutKind(id: TypeFilterId): string {
+    return id === "picture" ? "image" : id === "compressed" ? "archive" : id;
+  }
+
+  private async applyAutoLayout(id: TypeFilterId) {
+    // Imported lazily: this store is constructed at module load, and
+    // the columns store reads settings, which are not hydrated yet.
+    const { columnsStore } = await import("./columns.svelte");
+    try {
+      await columnsStore.applyAutoLayout(this.layoutKind(id));
+    } catch (e) {
+      // A column layout is a convenience. Failing to apply one must not
+      // take the filter click with it.
+      console.warn("[type-filter] auto layout failed:", e);
+    }
   }
 
   // Click "Everything": when all are selected, clear them; otherwise

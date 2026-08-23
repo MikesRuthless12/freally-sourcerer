@@ -1,6 +1,13 @@
 <script lang="ts">
   import type { ColumnId } from "../../lib/ipc/types";
-  import { columnsStore, COLUMN_LABEL_KEYS, MIN_COL_WIDTH, MAX_COL_WIDTH } from "../../lib/stores/columns.svelte";
+  import {
+    columnsStore,
+    columnLabelKey,
+    propertyColumnLabel,
+    MIN_COL_WIDTH,
+    MAX_COL_WIDTH
+  } from "../../lib/stores/columns.svelte";
+  import { propertyKeyOf } from "../../lib/properties";
   import { sortStore } from "../../lib/stores/sort.svelte";
   import { t } from "../../lib/i18n/t";
 
@@ -56,7 +63,18 @@
 
   const isSorted = $derived(sortStore.field === id);
   const arrow = $derived(isSorted ? (sortStore.order === "asc" ? "▲" : "▼") : "");
-  const label = $derived(t(COLUMN_LABEL_KEYS[id]));
+  // SRC-N06: a built-in column has a Fluent key; a property column is
+  // labelled from its registry key. See `lib/properties.ts` for why the
+  // property names are derived rather than translated.
+  const labelKey = $derived(columnLabelKey(id));
+  const label = $derived(labelKey ? t(labelKey) : propertyColumnLabel(id));
+  const propertyKey = $derived(propertyKeyOf(id));
+
+  // A property column is removable; the six built-ins are not, because
+  // there would be nowhere to add them back from.
+  async function onRemove() {
+    if (propertyKey) await columnsStore.removeProperty(propertyKey);
+  }
 </script>
 
 <div class="col-header" style="width: {width}px;" role="columnheader" aria-sort={isSorted ? (sortStore.order === "asc" ? "ascending" : "descending") : "none"}>
@@ -69,6 +87,15 @@
     {label}
     {#if arrow}<span class="arrow" aria-hidden="true">{arrow}</span>{/if}
   </button>
+  {#if propertyKey}
+    <button
+      type="button"
+      class="remove"
+      onclick={onRemove}
+      aria-label={t("column-remove", { name: label })}
+      title={t("column-remove", { name: label })}
+    >×</button>
+  {/if}
   <!-- ARIA's window-splitter pattern: a `separator` that is focusable is a
        widget role and takes aria-valuenow/min/max, which is exactly what a
        column-resize grip is. Svelte's a11y rules classify `separator` as
@@ -125,6 +152,21 @@
     background: var(--bg-surface);
   }
   .arrow {
+    color: var(--accent-cyan);
+  }
+  .remove {
+    background: transparent;
+    border: 0;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    padding: 0 4px;
+    opacity: 0.6;
+  }
+  .remove:hover,
+  .remove:focus-visible {
+    opacity: 1;
     color: var(--accent-cyan);
   }
   .grip {

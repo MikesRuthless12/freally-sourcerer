@@ -22,7 +22,8 @@ use regex::Regex;
 
 use crate::ast::{
     AttribFlag, AudioPredicate, DateBound, DupeKey, EmptyKind, LensKind, ModifierKind,
-    ModifierPredicate, Query, QueryNode, RelativeDate, SizeOp, SizeUnit, TextPattern,
+    ModifierPredicate, PropertyPredicate, PropertyTest, Query, QueryNode, RelativeDate, SizeOp,
+    SizeUnit, TextPattern,
 };
 use crate::error::ParseError;
 use crate::quick_filters::QuickFilter;
@@ -432,6 +433,7 @@ fn lens_kind_for_prefix_word(lex: &str) -> Option<LensKind> {
         "audio" => Some(LensKind::Audio),
         "content" => Some(LensKind::Content),
         "similar" => Some(LensKind::Similar),
+        "property" => Some(LensKind::Property),
         _ => None,
     }
 }
@@ -515,6 +517,12 @@ pub(crate) fn is_hyphenated_modifier(key: &str) -> bool {
     HYPHENATED_MODIFIERS
         .iter()
         .any(|k| key.eq_ignore_ascii_case(k))
+        // SRC-N01 keys opt in the same way, from the registry rather
+        // than from a second hand-maintained list: `aspect-ratio:`,
+        // `binary-type:`, `camera-make:` and thirty more. The rule is
+        // unchanged — a hyphenated word is a modifier only if something
+        // claims it, so `re-name:v2` is still a literal term.
+        || freally_properties::registry::by_modifier_key(key).is_some()
 }
 
 /// SRC-M23 anchored-match keys, opting in the same way the hyphenated
@@ -540,8 +548,19 @@ pub(crate) fn is_anchored_modifier(key: &str) -> bool {
 /// query using `volume:` was rejected by the parser while the report the
 /// search bar renders from said it was fine.
 pub(crate) fn is_freally_only_modifier(key: &str) -> bool {
+    let lower = key.to_ascii_lowercase();
+    // SRC-N01: the whole property lens is Freally-only. voidtools'
+    // Everything has `width:` and `height:`, but not this registry, and
+    // a strict-mode user asking for Everything compatibility is asking
+    // for Everything's answers.
+    if lower == "property" || lower == "prop" {
+        return true;
+    }
+    if freally_properties::registry::by_modifier_key(&lower).is_some() {
+        return true;
+    }
     matches!(
-        key.to_ascii_lowercase().as_str(),
+        lower.as_str(),
         "similar"
             | "lufs"
             | "codec"
@@ -678,14 +697,145 @@ fn parse_modifier(
             name: key_lower,
             value: value.to_string(),
         },
+        // SRC-N01. The generic escape hatch, and the only way to reach
+        // a property whose key an older modifier already owns:
+        // `property:duration>60`.
+        "property" | "prop" => ModifierKind::Property(parse_property_namespace(value, key)?),
         _ => {
-            return Err(ParseError::UnknownModifier {
-                pos,
-                name: key.to_string(),
-            });
+            // SRC-N01. Every registry key is a modifier of its own —
+            // `width:>1920`, `author:lovelace`, `binary-type:arm64`.
+            // Last, so a property can never shadow a modifier that
+            // shipped before it.
+            if let Some(spec) = freally_properties::registry::by_modifier_key(&key_lower) {
+                ModifierKind::Property(parse_property_value(spec, value, key)?)
+            } else {
+                return Err(ParseError::UnknownModifier {
+                    pos,
+                    name: key.to_string(),
+                });
+            }
         }
     };
     Ok(ModifierPredicate { kind })
+}
+
+/// SRC-N01 — `property:<key>`, `property:<key><op><value>`.
+///
+/// The generic form exists for two reasons: it is the only spelling
+/// that reaches a shadowed key (`property:duration>60`, where bare
+/// `duration:` has meant the audio lens since Phase 9), and it is what
+/// a generated completion can offer for a registry that grows.
+fn parse_property_namespace(value: &str, key: &str) -> Result<PropertyPredicate, ParseError> {
+    let value = value.trim();
+    if value.is_empty() {
+        return Err(ParseError::InvalidModifierValue {
+            name: key.to_string(),
+            value: value.to_string(),
+            reason: "property: requires a property name (try `property:width>1920`)".into(),
+        });
+    }
+    // Split at the first comparator. A key is letters and hyphens, so
+    // the first `<`, `>` or `=` is unambiguously the operator.
+    let split = value.find(['<', '>', '=']).unwrap_or(value.len());
+    let (name, rest) = value.split_at(split);
+    let name = name.trim();
+    let Some(spec) = freally_properties::registry::by_key(name) else {
+        return Err(ParseError::InvalidModifierValue {
+            name: key.to_string(),
+            value: value.to_string(),
+            reason: format!("no property named `{name}`"),
+        });
+    };
+    if rest.is_empty() {
+        // `property:width` — does this file have a width at all.
+        return Ok(PropertyPredicate {
+            id: spec.id,
+            test: PropertyTest::Present,
+        });
+    }
+    parse_property_value(spec, rest, name)
+}
+
+/// Parse a value against the shape the registry says the property has.
+fn parse_property_value(
+    spec: &freally_properties::PropertySpec,
+    value: &str,
+    key: &str,
+) -> Result<PropertyPredicate, ParseError> {
+    use freally_properties::ValueKind;
+
+    let invalid = |reason: &str| ParseError::InvalidModifierValue {
+        name: key.to_string(),
+        value: value.to_string(),
+        reason: reason.to_string(),
+    };
+    let value = value.trim();
+
+    let test = match spec.kind {
+        ValueKind::Int | ValueKind::Float => {
+            let (op, body) = split_op(value);
+            let body = body.trim();
+            if body.is_empty() {
+                return Err(invalid("expected a number (try `width:>1920`)"));
+            }
+            let parsed: f64 = body
+                .parse()
+                .map_err(|_| invalid("expected a number (try `width:>1920`)"))?;
+            if !parsed.is_finite() {
+                return Err(invalid("expected a finite number"));
+            }
+            PropertyTest::Number { op, value: parsed }
+        }
+        ValueKind::Text => {
+            // The namespace form puts the comparator between key and
+            // value â `property:camera-make=canon`. `split_op` is what
+            // strips it for numbers, and text needs it too: without
+            // this the `=` ended up *inside* the needle, so no text
+            // property was reachable through `property:` at all. It
+            // failed silently, as zero rows.
+            let (op, body) = split_op(value);
+            if !matches!(op, SizeOp::Eq) {
+                return Err(invalid(
+                    "text properties compare with `=` (try `property:camera-make=canon`)",
+                ));
+            }
+            // Semicolon-separated alternatives, exactly as `ext:` and
+            // `codec:` already work.
+            //
+            // `to_lowercase`, not `to_ascii_lowercase`: the haystack is
+            // folded with the full-Unicode one at match time, and the
+            // two halves have to agree. They did not, so `MÃLLER` kept
+            // its `Ã` here, met a `Ã¼` there, and never matched.
+            let needles: Vec<String> = body
+                .split(';')
+                .map(|s| s.trim().to_lowercase())
+                .filter(|s| !s.is_empty())
+                .collect();
+            if needles.is_empty() {
+                return Err(invalid("expected text to match"));
+            }
+            PropertyTest::Text(needles)
+        }
+        ValueKind::Bool => {
+            // Same comparator strip as Text above; `has-alpha=yes`
+            // otherwise arrived as the value `=yes` and errored.
+            let (op, body) = split_op(value);
+            if !matches!(op, SizeOp::Eq) {
+                return Err(invalid(
+                    "boolean properties compare with `=` (try `property:has-alpha=yes`)",
+                ));
+            }
+            match body.trim().to_ascii_lowercase().as_str() {
+                // Bare `flash:` means "yes". Nobody writes `flash:yes`
+                // twice before noticing the shorter spelling works.
+                "" | "yes" | "y" | "true" | "1" | "on" => PropertyTest::Bool(true),
+                "no" | "n" | "false" | "0" | "off" => PropertyTest::Bool(false),
+                _ => return Err(invalid("expected yes / no (or true / false, 1 / 0)")),
+            }
+        }
+        ValueKind::Date => PropertyTest::Date(parse_date_bound(value, key)?),
+    };
+    Ok(PropertyPredicate { id: spec.id, test })
 }
 
 /// `empty:` / `empty:file` / `empty:folder` / `empty:roots`.
@@ -833,6 +983,15 @@ fn split_number_suffix(s: &str) -> (&str, &str) {
 }
 
 fn parse_date(value: &str, key: &str) -> Result<ModifierKind, ParseError> {
+    Ok(ModifierKind::Date(parse_date_bound(value, key)?))
+}
+
+/// The `date:` value grammar, without the `ModifierKind` wrapper.
+///
+/// SRC-N01's `date-taken:` and `mail-date:` are the same grammar over a
+/// different field, and one parser is what keeps `date:lastweek` and
+/// `date-taken:lastweek` from drifting apart.
+fn parse_date_bound(value: &str, key: &str) -> Result<DateBound, ParseError> {
     let v = value.trim();
     let (op, body) = if let Some(rest) = v.strip_prefix(">=") {
         (SizeOp::Ge, rest)
@@ -856,14 +1015,14 @@ fn parse_date(value: &str, key: &str) -> Result<ModifierKind, ParseError> {
                 reason: "comparator not allowed with relative dates".into(),
             });
         }
-        return Ok(ModifierKind::Date(DateBound::Relative(rd)));
+        return Ok(DateBound::Relative(rd));
     }
     let day = parse_iso_day(body_trim).ok_or_else(|| ParseError::InvalidModifierValue {
         name: key.to_string(),
         value: value.to_string(),
         reason: "expected YYYY-MM-DD or relative (today / yesterday / lastweek / …)".into(),
     })?;
-    Ok(ModifierKind::Date(DateBound::Day { epoch_day: day, op }))
+    Ok(DateBound::Day { epoch_day: day, op })
 }
 
 fn parse_relative_date(s: &str) -> Result<RelativeDate, ()> {

@@ -100,6 +100,7 @@ impl Service for IndexdService {
                 "query.run" => query_run(self.clone(), params, sink).await,
                 "query.cancel" => query_cancel(&self, params).await,
                 "query.lens_timings" => query_lens_timings(&self, params).await,
+                "query.stats" => query_stats(&self, params).await,
                 "index.state" => index_state(&self).await,
                 "index.health" => index_health(&self).await,
                 "index.permissions" => index_permissions(&self).await,
@@ -156,6 +157,22 @@ impl Service for IndexdService {
     }
 }
 
+/// SRC-N01 — the property provider, or `None` when the lens is off.
+///
+/// The decision belongs here rather than inside the cache. `get`
+/// returning `Ok(None)` for a disabled lens is byte-identical to "this
+/// file has no width", so a `width:>1920` query with the lens switched
+/// off would come back as a confident zero results. Passing `None` is
+/// what makes `QueryError::PropertyProviderUnavailable` reachable, so
+/// the executor can say the lens is off rather than answer as if it
+/// were on and found nothing.
+fn property_lens(state: &DaemonState) -> Option<&dyn freally_properties::PropertyProvider> {
+    state
+        .property_cache
+        .is_enabled()
+        .then(|| state.property_cache.as_ref() as &dyn freally_properties::PropertyProvider)
+}
+
 /// Kick off a scan of `root` with the handles every call site was
 /// passing anyway.
 ///
@@ -210,6 +227,13 @@ struct QueryRunParams {
     /// of silently dropping to byte order.
     #[serde(default = "natural_sort_default")]
     natural_sort: bool,
+    /// SRC-N06 — property keys the client wants beside each hit,
+    /// because its active column profile shows them.
+    ///
+    /// Empty is the default and costs nothing: with no property column
+    /// on screen, no row is looked up in the property cache.
+    #[serde(default)]
+    property_columns: Vec<String>,
 }
 
 fn natural_sort_default() -> bool {
@@ -290,6 +314,108 @@ async fn query_lens_timings(svc: &IndexdService, params: Value) -> Result<Value,
     Ok(serde_json::to_value(active.timings)?)
 }
 
+/// SRC-N07 — `query.stats`.
+///
+/// Re-runs the query rather than summarising the page the UI already
+/// has, because the page is a hundred rows and the question is about
+/// all of them: "how much is this" has to count the half-million files
+/// that matched, not the twenty-five on screen.
+///
+/// Capped by [`freally_query::stats::MAX_ROWS`], with `truncated` set
+/// when the cap bites — a summary is a glance, and a glance must not
+/// take longer than the search did.
+async fn query_stats(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
+    let p: QueryRunParams = serde_json::from_value(params)?;
+    let parse_opts = if p.strict_everything {
+        freally_query::ParseOpts::strict()
+    } else {
+        freally_query::ParseOpts::default()
+    };
+    let query = freally_query::parse_with(&p.source, parse_opts).map_err(|e| RpcError::Remote {
+        code: codes::INVALID_PARAMS,
+        message: format!("query did not parse: {e}"),
+        data: None,
+    })?;
+
+    let catalogs = svc.state.catalogs.read().await.clone();
+    let property_provider = property_lens(&svc.state);
+    let opts = freally_query::ExecOpts {
+        limit: freally_query::stats::MAX_ROWS,
+        match_mode: p.match_mode(),
+        sort: p.sort_spec(),
+        ..Default::default()
+    };
+    let result = freally_query::execute_with_lenses(
+        svc.state.index.as_ref(),
+        freally_query::Lenses {
+            audio: Some(svc.state.audio_cache.as_ref()),
+            properties: property_provider,
+            catalogs: Some(&catalogs),
+            ..freally_query::Lenses::default()
+        },
+        &query,
+        opts,
+    )
+    .map_err(|e| RpcError::Remote {
+        code: codes::INTERNAL_ERROR,
+        message: format!("query failed: {e}"),
+        data: None,
+    })?;
+
+    let stats = freally_query::summarize(result.rows(), property_provider);
+    Ok(serde_json::to_value(to_rpc_stats(stats))?)
+}
+
+/// Convert the query crate's summary into the transport's copy of it.
+/// The two shapes are held together by
+/// `crates/freally-indexd/tests/shared_tables_lockstep.rs`.
+fn to_rpc_stats(s: freally_query::ResultStats) -> freally_rpc::ResultStats {
+    fn row(r: freally_query::StatRow) -> freally_rpc::StatRow {
+        freally_rpc::StatRow {
+            name: r.name,
+            path: r.path,
+            size: r.size,
+            // Same clamp the hit conversion applies, for the same
+            // reason: a negative FILETIME renders as `NaN-NaN-NaN`.
+            modified_ms: (r.mtime_ns.max(0) / 1_000_000) as u64,
+        }
+    }
+    fn breakdown(b: freally_query::Breakdown) -> freally_rpc::StatBreakdown {
+        freally_rpc::StatBreakdown {
+            key: b.key,
+            count: b.count,
+            bytes: b.bytes,
+        }
+    }
+    freally_rpc::ResultStats {
+        files: s.files,
+        folders: s.folders,
+        total_bytes: s.total_bytes,
+        by_extension: s.by_extension.into_iter().map(breakdown).collect(),
+        by_kind: s.by_kind.into_iter().map(breakdown).collect(),
+        largest: s.largest.map(row),
+        oldest: s.oldest.map(row),
+        newest: s.newest.map(row),
+        histograms: s
+            .histograms
+            .into_iter()
+            .map(|h| freally_rpc::StatHistogram {
+                key: h.key,
+                buckets: h
+                    .buckets
+                    .into_iter()
+                    .map(|b| freally_rpc::StatBucket {
+                        label: b.label,
+                        count: b.count,
+                    })
+                    .collect(),
+                counted: h.counted,
+            })
+            .collect(),
+        truncated: s.truncated,
+    }
+}
+
 async fn run_query_streaming(
     svc: Arc<IndexdService>,
     handle: &str,
@@ -303,6 +429,7 @@ async fn run_query_streaming(
         source,
         strict_everything,
         per_lens_limits,
+        property_columns,
         ..
     } = p;
     let started = std::time::Instant::now();
@@ -345,6 +472,7 @@ async fn run_query_streaming(
                     per_lens_limits.as_ref().map(|l| l.filename).unwrap_or(200),
                     match_mode,
                     sort,
+                    &property_columns,
                 )
                 .await
             }
@@ -500,6 +628,7 @@ async fn filename_lens_hits(
     limit: u32,
     match_mode: freally_query::MatchMode,
     sort: freally_query::SortSpec,
+    property_columns: &[String],
 ) -> (
     Vec<freally_rpc::QueryHit>,
     Vec<freally_rpc::HitGroup>,
@@ -534,11 +663,20 @@ async fn filename_lens_hits(
         Err(std::sync::TryLockError::WouldBlock) => None,
     };
     let index = state.index.as_ref();
+    // SRC-N01: the property cache rides both paths. A `width:>1920`
+    // query is search-as-you-type like any other, and wiring the lens
+    // into only the non-narrowing branch would make it work or not
+    // depending on whether another query happened to hold the lock.
+    let property_provider = property_lens(state);
+    let lenses = freally_query::Lenses {
+        audio: Some(state.audio_cache.as_ref()),
+        properties: property_provider,
+        catalogs: Some(&catalogs),
+        ..freally_query::Lenses::default()
+    };
     let result = match narrowing.as_deref_mut() {
-        Some(n) => freally_query::execute_narrowing(index, Some(&catalogs), n, query, opts),
-        None => {
-            freally_query::execute_with_catalogs(index, None, None, Some(&catalogs), query, opts)
-        }
+        Some(n) => freally_query::execute_narrowing_with_lenses(index, lenses, n, query, opts),
+        None => freally_query::execute_with_lenses(index, lenses, query, opts),
     };
     drop(narrowing);
     let (rows, groups, total) = match result {
@@ -579,6 +717,13 @@ async fn filename_lens_hits(
             );
         }
     };
+    // SRC-N06. Resolved once for the page, not once per row: the column
+    // profile is the same for every hit, and an unknown key is a stale
+    // profile rather than a per-row condition.
+    let wanted: Vec<freally_properties::PropertyId> = property_columns
+        .iter()
+        .filter_map(|k| freally_properties::by_key(k).map(|s| s.id))
+        .collect();
     let hits = rows
         .into_iter()
         .map(|row| {
@@ -586,6 +731,7 @@ async fn filename_lens_hits(
                 Some((name, offline)) => (Some(name.to_string()), offline),
                 None => (None, false),
             };
+            let props = property_values(state, &row, &wanted);
             freally_rpc::QueryHit {
                 file_id: row.file_id.to_string(),
                 lens: LensId::Filename,
@@ -609,10 +755,47 @@ async fn filename_lens_hits(
                 volume: row.volume,
                 volume_label,
                 volume_offline,
+                props,
             }
         })
         .collect();
     (hits, groups, total)
+}
+
+/// SRC-N06 — the property values for one row, for the columns on
+/// screen.
+///
+/// Empty when nothing was asked for, which is both the default and the
+/// fast path: no cache lookup, no lock, no syscall for a query whose
+/// column profile is the six built-in columns.
+fn property_values(
+    state: &DaemonState,
+    row: &freally_index::FileRow,
+    wanted: &[freally_properties::PropertyId],
+) -> std::collections::BTreeMap<String, Value> {
+    use freally_properties::PropertyProvider;
+
+    let mut out = std::collections::BTreeMap::new();
+    if wanted.is_empty() {
+        return out;
+    }
+    let Ok(Some(props)) = state.property_cache.get(&row.path, row.mtime_ns) else {
+        return out;
+    };
+    for id in wanted {
+        if let Some(value) = props.get(*id) {
+            // Numbers stay numbers over the wire so the UI can sort and
+            // format them; only text and booleans arrive as themselves.
+            let json = match value {
+                freally_properties::PropertyValue::Int(i) => json!(i),
+                freally_properties::PropertyValue::Float(f) => json!(f),
+                freally_properties::PropertyValue::Text(s) => json!(s),
+                freally_properties::PropertyValue::Bool(b) => json!(b),
+            };
+            out.insert(id.key().to_string(), json);
+        }
+    }
+    out
 }
 
 // ---------- index ----------

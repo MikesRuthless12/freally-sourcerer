@@ -487,6 +487,7 @@ mod tests {
             volume: String::new(),
             volume_label: None,
             volume_offline: false,
+            props: Default::default(),
         }
     }
 

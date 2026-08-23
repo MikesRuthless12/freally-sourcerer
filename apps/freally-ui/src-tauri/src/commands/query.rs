@@ -22,17 +22,26 @@ pub struct ParseOpts {
 /// boundary so a hostile deep-link or paste cannot DoS the parser.
 pub const MAX_QUERY_SOURCE_LEN: usize = 64_000;
 
+/// Truncate a query to [`MAX_QUERY_SOURCE_LEN`], on a character
+/// boundary.
+///
+/// Three commands take a query string, and this was written out at each
+/// of them. The backtrack is the kind of loop that gets an off-by-one
+/// fix in one copy and not the others.
+fn bound_source(source: &str) -> &str {
+    if source.len() <= MAX_QUERY_SOURCE_LEN {
+        return source;
+    }
+    let mut end = MAX_QUERY_SOURCE_LEN;
+    while !source.is_char_boundary(end) {
+        end -= 1;
+    }
+    &source[..end]
+}
+
 #[tauri::command]
 pub fn query_parse(source: String, opts: ParseOpts) -> ParseReport {
-    let bounded = if source.len() > MAX_QUERY_SOURCE_LEN {
-        let mut end = MAX_QUERY_SOURCE_LEN;
-        while !source.is_char_boundary(end) {
-            end -= 1;
-        }
-        &source[..end]
-    } else {
-        source.as_str()
-    };
+    let bounded = bound_source(&source);
     let real_opts = if opts.strict_everything {
         RealParseOpts::strict()
     } else {
@@ -86,16 +95,9 @@ pub fn query_run(
     per_lens_limits: Option<PerLensLimits>,
     search_opts: Option<QuerySearchOpts>,
     natural_sort: Option<bool>,
+    property_columns: Option<Vec<String>>,
 ) -> Result<QueryRunHandle, String> {
-    let bounded = if source.len() > MAX_QUERY_SOURCE_LEN {
-        let mut end = MAX_QUERY_SOURCE_LEN;
-        while !source.is_char_boundary(end) {
-            end -= 1;
-        }
-        source[..end].to_string()
-    } else {
-        source
-    };
+    let bounded = bound_source(&source).to_string();
     let daemon = daemon::get().ok_or_else(|| "daemon not initialized".to_string())?;
     let mut params =
         serde_json::to_value(search_opts.unwrap_or_default()).map_err(|e| e.to_string())?;
@@ -113,10 +115,38 @@ pub fn query_run(
             "similarity": limits.similarity,
         });
     }
+    // SRC-N06. Only the property columns actually on screen; a profile
+    // with none sends an empty list, and the daemon then never touches
+    // the property cache for this query.
+    params["property_columns"] = serde_json::json!(property_columns.unwrap_or_default());
     let res: freally_rpc::QueryRunHandle = daemon
         .call("query.run", params)
         .map_err(|e| e.to_string())?;
     Ok(QueryRunHandle { handle: res.handle })
+}
+
+/// SRC-N07 — the statistics popover's data.
+///
+/// Takes the same parameters `query_run` does because it answers about
+/// the same set: the match mode changes what matched, so a summary
+/// computed under a different one would describe a different search.
+#[tauri::command]
+pub fn query_stats(
+    source: String,
+    strict_everything: Option<bool>,
+    search_opts: Option<QuerySearchOpts>,
+    natural_sort: Option<bool>,
+) -> Result<freally_rpc::ResultStats, String> {
+    let bounded = bound_source(&source).to_string();
+    let daemon = daemon::get().ok_or_else(|| "daemon not initialized".to_string())?;
+    let mut params =
+        serde_json::to_value(search_opts.unwrap_or_default()).map_err(|e| e.to_string())?;
+    params["source"] = serde_json::json!(bounded);
+    params["strict_everything"] = serde_json::json!(strict_everything.unwrap_or(false));
+    params["natural_sort"] = serde_json::json!(natural_sort.unwrap_or(true));
+    daemon
+        .call("query.stats", params)
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

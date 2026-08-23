@@ -21,6 +21,10 @@ parking_lot = "0.12"
 blake3 = "1"
 zstd = "0.13"
 memmap2 = "0.9"
+# SRC-N14 / N15 — the property lens owns the SQLite schema read and
+# the RFC-2047 word decoding; the content extractors reuse it rather
+# than growing a second copy.
+freally-properties = { path = "../freally-properties" }
 
 # Phase 8 — format extractors.
 # Office / archive-peek / OOXML helpers
@@ -96,4 +100,7 @@ windows-sys = { version = "0.59", features = [
 ] }
 
 [dev-dependencies]
+# SRC-N15 test fixtures build a real database; the extractor itself
+# reaches SQLite only through `freally-properties`.
+rusqlite = { version = "0.37", features = ["bundled"] }
 tempfile = "3"

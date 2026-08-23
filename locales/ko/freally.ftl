@@ -1019,3 +1019,33 @@ media-volume = 음량
 
 ops-not-undoable-trash-restore-unsupported = This delete cannot be undone: macOS does not let apps restore from the Trash. Open the Trash in Finder and use Put Back.
 ops-not-undoable-source-changed = This cannot be undone: the file has moved or changed since the operation.
+
+# SRC-N01 .. N07 — 속성 렌즈. 속성 이름은 레지스트리 키에서 파생되며 번역되지 않습니다.
+lens-property = 속성
+settings-lp-blurb = 이미지 크기, EXIF, 문서 작성자, 바이너리 아키텍처 같은 컨테이너 헤더를 검색이 처음 물어볼 때 읽고, 파일이 바뀔 때까지 답을 캐시합니다.
+settings-lp-enable = 속성 렌즈 사용
+settings-lp-budget = 파일당 추출 시간 한도
+section-lp-groups = 속성 그룹
+section-lp-columns = 열
+settings-lp-auto-layouts = 유형 필터를 하나만 고르면 열을 자동으로 전환
+section-lp-sqlite = SQLite 데이터베이스
+settings-lp-sqlite-blurb = 테이블과 열 이름은 항상 색인됩니다. 행 내용은 이 항목을 켜야만 색인됩니다 — 다운로드 폴더의 데이터베이스는 누군가의 앱 데이터입니다.
+settings-lp-sqlite-rows = 텍스트 열의 처음 행을 색인
+column-add = 열 추가
+column-remove = { $name } 열 제거
+stats-title = 결과 통계
+stats-open-hint = 이 결과의 통계 보기
+stats-loading = 요약하는 중…
+stats-failed = 이 결과를 요약할 수 없습니다: { $error }
+stats-truncated = 처음 200,000개를 셌습니다. 아래 숫자는 모두 최솟값입니다.
+stats-files = 파일
+stats-folders = 폴더
+stats-total-bytes = 전체 크기
+stats-extremes = 최대·최소
+stats-largest = 가장 큼
+stats-oldest = 가장 오래됨
+stats-newest = 가장 최근
+stats-by-kind = 종류별
+stats-by-extension = 확장자별
+yes = 예
+no = 아니요

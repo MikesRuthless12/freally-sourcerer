@@ -24,6 +24,7 @@ freally-index = { path = "../freally-index" }
 freally-journal = { path = "../freally-journal" }
 freally-similarity = { path = "../freally-similarity" }
 freally-audio = { path = "../freally-audio" }
+freally-properties = { path = "../freally-properties" }
 
 [dev-dependencies]
 tempfile = "3"
@@ -31,6 +32,7 @@ serde_json = { workspace = true }
 freally-journal = { path = "../freally-journal" }
 freally-similarity = { path = "../freally-similarity" }
 freally-audio = { path = "../freally-audio" }
+freally-properties = { path = "../freally-properties" }
 
 [[bench]]
 name = "filename_lens"

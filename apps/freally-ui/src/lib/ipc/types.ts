@@ -98,6 +98,11 @@ export interface QueryHit {
   /** True when the device this row came from is not currently attached —
    *  what the "offline — Orange WD 4TB" badge keys off. */
   volume_offline?: boolean;
+  /** SRC-N06. Property values for the columns this client asked for,
+   *  keyed by registry key (`width`, `camera-model`, …). Absent when the
+   *  active column profile has no property columns, which is the
+   *  default. */
+  props?: Record<string, number | string | boolean>;
 }
 
 // ---- bulk rename (SRC-M15) ----
@@ -295,6 +300,55 @@ export interface QueryDone {
   did_you_mean?: DidYouMean;
 }
 
+// ---- query.stats (SRC-N07) ----
+
+/** One row of a breakdown — an extension, or a kind. */
+export interface StatBreakdown {
+  key: string;
+  count: number;
+  bytes: number;
+}
+
+/** The largest / oldest / newest row of a result set. */
+export interface StatRow {
+  name: string;
+  path: string;
+  size: number;
+  modified_ms: number;
+}
+
+export interface StatBucket {
+  label: string;
+  count: number;
+}
+
+/** The distribution of one property across the result set. */
+export interface StatHistogram {
+  /** Registry key, so a bucket can be turned back into a query. */
+  key: string;
+  buckets: StatBucket[];
+  /** Rows that carried this property at all. */
+  counted: number;
+}
+
+/** What the status-bar result count opens onto. Numbers, not rendered
+ *  text: the popover formats bytes with the user's size format and
+ *  dates in their locale, like every other number on screen. */
+export interface ResultStats {
+  files: number;
+  folders: number;
+  total_bytes: number;
+  by_extension: StatBreakdown[];
+  by_kind: StatBreakdown[];
+  largest?: StatRow;
+  oldest?: StatRow;
+  newest?: StatRow;
+  histograms?: StatHistogram[];
+  /** True when the summary stopped at its row ceiling, so every number
+   *  is a floor. */
+  truncated?: boolean;
+}
+
 // ---- index.state ----
 
 export type IndexPhase = "indexing" | "indexed" | "paused" | "error";
@@ -379,7 +433,15 @@ export interface ExtractorInfo {
 
 // ---- settings ----
 
-export type ColumnId = "name" | "path" | "size" | "modified" | "type" | "ext";
+/** The six built-in columns. */
+export type BuiltinColumnId = "name" | "path" | "size" | "modified" | "type" | "ext";
+
+/** A column id: one of the six built-ins, or `prop:<registry key>`
+ *  (SRC-N06). A string rather than a closed union because the property
+ *  half is data-driven — the set grows with the registry, not with this
+ *  file. `propertyKeyOf` in `lib/properties.ts` is what tells the two
+ *  apart. */
+export type ColumnId = BuiltinColumnId | (string & {});
 
 export interface ColumnProfile {
   id: string;
@@ -556,6 +618,21 @@ export interface AudioLensSettings {
   re_extract_on_modify: boolean;
 }
 
+/** SRC-N01 — Settings → Lenses → Properties. */
+export interface PropertyLensSettings {
+  enabled: boolean;
+  /** Property groups the user switched off, by registry group name
+   *  (`image`, `exif`, `font`, …). Empty is the default: everything on. */
+  disabled_groups: string[];
+  /** Per-extraction budget, in milliseconds. */
+  budget_ms: number;
+  /** SRC-N15 — index the first rows of `.db` text columns. Off. */
+  sqlite_row_peek: boolean;
+  /** SRC-N06 — apply a quick filter's automatic column set when it is
+   *  clicked. */
+  auto_layouts: boolean;
+}
+
 export interface SimilarityLensSettings {
   enabled: boolean;
   signature_size: 64 | 128 | 256;
@@ -693,6 +770,7 @@ export interface SettingsState {
   lens_filename: FilenameLensSettings;
   lens_content: ContentLensSettings;
   lens_audio: AudioLensSettings;
+  lens_property: PropertyLensSettings;
   lens_similarity: SimilarityLensSettings;
 
   // ---- Privacy & Updates (§8.23) ----

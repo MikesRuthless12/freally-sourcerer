@@ -24,6 +24,7 @@ import type {
   LensTotal,
   QueryHit
 } from "../ipc/types";
+import { columnsStore } from "./columns.svelte";
 import { fileListStore } from "./file_list.svelte";
 import { refineStore } from "./refine.svelte";
 import { selectionStore } from "./selection.svelte";
@@ -168,7 +169,11 @@ class ResultsStore {
         // SRC-M24 — the daemon sorts too, and `freally search` reads it
         // straight from there, so the toggle has to cross the wire and
         // not just reach the client-side comparator.
-        natural_sort: settingsStore.state.natural_sort
+        natural_sort: settingsStore.state.natural_sort,
+        // SRC-N06 — only the property columns actually on screen. The
+        // daemon reads its property cache for these and nothing else,
+        // so the default profile costs exactly what it did before.
+        property_columns: columnsStore.propertyKeys
       }));
     } catch (e) {
       // A search that throws leaves the previous batches in place or an

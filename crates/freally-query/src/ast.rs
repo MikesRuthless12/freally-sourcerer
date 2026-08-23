@@ -159,6 +159,11 @@ pub enum LensKind {
     Content,
     /// `similar:(...)` — similarity lens. Transparent wrapper today.
     Similar,
+    /// `property:(...)` — SRC-N01's property lens. Transparent wrapper,
+    /// exactly like `audio:(...)`: the property modifiers inside are
+    /// what route the query, and the prefix is there so a person can
+    /// say which lens they meant.
+    Property,
 }
 
 impl LensKind {
@@ -169,6 +174,7 @@ impl LensKind {
             LensKind::Audio => "audio",
             LensKind::Content => "content",
             LensKind::Similar => "similar",
+            LensKind::Property => "property",
         }
     }
 }
@@ -227,6 +233,12 @@ pub enum ModifierKind {
     /// queries through an [`AudioAttributesProvider`](freally_audio::AudioAttributesProvider)
     /// and filters rows by the comparator.
     Audio(AudioPredicate),
+    /// SRC-N01 property-lens predicate (`width:`, `author:`,
+    /// `binary-type:` … — every key in
+    /// [`freally_properties::PROPERTIES`]). Routed through a
+    /// [`PropertyProvider`](freally_properties::PropertyProvider) the
+    /// same way audio predicates are routed through the audio cache.
+    Property(PropertyPredicate),
     /// SRC-M08 `empty:` — emptiness scoped to files, folders, or the
     /// roots of empty subtrees. Resolved against
     /// [`DirStats`](freally_index::DirStats), never the filesystem.
@@ -331,6 +343,40 @@ pub enum AudioPredicate {
     DynamicRange { op: SizeOp, lu: f32 },
 }
 
+/// SRC-N01. One property-lens predicate: which property, and what is
+/// being asked of it.
+///
+/// The property decides the shape of the question — the registry knows
+/// that `width` is a number and `camera-make` is text — so the parser
+/// looks the key up before it parses the value, and an
+/// [`InvalidModifierValue`](crate::error::ParseError::InvalidModifierValue)
+/// comes back for `width:landscape` rather than a query that silently
+/// matches nothing.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PropertyPredicate {
+    pub id: freally_properties::PropertyId,
+    pub test: PropertyTest,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum PropertyTest {
+    /// `width:>=1920`. Ints and floats both compare as `f64`; the
+    /// values involved (pixel counts, byte counts, ratios) are all far
+    /// inside the range where that is exact.
+    Number { op: SizeOp, value: f64 },
+    /// `camera-make:canon;nikon` — case-insensitive substring, any of.
+    Text(Vec<String>),
+    /// `flash:yes`, and bare `flash:`.
+    Bool(bool),
+    /// `date-taken:2024-03-04`, `date-taken:>lastweek`. The same
+    /// [`DateBound`] `date:` uses, compared against the property's
+    /// stored seconds-since-epoch instead of against `mtime_ns`.
+    Date(DateBound),
+    /// `property:width` — the file has this property at all, whatever
+    /// its value. The one question that works for every kind.
+    Present,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SizeOp {
     Lt,
@@ -362,8 +408,9 @@ impl SizeUnit {
 }
 
 /// `date:` value, normalised at parse time. Comparisons happen against
-/// `mtime_ns` at execute time.
-#[derive(Debug, Clone)]
+/// `mtime_ns` at execute time — or, for SRC-N01's `date-taken:` and
+/// `mail-date:`, against the property's stored seconds.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DateBound {
     /// Equality on a calendar day (matches Everything's `date:today`,
     /// `date:yesterday`, `date:2024-03-04`).

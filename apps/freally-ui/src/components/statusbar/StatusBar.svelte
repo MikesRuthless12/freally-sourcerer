@@ -1,6 +1,8 @@
 <script lang="ts">
   import { indexStateStore } from "../../lib/stores/index_state.svelte";
   import { resultsStore } from "../../lib/stores/results.svelte";
+  import { queryStore } from "../../lib/stores/query.svelte";
+  import StatsPopover from "./StatsPopover.svelte";
   import { selectionStore } from "../../lib/stores/selection.svelte";
   import { settingsStore } from "../../lib/stores/settings.svelte";
   import { menuHoverStore } from "../../lib/stores/menu_hover.svelte";
@@ -13,6 +15,12 @@
 
   const matchCount = $derived(resultsStore.matchTotal.count);
   const matchExact = $derived(resultsStore.matchTotal.exact);
+
+  // SRC-N07. The popover summarises the query that produced what is on
+  // screen, so it reads the *running* source rather than the search
+  // box, which may already hold the next keystroke.
+  let statsOpen = $state(false);
+  const statsSource = $derived(resultsStore.running?.source ?? queryStore.source);
 
   const phaseLabel = $derived.by(() => {
     const s = indexStateStore.state;
@@ -70,7 +78,18 @@
       <span>{phaseLabel}</span>
     </span>
 
-    <span class="seg count">
+    <!-- SRC-N07 — the count is the door to the statistics popover.
+         A button rather than a span because it is one: clicking it opens
+         a dialog, and a keyboard user has to be able to reach it. -->
+    <button
+      type="button"
+      class="seg count"
+      data-testid="result-count"
+      onclick={() => (statsOpen = !statsOpen)}
+      aria-haspopup="dialog"
+      aria-expanded={statsOpen}
+      title={t("stats-open-hint")}
+    >
       <!-- How many files matched, not how many rows arrived. A filter over
            half a million files ships one page of them, so counting the
            rows would report the page size. `exact` is false when the
@@ -84,7 +103,11 @@
       {#if selectionStore.count > 0}
         {t("status-selection", { count: formatCount(selectionStore.count) })}
       {/if}
-    </span>
+    </button>
+
+    {#if statsOpen}
+      <StatsPopover source={statsSource} onClose={() => (statsOpen = false)} />
+    {/if}
 
     {#if settingsStore.state.show_size_in_status_bar && selectionStore.count > 0}
       <span class="seg size">{t("status-selection-size", { size: formatBytes(selectionStore.bytes) })}</span>
@@ -187,6 +210,23 @@
     flex: 1;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  /* SRC-N07: the count reads as text until you hover it, because it is
+     text that happens to open something — an underline on every search
+     would be noise on the one segment that is always there. */
+  .seg.count {
+    border: 0;
+    background: none;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  .seg.count:hover,
+  .seg.count:focus-visible {
+    color: var(--accent-cyan);
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
   }
   .seg.denied {
     border: 0;

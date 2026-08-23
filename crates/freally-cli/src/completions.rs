@@ -132,10 +132,12 @@ fn saved_search_names() -> Vec<String> {
 /// modifier keywords and quick filters (with their trailing `:`, since
 /// that is how they are typed), then the user's saved searches.
 pub fn query_candidates() -> Vec<CompletionCandidate> {
-    let mut out = Vec::with_capacity(
-        freally_query::MODIFIER_KEYS.len() + freally_query::QUICK_FILTER_KEYS.len() + 8,
-    );
-    for key in freally_query::MODIFIER_KEYS {
+    // `all_modifier_keys`, not `MODIFIER_KEYS`: SRC-N01 added seventy
+    // property keys to the DSL, and a completion menu that stops at the
+    // core list is a menu that never mentions `width:` or `author:`.
+    let modifiers = freally_query::all_modifier_keys();
+    let mut out = Vec::with_capacity(modifiers.len() + freally_query::QUICK_FILTER_KEYS.len() + 8);
+    for key in &modifiers {
         out.push(CompletionCandidate::new(format!("{key}:")).help(Some("modifier".into())));
     }
     for key in freally_query::QUICK_FILTER_KEYS {
@@ -212,13 +214,17 @@ mod tests {
             .iter()
             .map(|c| c.get_value().to_string_lossy().to_string())
             .collect();
-        for key in freally_query::MODIFIER_KEYS {
+        for key in freally_query::all_modifier_keys() {
             assert!(
                 names.contains(&format!("{key}:")),
                 "modifier `{key}` is not offered"
             );
         }
         assert!(names.contains(&"audio:".to_string()));
+        // SRC-N01 keys are modifiers like any other, and the reason the
+        // list above is the merged one.
+        assert!(names.contains(&"width:".to_string()));
+        assert!(names.contains(&"camera-model:".to_string()));
     }
 
     #[test]

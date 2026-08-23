@@ -84,6 +84,8 @@ describe("query.run wire shape", () => {
     expect(Object.keys(last?.args ?? {}).sort()).toEqual([
       "naturalSort",
       "perLensLimits",
+      // SRC-N06.
+      "propertyColumns",
       "searchOpts",
       "source",
       "strictEverything"

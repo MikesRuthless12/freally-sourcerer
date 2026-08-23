@@ -1019,3 +1019,33 @@ media-volume = Volume
 
 ops-not-undoable-trash-restore-unsupported = This delete cannot be undone: macOS does not let apps restore from the Trash. Open the Trash in Finder and use Put Back.
 ops-not-undoable-source-changed = This cannot be undone: the file has moved or changed since the operation.
+
+# SRC-N01 .. N07 — lensa properti. Nama properti diturunkan dari kunci registri dan tidak diterjemahkan.
+lens-property = Properti
+settings-lp-blurb = Membaca header berkas — dimensi gambar, EXIF, penulis dokumen, arsitektur biner — saat kueri pertama kali menanyakannya, lalu menyimpan jawabannya sampai berkas berubah.
+settings-lp-enable = Aktifkan lensa properti
+settings-lp-budget = Batas waktu ekstraksi per berkas
+section-lp-groups = Grup properti
+section-lp-columns = Kolom
+settings-lp-auto-layouts = Ganti kolom otomatis saat satu jenis dipilih
+section-lp-sqlite = Basis data SQLite
+settings-lp-sqlite-blurb = Nama tabel dan kolom selalu diindeks. Isi baris tidak, kecuali Anda mengaktifkan ini — basis data di folder unduhan adalah data aplikasi milik seseorang.
+settings-lp-sqlite-rows = Indeks baris pertama kolom teks
+column-add = Tambah kolom
+column-remove = Hapus kolom { $name }
+stats-title = Statistik hasil
+stats-open-hint = Tampilkan statistik hasil ini
+stats-loading = Merangkum…
+stats-failed = Tidak dapat merangkum hasil ini: { $error }
+stats-truncated = 200.000 kecocokan pertama dihitung; setiap angka di bawah adalah batas bawah.
+stats-files = Berkas
+stats-folders = Folder
+stats-total-bytes = Ukuran total
+stats-extremes = Ekstrem
+stats-largest = Terbesar
+stats-oldest = Terlama
+stats-newest = Terbaru
+stats-by-kind = Menurut jenis
+stats-by-extension = Menurut ekstensi
+yes = Ya
+no = Tidak

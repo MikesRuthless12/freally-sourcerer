@@ -19,11 +19,13 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 
 use freally_audio::AudioCache;
 use freally_extractor_host::Registry as CustomExtractorRegistry;
 use freally_extractors::{Pipeline, PipelineSettings, extractors as ext};
 use freally_index::Index;
+use freally_properties::PropertyCache;
 use freally_rpc::{ExcludeRules, OperationJournal, RescanSchedule, WatchedFolder};
 use serde::{Deserialize, Serialize};
 use tokio::sync::RwLock;
@@ -35,6 +37,7 @@ use crate::watcher::WatcherSupervisor;
 pub struct DaemonOptions {
     pub index_root: Option<PathBuf>,
     pub audio_cache_path: Option<PathBuf>,
+    pub property_cache_path: Option<PathBuf>,
     pub extractor_registry_root: Option<PathBuf>,
     /// True when this daemon serves **every user on the machine** over one
     /// shared endpoint — i.e. the Windows service, whose pipe grants
@@ -52,6 +55,13 @@ pub struct DaemonState {
     /// in line with the watched-folder set at boot and on every change.
     pub watchers: WatcherSupervisor,
     pub audio_cache: Arc<AudioCache>,
+    /// SRC-N01 — lazily-extracted file properties, cached against
+    /// `mtime_ns` exactly as the audio attributes are.
+    pub property_cache: Arc<PropertyCache>,
+    /// SRC-N15 — the content-lens row peek, shared with the SQLite
+    /// extractor inside `pipeline` so the setting takes effect when it
+    /// is flipped rather than at the next launch.
+    pub sqlite_row_peek: Arc<AtomicBool>,
     pub pipeline: RwLock<Pipeline>,
     pub custom_extractors: RwLock<CustomExtractorRegistry>,
     pub volumes: RwLock<VolumesConfig>,
@@ -180,12 +190,18 @@ impl DaemonState {
             .clone()
             .unwrap_or_else(|| index.root().join("audio-cache.json"));
         let audio_cache = Arc::new(AudioCache::open(&audio_cache_path)?);
+        let property_cache_path = opts
+            .property_cache_path
+            .clone()
+            .unwrap_or_else(|| index.root().join("property-cache.json"));
+        let property_cache = Arc::new(PropertyCache::open(&property_cache_path)?);
         let extractor_registry_root = opts
             .extractor_registry_root
             .clone()
             .unwrap_or_else(|| index.root().join("extractors"));
         let custom_extractors = CustomExtractorRegistry::open(&extractor_registry_root)?;
-        let pipeline = ext::default_pipeline();
+        let sqlite_row_peek = Arc::new(AtomicBool::new(false));
+        let pipeline = ext::default_pipeline_with_row_peek(sqlite_row_peek.clone());
         pipeline.replace_settings(PipelineSettings::default());
         let config_dir = index.root().join("config");
         std::fs::create_dir_all(&config_dir)?;
@@ -213,6 +229,8 @@ impl DaemonState {
             watchers: WatcherSupervisor::new(index.clone()),
             index,
             audio_cache,
+            property_cache,
+            sqlite_row_peek,
             pipeline: RwLock::new(pipeline),
             custom_extractors: RwLock::new(custom_extractors),
             volumes: RwLock::new(volumes),
@@ -331,6 +349,25 @@ impl DaemonState {
         };
         write_json(&self.config_dir.join("permissions.json"), &permissions)?;
         Ok(())
+    }
+
+    /// Write the property cache to disk.
+    ///
+    /// Deliberately *not* part of [`persist`](Self::persist). That runs
+    /// on a dozen unrelated events — a settings change, a folder added,
+    /// and once per file operation, so a thousand-file batch rename
+    /// calls it a thousand times. The config files it writes are
+    /// kilobytes; this cache is one entry per file the lens has looked
+    /// at, and rewriting it on each of those would be the most expensive
+    /// thing the daemon does.
+    ///
+    /// Called at shutdown, and a no-op when nothing has changed since
+    /// the last one. Every entry is re-derivable from the file it
+    /// describes, so a failure costs a re-read rather than data.
+    pub fn flush_property_cache(&self) {
+        if let Err(e) = self.property_cache.flush() {
+            tracing::warn!(error = %e, "property cache flush failed");
+        }
     }
 }
 

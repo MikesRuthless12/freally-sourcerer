@@ -20,14 +20,15 @@
 
 Every operating system ships a search box, and they're all variously broken. Spotlight indexes content but not technical attributes. Windows Search is slow and uneven. Linux ships nothing in particular. *Everything* (voidtools) solved instant filename search on Windows fifteen years ago and has remained Windows-locked ever since.
 
-Freally is the cross-platform answer. A single Rust core subscribes to the OS filesystem journal — **NTFS USN on Windows, FSEvents on macOS, inotify+fanotify on Linux** — and maintains a unified on-disk index. Four query lenses read from the same index:
+Freally is the cross-platform answer. A single Rust core subscribes to the OS filesystem journal — **NTFS USN on Windows, FSEvents on macOS, inotify+fanotify on Linux** — and maintains a unified on-disk index. Five query lenses read from the same index:
 
 1. **Filename lens** — instant filename / glob / regex search on multi-million-file disks. Sub-16 ms results.
 2. **Content lens** — full-text search across documents, code, archives (peeks inside without extracting), JSON / CSV / YAML.
 3. **Audio lens** — query by length, LUFS, codec, sample rate, channels, silence ratio, peak alignment. The first general-purpose audio-attribute searcher.
-4. **Similarity lens** — find near-duplicate filenames via bigram MinHash. *"I named it something like…"* actually works.
+4. **Property lens** — query what the file's own header says: `width:>1920`, `camera-model:R5`, `author:lovelace`, `binary-type:arm64`, `broken-link:`. Seventy-two properties, read lazily and cached until the file changes.
+5. **Similarity lens** — find near-duplicate filenames via bigram MinHash. *"I named it something like…"* actually works.
 
-You type, and Freally streams matches across all four lenses in parallel.
+You type, and Freally streams matches across all five lenses in parallel.
 
 ### The magic moment
 
@@ -118,6 +119,7 @@ Freally ships **every** feature voidtools' *Everything* offers, on **all three**
 |---|---|
 | **Content** | Full-text search across documents (PDF, Office, txt, md), code, archive contents (peeks inside without extraction), structured data (JSON, CSV, YAML). |
 | **Audio** | Search audio files by length, sample rate, codec, channels, average LUFS, peak amplitude, silence ratio, dynamic range — the first general-purpose audio-attribute searcher. |
+| **Properties** | Search what a file's own header says: image dimensions and EXIF, video codec and duration, document author and page count, binary architecture and signature, installer version, shortcut target, archive entry count, font scripts, mail headers, SQLite schema. Seventy-two properties, read lazily on the first query that asks and cached until the file changes. |
 | **Similarity** | Find near-duplicate filenames via bigram MinHash. *"I named it something like…"* actually works. |
 | **Cross-platform** | Feature parity — Win, macOS, Linux. Same query DSL, same UI, same on-disk index format. |
 | **Privacy** | Zero outbound calls. The index never leaves the machine. No telemetry, no AI services, no account. |

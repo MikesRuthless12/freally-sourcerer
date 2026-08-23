@@ -1019,3 +1019,33 @@ media-volume = Głośność
 
 ops-not-undoable-trash-restore-unsupported = This delete cannot be undone: macOS does not let apps restore from the Trash. Open the Trash in Finder and use Put Back.
 ops-not-undoable-source-changed = This cannot be undone: the file has moved or changed since the operation.
+
+# SRC-N01 .. N07 — soczewka właściwości. Nazwy właściwości pochodzą z klucza rejestru i nie są tłumaczone.
+lens-property = Właściwości
+settings-lp-blurb = Czyta nagłówki plików — wymiary obrazu, EXIF, autorów dokumentów, architekturę plików binarnych — przy pierwszym zapytaniu, które o nie pyta, i zapamiętuje odpowiedź do czasu zmiany pliku.
+settings-lp-enable = Włącz soczewkę właściwości
+settings-lp-budget = Limit czasu ekstrakcji na plik
+section-lp-groups = Grupy właściwości
+section-lp-columns = Kolumny
+settings-lp-auto-layouts = Automatycznie zmieniaj kolumny po wybraniu jednego typu
+section-lp-sqlite = Bazy SQLite
+settings-lp-sqlite-blurb = Nazwy tabel i kolumn są indeksowane zawsze. Zawartość wierszy — tylko po włączeniu tej opcji: baza w folderze pobierania to czyjeś dane aplikacji.
+settings-lp-sqlite-rows = Indeksuj pierwsze wiersze kolumn tekstowych
+column-add = Dodaj kolumnę
+column-remove = Usuń kolumnę { $name }
+stats-title = Statystyki wyników
+stats-open-hint = Pokaż statystyki tych wyników
+stats-loading = Podsumowywanie…
+stats-failed = Nie udało się podsumować tych wyników: { $error }
+stats-truncated = Policzono pierwsze 200 000 dopasowań; każda liczba poniżej to wartość minimalna.
+stats-files = Pliki
+stats-folders = Foldery
+stats-total-bytes = Łączny rozmiar
+stats-extremes = Skrajne wartości
+stats-largest = Największy
+stats-oldest = Najstarszy
+stats-newest = Najnowszy
+stats-by-kind = Według rodzaju
+stats-by-extension = Według rozszerzenia
+yes = Tak
+no = Nie

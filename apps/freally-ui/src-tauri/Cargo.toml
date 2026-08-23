@@ -41,6 +41,7 @@ anyhow = "1"
 thiserror = "2"
 parking_lot = "0.12"
 freally-extractors = { path = "../../../crates/freally-extractors" }
+freally-properties = { path = "../../../crates/freally-properties" }
 freally-audio = { path = "../../../crates/freally-audio" }
 freally-query = { path = "../../../crates/freally-query" }
 freally-rpc = { path = "../../../crates/freally-rpc" }

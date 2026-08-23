@@ -8,6 +8,72 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 
+- **[all platforms]** **The property lens** (SRC-N01 … SRC-N15) — a fifth lens
+  that reads *container headers*. `width:>1920`, `camera-model:R5`,
+  `author:lovelace`, `binary-type:arm64`, `package-version:0.23`,
+  `broken-link:`, `entry-count:>1000`, `font-scripts:cyrillic`,
+  `from:ada@example.com`, `table-names:notes` — seventy-two properties across
+  eleven groups, every one of them typed as a modifier and every one of them
+  also available as a result column. New crate `freally-properties`; new
+  `property:` DSL namespace for the generic form (`property:duration>60`,
+  which is how you reach a key an older modifier already spells).
+  - **Lazy and journal-invalidated.** Nothing runs at index time. A property is
+    read the first time a query asks about the file and cached against its
+    `mtime_ns` after that, so the journal invalidates this lens without the
+    lens ever subscribing to it — the same contract the audio lens has had
+    since Phase 9. Misses are cached too: a folder of `.txt` files costs one
+    `open` each per index generation rather than one per keystroke.
+  - **Header-only.** No parser decodes an image, demuxes a stream, renders a
+    page, or reads a row of anyone's database. That line is what keeps
+    `width:>1920` answerable at typing speed over a folder of RAW files.
+  - **Total.** No file can make a property query fail. A truncated header, a
+    `.png` that is a text file, an unreadable path: all of them mean "this row
+    has no properties", which is a perfectly good reason not to match.
+  - **Formats.** PNG / JPEG / GIF / WebP / BMP / TIFF / AVIF-HEIC dimensions
+    and internals (SRC-N02, N04); EXIF capture data with a has-GPS flag and
+    **no coordinates stored** (N03); MP4 / MOV / MKV / WebM / AVI technicals
+    (N05); PDF info dictionaries and OOXML `core.xml` / `app.xml` (N08);
+    PE / ELF / Mach-O architecture, Windows VERSIONINFO strings and
+    Authenticode status (N09); MSI / deb / rpm / pkg package metadata (N10);
+    `.lnk` / `.desktop` / symlink targets with a `broken-link:` finder (N11);
+    zip / 7z / tar entry counts, compression ratio, encryption and
+    multi-volume detection (N12); TTF / OTF / WOFF family, weight, glyph count
+    and supported scripts read from the *cmap* rather than from a declared
+    range (N13); RFC-822 and mbox headers (N14); SQLite schema (N15).
+  - **Two new content extractors.** `.eml` / `.mbox` headers and bodies feed
+    the content lens with attachments listed as virtual entries in
+    archive-peek's `container!inner` spelling — attachment *bytes* are never
+    decoded (N14). `.db` / `.sqlite` contribute their table and column names
+    always, and the first rows of text columns **only** behind a setting that
+    ships off (N15): a database in a downloads folder is somebody's
+    application data.
+  - **Property columns** (SRC-N06) — any property can become a result column
+    from the header row's `+` menu, sortable, with per-quick-filter automatic
+    layouts (Pictures shows dimensions, Video shows duration and resolution).
+    Column ids are now `name` … `ext` plus `prop:<key>`, data-driven from the
+    registry rather than a fixed union.
+  - **Result statistics** (SRC-N07) — clicking the status-bar result count
+    opens total bytes, counts and sizes by extension and by kind, the
+    largest / oldest / newest row, and a histogram per property the set
+    actually carries. Computed daemon-side over the whole result set, not over
+    the page on screen, and capped at 200 000 rows with a "this is a floor"
+    note when the cap bites.
+  - **Settings → Lenses → Properties** — the lens on or off, per-group
+    toggles, the per-file extraction budget, the SQLite row switch, and the
+    automatic-columns toggle. Privacy mode turns the whole lens off, because
+    it reads inside files, which is what privacy mode is about.
+  - **Deviations, stated rather than papered over.** macOS signature
+    verification reports an *embedded* signature rather than a validated one:
+    `Security.framework` notarization checking is unsafe FFI against a
+    framework no machine on this project can exercise, and an unverifiable
+    `valid` is worse than an honest `embedded`. WOFF2 fonts yield nothing —
+    brotli plus the glyf/loca transforms is a second font library, not a
+    header read. ELF binaries get no `signature` property at all, because
+    Linux signs packages rather than binaries and SRC-N10 is where that
+    answer lives. Property *names* are derived from their keys
+    (`aspect-ratio` → "Aspect ratio") in every locale rather than translated;
+    the UI chrome around them is localised normally.
+
 - **[all platforms]** **What you typed is shown in bold in the results**, as
   you type it, in both the Name and Path columns. Only your search terms are
   marked: a modifier like `ext:json` narrows the list rather than being
@@ -135,6 +201,82 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 - **[all platforms]** Dialogs had two corner radii and three drop shadows,
   because `Modal`'s inline `style` prop silently beats the shell's own class.
   The prop is metrics-only now, and reaching past it is reported in dev.
+- **[all platforms]** Two of the six **View → Display format → Size format**
+  choices did nothing. The settings schema offers `b | kb | mb | gb |
+  auto_binary | auto_decimal`; `formatBytes` accepted a different five-value
+  vocabulary, and every call site cast its way past the mismatch, so `b` and
+  `auto_decimal` fell through to the binary auto branch. One vocabulary now,
+  `auto_decimal` counts in thousands, and each choice is pinned by a test.
+- **[all platforms]** Adding a property column would have failed silently on a
+  real install. The TypeScript `ColumnId` grew a `prop:<key>` form; the Rust
+  one stayed a closed six-variant enum, so `settings_set` rejected the whole
+  patch — not just that column — with `unknown variant`, and the UI logged it
+  and carried on. The Rust side now validates `prop:<key>` against the property
+  registry, which keeps the schema closed. The Playwright test that adds a
+  column runs against the IPC mock and could not have caught it; three
+  round-trip tests in `settings.rs` now do.
+- **[all platforms]** No text or boolean property was reachable through the
+  `property:` namespace. The grammar's `=` separator was passed through to the
+  value, so `property:camera-make=canon` searched for the literal `=canon` and
+  returned nothing, while `property:has-alpha=yes` errored. Only the numeric
+  and date kinds ever stripped it.
+- **[all platforms]** Text property matching was case-sensitive in one
+  direction for any non-ASCII value: the needle was folded with
+  `to_ascii_lowercase` at parse time and the row's value with the full-Unicode
+  `to_lowercase` at match time, so `camera-model:MÜLLER` never found `Müller`.
+- **[all platforms]** Sorting by a property column put rows *without* that
+  property first in descending order, not last as documented — the comparator
+  returned a fixed `1` that the direction multiplier then negated. A page of
+  blanks appeared where the largest values should have been.
+- **[all platforms]** Clicking a type-filter chip asked the daemon for the old
+  column set: the automatic layout was applied after the selection change had
+  already triggered the search, so the new property columns rendered blank
+  until an unrelated keystroke searched again.
+- **[all platforms]** The property-lens settings did not survive a daemon
+  restart. Nothing on the daemon side is persisted, and only a settings *save*
+  ever pushed them, so a lens the user switched off — or that privacy mode
+  switched off — came back on at the next daemon start with the UI still
+  showing it off. The loaded settings are now replayed to the daemon at
+  startup.
+- **[all platforms]** The add-column menu opened off-screen. The `+` that opens
+  it is pinned to the right edge of the window, so an unclamped `left:
+  clientX` put all but a sliver of it past the edge with nothing to scroll.
+- **[all platforms]** A corrupt image header could overflow `i64` computing
+  megapixels — `0xFFFFFFFF` squared is past `i64::MAX` — panicking a debug
+  build and giving a release build a negative count.
+- **[all platforms]** A `property_budget_ms` of `0` over the wire silently
+  turned the whole lens into a no-op: every extraction started already past
+  its deadline and every file came back with no properties and no error. The
+  settings spinner enforced a minimum; the wire did not. Now floored on
+  arrival.
+- **[all platforms]** With any property group switched off, every cache hit
+  deep-copied the whole property map — the per-row allocation the shared `Arc`
+  exists to avoid, payable on every row of every query for as long as the
+  setting stood. The filtered view is memoized per entry and retired when the
+  set changes.
+- **[all platforms]** `length:` rewriting walked and deep-copied the entire
+  query AST on every keystroke of every search, including searches with no
+  `length:` in them, because the daemon always wires a property provider.
+
+### Security
+
+- **[Windows]** A shortcut's target is bytes out of an untrusted file, and
+  answering `broken-link:` meant calling `Path::exists` on it. On Windows that
+  hands a UNC path to the SMB redirector, which connects to the named host and
+  offers the logged-in user's NTLM credentials — the classic shell-link
+  forced-authentication primitive, and indexing alone would have triggered it,
+  one handshake per file, with nothing clicked. Dropping a folder of `.lnk`
+  files pointing at `\attacker\share\x` into any watched directory was enough.
+  Targets are now checked for UNC and URL forms before they are resolved, and a
+  remote one leaves `broken-link` unset rather than probed. The same guard
+  covers symlink targets, which arrive the same way inside any archive.
+- **[Windows]** Authenticode verification ran with `dwProvFlags: 0`.
+  `WTD_REVOKE_NONE` suppresses CRL and OCSP but not the chain engine's AIA
+  fetch, so a self-signed binary whose certificate named
+  `http://attacker/<unique>.cer` would have turned indexing into a read
+  receipt — landed, this IP, this time — from a daemon whose Privacy panel
+  promises no outbound request. Now pinned to
+  `WTD_CACHE_ONLY_URL_RETRIEVAL | WTD_REVOCATION_CHECK_NONE`.
 
 ### Removed
 

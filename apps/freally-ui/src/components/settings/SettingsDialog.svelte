@@ -22,6 +22,7 @@
   import FilenameLensPanel from "./panels/FilenameLensPanel.svelte";
   import ContentLensPanel from "./panels/ContentLensPanel.svelte";
   import AudioLensPanel from "./panels/AudioLensPanel.svelte";
+  import PropertyLensPanel from "./panels/PropertyLensPanel.svelte";
   import SimilarityLensPanel from "./panels/SimilarityLensPanel.svelte";
   import CustomLensPanel from "./panels/CustomLensPanel.svelte";
   import HttpsServerPanel from "./panels/HttpsServerPanel.svelte";
@@ -95,6 +96,8 @@
         <ContentLensPanel />
       {:else if settingsDialog.selected === "lenses.audio"}
         <AudioLensPanel />
+      {:else if settingsDialog.selected === "lenses.property"}
+        <PropertyLensPanel />
       {:else if settingsDialog.selected === "lenses.similarity"}
         <SimilarityLensPanel />
       {:else if settingsDialog.selected === "lenses.custom"}

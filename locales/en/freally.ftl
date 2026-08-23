@@ -1018,3 +1018,40 @@ media-volume = Volume
 
 ops-not-undoable-trash-restore-unsupported = This delete cannot be undone: macOS does not let apps restore from the Trash. Open the Trash in Finder and use Put Back.
 ops-not-undoable-source-changed = This cannot be undone: the file has moved or changed since the operation.
+
+# SRC-N01 .. N07 — the property lens.
+#
+# Property *names* are deliberately absent from this file: they are
+# derived from the registry key (`aspect-ratio` renders as "Aspect
+# ratio") in every locale. Seventy names across eighteen languages is a
+# translation job rather than a code change, and a guessed translation
+# of "chroma subsampling" would be worse than the English key. The
+# chrome around them is localised normally, below.
+lens-property = Properties
+settings-lp-blurb = Reads container headers — image dimensions, EXIF, document authors, binary architecture — the first time a query asks about a file, then caches the answer until the file changes.
+settings-lp-enable = Enable the property lens
+settings-lp-budget = Per-file extraction budget
+section-lp-groups = Property groups
+section-lp-columns = Columns
+settings-lp-auto-layouts = Switch columns automatically when a single type filter is picked
+section-lp-sqlite = SQLite databases
+settings-lp-sqlite-blurb = Table and column names are always indexed. Row contents are not, unless you turn this on — a database in a downloads folder is somebody's application data.
+settings-lp-sqlite-rows = Index the first rows of text columns
+column-add = Add column
+column-remove = Remove the { $name } column
+stats-title = Result statistics
+stats-open-hint = Show statistics for these results
+stats-loading = Summarising…
+stats-failed = Could not summarise these results: { $error }
+stats-truncated = Counted the first 200,000 matches; every number below is a floor.
+stats-files = Files
+stats-folders = Folders
+stats-total-bytes = Total size
+stats-extremes = Extremes
+stats-largest = Largest
+stats-oldest = Oldest
+stats-newest = Newest
+stats-by-kind = By kind
+stats-by-extension = By extension
+yes = Yes
+no = No

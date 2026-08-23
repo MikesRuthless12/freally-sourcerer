@@ -28,11 +28,12 @@ use std::cell::OnceCell;
 
 use freally_audio::{AudioAttributes, AudioAttributesProvider};
 use freally_index::{DirStats, FileRow, Index};
+use freally_properties::{PropertyMap, PropertyProvider};
 use freally_similarity::{SimilarityIndex, SimilarityOpts};
 
 use crate::ast::{
-    AudioPredicate, DateBound, DupeKey, EmptyKind, LensKind, ModifierKind, Query, QueryNode,
-    SizeOp, TextPattern,
+    AudioPredicate, DateBound, DupeKey, EmptyKind, LensKind, ModifierKind, ModifierPredicate,
+    PropertyPredicate, PropertyTest, Query, QueryNode, SizeOp, TextPattern,
 };
 use crate::error::QueryError;
 use crate::narrowing::Narrowing;
@@ -248,6 +249,9 @@ fn needs_hydration(node: &QueryNode) -> bool {
             // Audio predicates need the FileRow's path + mtime_ns to
             // hit the AudioAttributesProvider.
             ModifierKind::Audio(_) => true,
+            // SRC-N01 property predicates need the same two fields, for
+            // the same reason.
+            ModifierKind::Property(_) => true,
             // SRC-M07/M08 need the row's path (to key into `DirStats`),
             // size, and attrs — none of which the name index carries.
             ModifierKind::Empty(_)
@@ -451,6 +455,54 @@ pub fn execute_with_audio(
     execute_with_catalogs(idx, similarity, audio, None, q, opts)
 }
 
+/// Everything the executor can be handed beyond the index itself.
+///
+/// One borrow bundle rather than four positional parameters. SRC-N01
+/// is the fourth provider, and `execute_full(idx, sim, audio, props,
+/// catalogs, narrow, q, opts)` is a signature nobody can read — the
+/// three-`None` call sites in the daemon were already a place to put an
+/// argument in the wrong slot and have it compile.
+///
+/// `Default` is "no lens wired", which is what the filename-only
+/// entry points pass.
+#[derive(Clone, Copy, Default)]
+pub struct Lenses<'a> {
+    /// Phase 6 — LSH near-duplicate index for `similar:`.
+    pub similarity: Option<&'a SimilarityIndex>,
+    /// Phase 9 — the audio attribute cache for `lufs:` and friends.
+    pub audio: Option<&'a dyn AudioAttributesProvider>,
+    /// SRC-N01 — the property cache for `width:`, `author:`, …
+    pub properties: Option<&'a dyn PropertyProvider>,
+    /// SRC-M14 — the catalog registry, so `volume:` can be typed as a
+    /// drive's name rather than as its id.
+    pub catalogs: Option<&'a dyn VolumeCatalogs>,
+}
+
+/// SRC-N01 entry point — the widest one. Everything else in this module
+/// delegates here with the lenses it was given.
+pub fn execute_with_lenses(
+    idx: &Index,
+    lenses: Lenses<'_>,
+    q: &Query,
+    opts: ExecOpts,
+) -> Result<ResultSet, QueryError> {
+    execute_full(idx, lenses, None, q, opts)
+}
+
+/// [`execute_narrowing`] with lenses. The daemon's search-as-you-type
+/// path: a property query is usually the previous keystroke plus a
+/// character, and it should get the narrowing cache like every other
+/// query rather than falling off it because it mentions `width:`.
+pub fn execute_narrowing_with_lenses(
+    idx: &Index,
+    lenses: Lenses<'_>,
+    narrow: &mut Narrowing,
+    q: &Query,
+    opts: ExecOpts,
+) -> Result<ResultSet, QueryError> {
+    execute_full(idx, lenses, Some(narrow), q, opts)
+}
+
 /// SRC-M14 entry point. Adds the catalog registry so `volume:` can be
 /// written the way a person thinks about a drive — `volume:orange` for
 /// "Orange WD 4TB" — instead of only as the internal volume id.
@@ -466,7 +518,17 @@ pub fn execute_with_catalogs(
     q: &Query,
     opts: ExecOpts,
 ) -> Result<ResultSet, QueryError> {
-    execute_full(idx, similarity, audio, catalogs, None, q, opts)
+    execute_with_lenses(
+        idx,
+        Lenses {
+            similarity,
+            audio,
+            catalogs,
+            ..Lenses::default()
+        },
+        q,
+        opts,
+    )
 }
 
 /// Search-as-you-type entry point. Carries a [`Narrowing`] across
@@ -484,34 +546,48 @@ pub fn execute_narrowing(
     q: &Query,
     opts: ExecOpts,
 ) -> Result<ResultSet, QueryError> {
-    execute_full(idx, None, None, catalogs, Some(narrow), q, opts)
+    execute_narrowing_with_lenses(
+        idx,
+        Lenses {
+            catalogs,
+            ..Lenses::default()
+        },
+        narrow,
+        q,
+        opts,
+    )
 }
 
 fn execute_full(
     idx: &Index,
-    similarity: Option<&SimilarityIndex>,
-    audio: Option<&dyn AudioAttributesProvider>,
-    catalogs: Option<&dyn VolumeCatalogs>,
+    lenses: Lenses<'_>,
     mut narrow: Option<&mut Narrowing>,
     q: &Query,
     opts: ExecOpts,
 ) -> Result<ResultSet, QueryError> {
     // Resolved once per query, not per row: a needle maps to the same
     // handful of volume ids for every candidate.
-    let volumes = resolve_volume_needles(q.root(), catalogs);
+    let volumes = resolve_volume_needles(q.root(), lenses.catalogs);
     validate_supported(q)?;
     // Phase 10: optimize the AST before planning so the executor's
     // AND iter().all() short-circuit picks up the cheap predicates
     // first. The original `q` is not mutated; the executor uses the
     // optimized clone for the rest of the pipeline.
     let optimized = crate::optimizer::optimize(q);
+    // SRC-N05: `length:` asks about a file's duration, and two lenses
+    // can answer that. Rewriting the tree once here is what keeps every
+    // walk below — the provider gates, `needs_hydration`, the per-row
+    // evaluator — free of a special case for it.
+    let optimized = alias_length(&optimized, lenses);
     let q = &optimized;
-    let needs_audio = has_audio_anywhere(q.root());
-    if needs_audio && audio.is_none() {
+    if has_audio_anywhere(q.root()) && lenses.audio.is_none() {
         return Err(QueryError::AudioProviderUnavailable);
     }
+    if has_property_anywhere(q.root()) && lenses.properties.is_none() {
+        return Err(QueryError::PropertyProviderUnavailable);
+    }
     if let Some(needle) = top_level_similar(q.root()) {
-        return execute_similar(idx, similarity, audio, q, &opts, needle, &volumes);
+        return execute_similar(idx, lenses, q, &opts, needle, &volumes);
     }
     if has_similar_anywhere(q.root()) {
         // Phase 6 only routes Similar in the root or as a direct child
@@ -874,12 +950,11 @@ fn execute_full(
         // (filename-only queries) free of audio-cache lookups, and
         // means audio-only queries pay one cache lookup per surviving
         // row rather than per-candidate.
-        rows = filter_with_audio(
+        rows = filter_hydrated(
             rows,
             &per_row_root,
             &opts.match_mode,
-            audio,
-            needs_audio,
+            lenses,
             &dirs,
             &volumes,
         )?;
@@ -1333,52 +1408,105 @@ fn resolve_volume_needles(
     out
 }
 
-/// Apply the post-hydration predicate filter, including (when
-/// `needs_audio` is true) per-row audio-attribute lookups.
-fn filter_with_audio(
+/// Apply the post-hydration predicate filter, including the per-row
+/// audio-attribute and property lookups when the query asks for them.
+///
+/// Whether it asks is read off the tree here rather than passed in:
+/// they are two `bool`s derived from two things this already has, and
+/// threading them through was what pushed this past the argument count
+/// clippy is willing to read.
+fn filter_hydrated(
     rows: Vec<FileRow>,
     root: &Prepared,
     mm: &MatchMode,
-    audio: Option<&dyn AudioAttributesProvider>,
-    needs_audio: bool,
+    lenses: Lenses<'_>,
     dirs: &DirStats,
     volumes: &VolumeNeedles,
 ) -> Result<Vec<FileRow>, QueryError> {
+    let hydrator = RowHydrator::new(root, mm, lenses, dirs, volumes);
     let mut out = Vec::with_capacity(rows.len());
     for r in rows {
-        let path_lower = if mm.match_path {
-            Some(r.path.to_string_lossy().to_lowercase())
-        } else {
-            None
-        };
-        let attrs: Option<AudioAttributes> = if needs_audio {
-            // We pre-validated `audio.is_some()` at the top of
-            // `execute_with_audio`, so the unwrap is structurally
-            // safe.
-            let provider = audio.expect("audio provider checked at entry");
-            provider.get(&r.path, r.mtime_ns)?
-        } else {
-            None
-        };
-        let phonetic = if mm.match_phonetic {
-            freally_index::phonetic::phonetic_keys(&r.name_lower)
-        } else {
-            None
-        };
-        let ctx = EvalCtx {
-            mm,
-            path_lower: path_lower.as_deref(),
-            parent_lower: OnceCell::new(),
-            audio: attrs.as_ref(),
-            dirs,
-            volumes,
-            phonetic: phonetic.as_deref(),
-        };
-        if eval_full(root, &r, &ctx) {
+        if hydrator.matches(&r, |root, row, ctx| eval_full(root, row, ctx))? {
             out.push(r);
         }
     }
     Ok(out)
+}
+
+/// Builds one row's [`EvalCtx`] and runs a matcher against it.
+///
+/// Two call sites — the trigram path and the similarity path — used to
+/// carry byte-identical copies of this, thirty-odd lines each, differing
+/// only in which matcher they ended with. Adding SRC-N01's property
+/// lookup meant editing both, which is exactly how the next lens would
+/// have been added to one of them.
+struct RowHydrator<'a> {
+    root: &'a Prepared,
+    mm: &'a MatchMode,
+    lenses: Lenses<'a>,
+    dirs: &'a DirStats,
+    volumes: &'a VolumeNeedles,
+    /// Whether the audio cache is worth asking, decided once for the
+    /// whole query rather than once per row.
+    needs_audio: bool,
+}
+
+impl<'a> RowHydrator<'a> {
+    fn new(
+        root: &'a Prepared,
+        mm: &'a MatchMode,
+        lenses: Lenses<'a>,
+        dirs: &'a DirStats,
+        volumes: &'a VolumeNeedles,
+    ) -> Self {
+        Self {
+            root,
+            mm,
+            lenses,
+            dirs,
+            volumes,
+            needs_audio: has_audio_anywhere(root) && lenses.audio.is_some(),
+        }
+    }
+
+    fn matches(
+        &self,
+        row: &FileRow,
+        eval: impl Fn(&Prepared, &FileRow, &EvalCtx<'_>) -> bool,
+    ) -> Result<bool, QueryError> {
+        let path_lower = if self.mm.match_path {
+            Some(row.path.to_string_lossy().to_lowercase())
+        } else {
+            None
+        };
+        // Audio is fetched eagerly and properties lazily, and the
+        // difference is not an oversight: an audio predicate is the
+        // reason its query ran, while a property one is often the far
+        // side of an `Or` that the audio half already answered.
+        let attrs: Option<AudioAttributes> = if self.needs_audio {
+            let provider = self.lenses.audio.expect("audio provider checked at entry");
+            provider.get(&row.path, row.mtime_ns)?
+        } else {
+            None
+        };
+        let phonetic = if self.mm.match_phonetic {
+            freally_index::phonetic::phonetic_keys(&row.name_lower)
+        } else {
+            None
+        };
+        let ctx = EvalCtx {
+            mm: self.mm,
+            path_lower: path_lower.as_deref(),
+            parent_lower: OnceCell::new(),
+            audio: attrs.as_ref(),
+            properties: self.lenses.properties,
+            props: OnceCell::new(),
+            dirs: self.dirs,
+            volumes: self.volumes,
+            phonetic: phonetic.as_deref(),
+        };
+        Ok(eval(self.root, row, &ctx))
+    }
 }
 
 /// Everything a per-row predicate needs beyond the row itself. All four
@@ -1400,6 +1528,16 @@ struct EvalCtx<'a> {
     /// this. Once per row either way, however many `parent:` terms there are.
     parent_lower: OnceCell<Option<String>>,
     audio: Option<&'a AudioAttributes>,
+    /// SRC-N01. The provider, and this row's properties once something
+    /// has actually asked for them.
+    ///
+    /// Lazy for the same reason `parent_lower` is, and it matters more:
+    /// a property lookup is a lock and — on a cache miss — a header
+    /// read. `length:>3:00` becomes `Or([audio, duration])`, and on a
+    /// music library the audio half answers every row, so an eager
+    /// fetch would read an MP4 header per row and throw all of it away.
+    properties: Option<&'a dyn PropertyProvider>,
+    props: OnceCell<Option<Arc<PropertyMap>>>,
     dirs: &'a DirStats,
     /// SRC-M12 readings for the row's name, when the toggle is on and
     /// the name holds CJK.
@@ -1711,6 +1849,31 @@ impl EvalCtx<'_> {
             })
             .as_deref()
     }
+
+    /// SRC-N01. This row's properties, fetched on the first predicate
+    /// that asks and remembered for the rest of the row.
+    ///
+    /// A provider error is treated as "no properties" rather than
+    /// propagated: one unreadable file — a permission, a volume pulled
+    /// mid-query — should cost that row, not the whole search.
+    fn properties(&self, row: &FileRow) -> Option<Arc<PropertyMap>> {
+        self.props
+            .get_or_init(|| {
+                let provider = self.properties?;
+                match provider.get(&row.path, row.mtime_ns) {
+                    Ok(props) => props,
+                    Err(e) => {
+                        tracing::debug!(
+                            error = %e,
+                            path = %row.path.display(),
+                            "property lookup failed for one row"
+                        );
+                        None
+                    }
+                }
+            })
+            .clone()
+    }
 }
 
 /// What a text predicate compares against for this row.
@@ -1870,6 +2033,18 @@ fn eval_modifier(kind: &ModifierKind, row: &FileRow, ctx: &EvalCtx<'_>) -> bool 
             // isn't audio, or the cache miss returned None
             // (e.g. extractor disabled). Either way, the predicate
             // doesn't match this row.
+            //
+            // `length:` looks like the exception and is not: it is
+            // rewritten into an `Or` with the `duration` property before
+            // the tree is ever walked, so by the time it reaches here it
+            // is two ordinary predicates. See `alias_length`.
+            None => false,
+        },
+        // No properties for this row — an unclaimed extension, a
+        // disabled lens, a header that did not parse. A row with no
+        // width does not match `width:>1920`.
+        ModifierKind::Property(pred) => match ctx.properties(row) {
+            Some(props) => eval_property_predicate(pred, &props),
             None => false,
         },
         ModifierKind::Empty(kind) => eval_empty(*kind, row, ctx.dirs),
@@ -1906,6 +2081,65 @@ fn eval_modifier(kind: &ModifierKind, row: &FileRow, ctx: &EvalCtx<'_>) -> bool 
             );
             false
         }
+    }
+}
+
+/// SRC-N01. Resolve one property predicate against a row's extracted
+/// properties. Pure — no I/O, no cache access.
+///
+/// A row that does not carry the property never matches, whatever the
+/// comparator. `width:<1920` asks "is this narrower than 1920", and a
+/// text file is not narrower than anything.
+fn eval_property_predicate(pred: &PropertyPredicate, props: &PropertyMap) -> bool {
+    let Some(value) = props.get(pred.id) else {
+        return false;
+    };
+    match &pred.test {
+        PropertyTest::Present => true,
+        PropertyTest::Number { op, value: want } => match value.as_f64() {
+            Some(have) => cmp_op_f64(*op, have, *want),
+            None => false,
+        },
+        PropertyTest::Text(needles) => match value.as_str() {
+            // Needles are lowercased at parse time; the haystack is
+            // lowercased per row, which is the half that varies.
+            Some(have) => {
+                let lower = have.to_lowercase();
+                needles.iter().any(|n| lower.contains(n.as_str()))
+            }
+            None => false,
+        },
+        PropertyTest::Bool(want) => value.as_bool() == Some(*want),
+        // Property dates are stored in seconds; `eval_date` compares
+        // nanoseconds, so one multiplication makes the same comparator
+        // serve `date:` and `date-taken:`.
+        PropertyTest::Date(bound) => match value.as_i64() {
+            Some(secs) => match secs.checked_mul(1_000_000_000) {
+                Some(ns) => eval_date(bound, ns),
+                // A timestamp past the year 2262 is a corrupt header,
+                // not a photo.
+                None => false,
+            },
+            None => false,
+        },
+    }
+}
+
+/// `f64` comparator for property numbers. The epsilon is relative
+/// rather than absolute (as the audio one is), because these values
+/// span pixel counts and aspect ratios in the same function:
+/// `aspect-ratio:=1.78` and `uncompressed-size:=1073741824` both have
+/// to mean what the user typed.
+fn cmp_op_f64(op: SizeOp, a: f64, b: f64) -> bool {
+    if a.is_nan() || b.is_nan() {
+        return false;
+    }
+    match op {
+        SizeOp::Lt => a < b,
+        SizeOp::Le => a <= b,
+        SizeOp::Eq => (a - b).abs() <= 1e-9 * a.abs().max(b.abs()).max(1.0),
+        SizeOp::Ge => a >= b,
+        SizeOp::Gt => a > b,
     }
 }
 
@@ -2338,19 +2572,100 @@ fn has_similar_anywhere(node: &QueryNode) -> bool {
     }
 }
 
+/// SRC-N01 walk — does the AST ask about any property? Drives the
+/// per-row provider lookup, exactly as [`has_audio_anywhere`] does.
+fn has_property_anywhere(node: &QueryNode) -> bool {
+    any_modifier(node, &|k| matches!(k, ModifierKind::Property(_)))
+}
+
+/// Does this query mention `length:` / `duration:` at all?
+///
+/// The gate on [`alias_length`]'s rewrite, over the same walker
+/// `has_audio_anywhere` and `has_property_anywhere` use.
+fn has_length_anywhere(root: &QueryNode) -> bool {
+    any_modifier(root, &|k| {
+        matches!(k, ModifierKind::Audio(AudioPredicate::Length { .. }))
+    })
+}
+
+/// SRC-N05 — rewrite `length:` / `duration:` into whichever lens can
+/// answer it.
+///
+/// `length:>3:00` is a question about a file's duration. The audio lens
+/// measures that for audio; SRC-N05 reads it off the container header
+/// for video. Expressing that once, as a tree rewrite before anything
+/// walks the tree, is what keeps the alias from becoming a special case
+/// in the provider gates, in `needs_hydration`, and in the per-row
+/// evaluator — five places that would each have to agree.
+///
+/// Three outcomes, by what is wired:
+///
+/// - **Both lenses**: `Or([audio, property])`. An MKV matches on its
+///   container duration, an MP3 on its decoded one, and the `Or`
+///   short-circuits so the property is only consulted when the audio
+///   cache had nothing.
+/// - **Properties only** (the `execute` / `execute_with` entry points,
+///   and every test that wires no audio): the property alone, so the
+///   query is answered rather than refused.
+/// - **Audio only, or neither**: unchanged, which is exactly what
+///   Phase 9 did.
+fn alias_length(q: &Query, lenses: Lenses<'_>) -> Query {
+    // Both halves of the guard matter. The daemon wires a property
+    // provider on every query, so without the second one the rewrite
+    // below walked and deep-copied the entire AST on every keystroke
+    // of every search — including the plain literal ones that have no
+    // `length:` anywhere in them. `Query::clone` is a string and an
+    // `Arc` bump; `rewrite` is a new node for every node.
+    if lenses.properties.is_none() || !has_length_anywhere(q.root()) {
+        return q.clone();
+    }
+    let has_audio = lenses.audio.is_some();
+    fn rewrite(node: &QueryNode, has_audio: bool) -> QueryNode {
+        match node {
+            QueryNode::Modifier(m) => match &m.kind {
+                ModifierKind::Audio(AudioPredicate::Length { op, seconds }) => {
+                    let property = QueryNode::Modifier(ModifierPredicate {
+                        kind: ModifierKind::Property(PropertyPredicate {
+                            id: freally_properties::PropertyId::Duration,
+                            test: PropertyTest::Number {
+                                op: *op,
+                                value: *seconds as f64,
+                            },
+                        }),
+                    });
+                    if has_audio {
+                        QueryNode::Or(vec![node.clone(), property])
+                    } else {
+                        property
+                    }
+                }
+                _ => node.clone(),
+            },
+            QueryNode::Not(inner) => QueryNode::Not(Box::new(rewrite(inner, has_audio))),
+            QueryNode::And(parts) => {
+                QueryNode::And(parts.iter().map(|p| rewrite(p, has_audio)).collect())
+            }
+            QueryNode::Or(parts) => {
+                QueryNode::Or(parts.iter().map(|p| rewrite(p, has_audio)).collect())
+            }
+            QueryNode::Lens { kind, inner } => QueryNode::Lens {
+                kind: *kind,
+                inner: Box::new(rewrite(inner, has_audio)),
+            },
+            other => other.clone(),
+        }
+    }
+    Query::new(q.source().to_string(), rewrite(q.root(), has_audio))
+}
+
 /// Phase-9 walk — does the AST contain any audio modifier? Drives the
 /// "should the executor look up audio attributes per row?" branch.
+///
+/// `audio:(...)` lens scopes contribute their inner audio modifiers;
+/// non-audio lenses still recurse, so a buried audio modifier under
+/// `name:(...)` is detected too — which is what [`any_modifier`] does.
 fn has_audio_anywhere(node: &QueryNode) -> bool {
-    match node {
-        QueryNode::Modifier(m) => matches!(m.kind, ModifierKind::Audio(_)),
-        QueryNode::Not(inner) => has_audio_anywhere(inner),
-        QueryNode::And(parts) | QueryNode::Or(parts) => parts.iter().any(has_audio_anywhere),
-        QueryNode::Text(_) | QueryNode::QuickFilter(_) | QueryNode::True => false,
-        // `audio:(...)` lens scopes contribute their inner audio
-        // modifiers; non-audio lenses still recurse so a buried
-        // audio modifier under `name:(...)` etc. is detected.
-        QueryNode::Lens { inner, .. } => has_audio_anywhere(inner),
-    }
+    any_modifier(node, &|k| matches!(k, ModifierKind::Audio(_)))
 }
 
 /// Phase-6 similarity-lens execution path. Replaces the Phase-5
@@ -2362,14 +2677,15 @@ fn has_audio_anywhere(node: &QueryNode) -> bool {
 /// length:>3:00` filters down correctly.
 fn execute_similar(
     idx: &Index,
-    similarity: Option<&SimilarityIndex>,
-    audio: Option<&dyn AudioAttributesProvider>,
+    lenses: Lenses<'_>,
     q: &Query,
     opts: &ExecOpts,
     needle: &str,
     volumes: &VolumeNeedles,
 ) -> Result<ResultSet, QueryError> {
-    let sim = similarity.ok_or(QueryError::SimilarityIndexUnavailable)?;
+    let sim = lenses
+        .similarity
+        .ok_or(QueryError::SimilarityIndexUnavailable)?;
     // Same prepared-needle contract as the trigram path: the matchers
     // this route reaches expect needles that have already been through
     // the ladder, so this tree has to make the same trip.
@@ -2403,35 +2719,10 @@ fn execute_similar(
     stats.name_survivors = rows.len();
 
     let dirs = dir_stats_for(idx, q.root())?;
-    let needs_audio = has_audio_anywhere(q.root());
+    let hydrator = RowHydrator::new(&per_row_root, &opts.match_mode, lenses, &dirs, volumes);
     let mut filtered = Vec::with_capacity(rows.len());
     for r in rows.drain(..) {
-        let path_lower = if opts.match_mode.match_path {
-            Some(r.path.to_string_lossy().to_lowercase())
-        } else {
-            None
-        };
-        let attrs: Option<AudioAttributes> = if needs_audio {
-            let provider = audio.expect("audio provider checked at entry");
-            provider.get(&r.path, r.mtime_ns)?
-        } else {
-            None
-        };
-        let phonetic = if opts.match_mode.match_phonetic {
-            freally_index::phonetic::phonetic_keys(&r.name_lower)
-        } else {
-            None
-        };
-        let ctx = EvalCtx {
-            mm: &opts.match_mode,
-            path_lower: path_lower.as_deref(),
-            parent_lower: OnceCell::new(),
-            audio: attrs.as_ref(),
-            dirs: &dirs,
-            phonetic: phonetic.as_deref(),
-            volumes,
-        };
-        if similarity_row_matches(&per_row_root, &r, &ctx) {
+        if hydrator.matches(&r, similarity_row_matches)? {
             filtered.push(r);
         }
     }
@@ -2704,6 +2995,8 @@ mod tests {
             path_lower: None,
             parent_lower: OnceCell::new(),
             audio: None,
+            properties: None,
+            props: OnceCell::new(),
             dirs: &dirs,
             phonetic: None,
             volumes: &volumes,

@@ -84,7 +84,7 @@ Everything's behaviour, `ext:c;cpp;h` gets you the old set.
 None of these exist in Everything. All are optional: a query that does not
 use them behaves identically.
 
-### Three more lenses
+### Four more lenses
 
 Everything searches names. Freally searches names **and**:
 
@@ -93,6 +93,15 @@ Everything searches names. Freally searches names **and**:
   through matches).
 - **Audio** — measured properties, not tags. `lufs:>-20`, `codec:flac`,
   `length:>5m`, `rate:48000`, `silence:`, `dr:`.
+- **Properties** — what a file's own header says about it. Everything 1.5
+  indexes a handful of these (`width:`, `height:`, `bpp:`, `author:`,
+  `binary-type:`); Freally indexes seventy-two, across images, EXIF, video,
+  documents, binaries, installers, shortcuts, archives, fonts, mail and
+  SQLite databases. `width:>1920 orientation:landscape`,
+  `camera-model:R5 iso:>1600`, `binary-type:arm64 signature:valid`,
+  `package-version:0.23`, `font-scripts:cyrillic`, `broken-link:`.
+  Read lazily, on the first query that asks, and cached until the file
+  changes.
 - **Similarity** — `similar:<path>` finds near-duplicates of a file by
   content, not by name.
 
@@ -103,7 +112,23 @@ see which lens answered and how fast.
 
 `similar:`, `volume:`, `dupe:` / `name-dupe:` / `size-dupe:`,
 `child-count:`, `descendant-count:`, `name^:` and `name$:` (prefix and
-suffix anchors), and the audio family above.
+suffix anchors), the audio family above, and every property key as a
+modifier of its own. `property:<key>` is the long form, and the only way to
+reach a key an older modifier already spells — `property:duration>60` asks
+about a video's length where bare `duration:` has meant the audio lens
+since it shipped.
+
+### Property columns and result statistics
+
+Any property can become a result column: right-click the column header, or
+use the `+` at its right edge. Narrowing to a single type filter swaps in
+that type's columns — Pictures shows dimensions, Video shows duration and
+resolution.
+
+Clicking the result count in the status bar opens a summary of the whole
+result set: total bytes, counts and sizes by extension and by kind, the
+largest, oldest and newest file, and a distribution for each property the
+set carries. Everything has no equivalent.
 
 ### Extra match modes
 

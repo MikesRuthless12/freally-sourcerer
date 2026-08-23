@@ -214,6 +214,7 @@ pub fn run() {
             commands::query::query_run,
             commands::query::query_cancel,
             commands::query::query_lens_timings,
+            commands::query::query_stats,
             // Daemon-routed index controls.
             commands::index_state::index_state,
             commands::index_state::index_health,

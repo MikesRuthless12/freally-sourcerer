@@ -5,6 +5,7 @@ import type {
   ParseReport,
   QueryBatch,
   QueryRunHandle,
+  ResultStats,
   SearchOpts
 } from "./types";
 
@@ -24,10 +25,36 @@ export interface RunOpts {
    *  daemon's ordering rather than what a row matches. Omitted means
    *  "on", which is what the setting defaults to. */
   natural_sort?: boolean;
+  /** SRC-N06 — registry keys of the property columns on screen. The
+   *  daemon reads the property cache only for these, so an empty list
+   *  (the default profile) costs it nothing. */
+  property_columns?: string[];
+}
+
+/** The match-mode flags as the daemon names them.
+ *
+ *  Field-by-field rather than spreading `search_opts`: the settings key
+ *  is `match_whole_word` and the wire field is `whole_word`, so a spread
+ *  would drop that flag on the floor with no type error. `enable_regex`
+ *  is deliberately absent — it changes how the query is *parsed*, not
+ *  how a row is matched, and belongs to ParseOpts.
+ *
+ *  One copy, because `run` and `stats` have to send the same thing: a
+ *  summary computed under different flags describes a different set of
+ *  files than the one on screen. */
+function searchOptsWire(m: Partial<SearchOpts> = {}) {
+  return {
+    match_case: m.match_case ?? false,
+    whole_word: m.match_whole_word ?? false,
+    match_path: m.match_path ?? false,
+    match_diacritics: m.match_diacritics ?? false,
+    match_phonetic: m.match_phonetic ?? false,
+    ignore_punctuation: m.ignore_punctuation ?? false,
+    ignore_whitespace: m.ignore_whitespace ?? false
+  };
 }
 
 export function run(source: string, opts: RunOpts = {}): Promise<QueryRunHandle> {
-  const m = opts.search_opts ?? {};
   // camelCase keys. `#[tauri::command]` renames its arguments to camelCase
   // by default and looks them up by exact name, so `strict_everything`
   // simply never bound to `strict_everything: bool` — it read as `None`,
@@ -39,26 +66,27 @@ export function run(source: string, opts: RunOpts = {}): Promise<QueryRunHandle>
     source,
     strictEverything: opts.strict_everything ?? false,
     perLensLimits: opts.per_lens_limits ?? null,
-    // Field-by-field rather than spreading `search_opts`: the settings
-    // key is `match_whole_word` and the wire field is `whole_word`, so a
-    // spread would drop that flag on the floor with no type error.
-    // `enable_regex` is deliberately absent — it changes how the query
-    // is *parsed*, not how a row is matched, and belongs to ParseOpts.
-    //
     // Nested under one key, not seven flat ones, because Tauri drops
     // invoke arguments the Rust command does not declare by name — and
     // through Build 3 it declared none of these, so the flags were sent
     // and discarded. `QuerySearchOpts` in `commands/query.rs` is the
     // landing spot; it forwards these names on to the daemon unchanged.
-    searchOpts: {
-      match_case: m.match_case ?? false,
-      whole_word: m.match_whole_word ?? false,
-      match_path: m.match_path ?? false,
-      match_diacritics: m.match_diacritics ?? false,
-      match_phonetic: m.match_phonetic ?? false,
-      ignore_punctuation: m.ignore_punctuation ?? false,
-      ignore_whitespace: m.ignore_whitespace ?? false
-    },
+    searchOpts: searchOptsWire(opts.search_opts),
+    naturalSort: opts.natural_sort ?? true,
+    propertyColumns: opts.property_columns ?? []
+  });
+}
+
+/** SRC-N07 — aggregate analytics for the current query.
+ *
+ *  Sent with the same match mode the search ran under: a summary
+ *  computed under different flags would describe a different set of
+ *  files than the one on screen. */
+export function stats(source: string, opts: RunOpts = {}): Promise<ResultStats> {
+  return call<ResultStats>("query_stats", {
+    source,
+    strictEverything: opts.strict_everything ?? false,
+    searchOpts: searchOptsWire(opts.search_opts),
     naturalSort: opts.natural_sort ?? true
   });
 }

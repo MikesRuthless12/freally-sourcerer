@@ -1019,3 +1019,33 @@ media-volume = Гучність
 
 ops-not-undoable-trash-restore-unsupported = This delete cannot be undone: macOS does not let apps restore from the Trash. Open the Trash in Finder and use Put Back.
 ops-not-undoable-source-changed = This cannot be undone: the file has moved or changed since the operation.
+
+# SRC-N01 .. N07 — лінза властивостей. Імена властивостей походять із ключа реєстру й не перекладаються.
+lens-property = Властивості
+settings-lp-blurb = Читає заголовки файлів — розміри зображень, EXIF, авторів документів, архітектуру бінарних файлів — під час першого запиту про файл і зберігає відповідь, доки файл не зміниться.
+settings-lp-enable = Увімкнути лінзу властивостей
+settings-lp-budget = Ліміт часу видобування на файл
+section-lp-groups = Групи властивостей
+section-lp-columns = Стовпці
+settings-lp-auto-layouts = Автоматично змінювати стовпці, коли вибрано один тип
+section-lp-sqlite = Бази SQLite
+settings-lp-sqlite-blurb = Назви таблиць і стовпців індексуються завжди. Вміст рядків — лише якщо ввімкнути це: база в теці завантажень містить чиїсь дані застосунку.
+settings-lp-sqlite-rows = Індексувати перші рядки текстових стовпців
+column-add = Додати стовпець
+column-remove = Прибрати стовпець «{ $name }»
+stats-title = Статистика результатів
+stats-open-hint = Показати статистику цих результатів
+stats-loading = Підсумовування…
+stats-failed = Не вдалося підсумувати ці результати: { $error }
+stats-truncated = Пораховано перші 200 000 збігів; усі числа нижче — нижня межа.
+stats-files = Файли
+stats-folders = Теки
+stats-total-bytes = Загальний розмір
+stats-extremes = Крайні значення
+stats-largest = Найбільший
+stats-oldest = Найстаріший
+stats-newest = Найновіший
+stats-by-kind = За видом
+stats-by-extension = За розширенням
+yes = Так
+no = Ні

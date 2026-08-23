@@ -1019,3 +1019,33 @@ media-volume = Volumen
 
 ops-not-undoable-trash-restore-unsupported = This delete cannot be undone: macOS does not let apps restore from the Trash. Open the Trash in Finder and use Put Back.
 ops-not-undoable-source-changed = This cannot be undone: the file has moved or changed since the operation.
+
+# SRC-N01 .. N07 — la lente de propiedades. Los nombres de propiedad se derivan de la clave del registro y no se traducen.
+lens-property = Propiedades
+settings-lp-blurb = Lee las cabeceras de los archivos — dimensiones de imagen, EXIF, autores de documentos, arquitectura de binarios — la primera vez que una consulta pregunta por ellos, y guarda la respuesta hasta que el archivo cambie.
+settings-lp-enable = Activar la lente de propiedades
+settings-lp-budget = Tiempo máximo de extracción por archivo
+section-lp-groups = Grupos de propiedades
+section-lp-columns = Columnas
+settings-lp-auto-layouts = Cambiar las columnas automáticamente al elegir un solo tipo
+section-lp-sqlite = Bases de datos SQLite
+settings-lp-sqlite-blurb = Los nombres de tablas y columnas siempre se indexan. El contenido de las filas no, salvo que active esto: una base de datos en la carpeta de descargas son los datos de la aplicación de alguien.
+settings-lp-sqlite-rows = Indexar las primeras filas de las columnas de texto
+column-add = Añadir columna
+column-remove = Quitar la columna { $name }
+stats-title = Estadísticas de resultados
+stats-open-hint = Mostrar estadísticas de estos resultados
+stats-loading = Resumiendo…
+stats-failed = No se pudieron resumir estos resultados: { $error }
+stats-truncated = Se contaron las primeras 200 000 coincidencias; cada cifra de abajo es un mínimo.
+stats-files = Archivos
+stats-folders = Carpetas
+stats-total-bytes = Tamaño total
+stats-extremes = Extremos
+stats-largest = El mayor
+stats-oldest = El más antiguo
+stats-newest = El más reciente
+stats-by-kind = Por tipo
+stats-by-extension = Por extensión
+yes = Sí
+no = No

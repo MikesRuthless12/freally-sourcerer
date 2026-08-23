@@ -7,6 +7,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use std::sync::atomic::Ordering;
+
 use crate::state::DaemonState;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -24,6 +26,20 @@ pub struct SettingsApply {
     /// Time budget per extraction in ms.
     #[serde(default)]
     pub extractor_time_ms: Option<u32>,
+    /// SRC-N01 — the property lens as a whole.
+    #[serde(default)]
+    pub property_lens_enabled: Option<bool>,
+    /// Property groups the user switched off, by registry key
+    /// (`image`, `exif`, `font`, …). Absent means "no change"; an empty
+    /// list means "all of them back on".
+    #[serde(default)]
+    pub property_groups_disabled: Option<Vec<String>>,
+    /// Per-extraction budget in ms, applied to every group.
+    #[serde(default)]
+    pub property_budget_ms: Option<u32>,
+    /// SRC-N15 — index the first rows of `.db` text columns.
+    #[serde(default)]
+    pub property_sqlite_row_peek: Option<bool>,
 }
 
 impl SettingsApply {
@@ -55,6 +71,44 @@ impl SettingsApply {
             let mut snap = pipeline.settings_snapshot();
             snap.time_budget = std::time::Duration::from_millis(ms as u64);
             pipeline.replace_settings(snap);
+        }
+        if let Some(on) = self.property_lens_enabled {
+            state.property_cache.set_enabled(on);
+        }
+        if let Some(disabled) = self.property_groups_disabled.as_ref() {
+            // Set the whole world from the payload rather than
+            // diffing: the UI sends its complete state, and a
+            // partially-applied set is how a toggle ends up stuck on.
+            for group in freally_properties::PropertyGroup::ALL {
+                let off = disabled
+                    .iter()
+                    .any(|d| d.eq_ignore_ascii_case(group.as_str()));
+                state.property_cache.set_group_enabled(*group, !off);
+            }
+        }
+        if let Some(ms) = self.property_budget_ms {
+            // Floored before it is used. The settings spinner has
+            // `min=50`, but nothing on the wire enforces that, and a
+            // zero would arm an already-expired deadline on every
+            // extraction: every file back with no properties, no
+            // error, and no way to tell that from a lens that simply
+            // found nothing.
+            const MIN_BUDGET_MS: u32 = 10;
+            // One number for the whole lens, spread with the ratio the
+            // defaults encode — writing it into all eleven groups
+            // verbatim would silently delete SQLite's larger budget.
+            state
+                .property_cache
+                .set_budget_for_all(std::time::Duration::from_millis(
+                    ms.max(MIN_BUDGET_MS) as u64
+                ));
+        }
+        if let Some(on) = self.property_sqlite_row_peek {
+            // SRC-N15. The switch lives on the *content* extractor —
+            // this crate's property cache never reads a row — and the
+            // pipeline holds it behind a shared flag so flipping it does
+            // not mean rebuilding the extractor set.
+            state.sqlite_row_peek.store(on, Ordering::Relaxed);
         }
         state.persist().await?;
         Ok(())
