@@ -370,12 +370,23 @@ mod tests {
             props.get(PropertyId::LinkType),
             Some(&PropertyValue::Text("lnk".into()))
         );
-        // The target does not exist in the temp dir, which is the whole
-        // point of the property.
+        // The target does not exist, which is the whole point of the
+        // property — but only Windows can say so about this one.
+        //
+        // `C:\Program Files\App\app.exe` is a single opaque component
+        // to a Unix `Path`: not absolute, not multi-part, so
+        // `mark_broken` declines it and the property is left unset.
+        // That is the honest answer rather than a gap. A `.lnk` read
+        // off a mounted share names a path on the machine it belongs
+        // to, and "I cannot resolve this from here" is not "this link
+        // is broken".
+        #[cfg(windows)]
         assert_eq!(
             props.get(PropertyId::BrokenLink),
             Some(&PropertyValue::Bool(true))
         );
+        #[cfg(not(windows))]
+        assert_eq!(props.get(PropertyId::BrokenLink), None);
     }
 
     #[test]
