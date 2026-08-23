@@ -29,7 +29,16 @@
 //! file nobody expected to be signed.
 
 /// What [`verify`] concluded. Stored as the `signature` property.
+///
+/// Only the Windows path can reach a verdict, so on every other
+/// platform the two verdict constants are dead in the `lib` target
+/// (the tests below still assert their spellings). Allowed rather than
+/// `#[cfg(windows)]`-gated: a macOS reader looking up what `signature:`
+/// can return should see the whole vocabulary in one place, including
+/// the values their platform does not produce and why.
+#[cfg_attr(not(windows), allow(dead_code))]
 pub(crate) const STATUS_VALID: &str = "valid";
+#[cfg_attr(not(windows), allow(dead_code))]
 pub(crate) const STATUS_INVALID: &str = "invalid";
 pub(crate) const STATUS_UNSIGNED: &str = "unsigned";
 pub(crate) const STATUS_EMBEDDED: &str = "embedded";
