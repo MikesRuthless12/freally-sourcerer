@@ -102,6 +102,10 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
   voidtools' Everything, what is new, and the three things that will surprise
   you. `docs/MENU_REFERENCE.md` — all 112 menu items and their shortcuts,
   generated from the menu spec so it cannot go stale.
+- **[docs]** **The website is rebuilt** in the Freally family's design — Home,
+  Features, Documentation and Changelog — and it speaks all 18 of the app's
+  languages, this changelog included. The migration guide and the menu
+  reference are folded into its Documentation page. It offers no downloads.
 - **[packaging]** `packaging/` carries winget, Chocolatey, Homebrew Cask,
   Flathub and Snap manifests, generated from a published release by
   `scripts/gen-packaging.mjs` so the checksums are the ones GitHub serves.
