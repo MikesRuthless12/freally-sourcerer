@@ -72,10 +72,33 @@ named below.
 
 ## Job 2 — the pages (sent to you later, as a second message)
 
-- **Input:** `docs/i18n/en.json` — `key → English plain text` for the Home,
-  Features, Documentation and Changelog pages.
-- **Output:** `docs/i18n/<code>.json` — the same keys, translated. The same
-  rules as above (plain text — no Markdown here; keep `{{placeholders}}`,
-  product names, modifiers such as `ext:`/`lufs:` and keyboard shortcuts such
-  as `Ctrl+Shift+F` exactly). Commit it on top of Job 1 with the message
-  `i18n(<code>): the docs site's pages` and push to the same branch.
+- First get the inputs: `git fetch origin site-i18n-input && git checkout
+  FETCH_HEAD -- docs/i18n/en.json docs/i18n/<code>.json i18n-work/` (your
+  committed changelog stays as it is).
+- **Input:** `docs/i18n/en.json` — 455 strings, `key → English plain text`, for
+  the Home, Features, Documentation and Changelog pages, in page order.
+- **Seed:** `docs/i18n/<code>.json` already holds about 117 of them: the
+  shortcut table's menu labels (`docs.keys.*`, copied from the app's own
+  `locales/<code>/freally.ftl`, so they match the app exactly) and strings the
+  family's other sites already publish. **Keep those as they are**, and add a
+  translation for every key still missing.
+- **Output:** `docs/i18n/<code>.json` — every key of `en.json` (order does not
+  matter), each translated.
+- **Rules:** as for the changelog, but these are plain text — no Markdown, no
+  HTML. Keep exactly as written: product names (Freally Sourcerer, Everything,
+  voidtools, Listary, FileLocator Pro, X1 Search, Alfred, Raycast, Spotlight,
+  Gety …), modifiers and query examples (`size:>50mb`, `lufs:<-14`, `dm:`,
+  `ext:c;cpp;h`, `name^:`, `regex:^report-\d+`, `wenjian`, `foo-bar` …), file
+  and folder names (`portable.flag`, `Data`, `node_modules`, `.efu`, `.m3u8` …),
+  command-line text (`freally search`, `--json`, `-0`, `xargs -0` …),
+  placeholders such as `{path}`, `{n:03}`, `$1`, keyboard shortcuts
+  (`Ctrl+Shift+F`, `⌘+Enter`, `F3`), prices and numbers. Name app menus,
+  menu items and Settings panels exactly as `locales/<code>/freally.ftl` does
+  (e.g. Tools → Index maintenance → Index Health…, Settings → Indexes →
+  Exclude). Quotation marks inside a string are fine (escape them in JSON).
+- `node i18n-work/validate.mjs <code>` must end with `OK`; it now checks both
+  files. Commit `docs/i18n/<code>.json` alone, with the message
+  `i18n(<code>): the docs site's pages`, on top of Job 1, and push to the same
+  branch (`git push origin HEAD:site-i18n-<code>`).
+- Reply with the commit SHA, the validator's last line and every WARNING with
+  its reason.
