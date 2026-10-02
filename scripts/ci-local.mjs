@@ -7,6 +7,8 @@
 //         installed — CI runs it on Linux only)
 //   UI (apps/freally-ui, pnpm): svelte-check · vitest unit · tauri build
 //         --debug --no-bundle
+//   Site (docs/, plain Node — no install): site:check (the generated parts
+//         are current) · site:no-downloads · site:test (node --test)
 //
 // Unlike CI (which stops a job at the first failing step), this runs EVERY
 // check and prints one summary at the end, so a single pass surfaces all
@@ -136,6 +138,15 @@ if (!uiOnly && hasRust) {
   if (hasDeny) {
     rustLane.push(["rust: cargo-deny", "cargo deny check", repoRoot]);
   }
+}
+
+// The docs site: plain Node with no dependency, so it runs in every mode but
+// --rust-only, first in the UI lane (the lane's last step, `tauri build`,
+// waits on the cargo lock). The same three steps as ci.yml's site steps.
+if (!rustOnly) {
+  uiLane.push(["site: check", "npm run site:check", repoRoot]);
+  uiLane.push(["site: no downloads", "npm run site:no-downloads", repoRoot]);
+  uiLane.push(["site: test", "npm run site:test", repoRoot]);
 }
 
 if (!rustOnly && hasUi) {

@@ -213,6 +213,17 @@ jobs:
         if: runner.os == 'Linux'
         run: cargo run -p xtask --locked -- i18n-lint
 
+      # The docs site: its generated parts are current, it offers no
+      # download, and its 18 languages, palette and wording rules hold.
+      # Plain Node with no dependency; nothing in it reads the platform, so
+      # one OS is enough.
+      - name: docs site (check · no downloads · test)
+        if: runner.os == 'Linux'
+        run: |
+          npm run site:check
+          npm run site:no-downloads
+          npm run site:test
+
       - name: Phase 13 — fsbench correctness + benchmark (1.5M files)
         # Generates a 1.5M-file synthetic tree, walks it once via the
         # OS-specific fast primitive (getattrlistbulk on macOS,

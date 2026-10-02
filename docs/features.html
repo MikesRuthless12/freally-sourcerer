@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title data-i18n="meta.title.features">Features — Freally Sourcerer</title>
+    <meta
+      name="description"
+      content="Everything Freally Sourcerer 0.23.2 does — filename, content, audio and similarity lenses over one live index on Windows, macOS and Linux, Everything's query language, bulk rename with undo — side by side with Everything, Listary, FileLocator Pro, X1 Search, Alfred, Raycast and Spotlight. Free today; future versions may be sold."
+    />
+    <link rel="icon" href="favicon.ico" sizes="any" />
+    <link rel="icon" href="favicon-192.png" type="image/png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main" data-i18n="nav.skip">Skip to the content</a>
+
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="wordmark" href="index.html">
+          <img src="sourcerer-icon.png" alt="" width="28" height="28" />
+          <span>Freally Sourcerer</span>
+        </a>
+        <nav class="site-nav" aria-label="Site" data-i18n-attr="aria-label:nav.site">
+          <a href="index.html" data-i18n="nav.home">Home</a>
+          <a href="features.html" data-i18n="nav.features">Features</a>
+          <a href="documentation.html" data-i18n="nav.documentation">Documentation</a>
+          <a href="changelog.html" data-i18n="nav.changelog">Changelog</a>
+          <select class="locale" aria-label="Language" data-i18n-attr="aria-label:nav.language">
+          </select>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <img class="mark" src="sourcerer-icon.png" alt="" width="96" height="96" />
+        <h1 data-i18n="featuresPage.title">Everything it does</h1>
+        <p class="tagline" data-i18n="featuresPage.lead">
+          Instant file search for Windows, macOS and Linux — names, contents, audio and near
+          misses — from one live index, in the query language Everything users already know.
+        </p>
+        <p class="sub" data-i18n="featuresPage.version">
+          This page describes Freally Sourcerer 0.23.2, the released version: everything on it is
+          in 0.23.2, and nothing still planned is on it.
+        </p>
+        <ul class="chips">
+          <li>Windows</li>
+          <li>macOS</li>
+          <li>Linux</li>
+          <li data-i18n="hero.chipDesktop">Desktop app</li>
+          <li data-i18n="hero.chipLanguages">18 languages</li>
+          <li data-i18n="hero.chipNoAccount">No account</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2 id="numbers" data-i18n="featuresPage.numbers.title">By the numbers</h2>
+        <p data-i18n="featuresPage.numbers.intro">
+          Each figure is what version 0.23.2 does, counted from its code. Nothing is rounded up.
+        </p>
+        <ul class="stat-grid">
+          <li class="stat">
+            <span class="stat__n">3</span>
+            <span class="stat__l" data-i18n="featuresPage.numbers.systems">operating systems, each indexed from its own record of changes</span>
+          </li>
+          <li class="stat">
+            <span class="stat__n">4</span>
+            <span class="stat__l" data-i18n="featuresPage.numbers.lenses">lenses: filename, content, audio and similarity</span>
+          </li>
+          <li class="stat">
+            <span class="stat__n">32</span>
+            <span class="stat__l" data-i18n="featuresPage.numbers.code">programming languages the content lens reads</span>
+          </li>
+          <li class="stat">
+            <span class="stat__n">6</span>
+            <span class="stat__l" data-i18n="featuresPage.numbers.audio">audio measurements to search by: loudness, codec, length, sample rate, silence and dynamic range</span>
+          </li>
+          <li class="stat">
+            <span class="stat__n">8</span>
+            <span class="stat__l" data-i18n="featuresPage.numbers.filters">quick filters, from Audio to Video</span>
+          </li>
+          <li class="stat">
+            <span class="stat__n">50</span>
+            <span class="stat__l" data-i18n="featuresPage.numbers.undo">file operations it can undo, even after a restart</span>
+          </li>
+          <li class="stat">
+            <span class="stat__n">18</span>
+            <span class="stat__l" data-i18n="featuresPage.numbers.languages">languages, switched live, with Arabic right to left</span>
+          </li>
+          <li class="stat">
+            <span class="stat__n">0</span>
+            <span class="stat__l" data-i18n="featuresPage.numbers.accounts">accounts to make</span>
+          </li>
+          <li class="stat stat--free">
+            <span class="stat__n">$0</span>
+            <span class="stat__l" data-i18n="featuresPage.numbers.price">price today</span>
+          </li>
+        </ul>
+      </section>
+
+      <section class="free-banner">
+        <h2 id="free" data-i18n="featuresPage.free.title">Free today</h2>
+        <p data-i18n="featuresPage.free.body">
+          Everything Freally Sourcerer 0.23.2 does is free today, for everyone: no paid tier, no
+          subscription, no account and no trial that runs out.
+        </p>
+        <p data-i18n="notice.price">
+          Freally Sourcerer is free today, but it might not be free forever: future versions may be sold.
+        </p>
+      </section>
+
+      <section>
+        <h2 id="inside" data-i18n="featuresPage.cards.title">What version 0.23.2 does</h2>
+        <div class="grid">
+          <article class="card">
+            <h3 id="filename" data-i18n="featuresPage.cards.filename.title">Filename search as you type</h3>
+            <p data-i18n="featuresPage.cards.filename.body">
+              Names, paths, wildcards and regular expressions, narrowed with every key you press.
+              Match case, whole words, paths or accents, ignore punctuation and spaces, or reach a
+              Chinese, Japanese or Korean name by its reading.
+            </p>
+          </article>
+          <article class="card">
+            <h3 id="content" data-i18n="featuresPage.cards.content.title">The text inside documents</h3>
+            <p data-i18n="featuresPage.cards.content.body">
+              PDF, Word, Excel, PowerPoint, Markdown and plain text, source code in 32 languages,
+              JSON, CSV and YAML, and archives read without unpacking. Every match opens in context,
+              highlighted, with F3 to step through them.
+            </p>
+          </article>
+          <article class="card">
+            <h3 id="audio" data-i18n="featuresPage.cards.audio.title">Audio by measurement</h3>
+            <p data-i18n="featuresPage.cards.audio.body">
+              Loudness in LUFS, true peak, codec, sample rate, channels, length, silence and dynamic
+              range, measured from the sound itself, with lufs:, codec:, length:, rate:, silence:
+              and dr:.
+            </p>
+          </article>
+          <article class="card">
+            <h3 id="similar" data-i18n="featuresPage.cards.similar.title">Names that are nearly right</h3>
+            <p data-i18n="featuresPage.cards.similar.body">
+              The similarity lens offers names close to what you typed, scored, and a filename search
+              that finds nothing offers the closest real name as a one-click correction.
+            </p>
+          </article>
+          <article class="card">
+            <h3 id="syntax" data-i18n="featuresPage.cards.syntax.title">Everything's query language</h3>
+            <p data-i18n="featuresPage.cards.syntax.body">
+              Spaces, OR, NOT, wildcards, parentheses and Everything's modifiers, with their usual
+              spellings. A strict mode tells you when a query uses something Everything would not
+              understand.
+            </p>
+          </article>
+          <article class="card">
+            <h3 id="live" data-i18n="featuresPage.cards.live.title">A live index on three systems</h3>
+            <p data-i18n="featuresPage.cards.live.body">
+              The index follows the NTFS journal on Windows, FSEvents on macOS and inotify with
+              fanotify on Linux. An Index Health panel shows how far behind it is, and says what to
+              do when something is wrong.
+            </p>
+          </article>
+          <article class="card">
+            <h3 id="filters" data-i18n="featuresPage.cards.filters.title">Filters, bookmarks and a sidebar</h3>
+            <p data-i18n="featuresPage.cards.filters.body">
+              One click narrows the results to audio, video, pictures, documents, programs, archives
+              or folders. Save any search as a bookmark, and keep bookmarks, filters, drives and recent
+              searches in one sidebar.
+            </p>
+          </article>
+          <article class="card">
+            <h3 id="verbs" data-i18n="featuresPage.cards.verbs.title">A right-click for every result</h3>
+            <p data-i18n="featuresPage.cards.verbs.body">
+              Open with another app, view the matches in context, copy the contents, the file itself
+              or a list of paths, open a terminal in its folder, or run a command you defined.
+            </p>
+          </article>
+          <article class="card">
+            <h3 id="rename" data-i18n="featuresPage.cards.rename.title">Bulk rename, with undo</h3>
+            <p data-i18n="featuresPage.cards.rename.body">
+              Find and replace, regular expressions with captures, counters and case changes, shown
+              file by file before anything changes. A clash blocks the whole batch, and Ctrl+Z puts
+              it back — even after a restart.
+            </p>
+          </article>
+          <article class="card">
+            <h3 id="dupes" data-i18n="featuresPage.cards.dupes.title">Duplicates and empty folders</h3>
+            <p data-i18n="featuresPage.cards.dupes.body">
+              dupe: groups files that share a name and a size, or either one. empty: finds empty
+              files and folders, down to the top of a whole chain of empty folders.
+            </p>
+          </article>
+          <article class="card">
+            <h3 id="lists" data-i18n="featuresPage.cards.lists.title">Everything's file lists, both ways</h3>
+            <p data-i18n="featuresPage.cards.lists.body">
+              Open an Everything .efu list and search inside it. Export results as .efu, CSV, plain
+              text, an M3U playlist of the audio, NDJSON or JSON.
+            </p>
+          </article>
+          <article class="card">
+            <h3 id="offline" data-i18n="featuresPage.cards.offline.title">Drives that are not plugged in</h3>
+            <p data-i18n="featuresPage.cards.offline.body">
+              Files on a disconnected drive stay searchable, marked with the drive's name, and
+              volume: searches one drive whether it is plugged in or not.
+            </p>
+          </article>
+          <article class="card">
+            <h3 id="preview" data-i18n="featuresPage.cards.preview.title">Preview, playback and Quick Look</h3>
+            <p data-i18n="featuresPage.cards.preview.body">
+              A preview pane that plays audio and video with a waveform you can click, and a large
+              Quick Look on the space bar that follows the arrow keys through your results.
+            </p>
+          </article>
+          <article class="card">
+            <h3 id="permissions" data-i18n="featuresPage.cards.permissions.title">It tells you what it cannot see</h3>
+            <p data-i18n="featuresPage.cards.permissions.body">
+              A folder it could not read is reported, with the system's reason and the fix for your
+              platform — on macOS, a guide to Full Disk Access that checks whether it is already on.
+            </p>
+          </article>
+          <article class="card">
+            <h3 id="portable" data-i18n="featuresPage.cards.portable.title">Portable mode</h3>
+            <p data-i18n="featuresPage.cards.portable.body">
+              Run it from a USB stick: the index, settings, bookmarks and logs stay in a Data folder
+              beside it, and nothing is registered on the computer it is plugged into.
+            </p>
+          </article>
+          <article class="card">
+            <h3 id="cli" data-i18n="featuresPage.cards.cli.title">A command line for scripts</h3>
+            <p data-i18n="featuresPage.cards.cli.body">
+              The same search from a terminal, with JSON, NDJSON, CSV or null-separated output,
+              exit codes that mean something, and completions for bash, zsh, fish and PowerShell.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- The comparison. Every cell for another product is from its maker's own pages, checked on 2026-10-02; a cell that could not be confirmed there reads "—".
+           Sources:
+           Everything — voidtools.com/faq/, /support/everything/searching/, /support/everything/search_functions/, /support/everything/find_duplicates/, /support/everything/command_line_interface/, /everything-1.5/
+           Listary — listary.com/pro, listary.com/features, help.listary.com/search-file, help.listary.com/options-index
+           FileLocator Pro — mythicsoft.com/filelocatorpro/, /filelocatorpro/information/, /filelocatorpro/buy/
+           X1 Search — x1.com/solutions/purchase-options/, x1.com/solutions/x1-search/, x1support.x1.com/knowledge/indexing-scan-types-and-options
+           Alfred — alfredapp.com/shop/, /help/powerpack/conversion/, /help/features/file-search/, /help/troubleshooting/indexing/
+           Raycast — raycast.com/pricing, manual.raycast.com/file-search, raycast.com/changelog/windows/0-67
+           Spotlight — support.apple.com/guide/mac-help/mh15155/mac, developer.apple.com (Spotlight: "How Does Spotlight Work?", "Spotlight Metadata Attributes") -->
+      <section>
+        <h2 id="compare" data-i18n="featuresPage.compare.title">Side by side with the other ways to find a file</h2>
+        <p data-i18n="featuresPage.compare.intro">Freally Sourcerer 0.23.2 — the released version, the one you can use today — next to seven other file-search tools. Every cell for another product comes from its maker's own pages, checked on 2 October 2026; a cell that could not be confirmed there reads "—". Prices are in US dollars as of October 2026, except where a maker sells only in another currency.</p>
+        <ul class="cmp-legend">
+          <li><span class="cmp-mark yes" aria-hidden="true">✓</span> <span data-i18n="featuresPage.compare.legend.yes">has it</span></li>
+          <li><span class="cmp-mark part" aria-hidden="true">◐</span> <span data-i18n="featuresPage.compare.legend.partly">partly</span></li>
+          <li><span class="cmp-mark no" aria-hidden="true">✗</span> <span data-i18n="featuresPage.compare.legend.no">does not</span></li>
+          <li><span class="cmp-mark unknown" aria-hidden="true">—</span> <span data-i18n="featuresPage.compare.legend.unknown">not verified</span></li>
+        </ul>
+        <div class="cmp-wrap" role="region" tabindex="0" aria-labelledby="compare">
+          <table class="cmp">
+            <thead>
+              <tr>
+                <th scope="col"><span class="visually-hidden" data-i18n="featuresPage.compare.feature">Feature</span></th>
+                <th scope="col" class="us">Freally Sourcerer&nbsp;0.23.2</th>
+                <th scope="col">Everything</th>
+                <th scope="col">Listary</th>
+                <th scope="col">FileLocator&nbsp;Pro</th>
+                <th scope="col">X1&nbsp;Search</th>
+                <th scope="col">Alfred</th>
+                <th scope="col">Raycast</th>
+                <th scope="col">Spotlight</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row" data-i18n="featuresPage.compare.row.price">Price (USD, October 2026)</th>
+                <td class="us yes"><span data-i18n="featuresPage.compare.freeToday">Free today</span></td>
+                <td class="price">$0<span class="note" data-i18n="featuresPage.compare.note.freeware">freeware; the maker asks for donations</span></td>
+                <td class="price">$19.95<span class="note" data-i18n="featuresPage.compare.unit.once">one-time</span><span class="note" data-i18n="featuresPage.compare.note.listaryFree">for Pro; a free version is for personal use</span></td>
+                <td class="price">$79<span class="note" data-i18n="featuresPage.compare.unit.once">one-time</span><span class="note" data-i18n="featuresPage.compare.note.upgradesYear">upgrades for one year</span></td>
+                <td class="price">$79<span class="note" data-i18n="featuresPage.compare.unit.perYear">a year</span></td>
+                <td class="price">£34<span class="note" data-i18n="featuresPage.compare.note.alfredPounds">Powerpack, one-time; sold in pounds only, no dollar price given</span></td>
+                <td class="price">$0<span class="note" data-i18n="featuresPage.compare.note.raycastPro">file search is free; Pro is $8 a month, billed yearly</span></td>
+                <td class="price">$0<span class="note" data-i18n="featuresPage.compare.note.builtIn">part of macOS</span></td>
+              </tr>
+              <tr>
+                <th scope="row" data-i18n="featuresPage.compare.row.systems">Runs on Windows, macOS and Linux</th>
+                <td class="us yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span><span class="note">Windows · macOS · Linux</span></td>
+                <td class="part"><span aria-hidden="true">◐</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.partly">partly</span><span class="note">Windows</span></td>
+                <td class="part"><span aria-hidden="true">◐</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.partly">partly</span><span class="note">Windows</span></td>
+                <td class="part"><span aria-hidden="true">◐</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.partly">partly</span><span class="note">Windows</span></td>
+                <td class="part"><span aria-hidden="true">◐</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.partly">partly</span><span class="note">Windows</span></td>
+                <td class="part"><span aria-hidden="true">◐</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.partly">partly</span><span class="note">macOS</span></td>
+                <td class="part"><span aria-hidden="true">◐</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.partly">partly</span><span class="note">macOS · Windows</span></td>
+                <td class="part"><span aria-hidden="true">◐</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.partly">partly</span><span class="note">macOS</span></td>
+              </tr>
+              <tr>
+                <th scope="row" data-i18n="featuresPage.compare.row.live">A file index that follows changes as they happen</th>
+                <td class="us yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span><span class="note" data-i18n="featuresPage.compare.note.journals">each system's own change journal</span></td>
+                <td class="yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span><span class="note" data-i18n="featuresPage.compare.note.ntfsOnly">NTFS drives, from the USN journal</span></td>
+                <td class="yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span><span class="note" data-i18n="featuresPage.compare.note.ntfsShares">NTFS drives and most network shares</span></td>
+                <td class="part"><span aria-hidden="true">◐</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.partly">partly</span><span class="note" data-i18n="featuresPage.compare.note.scans">searches the disk each time; indexes are optional</span></td>
+                <td class="yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span></td>
+                <td class="yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span><span class="note" data-i18n="featuresPage.compare.note.spotlightIndex">Spotlight's index</span></td>
+                <td class="yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span></td>
+                <td class="yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span></td>
+              </tr>
+              <tr>
+                <th scope="row" data-i18n="featuresPage.compare.row.content">Searches the text inside documents</th>
+                <td class="us yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span><span class="note" data-i18n="featuresPage.compare.note.ourContent">PDF, Office, code and archives</span></td>
+                <td class="part"><span aria-hidden="true">◐</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.partly">partly</span><span class="note" data-i18n="featuresPage.compare.note.slowContent">not indexed, so slow</span></td>
+                <td class="no"><span aria-hidden="true">✗</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.no">does not</span><span class="note" data-i18n="featuresPage.compare.note.gety">the maker's separate app, Gety, does it</span></td>
+                <td class="yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span></td>
+                <td class="yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span><span class="note" data-i18n="featuresPage.compare.note.mailCloud">also email and cloud accounts</span></td>
+                <td class="yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span><span class="note" data-i18n="featuresPage.compare.note.spotlightIndex">Spotlight's index</span></td>
+                <td class="yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span><span class="note" data-i18n="featuresPage.compare.note.systemIndex">the system's own index</span></td>
+                <td class="yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span></td>
+              </tr>
+              <tr>
+                <th scope="row" data-i18n="featuresPage.compare.row.regex">Regular expressions</th>
+                <td class="us yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span></td>
+                <td class="yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span></td>
+                <td class="no"><span aria-hidden="true">✗</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.no">does not</span></td>
+                <td class="yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span></td>
+                <td class="unknown"><span aria-hidden="true">—</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.unknown">not verified</span></td>
+                <td class="unknown"><span aria-hidden="true">—</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.unknown">not verified</span></td>
+                <td class="unknown"><span aria-hidden="true">—</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.unknown">not verified</span></td>
+                <td class="unknown"><span aria-hidden="true">—</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.unknown">not verified</span></td>
+              </tr>
+              <tr>
+                <th scope="row" data-i18n="featuresPage.compare.row.dupes">Finds duplicate files</th>
+                <td class="us yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span><span class="note" data-i18n="featuresPage.compare.note.byNameSize">by name, size or both</span></td>
+                <td class="yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span><span class="note" data-i18n="featuresPage.compare.note.byProperty">by any property, contents included</span></td>
+                <td class="unknown"><span aria-hidden="true">—</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.unknown">not verified</span></td>
+                <td class="unknown"><span aria-hidden="true">—</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.unknown">not verified</span></td>
+                <td class="unknown"><span aria-hidden="true">—</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.unknown">not verified</span></td>
+                <td class="unknown"><span aria-hidden="true">—</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.unknown">not verified</span></td>
+                <td class="unknown"><span aria-hidden="true">—</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.unknown">not verified</span></td>
+                <td class="unknown"><span aria-hidden="true">—</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.unknown">not verified</span></td>
+              </tr>
+              <tr>
+                <th scope="row" data-i18n="featuresPage.compare.row.audio">Finds audio by measured loudness, codec or length</th>
+                <td class="us yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span><span class="note" data-i18n="featuresPage.compare.note.ourAudio">loudness, codec, length and more</span></td>
+                <td class="part"><span aria-hidden="true">◐</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.partly">partly</span><span class="note" data-i18n="featuresPage.compare.note.lengthOnly">length only</span></td>
+                <td class="unknown"><span aria-hidden="true">—</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.unknown">not verified</span></td>
+                <td class="unknown"><span aria-hidden="true">—</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.unknown">not verified</span></td>
+                <td class="unknown"><span aria-hidden="true">—</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.unknown">not verified</span></td>
+                <td class="unknown"><span aria-hidden="true">—</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.unknown">not verified</span></td>
+                <td class="unknown"><span aria-hidden="true">—</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.unknown">not verified</span></td>
+                <td class="unknown"><span aria-hidden="true">—</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.unknown">not verified</span></td>
+              </tr>
+              <tr>
+                <th scope="row" data-i18n="featuresPage.compare.row.cli">A command-line tool</th>
+                <td class="us yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span><span class="note">freally</span></td>
+                <td class="yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span><span class="note">es.exe</span></td>
+                <td class="unknown"><span aria-hidden="true">—</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.unknown">not verified</span></td>
+                <td class="yes"><span aria-hidden="true">✓</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.yes">has it</span><span class="note">flpsearch.exe</span></td>
+                <td class="unknown"><span aria-hidden="true">—</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.unknown">not verified</span></td>
+                <td class="unknown"><span aria-hidden="true">—</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.unknown">not verified</span></td>
+                <td class="unknown"><span aria-hidden="true">—</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.unknown">not verified</span></td>
+                <td class="unknown"><span aria-hidden="true">—</span><span class="visually-hidden" data-i18n="featuresPage.compare.legend.unknown">not verified</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p data-i18n="featuresPage.compare.summary">The short version: of these eight, only Freally Sourcerer runs on Windows, macOS and Linux, and no other maker says its tool finds audio by measured loudness. Like Everything, Raycast's file search and Spotlight, it costs nothing today.</p>
+        <p data-i18n="featuresPage.compare.theyWin">Where they win: Everything builds its index of an NTFS drive in seconds, and its duplicate search can compare file contents. X1 Search searches email, Microsoft 365, Slack and cloud accounts as well as files. Listary jumps to a folder from any app's open and save dialogs, Alfred and Raycast are whole launchers with workflows and extensions, and Spotlight is already on every Mac, with nothing to install. Freally Sourcerer 0.23.2 searches only the disks of the computer it runs on.</p>
+        <p data-i18n="featuresPage.compare.asOf">Freally Sourcerer's column is version 0.23.2, which is released, so the table compares what you can use today. Its price is today's: Freally Sourcerer is free today, and future versions may be sold. The other products change too; this table is as of 2 October 2026.</p>
+      </section>
+
+      <section class="why">
+        <h2 id="why" data-i18n="featuresPage.why.title">Why it is built the way it is</h2>
+
+        <h3 data-i18n="featuresPage.why.index.title">One index, several lenses</h3>
+        <p data-i18n="featuresPage.why.index.body">
+          A single indexer owns the index of your disks, and every lens reads from it. The desktop
+          app and the command line are two windows onto the same engine, so they always agree.
+        </p>
+
+        <h3 data-i18n="featuresPage.why.journal.title">The journal, not a timer</h3>
+        <p data-i18n="featuresPage.why.journal.body">
+          Each operating system keeps its own record of what changed on disk. Following it, rather
+          than rescanning on a schedule, is what keeps results current without the disk working all
+          day.
+        </p>
+
+        <h3 data-i18n="featuresPage.why.everything.title">Everything's language first</h3>
+        <p data-i18n="featuresPage.why.everything.body">
+          Queries you wrote for Everything keep working. Everything else is an addition: a query that
+          does not use it behaves exactly as it would there.
+        </p>
+
+        <h3 data-i18n="featuresPage.why.blind.title">An empty answer is never a silent one</h3>
+        <p data-i18n="featuresPage.why.blind.body">
+          A folder that could not be read looks exactly like an empty one, so it is reported as
+          skipped, with the reason, instead of quietly returning nothing.
+        </p>
+
+        <h3 data-i18n="featuresPage.why.undo.title">File operations you can take back</h3>
+        <p data-i18n="featuresPage.why.undo.body">
+          A rename is shown before it happens, refused as a whole if any part of it would clash, and
+          recorded, so the last 50 operations can be undone even after a restart.
+        </p>
+
+        <h3 data-i18n="featuresPage.why.local.title">It stays on your machine</h3>
+        <p data-i18n="featuresPage.why.local.body">
+          No account, no telemetry and no cloud. A command you define runs one program with its
+          arguments, never a line of shell, so a file name cannot run anything.
+        </p>
+      </section>
+
+      <section>
+        <h2 id="coming" data-i18n="featuresPage.coming.title">What is still coming</h2>
+        <p data-i18n="featuresPage.coming.intro">
+          Stated plainly, because a feature list that hides its gaps is not worth reading.
+          Everything on this page is in 0.23.2; the steps after it are on the road to 1.0, each
+          marked with its state.
+        </p>
+        <p>
+          <a href="index.html#ladder" data-i18n="featuresPage.coming.ladder">See every step on the road to 1.0</a>
+        </p>
+
+        <h3 data-i18n="featuresPage.limits.title">What 0.23.2 does not do</h3>
+        <ul>
+          <li data-i18n="featuresPage.limits.properties">
+            It does not search what a file's own header says — image size, camera, document author
+            and the like. That is the property lens, which is built and comes in the next release.
+          </li>
+          <li data-i18n="featuresPage.limits.remote">
+            It cannot search another computer: the HTTP and FTP server panels in Settings are
+            placeholders for a server that is not built yet.
+          </li>
+          <li data-i18n="featuresPage.limits.firstIndex">
+            On macOS and Linux the first index is a walk through your folders, which takes minutes on
+            a large disk; on Windows it reads the NTFS journal and is quick.
+          </li>
+          <li data-i18n="featuresPage.limits.dupes">
+            Its duplicate search compares names and sizes, not the contents of the files.
+          </li>
+          <li data-i18n="featuresPage.limits.import">
+            It does not import Everything's bookmarks or settings, though it opens Everything's file
+            lists directly.
+          </li>
+          <li data-i18n="featuresPage.limits.mail">
+            It searches the disks of the computer it runs on, not email accounts or cloud services.
+          </li>
+        </ul>
+        <p data-i18n="featuresPage.coming.downloads">
+          There are no downloads on this site, and none on this page.
+        </p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <p data-i18n="footer.licence">
+          Proprietary — All Rights Reserved. © Mike Weaver. Free to use today; future versions may be sold. Not open source.
+        </p>
+        <p data-i18n="footer.yours">
+          Your files and your index stay on your computer. The app's author never receives, stores
+          or relays them.
+        </p>
+      </div>
+    </footer>
+
+    <script src="site.js"></script>
+  </body>
+</html>

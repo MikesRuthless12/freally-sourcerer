@@ -1,610 +1,981 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" dir="ltr">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Freally — Documentation</title>
+    <meta name="color-scheme" content="dark" />
+    <title data-i18n="meta.title.docs">Documentation — Freally Sourcerer</title>
     <meta
       name="description"
-      content="Step-by-step help guide for Freally — install, search, query syntax, bookmarks, the global hotkey, settings, and more."
+      content="How to use Freally Sourcerer 0.23.2: searching, the four lenses, Everything's query language and its modifiers, quick filters, bookmarks, working with results, bulk rename, file lists, preview, portable mode, the command line, keyboard shortcuts, and coming from Everything."
     />
     <link rel="icon" href="favicon.ico" sizes="any" />
-    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
-    <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png" />
-    <link rel="icon" type="image/png" sizes="96x96" href="favicon-96.png" />
-    <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png" />
+    <link rel="icon" href="favicon-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="stylesheet" href="styles.css" />
-    <style>
-      /* ---- Extras not in the shared doc chrome ---- */
-      .doc-body section .section-intro {
-        color: #c7d1e0;
-        font-size: 1rem;
-        margin: 0 0 20px;
-        line-height: 1.6;
-      }
-
-      .doc-body section ol li,
-      .doc-body section ul li {
-        color: #d4dcea;
-        font-size: 0.97rem;
-        line-height: 1.65;
-      }
-
-      .doc-body section ol li strong,
-      .doc-body section ul li strong {
-        color: var(--text);
-      }
-
-      .doc-body section ol li code,
-      .doc-body section p code {
-        font-family: "SFMono-Regular", ui-monospace, "Cascadia Code", Consolas, monospace;
-        font-size: 0.88em;
-        background: rgba(110, 168, 254, 0.1);
-        border: 1px solid rgba(110, 168, 254, 0.2);
-        border-radius: 5px;
-        padding: 1px 6px;
-        color: var(--accent);
-      }
-
-      .doc-body section h3 {
-        font-size: 1rem;
-        font-weight: 600;
-        color: var(--text);
-        margin: 22px 0 8px;
-        border-top: 1px solid var(--border);
-        padding-top: 18px;
-      }
-
-      .doc-body section h3:first-of-type {
-        margin-top: 18px;
-      }
-
-      .tip {
-        margin: 18px 0 0;
-        padding: 12px 16px;
-        background: rgba(110, 168, 254, 0.07);
-        border: 1px solid rgba(110, 168, 254, 0.22);
-        border-radius: 10px;
-        color: #b8c8e0;
-        font-size: 0.91rem;
-        line-height: 1.55;
-      }
-
-      .tip strong {
-        color: var(--accent);
-      }
-
-      .modifier-table {
-        width: 100%;
-        border-collapse: collapse;
-        margin-top: 10px;
-        font-size: 0.9rem;
-      }
-
-      .modifier-table th,
-      .modifier-table td {
-        text-align: left;
-        padding: 8px 12px;
-        border-bottom: 1px solid var(--border);
-      }
-
-      .modifier-table th {
-        color: var(--muted);
-        font-weight: 600;
-        font-size: 0.78rem;
-        text-transform: uppercase;
-        letter-spacing: 0.07em;
-      }
-
-      .modifier-table td:first-child {
-        font-family: "SFMono-Regular", ui-monospace, "Cascadia Code", Consolas, monospace;
-        color: var(--accent);
-        font-size: 0.87em;
-        white-space: nowrap;
-      }
-
-      .modifier-table td:last-child {
-        color: #c7d1e0;
-      }
-
-      .modifier-table tr:last-child td {
-        border-bottom: none;
-      }
-    </style>
   </head>
   <body>
-    <header class="hero">
-      <img class="logo" src="icon.png" alt="Freally icon" width="288" height="288" />
-      <h1>Documentation</h1>
-      <p class="sub">Step-by-step help for getting the most out of Freally.</p>
+    <a class="skip" href="#main" data-i18n="nav.skip">Skip to the content</a>
+
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="wordmark" href="index.html">
+          <img src="sourcerer-icon.png" alt="" width="28" height="28" />
+          <span>Freally Sourcerer</span>
+        </a>
+        <nav class="site-nav" aria-label="Site" data-i18n-attr="aria-label:nav.site">
+          <a href="index.html" data-i18n="nav.home">Home</a>
+          <a href="features.html" data-i18n="nav.features">Features</a>
+          <a href="documentation.html" data-i18n="nav.documentation">Documentation</a>
+          <a href="changelog.html" data-i18n="nav.changelog">Changelog</a>
+          <select class="locale" aria-label="Language" data-i18n-attr="aria-label:nav.language">
+          </select>
+        </nav>
+      </div>
     </header>
 
-    <!-- Unified search across every Freally app (autocomplete). -->
-    <style>
-      .doc-searchbar { max-width: 1150px; margin: 1.25rem auto 0; padding: 0 2rem; box-sizing: border-box; }
-      .doc-search { position: relative; }
-      .ds-box { display: flex; align-items: center; gap: 8px; border: 1px solid var(--border, #26324a); border-radius: 12px; background: rgba(255,255,255,0.03); padding: 10px 14px; }
-      .ds-box:focus-within { border-color: var(--accent, #6ea8fe); box-shadow: 0 0 0 3px rgba(110,168,254,0.12); }
-      .ds-icon { color: var(--muted, #93a1b5); font-size: 1.1rem; line-height: 1; }
-      #doc-search-input { flex: 1; min-width: 0; border: none; background: transparent; color: var(--text, #e6edf6); font-size: 0.98rem; outline: none; padding: 2px 0; }
-      #doc-search-input::placeholder { color: var(--muted, #93a1b5); }
-      .ds-results { list-style: none; margin: 6px 0 0; padding: 6px; position: absolute; left: 0; right: 0; z-index: 50; background: var(--panel, #14181f); border: 1px solid var(--border, #26324a); border-radius: 12px; box-shadow: 0 18px 55px rgba(0,0,0,0.55); max-height: 62vh; overflow-y: auto; }
-      .ds-item { display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border-radius: 8px; cursor: pointer; }
-      .ds-item.ds-active, .ds-item:hover { background: rgba(110,168,254,0.12); }
-      .ds-app { flex: 0 0 auto; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent, #6ea8fe); background: rgba(110,168,254,0.12); border: 1px solid rgba(110,168,254,0.25); border-radius: 6px; padding: 3px 6px; margin-top: 2px; white-space: nowrap; }
-      .ds-text { display: flex; flex-direction: column; min-width: 0; }
-      .ds-title { color: var(--text, #e6edf6); font-weight: 600; font-size: 0.92rem; }
-      .ds-desc { color: var(--muted, #93a1b5); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .ds-empty { padding: 10px; color: var(--muted, #93a1b5); font-size: 0.88rem; }
-    </style>
-    <div class="doc-searchbar"><div class="doc-search" id="doc-search"></div></div>
-
-    <div class="doc-layout">
-
-      <!-- Sticky table of contents -->
-      <aside class="doc-toc">
-        <nav aria-label="Page sections">
-          <span class="toc-label">On this page</span>
-          <a href="#install">Install &amp; First Run</a>
-          <a href="#search">Performing a Search</a>
-          <a href="#lenses">Search Lenses</a>
-          <a href="#query-syntax">Query Syntax</a>
-          <a href="#filters">Quick Filters</a>
-          <a href="#bookmarks">Bookmarks</a>
-          <a href="#results">Working with Results</a>
-          <a href="#bulk-rename">Renaming in Bulk</a>
-          <a href="#offline-drives">Unplugged Drives</a>
-          <a href="#index-health">Index Health</a>
-          <a href="#file-lists">File Lists &amp; Export</a>
-          <a href="#preview">Preview Pane</a>
-          <a href="#sidebar">Sidebar</a>
-          <a href="#permissions">What Search Cannot See</a>
-          <a href="#portable">Portable Mode</a>
-          <a href="#hotkey">Global Hotkey</a>
-          <a href="#settings">Settings</a>
-          <a href="#language">Language &amp; Locale</a>
-          <a href="#cli">Command-Line Interface</a>
-          <a href="#faq">Tips &amp; FAQ</a>
-        </nav>
-      </aside>
-
-      <!-- Main content -->
-      <main class="doc-body">
-
-        <!-- Install & First Run -->
-        <section id="install">
-          <h2>Install &amp; First Run</h2>
-          <p class="section-intro">Freally runs as two pieces: a background daemon (<code>freally-indexd</code>) that keeps the index up to date, and the desktop app that connects to it. Installation sets both up automatically.</p>
-          <ol>
-            <li><strong>Download the installer</strong> for your platform from the <a href="index.html" style="color:var(--accent)">Releases page</a>: <code>.exe</code> for Windows, <code>.dmg</code> for macOS, or <code>.AppImage</code> / <code>.deb</code> for Linux.</li>
-            <li><strong>Run the installer.</strong> On Windows, run <code>Freally_0.19.84_x64-setup.exe</code> and follow the prompts. On macOS, open the <code>.dmg</code> and drag Freally to Applications. On Linux, make the AppImage executable (<code>chmod +x Freally*.AppImage</code>) and run it, or install the <code>.deb</code> with <code>sudo dpkg -i</code>.</li>
-            <li><strong>Launch Freally.</strong> The first-run wizard opens automatically.</li>
-            <li><strong>Pick your index roots.</strong> In the wizard, select the folders you want Freally to index — for example, your home folder or a specific project drive. You can add more roots later in Settings.</li>
-            <li><strong>Set a global hotkey.</strong> Choose the keyboard shortcut that will summon Freally from anywhere (default is <code>Alt+Space</code> on Windows/Linux). You can change this at any time in Settings.</li>
-            <li><strong>Choose a locale and theme.</strong> Pick your preferred language and Light / Dark / System theme, then click <strong>Finish</strong>.</li>
-            <li><strong>Wait for the initial index.</strong> Freally crawls your chosen folders in the background. A progress badge in the status bar shows how many files have been indexed. Typical NVMe drives index at 50,000+ files per second — a 1 M-file disk is fully indexed in under a minute. You can search during this time; results populate against whatever has been indexed so far.</li>
-          </ol>
-          <div class="tip"><strong>Tip:</strong> The <code>freally-indexd</code> daemon registers as a Windows Service, macOS launchd agent, or systemd user unit so it starts automatically at login — you never need to launch the daemon manually.</div>
-        </section>
-
-        <!-- Performing a Search -->
-        <section id="search">
-          <h2>Performing a Search</h2>
-          <p class="section-intro">The search bar is the entire interface. Type anything — a filename fragment, a word from inside a document, an audio attribute — and results appear within milliseconds.</p>
-          <ol>
-            <li><strong>Open Freally.</strong> Click the app in your dock/taskbar, or press your global hotkey from anywhere.</li>
-            <li><strong>Start typing in the search bar.</strong> Results stream in as you type, grouped by lens: <strong>FILES</strong>, <strong>CONTENT</strong>, <strong>AUDIO</strong>, and <strong>YOU MIGHT MEAN</strong>. Each group shows how long it took (e.g., <em>14 ms</em>).</li>
-            <li><strong>Narrow your results</strong> by typing more characters. Each additional character filters the existing results instantly — no need to press Enter.</li>
-            <li><strong>Click any result row</strong> to select it, or use the arrow keys to move through results.</li>
-            <li><strong>Open a file</strong> by double-clicking its row, or pressing <code>Enter</code> on a selected row. Freally uses the OS default handler for the file type.</li>
-            <li><strong>Reveal a file</strong> in Finder / Explorer / your file manager by pressing <code>Ctrl+R</code> (Windows/Linux) or <code>⌘R</code> (macOS) with a row selected.</li>
-            <li><strong>Search within the results you already have</strong> with <code>Ctrl+Shift+F</code> (<code>⌘⇧F</code> on macOS). Each term you add becomes a removable chip, so you can peel one refinement off without retyping the broad search. A term containing <code>/</code> or <code>\</code> narrows by path instead of by name.</li>
-            <li><strong>Clear the search bar</strong> with <code>Escape</code> to return to the empty/bookmarks view.</li>
-          </ol>
-          <div class="tip"><strong>Tip:</strong> An "Index ready" badge in the status bar confirms the initial crawl is complete. A "Still indexing" badge means results are live but partial — all newly indexed files will appear without a restart.</div>
-        </section>
-
-        <!-- Search Lenses -->
-        <section id="lenses">
-          <h2>Search Lenses</h2>
-          <p class="section-intro">Freally fans out across four independent lenses in parallel. Every search runs all four simultaneously unless you narrow to one with a prefix.</p>
-          <ol>
-            <li>
-              <strong>Filename lens</strong> — finds files by name, path, glob, or regex. This is the fastest lens (P99 under 16 ms on a 5-million-file disk). Results appear under the <strong>FILES</strong> heading.
-            </li>
-            <li>
-              <strong>Content lens</strong> — searches the full text inside files: PDFs, Office documents, Markdown, source code in 32 programming languages, archives (contents peeked without extraction), and structured files like JSON, CSV, and YAML. Results appear under <strong>CONTENT</strong> with matching snippets.
-            </li>
-            <li>
-              <strong>Audio lens</strong> — searches audio files by their acoustic attributes: duration, codec, sample rate, channels, integrated LUFS loudness, true peak, silence ratio, and dynamic range. Results appear under <strong>AUDIO</strong>. Use query modifiers like <code>lufs:&lt;-14</code> or <code>codec:flac</code> to target specific attributes.
-            </li>
-            <li>
-              <strong>Similarity lens</strong> — finds files whose names are similar to your query using bigram MinHash. Useful when you know a file exists but can't remember the exact name. Results appear under <strong>YOU MIGHT MEAN</strong> with a similarity score (e.g., <em>similarity 0.91</em>).
-            </li>
-            <li>
-              <strong>Target a specific lens</strong> with a prefix: type <code>name:</code>, <code>content:</code>, <code>audio:</code>, or <code>similar:</code> before your query to restrict results to that lens only.
-            </li>
-          </ol>
-          <div class="tip"><strong>Tip:</strong> You can toggle which lenses appear by default in <strong>Settings → General → Home → Default lens visibility</strong>.</div>
-        </section>
-
-        <!-- Query Syntax -->
-        <section id="query-syntax">
-          <h2>Query Syntax</h2>
-          <p class="section-intro">Freally supports everything you know from voidtools' <em>Everything</em>, plus additional modifiers for the content, audio, and similarity lenses.</p>
-
-          <h3>Basic patterns</h3>
-          <ol>
-            <li><strong>Literal substring:</strong> type any word or phrase — e.g., <code>budget report</code> — to find files whose name or content contains those words.</li>
-            <li><strong>Wildcards:</strong> use <code>*</code> for any sequence of characters and <code>?</code> for a single character — e.g., <code>invoice_202*.pdf</code>.</li>
-            <li><strong>Regex:</strong> prefix with <code>/</code> or enable regex mode with the toolbar toggle — e.g., <code>/invoice_\d{4}\.pdf</code>.</li>
-            <li><strong>Boolean:</strong> combine terms with <code>AND</code>, <code>OR</code>, <code>NOT</code> (or <code>!</code> prefix) — e.g., <code>report AND NOT draft</code>.</li>
-            <li><strong>Grouping:</strong> use parentheses — e.g., <code>(budget OR forecast) AND 2026</code>.</li>
-          </ol>
-
-          <h3>Search modifiers</h3>
-          <p style="color:#c7d1e0;font-size:0.95rem;margin:8px 0 12px;">Modifiers narrow results by metadata. Combine as many as you like in one query.</p>
-          <table class="modifier-table">
-            <thead>
-              <tr><th>Modifier</th><th>What it matches</th><th>Example</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>size:&gt;N</td><td>Files larger than N bytes (supports KB, MB, GB)</td><td><code>size:&gt;50mb ext:pdf</code></td></tr>
-              <tr><td>date:YYYY-MM-DD</td><td>Last-modified date (supports &lt;, &gt;, ranges)</td><td><code>date:&gt;2026-01-01</code></td></tr>
-              <tr><td>ext:X</td><td>File extension</td><td><code>ext:flac</code></td></tr>
-              <tr><td>path:P</td><td>Full path contains P</td><td><code>path:/projects/</code></td></tr>
-              <tr><td>parent:P</td><td>File is directly inside folder P</td><td><code>parent:Downloads</code></td></tr>
-              <tr><td>content:term</td><td>Full-text inside file</td><td><code>content:"net profit"</code></td></tr>
-              <tr><td>lufs:&lt;N</td><td>Audio integrated loudness (LUFS)</td><td><code>lufs:&lt;-14</code></td></tr>
-              <tr><td>codec:C</td><td>Audio codec</td><td><code>codec:flac</code></td></tr>
-              <tr><td>length:&gt;M:SS</td><td>Audio duration</td><td><code>length:&gt;3:00</code></td></tr>
-              <tr><td>rate:N</td><td>Audio sample rate in Hz</td><td><code>rate:44100</code></td></tr>
-              <tr><td>silence:&lt;N</td><td>Audio silence ratio (0–1)</td><td><code>silence:&lt;0.05</code></td></tr>
-              <tr><td>dr:&gt;N</td><td>Audio dynamic range in dB</td><td><code>dr:&gt;12</code></td></tr>
-              <tr><td>similar:term</td><td>Filenames similar to term (fuzzy)</td><td><code>similar:invoce</code></td></tr>
-              <tr><td>attrib:H</td><td>File attribute (H=hidden, R=readonly, S=system)</td><td><code>attrib:H</code></td></tr>
-              <tr><td>dupe:</td><td>Files sharing a name <em>and</em> a size. <code>dupe:name</code> / <code>name-dupe:</code> match on name alone, <code>dupe:size</code> / <code>size-dupe:</code> on size alone. Results cluster under a group header.</td><td><code>dupe: ext:pdf</code></td></tr>
-              <tr><td>empty:</td><td>Zero-byte files and childless folders. <code>empty:file</code> and <code>empty:folder</code> scope it; <code>empty:roots</code> reports the top of each folder chain that holds no files at any depth.</td><td><code>empty:roots</code></td></tr>
-              <tr><td>child-count:N</td><td>Folders with N direct children (supports &lt;, &lt;=, &gt;, &gt;=, =)</td><td><code>child-count:&gt;500</code></td></tr>
-              <tr><td>descendant-count:N</td><td>Folders with N descendants at any depth</td><td><code>descendant-count:&lt;10</code></td></tr>
-              <tr><td>volume:name</td><td>Files indexed from one device, matched by the drive's name or its volume id. Works for drives that are not currently plugged in.</td><td><code>volume:orange</code></td></tr>
-              <tr><td>name^:text</td><td>Filenames that <em>start with</em> the text. Not available in strict-Everything mode.</td><td><code>name^:invoice</code></td></tr>
-              <tr><td>name$:text</td><td>Filenames that <em>end with</em> the text, extension included — so <code>name$:report</code> does not match <code>report.txt</code>. Not available in strict-Everything mode.</td><td><code>name$:final.md</code></td></tr>
-            </tbody>
-          </table>
-
-          <h3>Match options</h3>
-          <ol>
-            <li>Toggle <strong>Match Case</strong>, <strong>Whole Word</strong>, <strong>Match Path</strong>, and <strong>Match Diacritics</strong> from the <strong>Search</strong> menu, or with the keyboard shortcuts shown beside each item.</li>
-            <li><strong>Ignore Punctuation</strong> makes <code>foobar</code> find <code>foo-bar</code> and <code>foo_bar</code> — and equally, <code>foo-bar</code> find <code>foobar</code>. <strong>Ignore Whitespace</strong> does the same for spaces, so <code>myreport</code> finds <code>my report</code>. Both are off by default, and both search more slowly on a large index, because the stored word fragments no longer describe the text being matched.</li>
-            <li><strong>Match CJK Phonetics</strong> lets a Latin query reach a CJK name through its reading: <code>wenjian</code> or <code>wj</code> finds <span lang="zh">文件</span>.</li>
-            <li>Enable <strong>Regex mode</strong> with the <code>.*</code> button at the right of the search bar. The <strong>⌄</strong> button beside it opens the <strong>regular expression builder</strong>: type a pattern and see, live, which of the names currently on screen it matches, with the search engine's own error message if the pattern is invalid. It uses Rust regular expression syntax — there are no backreferences and no lookaround.</li>
-          </ol>
-
-          <div class="tip"><strong>Example — find loud FLAC masters longer than 3 minutes:</strong><br><code>lufs:&lt;-14 codec:flac length:&gt;3:00</code></div>
-        </section>
-
-        <!-- Quick Filters -->
-        <section id="filters">
-          <h2>Quick Filters</h2>
-          <p class="section-intro">Quick filters are one-click presets that restrict results to a file category without writing a query. They sit in a palette below the search bar.</p>
-          <p>Each preset covers <strong>every extension Everything's equivalent filter carries, and then some</strong> — 65 audio extensions, 79 video, 77 image, 86 document, 70 archive. If you are coming from Everything, nothing you could find there goes missing here. The extra entries are the formats Everything's defaults predate or omit: Opus, AVIF, JXL, HEIC, camera RAW from every major manufacturer, zstd, the OpenDocument family, ebooks, and the Apple iWork formats.</p>
-          <ol>
-            <li><strong>Click a filter chip</strong> to activate it: <strong>Audio</strong>, <strong>Video</strong>, <strong>Image</strong>, <strong>Document</strong>, <strong>Executable</strong>, or <strong>Archive</strong>. You can also type them: <code>audio:</code>, <code>video:</code>, <code>image:</code>, <code>document:</code>, <code>executable:</code>, <code>archive:</code> — with the aliases you would guess, so <code>music:</code>, <code>movies:</code>, <code>photos:</code>, <code>docs:</code>, <code>compressed:</code> and <code>zip:</code> all work.</li>
-            <li><strong>Combine a filter with a query.</strong> Click <strong>Audio</strong> and then type <code>lufs:&lt;-16</code> — the filter restricts to audio files and the modifier further narrows by loudness.</li>
-            <li><strong>Deactivate a filter</strong> by clicking it again, or by pressing <code>Escape</code> to clear both the filter and the search bar.</li>
-            <li><strong>Create a custom filter</strong> by going to <strong>Settings → General → Results</strong> and clicking <strong>Add filter</strong>. Give it a name and a query expression — for example, a filter called "Big Videos" with the expression <code>ext:mp4 OR ext:mkv size:&gt;1gb</code>. Custom filters appear alongside the built-in chips.</li>
-          </ol>
-        </section>
-
-        <!-- Bookmarks -->
-        <section id="bookmarks">
-          <h2>Bookmarks &amp; Saved Searches</h2>
-          <p class="section-intro">Bookmarks let you save any search query for instant recall — equivalent to voidtools' Everything saved searches.</p>
-          <ol>
-            <li><strong>Save the current query as a bookmark:</strong> with a query in the search bar, click the <strong>Bookmarks</strong> dropdown (the star icon near the search bar) and choose <strong>Save current search…</strong>.</li>
-            <li><strong>Name your bookmark</strong> in the dialog that appears, then click <strong>Save</strong>.</li>
-            <li><strong>Recall a bookmark</strong> by clicking the Bookmarks dropdown and selecting it from the list — the saved query populates the search bar and results load immediately.</li>
-            <li><strong>Organize bookmarks</strong> by selecting <strong>Organize…</strong> at the bottom of the dropdown. Drag to reorder, click the pencil icon to rename, or click the trash icon to delete.</li>
-            <li><strong>Use a bookmark at startup:</strong> go to <strong>Settings → General → Home → Search</strong> and paste your saved query into the <strong>Custom</strong> field so it runs automatically when Freally opens.</li>
-          </ol>
-          <div class="tip"><strong>Tip:</strong> Bookmarks appear on the empty-state screen (when the search bar is clear) so your most-used searches are always one click away.</div>
-        </section>
-
-        <!-- Working with Results -->
-        <section id="results">
-          <h2>Working with Results</h2>
-          <p class="section-intro">Every result row is a live file on your disk. Freally gives you direct access to it without opening a file manager.</p>
-          <ol>
-            <li><strong>Open a file:</strong> double-click a row, or press <code>Enter</code> with it selected. Freally hands it off to the OS default handler.</li>
-            <li><strong>Reveal in Finder / Explorer:</strong> select a row and press <code>Ctrl+R</code> (Windows/Linux) or <code>⌘R</code> (macOS), or right-click and choose <strong>Reveal</strong>.</li>
-            <li><strong>Copy the file path:</strong> right-click a row and choose <strong>Copy path</strong>, or press <code>Ctrl+Shift+C</code>. <strong>Copy name</strong> copies just the filename without the path.</li>
-            <li><strong>Drag a file:</strong> click and drag any result row into another app — a text editor, terminal, email client, and so on. Freally uses the OS-native drag protocol so the file drops exactly as if you dragged it from Finder or Explorer.</li>
-            <li><strong>Delete a file:</strong> right-click and choose <strong>Delete</strong>. Freally asks for confirmation, then sends the file to the OS Trash / Recycle Bin.</li>
-            <li><strong>See what matched:</strong> the part of a name or path you typed is shown in <strong>bold</strong> as you type it. Only the search terms are marked — a modifier like <code>ext:json</code> filters the list, so <code>json</code> is not bolded inside every filename.</li>
-            <li><strong>Sort results:</strong> click any column header (Name, Path, Size, Modified, Type, Extension) to sort ascending; click again to sort descending.</li>
-            <li><strong>Resize columns:</strong> drag the divider between column headers to resize them. Column widths are saved per view profile.</li>
-            <li><strong>Switch views:</strong> use the toolbar view buttons to switch between <strong>Compact</strong>, <strong>Comfortable</strong>, <strong>Details</strong>, and <strong>Thumbnails</strong>.</li>
-            <li><strong>Open with a specific app:</strong> right-click a row and pick from <strong>Open with</strong>. The list comes from the OS itself — the registered handlers on Windows, the apps that declare the file type on macOS, the matching <code>.desktop</code> entries on Linux.</li>
-            <li><strong>View hits in context:</strong> right-click and choose <strong>View hits in context</strong> for a full-document view with every match highlighted and numbered lines. <code>F3</code> jumps to the next match, <code>Shift+F3</code> to the previous, <code>Esc</code> closes.</li>
-            <li><strong>Advanced copy:</strong> right-click for <strong>Copy contents</strong> (a text file's body), <strong>Copy as file</strong> (the file itself, so pasting into a file manager copies it), and <strong>Copy path list</strong> with a choice of quoting — one per line, quoted, space-separated, or shell-escaped.</li>
-            <li><strong>Open a terminal here:</strong> right-click and choose <strong>Open terminal here</strong> to launch your terminal in the file's folder.</li>
-            <li><strong>Run a custom command:</strong> commands you define in <strong>Settings → General → Custom Commands</strong> appear at the bottom of the right-click menu. Arguments accept <code>{path}</code>, <code>{dir}</code>, <code>{name}</code>, <code>{stem}</code> and <code>{ext}</code>, and each becomes one argument — never a shell line, so a filename with <code>&amp;&amp;</code> in it is inert.</li>
-            <li><strong>Rename a batch:</strong> select any number of results and press <code>F2</code> (or <strong>Edit → Rename…</strong>). See <a href="#bulk-rename">Renaming in bulk</a>.</li>
-            <li><strong>Undo a rename:</strong> <code>Ctrl+Z</code> puts the files back; <code>Ctrl+Shift+Z</code> redoes it. The history survives closing the app.</li>
-          </ol>
-        </section>
-
-        <!-- Bulk rename -->
-        <section id="bulk-rename">
-          <h2>Renaming in Bulk</h2>
-          <p class="section-intro">Select the results you want, press <code>F2</code>, and describe the change once. Freally shows you every before-and-after pair before anything touches the disk.</p>
-          <ol>
-            <li><strong>Find and replace.</strong> Type what to look for and what to replace it with. Tick <strong>Regular expression</strong> to use a pattern, and <code>$1</code>, <code>$2</code>… in the replacement to insert what it captured.</li>
-            <li><strong>Number the files.</strong> Put <code>{n}</code> in the replacement for a counter, or <code>{n:03}</code> to pad it to a fixed width. Numbering follows the order the files appear in the preview.</li>
-            <li><strong>Change the case</strong> with the Case menu, and choose whether the rule applies to the name without its extension or to the whole file name. The default leaves extensions alone, so a rule cannot silently change a file's type.</li>
-            <li><strong>Read the preview.</strong> Rows that would clash with each other, overwrite an existing file, or produce a name the system will not accept are highlighted and explained.</li>
-            <li><strong>Apply.</strong> Rename is refused while any row is highlighted — the batch is all-or-nothing, so you never end up with half a folder renamed.</li>
-          </ol>
-          <div class="tip"><strong>Made a mistake?</strong> <code>Ctrl+Z</code> undoes the whole batch in one step, even after restarting Freally. Freally remembers the last 50 operations.</div>
-          <div class="tip"><strong>Deletes are different.</strong> Freally sends deleted files to your Trash / Recycle Bin, and restoring them is your operating system's job — so a delete shows in the history but has no <code>Ctrl+Z</code>. Restore it from the Trash instead.</div>
-        </section>
-
-        <!-- Offline drives -->
-        <section id="offline-drives">
-          <h2>Unplugged Drives</h2>
-          <p class="section-intro">When you unplug an external drive, everything Freally indexed on it stays searchable. Results from a detached device carry an <strong>offline</strong> badge naming the drive, so "which drive was that file on?" is answered by the result row itself.</p>
-          <ol>
-            <li><strong>Search across every drive</strong> as usual. Hits from a drive that is not connected appear with a badge like <em>offline — Orange WD 4TB</em>.</li>
-            <li><strong>Search one drive</strong> with <code>volume:</code> — <code>volume:orange</code> matches the drive you know as "Orange WD 4TB". Part of the name is enough, and it is not case-sensitive.</li>
-            <li><strong>Reconnect the drive</strong> and the badge disappears on the next search. A drive that comes back on a different letter or mount point is still recognised as the same one.</li>
-          </ol>
-        </section>
-
-        <!-- Index health -->
-        <section id="index-health">
-          <h2>Index Health</h2>
-          <p class="section-intro"><strong>Tools → Index maintenance → Index Health</strong> shows, for each place Freally is watching, how quickly changes on disk are reaching your results — and tells you when something needs fixing.</p>
-          <ol>
-            <li><strong>Lag</strong> is the time between a file changing on disk and that change appearing in search results.</li>
-            <li><strong>Status</strong> is <em>Live</em> when Freally is tracking changes as they happen, or <em>Scan only</em> when the system will not let it — in which case results update when the folder is rescanned. Hover for the reason.</li>
-            <li><strong>Dropped</strong> counts changes that arrived faster than they could be indexed. Anything above zero means the index is missing something.</li>
-            <li><strong>Advice</strong> appears above the table when something is wrong, with a one-click <strong>Rebuild index</strong> where a rebuild is the fix.</li>
-          </ol>
-        </section>
-
-        <!-- File lists & export -->
-        <section id="file-lists">
-          <h2>File Lists &amp; Export</h2>
-          <p class="section-intro">Freally reads and writes voidtools <em>Everything</em>'s <code>.efu</code> file lists, so a catalogue of a drive moves between machines — and stays searchable after the drive is unplugged.</p>
-          <ol>
-            <li><strong>Export the current results</strong> with <strong>File → Export Results…</strong> (<code>Ctrl+S</code>). The format follows the extension you choose in the save dialog: <code>.efu</code> for Everything interop, <code>.csv</code> for a spreadsheet, <code>.txt</code> for one path per line, <code>.m3u</code> / <code>.m3u8</code> for a playlist, <code>.ndjson</code> for a script, <code>.json</code> for a full dump.</li>
-            <li><strong>Playlists carry audio only.</strong> Exporting a mixed result set to <code>.m3u8</code> writes just the audio files, and the confirmation says how many of how many were written.</li>
-            <li><strong>Open a file list</strong> with <strong>File → Open File List…</strong> (<code>Ctrl+O</code>). Its entries replace the live index as the search target — that is how a catalogue of a disconnected volume answers "which drive was that file on?". The status bar shows the loaded list's name.</li>
-            <li><strong>Close the file list</strong> with <strong>File → Close File List</strong> to go back to searching the live index.</li>
-          </ol>
-          <div class="tip"><strong>Tip:</strong> <code>.efu</code> timestamps are Windows FILETIME ticks. Freally converts at the boundary, so a list written on Linux or macOS loads into Everything on Windows unchanged.</div>
-        </section>
-
-        <!-- Preview Pane -->
-        <section id="preview">
-          <h2>Preview Pane</h2>
-          <p class="section-intro">The preview pane shows a live preview of the selected file without opening a separate application.</p>
-          <ol>
-            <li><strong>Open the preview pane</strong> by pressing <code>Ctrl+P</code> (Windows/Linux) or <code>⌘P</code> (macOS), or by clicking <strong>View → Preview Pane</strong> in the menu.</li>
-            <li><strong>Select a file row</strong> — the preview updates immediately to show the file's content. Images render as a thumbnail, PDFs and documents show a text preview, audio files show waveform metadata, and code files show syntax-highlighted text.</li>
-            <li><strong>Resize the pane</strong> by dragging the divider between the results list and the preview area.</li>
-            <li><strong>Close the preview pane</strong> by pressing <code>Ctrl+P</code> / <code>⌘P</code> again, or by dragging the divider all the way to the right.</li>
-          </ol>
-          <div class="tip"><strong>Tip:</strong> Enable <strong>Thumbnails</strong> view to see image thumbnails directly in the result rows without opening the preview pane.</div>
-
-          <h3>Playing audio and video</h3>
-          <p>Select an audio or video result and the pane becomes a player: play/pause, a seek bar, loop, and volume. Audio also draws a waveform you can click to scrub, with the codec, sample rate, channel count and measured loudness shown beneath it — so you can check whether a take is the one you want without leaving the results list.</p>
-          <p>Playback is buffered rather than streamed, which puts a ceiling of roughly 190&nbsp;MB on a file previewed this way. Past that the pane offers to open the file in your system player instead. This is deliberate: streaming would mean giving the app's display layer direct read access to your filesystem, and the whole design keeps that layer able to touch only files the search engine actually returned.</p>
-
-          <h3>Quick Look</h3>
-          <p>Press <code>Space</code> on any result for a large preview over the whole window. The arrow keys keep walking the result list while it stays open, so you can flick through a folder's worth of files without closing anything, and the header shows where you are — "7 of 50". <code>Space</code> again, or <code>Escape</code>, dismisses it.</p>
-          <p>On macOS the panel also offers <strong>Open in macOS Quick Look</strong> for formats the system can render and Freally cannot, such as Keynote or Sketch files. That opens a separate macOS window, so the arrow-key flow above stops applying to it.</p>
-        </section>
-
-        <!-- Sidebar -->
-        <section id="sidebar">
-          <h2>Sidebar</h2>
-          <p class="section-intro">An optional left column that puts everything you scope a search with in one place.</p>
-          <ol>
-            <li><strong>Show it</strong> with <strong>View → Sidebar</strong>. It is off by default.</li>
-            <li><strong>Bookmarks</strong> — click one to run it. Drag them to reorder; the order is remembered.</li>
-            <li><strong>Filters</strong> — the same type filters as the chip row, clickable from here.</li>
-            <li><strong>Volumes</strong> — click a drive to search only that device, including drives that are not plugged in.</li>
-            <li><strong>Recent searches</strong> — the queries you actually ran, most recent first, with a <strong>Clear</strong> button. Nothing is recorded while <strong>Privacy Mode</strong> is on or <strong>Search History</strong> is off.</li>
-          </ol>
-        </section>
-
-        <!-- Permission health -->
-        <section id="permissions">
-          <h2>What Search Cannot See</h2>
-          <p class="section-intro">If the app cannot read a folder, that folder's files are missing from every search — and a folder that could not be read looks exactly like a folder that was empty. This report is how you tell the difference.</p>
-          <ol>
-            <li><strong>Open it</strong> from <strong>Tools → Permission Health</strong>, or by clicking the <strong>“N folders skipped”</strong> badge in the status bar. The badge only appears when there is something to report.</li>
-            <li><strong>Expand a volume</strong> to see which folders were skipped and the operating system's own reason for each.</li>
-            <li><strong>Follow the fix for your platform.</strong> On macOS the report detects whether Freally already has Full&nbsp;Disk&nbsp;Access and, if not, opens the right settings pane for you — then quit and reopen Freally and rescan. On Linux it explains the ownership and mount permissions involved; on Windows it points at the folder's Security tab.</li>
-          </ol>
-          <div class="tip"><strong>Note:</strong> a file that disappeared while a scan was running is not counted here. That is normal on a live filesystem and there is nothing to fix.</div>
-        </section>
-
-        <!-- Portable mode -->
-        <section id="portable">
-          <h2>Portable Mode</h2>
-          <p class="section-intro">Run Freally from a USB stick, or from a folder you can delete, without it writing anything to the computer it is plugged into.</p>
-          <ol>
-            <li><strong>Turn it on</strong> either by launching with <code>--portable</code>, or — easier — by creating an empty file named <code>portable.flag</code> next to the Freally executable. The flag file means a double-click is enough; no command line needed.</li>
-            <li><strong>Everything lives in <code>Data/</code></strong>, a folder beside the executable: the index, your settings, your bookmarks, and the logs.</li>
-            <li><strong>Nothing is registered with the operating system.</strong> No background service, no <code>freally://</code> link handler, no auto-updater. Update a portable install by replacing the folder.</li>
-          </ol>
-          <div class="tip"><strong>On macOS</strong>, <code>Data/</code> is created beside <code>Freally.app</code>, not inside it — writing inside an app bundle breaks its signature and fails outright on a read-only volume.</div>
-          <p>One thing is deliberately kept off the stick: the small local channel the app and its indexer use to talk to each other. USB sticks are usually formatted in a way that cannot hold one at all, so it is created in the host's temporary folder instead, under a name unique to your portable install. It is removed when the system next clears that folder, and it carries no data of yours.</p>
-        </section>
-
-        <!-- Global Hotkey -->
-        <section id="hotkey">
-          <h2>Global Hotkey</h2>
-          <p class="section-intro">The global hotkey summons Freally from any application — no need to find it in the taskbar or dock.</p>
-          <ol>
-            <li><strong>Default hotkeys:</strong> <code>Alt+Space</code> on Windows and Linux; the hotkey you chose during the first-run wizard on macOS.</li>
-            <li><strong>Change the hotkey:</strong> go to <strong>Settings → General → Keyboard</strong>. Click the current shortcut display, press your desired key combination, and click <strong>Apply</strong>.</li>
-            <li><strong>Using the hotkey:</strong> press the hotkey from any app. Freally appears in the foreground with the search bar focused. Press <code>Escape</code> to hide it and return to your previous app.</li>
-            <li><strong>If the hotkey conflicts</strong> with another app, open Settings and choose a different combination. Combinations involving <code>Ctrl</code>, <code>Alt</code>, <code>Shift</code>, and a letter or function key are least likely to conflict.</li>
-          </ol>
-          <div class="tip"><strong>Tip:</strong> Freally also responds to the <code>freally://search?q=your+query</code> URL protocol — paste it into a browser or terminal to open Freally pre-loaded with a query.</div>
-        </section>
-
-        <!-- Settings -->
-        <section id="settings">
-          <h2>Settings</h2>
-          <p class="section-intro">Settings is a full-featured dialog — modeled on voidtools' Everything Options — with a left-tree navigation and 26 panels. Open it with the <strong>⚙</strong> icon (top-right of the main window) or via <strong>Edit → Preferences</strong>.</p>
-
-          <h3>Navigating Settings</h3>
-          <ol>
-            <li><strong>Open Settings</strong> with the <code>⚙</code> button or the keyboard shortcut shown in the menu.</li>
-            <li><strong>Navigate the tree</strong> on the left to reach any panel. The tree is grouped into: General, History, Indexes, Lenses, Network, Privacy &amp; Updates, Logs &amp; Debug, Backup/Export/Reset, Locale, and About.</li>
-            <li><strong>Filter panels</strong> by typing in the search box above the tree — it filters panel names and individual option labels.</li>
-            <li><strong>Apply changes</strong> without closing by clicking <strong>Apply</strong>. Click <strong>OK</strong> to apply and close. Click <strong>Cancel</strong> to discard all unsaved changes. Use <strong>Restore Defaults</strong> (bottom-left) to reset the current panel only.</li>
-          </ol>
-
-          <h3>Key panels</h3>
-          <ol>
-            <li><strong>General → UI:</strong> change the app theme (Light / Dark / System), set result row density (Compact or Comfortable), and control tray/menu-bar behavior.</li>
-            <li><strong>General → Search:</strong> configure DSL behavior — boolean operator precedence, regex auto-detect, wildcard matching rules, and <em>Strict Everything syntax mode</em> for maximum compatibility with Everything-style queries.</li>
-            <li><strong>General → Keyboard:</strong> change the global hotkey.</li>
-            <li><strong>Indexes → Volumes:</strong> see all detected volumes (NTFS, APFS, ext4, Btrfs, etc.) and enable or disable indexing per volume.</li>
-            <li><strong>Indexes → Folders:</strong> add or remove index roots — the top-level folders Freally crawls.</li>
-            <li><strong>Indexes → Exclude:</strong> exclude specific paths, extensions, or filename patterns from the index (e.g., <code>node_modules</code>, <code>*.tmp</code>).</li>
-            <li><strong>Lenses → Content:</strong> configure which file types the content extractor processes and set a maximum file size for extraction.</li>
-            <li><strong>Lenses → Audio:</strong> enable or disable EBU R128 LUFS analysis and set the silence-threshold level used when calculating silence ratios.</li>
-            <li><strong>Network → HTTP / HTTPS Server:</strong> enable the optional API server, set the port and authentication token, and configure the CORS allowlist for browser-based search.</li>
-            <li><strong>Privacy &amp; Updates:</strong> review the zero-telemetry guarantee and opt out of (or back into) auto-update checking.</li>
-            <li><strong>Locale:</strong> change the UI language. All 18 included languages switch live — no restart needed. Arabic automatically flips the layout to right-to-left.</li>
-          </ol>
-        </section>
-
-        <!-- Language & Locale -->
-        <section id="language">
-          <h2>Language &amp; Locale</h2>
-          <p class="section-intro">Freally ships in 18 languages. The entire UI — menus, settings, status bar, bookmarks, previews — switches instantly when you change the locale.</p>
-          <ol>
-            <li><strong>Open Settings → Locale.</strong></li>
-            <li><strong>Choose your language</strong> from the dropdown. Languages are listed in their native names (e.g., <em>Español</em>, <em>Deutsch</em>, <em>日本語</em>).</li>
-            <li><strong>Click Apply.</strong> The UI redraws in the new language immediately — no restart required.</li>
-            <li><strong>Arabic</strong> (<em>العربية</em>) automatically flips the entire layout to right-to-left when selected.</li>
-          </ol>
-          <div class="tip"><strong>Available languages:</strong> English, Spanish, German, French, Italian, Dutch, Polish, Portuguese (Brazil), Turkish, Vietnamese, Indonesian, Russian, Ukrainian, Arabic, Hindi, Japanese, Korean, Chinese (Simplified).</div>
-        </section>
-
-        <!-- CLI -->
-        <section id="cli">
-          <h2>Command-Line Interface</h2>
-          <p class="section-intro">The <code>freally</code> CLI is a thin client over the same query engine as the desktop app — equivalent to Everything's <code>es.exe</code>. It's useful for scripting, piping results, or quick terminal searches.</p>
-          <ol>
-            <li><strong>Run a search:</strong>
-              <br><code>freally "budget report"</code>
-              <br>Prints matching file paths to stdout, one per line.
-            </li>
-            <li><strong>Use query modifiers:</strong>
-              <br><code>freally "ext:flac lufs:&lt;-14 length:&gt;3:00"</code>
-            </li>
-            <li><strong>Restrict to a lens:</strong>
-              <br><code>freally "content:net profit"</code>
-            </li>
-            <li><strong>Pipe results to other tools:</strong>
-              <br><code>freally "ext:log date:&gt;2026-06-01" | xargs grep "ERROR"</code>
-            </li>
-            <li><strong>Open the URL protocol from any app:</strong> navigate to <code>freally://search?q=your+query</code> to open the desktop app focused on that query.</li>
-          </ol>
-          <div class="tip"><strong>Tip:</strong> The CLI connects to the running <code>freally-indexd</code> daemon over the same IPC socket as the desktop app. If the daemon isn't running, start it from Settings → General → UI by enabling <strong>Run in background</strong>.</div>
-        </section>
-
-        <!-- Tips & FAQ -->
-        <section id="faq">
-          <h2>Tips &amp; FAQ</h2>
-
-          <h3>Why aren't some files showing up?</h3>
-          <ol>
-            <li>Check the status bar at the bottom of the window. If it shows "Indexing…", the initial crawl is still running — wait for it to complete.</li>
-            <li>Open <strong>Settings → Indexes → Folders</strong> and confirm the folder containing those files is listed as an index root.</li>
-            <li>Open <strong>Settings → Indexes → Exclude</strong> and verify the files aren't matched by an exclusion rule.</li>
-            <li>If the files are on a separate volume, open <strong>Settings → Indexes → Volumes</strong> and make sure that volume is enabled for indexing.</li>
-          </ol>
-
-          <h3>How do I search inside archives?</h3>
-          <ol>
-            <li>The Content lens automatically peeks inside <code>.zip</code>, <code>.tar</code>, <code>.gz</code>, and other archive formats without extracting them.</li>
-            <li>Type your search term normally — if the content appears inside an archive, it will show up under <strong>CONTENT</strong> with the archive file as the result.</li>
-          </ol>
-
-          <h3>How do I reduce index size?</h3>
-          <ol>
-            <li>Open <strong>Settings → Indexes → Exclude</strong> and add high-volume, low-value paths like <code>node_modules</code>, <code>.git</code>, build output folders, or temp directories.</li>
-            <li>In <strong>Settings → Lenses → Content</strong>, reduce the maximum file size for content extraction, or disable extraction for file types you don't need to search inside.</li>
-          </ol>
-
-          <h3>How do I search a remote machine?</h3>
-          <ol>
-            <li>On the remote machine, open <strong>Settings → Network → HTTP / HTTPS Server</strong>, enable the server, set a port and an authentication token, and click <strong>Apply</strong>.</li>
-            <li>On your local machine, open <strong>Settings → General → Home → Index</strong> and select <strong>HTTPS API endpoint</strong>. Enter the remote machine's URL and token.</li>
-            <li>Queries now run against the remote index. Results and file operations are routed back over the API.</li>
-          </ol>
-
-          <h3>How do I keep my data private?</h3>
-          <ol>
-            <li>Freally makes <strong>zero outbound network calls</strong> by default. Your index never leaves your machine.</li>
-            <li>The HTTPS API server is opt-in and disabled by default — enable it only if you specifically need remote access.</li>
-            <li>Auto-update is the single, opt-out exception. You can disable it in <strong>Settings → Privacy &amp; Updates</strong>.</li>
-          </ol>
-
-          <h3>How do I reset the index?</h3>
-          <ol>
-            <li>Open <strong>Settings → Backup, Export, Reset</strong>.</li>
-            <li>Click <strong>Reset index</strong> and confirm. The daemon stops, clears the on-disk index, and immediately begins a fresh crawl.</li>
-          </ol>
-
-          <div class="tip"><strong>Keyboard shortcut reference:</strong> hover over any button or toolbar icon to see its keyboard shortcut. A full list is also available in <strong>Settings → General → Keyboard</strong>.</div>
-        </section>
-
-      </main>
-    </div>
-
-    <footer>
-      <p>© 2026 Mike Weaver — All Rights Reserved · local-first · privacy-first · no telemetry</p>
-      <p>
-        <a href="https://github.com/MikesRuthless12/freally-sourcerer">GitHub</a> ·
-        <a href="https://github.com/MikesRuthless12/freally-sourcerer/releases">All releases</a> ·
-        <a href="https://github.com/MikesRuthless12/freally-sourcerer/blob/main/LICENSE.md">License</a> ·
-        <a href="documentation.html" aria-current="page">Documentation</a>
+    <main id="main">
+      <h1 data-i18n="docs.title">Documentation</h1>
+      <p data-i18n="docs.intro">
+        How to use Freally Sourcerer 0.23.2, from the first index to a search you can script. What
+        comes in the next release is at the end, marked as such.
       </p>
+
+      <div class="search">
+        <input
+          type="search"
+          placeholder="Search the documentation"
+          aria-label="Search the documentation"
+          data-i18n-attr="placeholder:search.placeholder,aria-label:search.placeholder"
+        />
+        <ul class="search-results" aria-live="polite"></ul>
+      </div>
+
+      <div class="manual">
+        <nav class="manual-toc" aria-label="Contents" data-i18n-attr="aria-label:docs.contents">
+          <ol>
+            <li><a href="#start" data-i18n="docs.start.title">Getting started</a></li>
+            <li><a href="#searching" data-i18n="docs.searching.title">Searching</a></li>
+            <li><a href="#lenses" data-i18n="docs.lenses.title">The four lenses</a></li>
+            <li><a href="#syntax" data-i18n="docs.syntax.title">Query syntax</a></li>
+            <li><a href="#modifiers" data-i18n="docs.modifiers.title">Search modifiers</a></li>
+            <li><a href="#match" data-i18n="docs.match.title">Match options</a></li>
+            <li><a href="#filters" data-i18n="docs.filters.title">Quick filters</a></li>
+            <li><a href="#bookmarks" data-i18n="docs.bookmarks.title">Bookmarks and the sidebar</a></li>
+            <li><a href="#results" data-i18n="docs.results.title">Working with results</a></li>
+            <li><a href="#rename" data-i18n="docs.rename.title">Renaming in bulk</a></li>
+            <li><a href="#offline" data-i18n="docs.offline.title">Unplugged drives</a></li>
+            <li><a href="#health" data-i18n="docs.health.title">Index Health</a></li>
+            <li><a href="#lists" data-i18n="docs.lists.title">File lists and export</a></li>
+            <li><a href="#preview" data-i18n="docs.preview.title">Preview, playback and Quick Look</a></li>
+            <li><a href="#permissions" data-i18n="docs.permissions.title">What search cannot see</a></li>
+            <li><a href="#portable" data-i18n="docs.portable.title">Portable mode</a></li>
+            <li><a href="#hotkey" data-i18n="docs.hotkey.title">The global hotkey and links</a></li>
+            <li><a href="#settings" data-i18n="docs.settings.title">Settings</a></li>
+            <li><a href="#languages" data-i18n="docs.languages.title">Languages and themes</a></li>
+            <li><a href="#cli" data-i18n="docs.cli.title">The command line</a></li>
+            <li><a href="#everything" data-i18n="docs.everything.title">Coming from Everything</a></li>
+            <li><a href="#shortcuts" data-i18n="docs.shortcuts.title">Keyboard shortcuts</a></li>
+            <li><a href="#faq" data-i18n="docs.faq.title">Questions</a></li>
+            <li><a href="#privacy" data-i18n="docs.privacy.title">Privacy and the network</a></li>
+            <li><a href="#next" data-i18n="docs.next.title">In the next release</a></li>
+          </ol>
+        </nav>
+
+        <div class="manual-body">
+          <section>
+            <h2 id="start" data-i18n="docs.start.title">Getting started</h2>
+            <p data-i18n="docs.start.p1">
+              Freally Sourcerer is instant file search for Windows, macOS and Linux. It runs as two
+              parts: an indexer, freally-indexd, which builds the index of your disks and keeps it
+              current, and the desktop app you search from. It needs no account.
+            </p>
+            <p data-i18n="docs.start.p2">
+              The first time it opens, a short wizard asks three things: which folders to index — your
+              home folder, say, or a project drive — your language, and a light, dark or system theme.
+              You can add or remove folders later in Settings → Indexes → Folders.
+            </p>
+            <p data-i18n="docs.start.p3">
+              The first index is then built in the background, and you can search while it runs:
+              results cover whatever has been indexed so far. On an NTFS drive this is quick. On macOS
+              and Linux the first index is a walk through your folders and can take minutes on a
+              large home folder — the first time only. After that the index follows every change as
+              it happens.
+            </p>
+            <p data-i18n="docs.start.p4">
+              There are no downloads on this site, and the source code is private.
+            </p>
+          </section>
+
+          <section>
+            <h2 id="searching" data-i18n="docs.searching.title">Searching</h2>
+            <p data-i18n="docs.searching.p1">
+              The search bar is the whole interface. Type part of a name, a word from inside a
+              document or an audio measurement, and results arrive as you type, grouped by lens —
+              Filename, Content, Audio and Similarity — each with the time it took.
+            </p>
+            <ul>
+              <li data-i18n="docs.searching.li1">
+                Each character you add narrows the results. There is no need to press Enter.
+              </li>
+              <li data-i18n="docs.searching.li2">
+                Move through the results with the arrow keys. Enter opens the selected file in its
+                usual app; Ctrl+Enter (⌘+Enter on a Mac) shows it in your file manager.
+              </li>
+              <li data-i18n="docs.searching.li3">
+                Ctrl+Shift+F (⌘+Shift+F on a Mac) searches within the results you already have. Each
+                term you add becomes a chip you can remove, so you can take back one refinement
+                without retyping the search. A term containing / or \ narrows by path instead of by
+                name.
+              </li>
+              <li data-i18n="docs.searching.li4">
+                Escape clears the search bar.
+              </li>
+            </ul>
+            <p data-i18n="docs.searching.p2">
+              The status bar shows how many files match and how long the search took. When some
+              folders could not be read, it also shows how many were skipped — see What search cannot
+              see.
+            </p>
+          </section>
+
+          <section>
+            <h2 id="lenses" data-i18n="docs.lenses.title">The four lenses</h2>
+            <p data-i18n="docs.lenses.p1">
+              Every search runs through four lenses at once, all reading the same index. Begin a query
+              with name:, content:, audio: or similar: to ask only one of them.
+            </p>
+            <ul>
+              <li data-i18n="docs.lenses.filename">
+                Filename — names and paths, with wildcards and regular expressions. It is the fastest
+                lens, because the names it searches are held in memory.
+              </li>
+              <li data-i18n="docs.lenses.content">
+                Content — the text inside files: PDF; Word, Excel and PowerPoint; Markdown and plain
+                text; source code in 32 programming languages; JSON, CSV and YAML; and the files inside
+                ZIP, 7z and tar archives, listed without being unpacked.
+              </li>
+              <li data-i18n="docs.lenses.audio">
+                Audio — what a sound file measures: length, codec, sample rate, channels, integrated
+                loudness in LUFS, true peak, how much of it is silence, and its dynamic range.
+              </li>
+              <li data-i18n="docs.lenses.similarity">
+                Similarity — names close to what you typed, each with a score, for the file you know
+                exists but cannot name exactly.
+              </li>
+            </ul>
+            <p data-i18n="docs.lenses.p2">
+              You can choose which lenses appear by default in Settings → General → Home, and switch
+              each one on or off from View → Lenses.
+            </p>
+          </section>
+
+          <section>
+            <h2 id="syntax" data-i18n="docs.syntax.title">Query syntax</h2>
+            <p data-i18n="docs.syntax.p1">
+              Freally Sourcerer reads Everything's query syntax, so queries you already know keep
+              working.
+            </p>
+            <ul>
+              <li data-i18n="docs.syntax.terms">
+                Plain words match part of a file's name, and every word must match: report 2024 finds
+                names that contain both.
+              </li>
+              <li data-i18n="docs.syntax.wildcards">
+                Wildcards: * stands for any run of characters and ? for exactly one. A query with
+                either is matched against the whole name, as in Everything: invoice_202?.pdf.
+              </li>
+              <li data-i18n="docs.syntax.boolean">
+                A space or AND joins terms, | or OR offers alternatives, and ! or NOT excludes:
+                report !draft.
+              </li>
+              <li data-i18n="docs.syntax.grouping">
+                Parentheses group: (budget | forecast) 2026.
+              </li>
+              <li data-i18n="docs.syntax.regex">
+                regex: matches a regular expression, such as regex:^report-\d+. Regular expressions use
+                Rust's syntax, which has no back-references and no look-around.
+              </li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 id="modifiers" data-i18n="docs.modifiers.title">Search modifiers</h2>
+            <p data-i18n="docs.modifiers.p1">
+              Modifiers narrow results by what is known about a file. Use as many as you like in one
+              query; each example below is a query you can type as it is.
+            </p>
+            <table class="ladder">
+              <thead>
+                <tr>
+                  <th data-i18n="docs.modifiers.example">Example</th>
+                  <th data-i18n="docs.modifiers.matches">What it finds</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><code>size:&gt;50mb</code></td><td data-i18n="docs.modifiers.size">Files larger than 50 MB; kb, mb and gb work, and so do ranges like size:10kb..2mb</td></tr>
+                <tr><td><code>date:today</code></td><td data-i18n="docs.modifiers.date">Files changed today; dm:, dc: and da: ask for the modified, created or accessed date</td></tr>
+                <tr><td><code>ext:jpg;png</code></td><td data-i18n="docs.modifiers.ext">Files with any of these extensions</td></tr>
+                <tr><td><code>path:projects</code></td><td data-i18n="docs.modifiers.path">Files whose full path contains the text</td></tr>
+                <tr><td><code>parent:Downloads</code></td><td data-i18n="docs.modifiers.parent">Files directly inside a folder of that name</td></tr>
+                <tr><td><code>attrib:h</code></td><td data-i18n="docs.modifiers.attrib">Files with an attribute: h hidden, r read-only, s system</td></tr>
+                <tr><td><code>content:invoice</code></td><td data-i18n="docs.modifiers.content">Files whose text contains the word</td></tr>
+                <tr><td><code>lufs:&lt;-14</code></td><td data-i18n="docs.modifiers.lufs">Audio quieter than −14 LUFS, measured over the whole file</td></tr>
+                <tr><td><code>codec:flac</code></td><td data-i18n="docs.modifiers.codec">Audio in one codec</td></tr>
+                <tr><td><code>length:&gt;3:00</code></td><td data-i18n="docs.modifiers.length">Audio longer than three minutes</td></tr>
+                <tr><td><code>rate:48000</code></td><td data-i18n="docs.modifiers.rate">Audio at one sample rate, in hertz</td></tr>
+                <tr><td><code>silence:&lt;0.05</code></td><td data-i18n="docs.modifiers.silence">Audio that is less than 5% silence</td></tr>
+                <tr><td><code>dr:&gt;12</code></td><td data-i18n="docs.modifiers.dr">Audio with a dynamic range above 12 dB</td></tr>
+                <tr><td><code>similar:invoce</code></td><td data-i18n="docs.modifiers.similar">Names similar to the text, typing mistakes included</td></tr>
+                <tr><td><code>dupe:</code></td><td data-i18n="docs.modifiers.dupe">Files that share a name and a size; name-dupe: and size-dupe: compare one of them</td></tr>
+                <tr><td><code>empty:</code></td><td data-i18n="docs.modifiers.empty">Empty files and folders; empty:file and empty:folder narrow it</td></tr>
+                <tr><td><code>empty:roots</code></td><td data-i18n="docs.modifiers.roots">The top folder of each chain of folders that holds no file at any depth</td></tr>
+                <tr><td><code>child-count:&gt;500</code></td><td data-i18n="docs.modifiers.children">Folders with more than 500 items directly inside</td></tr>
+                <tr><td><code>descendant-count:&lt;10</code></td><td data-i18n="docs.modifiers.descendants">Folders with fewer than 10 items at any depth</td></tr>
+                <tr><td><code>volume:orange</code></td><td data-i18n="docs.modifiers.volume">Files on one drive, by its name or volume ID, plugged in or not</td></tr>
+                <tr><td><code>name^:invoice</code></td><td data-i18n="docs.modifiers.prefix">Names that start with the text</td></tr>
+                <tr><td><code>name$:final.md</code></td><td data-i18n="docs.modifiers.suffix">Names that end with the text, extension included</td></tr>
+              </tbody>
+            </table>
+            <p data-i18n="docs.modifiers.p2">
+              Example: lufs:&lt;-14 codec:flac length:&gt;3:00 finds FLAC files longer than three
+              minutes that are quieter than −14 LUFS. The anchors name^: and name$: are not available
+              in strict Everything mode.
+            </p>
+          </section>
+
+          <section>
+            <h2 id="match" data-i18n="docs.match.title">Match options</h2>
+            <p data-i18n="docs.match.p1">
+              The Search menu holds the switches that change how text is compared. Each remembers its
+              setting.
+            </p>
+            <ul>
+              <li data-i18n="docs.match.case">
+                Match Case (Ctrl+I), Match Whole Word (Ctrl+B), Match Path (Ctrl+U) and Match
+                Diacritics (Ctrl+M) work as they do in Everything.
+              </li>
+              <li data-i18n="docs.match.ignore">
+                Ignore Punctuation lets foobar find foo-bar and foo_bar, and the other way round;
+                Ignore Whitespace lets myreport find my report. Both are off by default, and both make
+                searches over a large index slower.
+              </li>
+              <li data-i18n="docs.match.cjk">
+                Match CJK Phonetics lets Latin letters reach a Chinese, Japanese or Korean name through
+                its reading: wenjian or wj finds 文件, romaji finds kana, and the first consonants of a
+                Korean word find it.
+              </li>
+              <li data-i18n="docs.match.regex">
+                Enable Regex (Ctrl+R) treats the whole query as a regular expression. The arrow beside
+                the regex switch opens a builder: write a pattern and see, live, which of the names on
+                screen it matches, with the search engine's own error when it is not valid.
+              </li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 id="filters" data-i18n="docs.filters.title">Quick filters</h2>
+            <p data-i18n="docs.filters.p1">
+              Quick filters narrow the results to one kind of file with a click: Audio, Video, Image,
+              Document, Executable, Compressed (archives) and Folder, plus Everything for no filter at
+              all. They are in the Search menu and on the bar below the search box.
+            </p>
+            <ul>
+              <li data-i18n="docs.filters.type">
+                You can also type them: audio:, video:, image:, document:, executable: and archive:,
+                with the aliases you would guess — music:, movies:, photos:, docs:, compressed: and
+                zip:.
+              </li>
+              <li data-i18n="docs.filters.combine">
+                A filter combines with a query: choose Audio, then type lufs:&lt;-16, and only audio
+                files quieter than −16 LUFS remain.
+              </li>
+              <li data-i18n="docs.filters.custom">
+                Search → Custom Filter… and Add to Filters… make a filter of your own from any query,
+                and Organize Filters… (Ctrl+Shift+O) arranges them.
+              </li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 id="bookmarks" data-i18n="docs.bookmarks.title">Bookmarks and the sidebar</h2>
+            <p data-i18n="docs.bookmarks.p1">
+              A bookmark saves a search so you can run it again with one click — Everything's saved
+              searches by another name.
+            </p>
+            <ul>
+              <li data-i18n="docs.bookmarks.add">
+                Bookmarks → Add to Bookmarks (Ctrl+D) saves the current search under a name you
+                choose.
+              </li>
+              <li data-i18n="docs.bookmarks.run">
+                Choose a bookmark in the Bookmarks menu or the sidebar to run it.
+              </li>
+              <li data-i18n="docs.bookmarks.organize">
+                Bookmarks → Organize Bookmarks… (Ctrl+Shift+B) renames, reorders and deletes them.
+              </li>
+            </ul>
+            <p data-i18n="docs.bookmarks.p2">
+              The sidebar (View → Sidebar, off at first) gathers what you narrow a search with in one
+              column: your bookmarks, which you can drag into order; the quick filters; your drives,
+              including ones that are not plugged in; and your recent searches, newest first, with a
+              Clear button. Nothing is recorded there while Privacy Mode is on or search history is
+              off.
+            </p>
+          </section>
+
+          <section>
+            <h2 id="results" data-i18n="docs.results.title">Working with results</h2>
+            <p data-i18n="docs.results.p1">
+              Every result is a real file on your disk, and you can act on it without opening a file
+              manager.
+            </p>
+            <ul>
+              <li data-i18n="docs.results.open">
+                Double-click a result, or press Enter, to open it in its usual app. Ctrl+Enter
+                (⌘+Enter) shows it in your file manager.
+              </li>
+              <li data-i18n="docs.results.menu">
+                Right-click a result for its menu: Open, Reveal in file manager, View hits in context,
+                Open with, Copy contents, Copy as file, Copy path list, Open terminal here, and any
+                command you defined. Right-clicking a result outside your selection selects it first,
+                as a file manager does.
+              </li>
+              <li data-i18n="docs.results.openWith">
+                Open with lists the apps your system has registered for that kind of file: its handlers
+                on Windows, the apps that declare the type on macOS, and the matching .desktop entries on
+                Linux.
+              </li>
+              <li data-i18n="docs.results.hits">
+                View hits in context opens the whole document with every match highlighted and its lines
+                numbered. F3 goes to the next match, Shift+F3 to the previous one, and Escape closes it.
+              </li>
+              <li data-i18n="docs.results.copy">
+                Copy contents copies a text file's text; Copy as file copies the file itself, so pasting
+                into a file manager copies it there; Copy path list copies the paths one per line,
+                quoted, separated by spaces or escaped for a shell. Ctrl+C copies the selected file's
+                name.
+              </li>
+              <li data-i18n="docs.results.commands">
+                Commands you define in Settings → General → Custom Commands appear at the bottom of the
+                menu. Their arguments can use {path}, {dir}, {name}, {stem} and {ext}, and each one
+                becomes a single argument — never a line of shell — so a file name containing &amp;&amp;
+                runs nothing.
+              </li>
+              <li data-i18n="docs.results.sort">
+                Click a column heading to sort by it, and click again to reverse the order; Ctrl+1 to
+                Ctrl+9 sort by name, path, size, extension, type, dates and attributes. Names sort naturally, so
+                file2 comes before file10. Drag the line between two headings to resize a column.
+              </li>
+              <li data-i18n="docs.results.views">
+                View → Details shows columns, and the three thumbnail sizes show pictures in place of
+                rows (Ctrl+Shift+1 to Ctrl+Shift+3).
+              </li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 id="rename" data-i18n="docs.rename.title">Renaming in bulk</h2>
+            <p data-i18n="docs.rename.p1">
+              Select the results to rename, press F2 (or Edit → Rename…), and describe the change once.
+              Every old and new name is shown side by side before anything on disk changes.
+            </p>
+            <ul>
+              <li data-i18n="docs.rename.find">
+                Find and replace: type what to look for and what to put instead. Tick Regular expression
+                to use a pattern, and $1, $2 and so on in the replacement for what it captured.
+              </li>
+              <li data-i18n="docs.rename.number">
+                Number the files: {n} in the replacement is a counter, and {n:03} pads it to three
+                digits. The numbering follows the order of the preview.
+              </li>
+              <li data-i18n="docs.rename.case">
+                Change the case from the Case menu, and choose whether the rule applies to the name
+                without its extension or to the whole name. By default extensions are left alone, so a
+                rule cannot quietly change a file's type.
+              </li>
+              <li data-i18n="docs.rename.preview">
+                Rows that would clash with each other, overwrite an existing file or make a name the
+                system will not accept are highlighted, with the reason.
+              </li>
+              <li data-i18n="docs.rename.apply">
+                Rename is refused while any row is highlighted. The batch is all or nothing, so you
+                never end up with half a folder renamed.
+              </li>
+            </ul>
+            <p data-i18n="docs.rename.undo">
+              Made a mistake? Ctrl+Z undoes the whole batch in one step and Ctrl+Shift+Z redoes it,
+              even after Freally Sourcerer has been closed and opened again. The last 50 file
+              operations are remembered.
+            </p>
+          </section>
+
+          <section>
+            <h2 id="offline" data-i18n="docs.offline.title">Unplugged drives</h2>
+            <p data-i18n="docs.offline.p1">
+              When you disconnect an external drive, what was indexed on it stays searchable. Its
+              results carry an offline badge with the drive's name, so the result itself answers
+              "which drive was that on?".
+            </p>
+            <ul>
+              <li data-i18n="docs.offline.one">
+                volume:orange searches only the drive you know as "Orange WD 4TB". Part of the name is
+                enough, and case does not matter.
+              </li>
+              <li data-i18n="docs.offline.back">
+                Plug the drive back in and the badge goes at the next search. A drive that comes back
+                under another letter or mount point is still recognised as the same drive.
+              </li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 id="health" data-i18n="docs.health.title">Index Health</h2>
+            <p data-i18n="docs.health.p1">
+              Tools → Index maintenance → Index Health… shows, for every place being watched, how fast
+              changes on disk reach your results, and says when something needs fixing.
+            </p>
+            <ul>
+              <li data-i18n="docs.health.lag">
+                Lag is the time between a file changing and the change appearing in results.
+              </li>
+              <li data-i18n="docs.health.status">
+                Status is Live while changes are followed as they happen, or Scan only where the system
+                will not allow that; then results update when the folder is scanned again. Hover over it
+                for the reason.
+              </li>
+              <li data-i18n="docs.health.dropped">
+                Dropped counts changes that arrived faster than they could be indexed. Anything above
+                zero means the index is missing something.
+              </li>
+              <li data-i18n="docs.health.advice">
+                Advice appears above the table when something is wrong, with a Rebuild index button
+                where a rebuild is the fix.
+              </li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 id="lists" data-i18n="docs.lists.title">File lists and export</h2>
+            <p data-i18n="docs.lists.p1">
+              Freally Sourcerer reads and writes Everything's .efu file lists, so a catalogue of a drive
+              can move between computers and between the two programs.
+            </p>
+            <ul>
+              <li data-i18n="docs.lists.export">
+                File → Export Results… (Ctrl+S) saves the current results. The extension you choose
+                decides the format: .efu for Everything, .csv for a spreadsheet, .txt for one path per
+                line, .m3u or .m3u8 for a playlist, .ndjson for a script, .json for everything at once.
+              </li>
+              <li data-i18n="docs.lists.playlist">
+                A playlist holds audio only: exporting mixed results to .m3u8 writes just the audio
+                files, and the confirmation says how many of how many were written.
+              </li>
+              <li data-i18n="docs.lists.open">
+                File → Open File List… (Ctrl+O) loads a list, whose entries then replace the live index
+                as what you search; the status bar shows its name. File → Close File List goes back to
+                the live index.
+              </li>
+            </ul>
+            <p data-i18n="docs.lists.times">
+              An .efu list stores times the Windows way. Freally Sourcerer converts them at the
+              boundary, so a list written on Linux or macOS opens in Everything on Windows unchanged.
+            </p>
+          </section>
+
+          <section>
+            <h2 id="preview" data-i18n="docs.preview.title">Preview, playback and Quick Look</h2>
+            <p data-i18n="docs.preview.p1">
+              View → Preview (Alt+P) opens a pane beside the results that shows the selected file:
+              pictures, the text of documents and code, and the details of audio. Drag the line between
+              the results and the pane to resize it.
+            </p>
+            <h3 id="playback" data-i18n="docs.preview.playTitle">Playing audio and video</h3>
+            <p data-i18n="docs.preview.play">
+              Select an audio or video file and the pane becomes a player, with play and pause, a seek
+              bar, loop and volume. Audio also draws a waveform you can click to jump, with the codec,
+              sample rate, channels and measured loudness beneath it — so you can check a take without
+              leaving the results.
+            </p>
+            <p data-i18n="docs.preview.limit">
+              Playback is loaded in one piece rather than streamed, which limits a file played this way
+              to about 190 MB; past that, the pane offers to open it in your system's player. This is
+              deliberate: streaming would give the app's display direct read access to your disk, and
+              the design keeps that part able to touch only files a search returned.
+            </p>
+            <h3 id="quicklook" data-i18n="docs.preview.lookTitle">Quick Look</h3>
+            <p data-i18n="docs.preview.look">
+              Press the space bar on a result for a large preview over the whole window. The arrow keys
+              keep moving through the results while it is open, and the header shows where you are —
+              "7 of 50". The space bar again, or Escape, closes it.
+            </p>
+            <p data-i18n="docs.preview.mac">
+              On macOS it also offers Open in macOS Quick Look, for formats the system can show and
+              Freally Sourcerer cannot, such as Keynote files. That opens a separate macOS window,
+              which the arrow keys do not move.
+            </p>
+          </section>
+
+          <section>
+            <h2 id="permissions" data-i18n="docs.permissions.title">What search cannot see</h2>
+            <p data-i18n="docs.permissions.p1">
+              A folder Freally Sourcerer cannot read is missing from every search — and a folder that
+              could not be read looks exactly like an empty one. This report is how you tell them
+              apart.
+            </p>
+            <ul>
+              <li data-i18n="docs.permissions.open">
+                Open it from Tools → Index maintenance → Permission Health…, or by clicking the "folders
+                skipped" badge in the status bar, which appears only when there is something to
+                report.
+              </li>
+              <li data-i18n="docs.permissions.expand">
+                Open a drive to see which folders were skipped and the operating system's own reason
+                for each.
+              </li>
+              <li data-i18n="docs.permissions.fix">
+                Follow the fix for your system. On macOS the report checks whether Freally Sourcerer
+                already has Full Disk Access and, if not, opens the right settings page — then quit,
+                reopen and scan again. On Linux it explains the ownership and mount permissions
+                involved; on Windows it points to the folder's Security tab.
+              </li>
+            </ul>
+            <p data-i18n="docs.permissions.note">
+              A file that disappeared while a scan was running is not counted here. That is normal on
+              a disk in use, and there is nothing to fix.
+            </p>
+          </section>
+
+          <section>
+            <h2 id="portable" data-i18n="docs.portable.title">Portable mode</h2>
+            <p data-i18n="docs.portable.p1">
+              Run Freally Sourcerer from a USB stick, or from a folder you can delete, without writing
+              anything to the computer it runs on.
+            </p>
+            <ul>
+              <li data-i18n="docs.portable.on">
+                Turn it on by starting it with --portable, or — easier — by putting an empty file named
+                portable.flag next to the program. With the file there, a double-click is enough.
+              </li>
+              <li data-i18n="docs.portable.data">
+                Everything it keeps lives in a Data folder beside the program: the index, your
+                settings, your bookmarks and the logs.
+              </li>
+              <li data-i18n="docs.portable.nothing">
+                Nothing is registered with the operating system: no background service, no freally://
+                link handler and no automatic updates. To update a portable copy, replace its folder.
+              </li>
+            </ul>
+            <p data-i18n="docs.portable.mac">
+              On macOS the Data folder is created beside Freally.app, not inside it: writing into an
+              app bundle breaks its signature, and fails outright on a read-only drive.
+            </p>
+            <p data-i18n="docs.portable.socket">
+              One thing deliberately stays off the stick: the small local channel the app and its
+              indexer use to talk to each other. Most USB sticks are formatted in a way that cannot
+              hold one, so it is created in the computer's temporary folder under a name unique to
+              your portable copy. It holds none of your data, and it goes when the system next clears
+              that folder.
+            </p>
+          </section>
+
+          <section>
+            <h2 id="hotkey" data-i18n="docs.hotkey.title">The global hotkey and links</h2>
+            <p data-i18n="docs.hotkey.p1">
+              A global hotkey brings Freally Sourcerer to the front from any app, with the search bar
+              ready.
+            </p>
+            <ul>
+              <li data-i18n="docs.hotkey.default">
+                The default is Win+Space on Windows, Super+Space on Linux and Option+Space on macOS.
+              </li>
+              <li data-i18n="docs.hotkey.change">
+                To change it, open Settings → General → Keyboard, press the combination you want, and
+                choose Apply. If another app already uses a combination, pick another: one with Ctrl,
+                Alt or Shift and a letter or function key is least likely to clash.
+              </li>
+              <li data-i18n="docs.hotkey.link">
+                A freally://search?q=your+query link opens Freally Sourcerer with that query already
+                typed — from a browser, a terminal or a note.
+              </li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 id="settings" data-i18n="docs.settings.title">Settings</h2>
+            <p data-i18n="docs.settings.p1">
+              Tools → Options… (Ctrl+,) opens Settings, laid out like Everything's Options: a tree of
+              panels on the left and the chosen panel on the right.
+            </p>
+            <ul>
+              <li data-i18n="docs.settings.tree">
+                The tree is grouped into General, History, Indexes, Lenses, Network, Privacy &amp;
+                Updates, Logs &amp; Debug, Backup/Export/Reset, Locale and About. The box above it
+                filters panels and individual options as you type.
+              </li>
+              <li data-i18n="docs.settings.apply">
+                Apply saves your changes and keeps the window open, OK saves and closes it, and Cancel
+                discards everything not yet applied.
+              </li>
+              <li data-i18n="docs.settings.indexes">
+                Indexes → Volumes lists the drives found on your computer — NTFS, ReFS, APFS, ext4,
+                Btrfs and others — and switches indexing on or off for each. Indexes → Folders adds and
+                removes the folders that are indexed, and Indexes → Exclude leaves out paths, extensions
+                and name patterns such as node_modules or *.tmp.
+              </li>
+              <li data-i18n="docs.settings.lenses">
+                Lenses sets which file types the content lens reads and the largest file it will read,
+                and how the audio lens measures silence.
+              </li>
+              <li data-i18n="docs.settings.network">
+                Network holds the HTTP/HTTPS server and ETP/FTP panels. In 0.23.2 they are placeholders:
+                the server behind them is not built yet, so searching from another computer does not
+                work.
+              </li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 id="languages" data-i18n="docs.languages.title">Languages and themes</h2>
+            <p data-i18n="docs.languages.p1">
+              Freally Sourcerer speaks 18 languages: English, Arabic, Chinese (Simplified), Dutch,
+              French, German, Hindi, Indonesian, Italian, Japanese, Korean, Polish, Portuguese (Brazil),
+              Russian, Spanish, Turkish, Ukrainian and Vietnamese.
+            </p>
+            <ul>
+              <li data-i18n="docs.languages.change">
+                Choose one in Settings → Locale, where each is listed in its own language, and apply it.
+                Menus, Settings, the status bar and dialogs change at once, with no restart.
+              </li>
+              <li data-i18n="docs.languages.rtl">
+                Arabic turns the whole layout right to left.
+              </li>
+              <li data-i18n="docs.languages.theme">
+                View → Theme switches between Light, Dark and System, which follows your operating
+                system.
+              </li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 id="cli" data-i18n="docs.cli.title">The command line</h2>
+            <p data-i18n="docs.cli.p1">
+              The freally command searches the same index as the desktop app, through the same
+              indexer — the counterpart of Everything's es.exe, for scripts and terminals.
+            </p>
+            <pre><code>freally search "report ext:pdf size:&gt;1mb"
+freally search --json --fields path,size,mtime "*.rs"
+freally search -0 "ext:log date:today" | xargs -0 grep ERROR
+freally search --strict-everything "report ext:pdf"
+freally index status
+freally completions zsh</code></pre>
+            <ul>
+              <li data-i18n="docs.cli.formats">
+                Results print as readable text, or as --json (one document), --ndjson (one line per
+                result, as they arrive), --csv, or -0 (paths separated by a null character, for xargs
+                -0). --fields chooses the columns, and --limit and --offset page through them.
+              </li>
+              <li data-i18n="docs.cli.exit">
+                The exit code says what happened: 0 when something was found, 1 when nothing was, and 2
+                on an error.
+              </li>
+              <li data-i18n="docs.cli.strict">
+                --strict-everything refuses any query that uses something Everything does not have, and
+                names the part it refused — a quick way to check that a saved query works in both.
+              </li>
+              <li data-i18n="docs.cli.index">
+                freally index status, verify, compact and rebuild look after the index, and freally
+                theme switches the app between light, dark and system.
+              </li>
+              <li data-i18n="docs.cli.completions">
+                freally completions prints tab completion for bash, zsh, fish or PowerShell, built from
+                the same keyword table the query parser uses, so it offers exactly what the parser
+                accepts.
+              </li>
+              <li data-i18n="docs.cli.daemon">
+                The command line talks to the running indexer. If it reports that it cannot connect,
+                start Freally Sourcerer first. Add --portable to talk to a portable copy.
+              </li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 id="everything" data-i18n="docs.everything.title">Coming from Everything</h2>
+            <p data-i18n="docs.everything.p1">
+              Freally Sourcerer is built to be the search you already know, on the two operating
+              systems Everything has never run on. If your hands know Everything, most of it carries
+              over unchanged.
+            </p>
+            <h3 id="everything-same" data-i18n="docs.everything.sameTitle">What carries over</h3>
+            <ul>
+              <li data-i18n="docs.everything.syntax">
+                The query syntax: plain words, wildcards, AND, OR, NOT and parentheses, and the
+                modifiers with Everything's spellings and aliases — size:, date: with dm:, dc: and da:,
+                ext:, attrib:, path:, parent:, regex: and empty:.
+              </li>
+              <li data-i18n="docs.everything.toggles">
+                The match switches — Match Case, Match Whole Word, Match Path and Match Diacritics — in
+                the Search menu, with the same meanings.
+              </li>
+              <li data-i18n="docs.everything.filters">
+                The quick filters — Everything, Audio, Compressed, Document, Executable, Folder, Image
+                and Video — in the same place.
+              </li>
+              <li data-i18n="docs.everything.settings">
+                A Settings window laid out like Everything's Options, so the options you look for are
+                roughly where you expect them.
+              </li>
+            </ul>
+            <h3 id="everything-new" data-i18n="docs.everything.newTitle">What is new</h3>
+            <p data-i18n="docs.everything.new">
+              None of this exists in Everything, and a query that does not use it behaves exactly as it
+              would there: the content, audio and similarity lenses; the extra modifiers similar:,
+              volume:, dupe:, name-dupe:, size-dupe:, child-count:, descendant-count:, name^: and
+              name$:; Ignore Punctuation, Ignore Whitespace and Match CJK Phonetics; drives that stay
+              searchable after you unplug them; and results grouped by lens, each with its own timing.
+            </p>
+            <h3 id="everything-surprises" data-i18n="docs.everything.surprisesTitle">Three things that will surprise you</h3>
+            <ul>
+              <li data-i18n="docs.everything.firstIndex">
+                The first index is not instant everywhere. On NTFS it reads the volume's journal as
+                Everything does; macOS and Linux have nothing like it, so there the first index is a
+                walk through your folders — minutes rather than seconds on a large home folder, and only
+                the first time.
+              </li>
+              <li data-i18n="docs.everything.undo">
+                Ctrl+Z undoes file operations. Everything has no undo; here every rename, including a
+                bulk rename, is recorded and can be reversed, even in a later session.
+              </li>
+              <li data-i18n="docs.everything.absent">
+                Some things Everything does are deliberately missing. Everything is a Windows program,
+                and where a feature has no meaning across all three systems it is left out rather than
+                faked on one.
+              </li>
+            </ul>
+            <h3 id="everything-data" data-i18n="docs.everything.dataTitle">Bringing your data across</h3>
+            <ul>
+              <li data-i18n="docs.everything.efu">
+                File lists: File → Open File List… reads an Everything .efu file directly, and File →
+                Export Results… writes .efu back, so a list made here opens in Everything.
+              </li>
+              <li data-i18n="docs.everything.bookmarks">
+                Bookmarks: Everything keeps its bookmarks in its own settings file, and they are not
+                imported. Saving them again is quick: type the query, press Ctrl+D, and name it.
+              </li>
+              <li data-i18n="docs.everything.prefs">
+                Settings: not imported. The two sets of options only partly overlap, and a wrong guess
+                about what you meant is worse than leaving it to you.
+              </li>
+              <li data-i18n="docs.everything.cli">
+                The command line: Everything has es.exe; Freally Sourcerer has freally search, which
+                speaks the same query language.
+              </li>
+            </ul>
+            <p data-i18n="docs.everything.code">
+              One difference is on purpose: Everything files source code such as .c, .cpp, .h and .java
+              under Document, and Freally Sourcerer does not, because its content lens reads code in 32
+              languages and "show me documents" should not answer with a folder of source files. If you
+              relied on the old behaviour, ext:c;cpp;h brings it back.
+            </p>
+          </section>
+
+          <section>
+            <h2 id="shortcuts" data-i18n="docs.shortcuts.title">Keyboard shortcuts</h2>
+            <p data-i18n="docs.shortcuts.p1">
+              Every menu item that has a keyboard shortcut, as the menus show it. On a Mac, Ctrl is ⌘,
+              and the menus show the Mac's own symbols.
+            </p>
+            <table class="ladder">
+              <thead>
+                <tr>
+                  <th data-i18n="docs.shortcuts.key">Shortcut</th>
+                  <th data-i18n="docs.shortcuts.item">Menu item</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="rowgroup" colspan="2" data-i18n="docs.keys.menu.file">File</th></tr>
+                <tr><td><kbd>Ctrl+N</kbd></td><td data-i18n="docs.keys.file.new_window">New Search Window</td></tr>
+                <tr><td><kbd>Ctrl+O</kbd></td><td data-i18n="docs.keys.file.open_file_list">Open File List…</td></tr>
+                <tr><td><kbd>Ctrl+W</kbd></td><td data-i18n="docs.keys.file.close">Close</td></tr>
+                <tr><td><kbd>Ctrl+S</kbd></td><td data-i18n="docs.keys.file.export_results">Export Results…</td></tr>
+                <tr><td><kbd>Ctrl+Q</kbd></td><td data-i18n="docs.keys.file.exit">Exit</td></tr>
+                <tr><th scope="rowgroup" colspan="2" data-i18n="docs.keys.menu.edit">Edit</th></tr>
+                <tr><td><kbd>Ctrl+Z</kbd></td><td data-i18n="docs.keys.edit.undo">Undo</td></tr>
+                <tr><td><kbd>Ctrl+Shift+Z</kbd></td><td data-i18n="docs.keys.edit.redo">Redo</td></tr>
+                <tr><td><kbd>F2</kbd></td><td data-i18n="docs.keys.edit.bulk_rename">Rename…</td></tr>
+                <tr><td><kbd>Ctrl+X</kbd></td><td data-i18n="docs.keys.edit.cut">Cut</td></tr>
+                <tr><td><kbd>Ctrl+C</kbd></td><td data-i18n="docs.keys.edit.copy">Copy</td></tr>
+                <tr><td><kbd>Ctrl+V</kbd></td><td data-i18n="docs.keys.edit.paste">Paste</td></tr>
+                <tr><td><kbd>Ctrl+A</kbd></td><td data-i18n="docs.keys.edit.select_all">Select All</td></tr>
+                <tr><th scope="rowgroup" colspan="2" data-i18n="docs.keys.menu.view">View</th></tr>
+                <tr><td><kbd>Alt+P</kbd></td><td data-i18n="docs.keys.view.preview">Preview</td></tr>
+                <tr><td><kbd>Ctrl+Shift+1</kbd></td><td data-i18n="docs.keys.view.thumbs.xl">Extra Large Thumbnails</td></tr>
+                <tr><td><kbd>Ctrl+Shift+2</kbd></td><td data-i18n="docs.keys.view.thumbs.l">Large Thumbnails</td></tr>
+                <tr><td><kbd>Ctrl+Shift+3</kbd></td><td data-i18n="docs.keys.view.thumbs.m">Medium Thumbnails</td></tr>
+                <tr><td><kbd>Ctrl+Shift+6</kbd></td><td data-i18n="docs.keys.view.details">Details</td></tr>
+                <tr><td><kbd>Alt+1</kbd></td><td data-i18n="docs.keys.view.window_size.small">Window Size → Small</td></tr>
+                <tr><td><kbd>Alt+2</kbd></td><td data-i18n="docs.keys.view.window_size.medium">Window Size → Medium</td></tr>
+                <tr><td><kbd>Alt+3</kbd></td><td data-i18n="docs.keys.view.window_size.large">Window Size → Large</td></tr>
+                <tr><td><kbd>Alt+4</kbd></td><td data-i18n="docs.keys.view.window_size.auto">Window Size → Auto Fit</td></tr>
+                <tr><td><kbd>Ctrl+=</kbd></td><td data-i18n="docs.keys.view.zoom.in">Zoom → Zoom In</td></tr>
+                <tr><td><kbd>Ctrl+-</kbd></td><td data-i18n="docs.keys.view.zoom.out">Zoom → Zoom Out</td></tr>
+                <tr><td><kbd>Ctrl+0</kbd></td><td data-i18n="docs.keys.view.zoom.reset">Zoom → Reset</td></tr>
+                <tr><td><kbd>Ctrl+1</kbd></td><td data-i18n="docs.keys.view.sort.name">Sort by → Name</td></tr>
+                <tr><td><kbd>Ctrl+2</kbd></td><td data-i18n="docs.keys.view.sort.path">Sort by → Path</td></tr>
+                <tr><td><kbd>Ctrl+3</kbd></td><td data-i18n="docs.keys.view.sort.size">Sort by → Size</td></tr>
+                <tr><td><kbd>Ctrl+4</kbd></td><td data-i18n="docs.keys.view.sort.ext">Sort by → Extension</td></tr>
+                <tr><td><kbd>Ctrl+5</kbd></td><td data-i18n="docs.keys.view.sort.type">Sort by → Type</td></tr>
+                <tr><td><kbd>Ctrl+6</kbd></td><td data-i18n="docs.keys.view.sort.modified">Sort by → Date Modified</td></tr>
+                <tr><td><kbd>Ctrl+7</kbd></td><td data-i18n="docs.keys.view.sort.created">Sort by → Date Created</td></tr>
+                <tr><td><kbd>Ctrl+8</kbd></td><td data-i18n="docs.keys.view.sort.attributes">Sort by → Attributes</td></tr>
+                <tr><td><kbd>Ctrl+9</kbd></td><td data-i18n="docs.keys.view.sort.recently_changed">Sort by → Date Recently Changed</td></tr>
+                <tr><td><kbd>Ctrl+L</kbd></td><td data-i18n="docs.keys.view.sort.lufs">Sort by → LUFS</td></tr>
+                <tr><td><kbd>Ctrl+Shift+L</kbd></td><td data-i18n="docs.keys.view.sort.length">Sort by → Length</td></tr>
+                <tr><td><kbd>F5</kbd></td><td data-i18n="docs.keys.view.refresh">Refresh</td></tr>
+                <tr><th scope="rowgroup" colspan="2" data-i18n="docs.keys.menu.search">Search</th></tr>
+                <tr><td><kbd>Ctrl+I</kbd></td><td data-i18n="docs.keys.search.match_case">Match Case</td></tr>
+                <tr><td><kbd>Ctrl+B</kbd></td><td data-i18n="docs.keys.search.match_whole_word">Match Whole Word</td></tr>
+                <tr><td><kbd>Ctrl+U</kbd></td><td data-i18n="docs.keys.search.match_path">Match Path</td></tr>
+                <tr><td><kbd>Ctrl+M</kbd></td><td data-i18n="docs.keys.search.match_diacritics">Match Diacritics</td></tr>
+                <tr><td><kbd>Ctrl+R</kbd></td><td data-i18n="docs.keys.search.enable_regex">Enable Regex</td></tr>
+                <tr><td><kbd>Ctrl+Shift+F</kbd></td><td data-i18n="docs.keys.search.within_results">Search Within Results</td></tr>
+                <tr><td><kbd>Ctrl+Shift+O</kbd></td><td data-i18n="docs.keys.search.organize_filters">Organize Filters…</td></tr>
+                <tr><th scope="rowgroup" colspan="2" data-i18n="docs.keys.menu.bookmarks">Bookmarks</th></tr>
+                <tr><td><kbd>Ctrl+D</kbd></td><td data-i18n="docs.keys.bookmarks.add">Add to Bookmarks</td></tr>
+                <tr><td><kbd>Ctrl+Shift+B</kbd></td><td data-i18n="docs.keys.bookmarks.organize">Organize Bookmarks…</td></tr>
+                <tr><th scope="rowgroup" colspan="2" data-i18n="docs.keys.menu.tools">Tools</th></tr>
+                <tr><td><kbd>Ctrl+,</kbd></td><td data-i18n="docs.keys.tools.options">Options…</td></tr>
+                <tr><th scope="rowgroup" colspan="2" data-i18n="docs.keys.menu.help">Help</th></tr>
+                <tr><td><kbd>F1</kbd></td><td data-i18n="docs.keys.help.help">Freally Help</td></tr>
+                <tr><td><kbd>Ctrl+F1</kbd></td><td data-i18n="docs.keys.help.about">About Freally…</td></tr>
+              </tbody>
+            </table>
+            <p data-i18n="docs.shortcuts.more">
+              Outside the menus: Enter opens the selected result, Ctrl+Enter shows it in your file
+              manager, Ctrl+C copies its name, the space bar opens Quick Look, F3 and Shift+F3 step
+              through matches in context, and Escape clears the search bar or closes a dialog.
+            </p>
+          </section>
+
+          <section>
+            <h2 id="faq" data-i18n="docs.faq.title">Questions</h2>
+            <h3 id="faq-missing" data-i18n="docs.faq.missing.title">Why is a file missing from the results?</h3>
+            <ul>
+              <li data-i18n="docs.faq.missing.indexing">
+                Look at the status bar. While it says Indexing…, the first index is still being built.
+              </li>
+              <li data-i18n="docs.faq.missing.folders">
+                Check that the file's folder, or one above it, is listed in Settings → Indexes →
+                Folders, and that its drive is switched on in Settings → Indexes → Volumes.
+              </li>
+              <li data-i18n="docs.faq.missing.exclude">
+                Check that no rule in Settings → Indexes → Exclude matches it.
+              </li>
+              <li data-i18n="docs.faq.missing.skipped">
+                If the status bar shows folders skipped, the folder may be one the system would not let
+                Freally Sourcerer read — see What search cannot see.
+              </li>
+            </ul>
+            <h3 id="faq-archives" data-i18n="docs.faq.archives.title">Can it search inside archives?</h3>
+            <p data-i18n="docs.faq.archives.body">
+              Yes. The content lens lists the files inside ZIP, 7z and tar archives without unpacking
+              them, so a file inside an archive turns up when you search for its name, under the
+              archive it is in.
+            </p>
+            <h3 id="faq-size" data-i18n="docs.faq.size.title">How do I make the index smaller?</h3>
+            <p data-i18n="docs.faq.size.body">
+              In Settings → Indexes → Exclude, leave out large folders you never search, such as
+              node_modules, .git, build output and temporary folders. In Settings → Lenses you can
+              lower the largest file the content lens reads, or stop it reading file types you do not
+              need.
+            </p>
+            <h3 id="faq-rebuild" data-i18n="docs.faq.rebuild.title">How do I start the index again from nothing?</h3>
+            <p data-i18n="docs.faq.rebuild.body">
+              Tools → Index maintenance → Force Rebuild Index… clears the index and builds it again.
+              Verify Index… and Compact Index… in the same menu check it and make it smaller without
+              starting over.
+            </p>
+            <h3 id="faq-remote" data-i18n="docs.faq.remote.title">Can I search another computer?</h3>
+            <p data-i18n="docs.faq.remote.body">
+              Not in 0.23.2. The server panels under Settings → Network are placeholders for a feature
+              that is not built yet. What you can do today is export a file list on one computer and
+              open it on another.
+            </p>
+          </section>
+
+          <section>
+            <h2 id="privacy" data-i18n="docs.privacy.title">Privacy and the network</h2>
+            <p data-i18n="docs.privacy.p1">
+              No account and no telemetry. The index is built on your computer, kept on your computer
+              and never sent anywhere, and the app's author never receives it.
+            </p>
+            <p data-i18n="docs.privacy.p2">
+              Version 0.23.2 makes no network request of its own. Check for Updates… opens a web page in
+              your browser; it does not download or install anything. The app and its indexer talk to
+              each other over a local channel that only your user account can open.
+            </p>
+            <p data-i18n="docs.privacy.p3">
+              Privacy Mode and the search-history setting decide whether your recent searches are
+              kept. Machine learning is not used anywhere: the lenses are measurements, indexes and
+              plain rules, and nothing you search for is sent to an AI service.
+            </p>
+          </section>
+
+          <section>
+            <h2 id="next" data-i18n="docs.next.title">In the next release</h2>
+            <p data-i18n="docs.next.p1">
+              These are built on the main line and come with the next release. None of them is in
+              0.23.2.
+            </p>
+            <ul>
+              <li data-i18n="docs.next.properties">
+                The property lens: search what a file's own header says — width:&gt;1920,
+                camera-model:R5, author:lovelace, binary-type:arm64, font-scripts:cyrillic,
+                broken-link: and more, 72 properties across pictures, photos, video, documents,
+                programs, installers, shortcuts, archives, fonts, email and SQLite databases. A property
+                is read the first time a search asks about a file, and kept until the file changes.
+              </li>
+              <li data-i18n="docs.next.columns">
+                Property columns: any property can become a result column, and choosing a filter such
+                as Pictures or Video brings that type's columns with it.
+              </li>
+              <li data-i18n="docs.next.stats">
+                Result statistics: click the result count for the whole result set's total size, counts
+                and sizes by extension and by kind, the largest, oldest and newest file, and the spread
+                of each property.
+              </li>
+              <li data-i18n="docs.next.bold">
+                What you typed is shown in bold in the Name and Path columns as you type it.
+              </li>
+              <li data-i18n="docs.next.filters">
+                Much larger quick filters — 65 audio extensions, 79 video, 77 image, 86 document and 70
+                archive, every one Everything's own filters carry and more — and filtered searches that
+                are many times faster.
+              </li>
+              <li data-i18n="docs.next.updates">
+                Check for Updates asks the updater directly, shows what is new, and installs only after
+                you say yes to a box naming both versions. A check at launch follows your setting and
+                stays silent when you are offline.
+              </li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <p data-i18n="footer.licence">
+          Proprietary — All Rights Reserved. © Mike Weaver. Free to use today; future versions may be sold. Not open source.
+        </p>
+        <p data-i18n="footer.yours">
+          Your files and your index stay on your computer. The app's author never receives, stores
+          or relays them.
+        </p>
+      </div>
     </footer>
 
-    <script>
-  (function () {
-    var links = document.querySelectorAll('.doc-toc a');
-    var sections = [];
-    links.forEach(function (a) {
-      var id = a.getAttribute('href').replace('#', '');
-      var el = document.getElementById(id);
-      if (el) sections.push({ id: id, el: el, a: a });
-    });
-    function onScroll() {
-      var active = sections[0];
-      for (var i = 0; i < sections.length; i++) {
-        if (sections[i].el.getBoundingClientRect().top <= 120) { active = sections[i]; }
-      }
-      links.forEach(function (a) { a.classList.remove('active'); });
-      if (active) active.a.classList.add('active');
-    }
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-  })();
-</script>
+    <script src="site.js"></script>
     <script src="search-index.js"></script>
     <script src="search.js"></script>
   </body>

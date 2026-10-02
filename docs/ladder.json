@@ -1,0 +1,104 @@
+{
+  "note": "The public version ladder, rendered into index.html by scripts/build-docs-site.mjs. Every `done` rung is a tagged release with its own section in docs/CHANGELOG.md (scripts/site.test.mjs checks it). The planned steps are the post-stable waves of the road to v1.0.0 that the old site published, one build each; a step is given a version number only when it ships. `summary` is written for the site and translated in docs/i18n (key ladder.rung.<id>). States: done, planned, goal.",
+  "rungs": [
+    {
+      "id": "v0.19.84",
+      "version": "v0.19.84",
+      "state": "done",
+      "summary": "The first public build: live indexing on Windows, macOS and Linux, the filename, content, audio and similarity lenses, Everything's query language, a desktop app with Everything-style menus and Settings, and 18 languages."
+    },
+    {
+      "id": "v0.20.0",
+      "version": "v0.20.0",
+      "state": "done",
+      "summary": "A release whose notes were never written. The changelog records it as absent rather than guessing what it changed."
+    },
+    {
+      "id": "v0.20.1",
+      "version": "v0.20.1",
+      "state": "done",
+      "summary": "A repair: the updater now looks where the releases really are, and three security advisories in its libraries are closed."
+    },
+    {
+      "id": "v0.21.0",
+      "version": "v0.21.0",
+      "state": "done",
+      "summary": "Duplicates, empty folders and Everything's file lists in and out, plus a right-click menu on every result: open with, matches in context, copy, a terminal there, or your own command."
+    },
+    {
+      "id": "v0.22.0",
+      "version": "v0.22.0",
+      "state": "done",
+      "summary": "The index follows changes as they happen, with a health panel; bulk rename with undo; unplugged drives stay searchable; and a command line that speaks JSON and CSV."
+    },
+    {
+      "id": "v0.23.0",
+      "version": "v0.23.0",
+      "state": "done",
+      "summary": "The stable release: portable mode, audio and video playback in the preview, Quick Look, a regular-expression builder, a report of the folders search cannot read, and a sidebar."
+    },
+    {
+      "id": "v0.23.1",
+      "version": "v0.23.1",
+      "state": "done",
+      "summary": "Four silent faults fixed: the match options now change the search, settings survive a restart, Escape closes every dialog, and Match Case finds what it should."
+    },
+    {
+      "id": "v0.23.2",
+      "version": "v0.23.2",
+      "state": "done",
+      "summary": "A new signing key for updates. An install of 0.23.1 or earlier cannot update itself to this one and has to be reinstalled once."
+    },
+    {
+      "id": "properties",
+      "state": "planned",
+      "summary": "The property lens: search what a file's own header says — image size, camera, document author, program architecture, font scripts and more, 72 properties in all — with property columns and statistics for a whole result set. Built; not released yet."
+    },
+    {
+      "id": "music",
+      "state": "planned",
+      "summary": "Music tags and professional audio: search by artist and the other tags inside your music files."
+    },
+    {
+      "id": "hygiene",
+      "state": "planned",
+      "summary": "Duplicates and disk hygiene: duplicates confirmed by their content, not only by name and size, and help with what wastes space."
+    },
+    {
+      "id": "tags",
+      "state": "planned",
+      "summary": "Tags, notes and collections: label your files, add notes to them and gather them into sets."
+    },
+    {
+      "id": "power",
+      "state": "planned",
+      "summary": "Power queries: macros, snapshots, folder monitors and file hashes."
+    },
+    {
+      "id": "views",
+      "state": "planned",
+      "summary": "Views and windows: more ways to lay out and look at results."
+    },
+    {
+      "id": "launcher",
+      "state": "planned",
+      "summary": "A launcher, and closer integration with Windows, macOS and Linux."
+    },
+    {
+      "id": "automation",
+      "state": "planned",
+      "summary": "The command line, a terminal interface and automation."
+    },
+    {
+      "id": "network",
+      "state": "planned",
+      "summary": "Your own network, catalogues and a professional index: manage the catalogues of drives you have unplugged, and search across the machines on your own network."
+    },
+    {
+      "id": "v1.0.0",
+      "version": "v1.0.0",
+      "state": "goal",
+      "summary": "Version 1.0: the code and knowledge lenses, and with them the next Everything, for Windows, macOS and Linux."
+    }
+  ]
+}
