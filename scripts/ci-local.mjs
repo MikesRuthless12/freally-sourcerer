@@ -7,6 +7,8 @@
 //         installed — CI runs it on Linux only)
 //   UI (apps/freally-ui, pnpm): svelte-check · vitest unit · tauri build
 //         --debug --no-bundle
+//   Site (docs/, Node only; not in ci.yml): the generated parts are current ·
+//         no downloads before 1.0.0 · the site tests
 //
 // Unlike CI (which stops a job at the first failing step), this runs EVERY
 // check and prints one summary at the end, so a single pass surfaces all
@@ -136,6 +138,13 @@ if (!uiOnly && hasRust) {
   if (hasDeny) {
     rustLane.push(["rust: cargo-deny", "cargo deny check", repoRoot]);
   }
+}
+
+// The docs site's gates: Node only, a second each, so they lead the UI lane.
+if (!rustOnly) {
+  uiLane.push(["site: generated parts", "node scripts/build-docs-site.mjs --check", repoRoot]);
+  uiLane.push(["site: no downloads", "node scripts/check-no-downloads.mjs", repoRoot]);
+  uiLane.push(["site: tests", "node --test scripts/site.test.mjs", repoRoot]);
 }
 
 if (!rustOnly && hasUi) {
