@@ -33,4 +33,4 @@ parts:
 apps:
   freally-sourcerer:
     command: usr/bin/freally-ui
-    desktop: usr/share/applications/io.mikeweaver.freally.desktop
+    desktop: usr/share/applications/com.freallyproducts.sourcerer.desktop

@@ -11,6 +11,7 @@
   import { formatBytes, formatCount, formatDateMs } from "../../lib/util/format";
   import { propertyLabel } from "../../lib/properties";
   import { t } from "../../lib/i18n/t";
+  import ReportButton from "../common/ReportButton.svelte";
   import type { ResultStats } from "../../lib/ipc/types";
 
   interface Props {
@@ -72,7 +73,7 @@
   </header>
 
   {#if error}
-    <p class="error">{t("stats-failed", { error })}</p>
+    <p class="error">{t("stats-failed", { error })}<ReportButton message={error} /></p>
   {:else if !stats}
     <p class="loading">{t("stats-loading")}</p>
   {:else}

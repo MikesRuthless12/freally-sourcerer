@@ -8,6 +8,7 @@
   // on (which is not necessarily the one rendering this dialog, hence
   // the daemon deciding).
   import Modal from "../common/Modal.svelte";
+  import ReportButton from "../common/ReportButton.svelte";
 
   import * as indexApi from "../../lib/ipc/index_api";
   import type { PermissionReport } from "../../lib/ipc/index_api";
@@ -80,7 +81,7 @@
 
   <div class="body">
     {#if error}
-      <p class="hint">{error}</p>
+      <p class="hint">{error}<ReportButton message={error} /></p>
     {:else if !report}
       <p class="hint">{t("preview-loading")}</p>
     {:else if report.denied === 0 && report.other === 0}

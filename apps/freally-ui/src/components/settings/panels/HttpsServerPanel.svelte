@@ -5,14 +5,18 @@
   import TextInput from "../controls/TextInput.svelte";
   import NumberInput from "../controls/NumberInput.svelte";
   import { t } from "../../../lib/i18n/t";
+  import ReportButton from "../../common/ReportButton.svelte";
 
   let busy = $state(false);
   let toast = $state("");
+  /** The backend's own words behind a failure, for its Report button. */
+  let failure = $state<string | null>(null);
 
   async function startStop() {
     if (busy) return;
     busy = true;
     toast = "";
+    failure = null;
     try {
       if (networkStore.status.https_running) {
         await networkStore.stopHttps();
@@ -23,15 +27,18 @@
       }
     } catch (e) {
       toast = `Failed: ${e}`;
+      failure = String(e);
     } finally {
       busy = false;
-      setTimeout(() => (toast = ""), 3000);
+      // A failure stays until the next press: it may carry a Report button.
+      if (!failure) setTimeout(() => !failure && (toast = ""), 3000);
     }
   }
 
   async function regen() {
     if (busy) return;
     busy = true;
+    failure = null;
     try {
       await networkStore.regenToken();
       toast = "Token rotated";
@@ -64,7 +71,7 @@
     <p class="muted">Token fingerprint: <code>{networkStore.status.https_token_fingerprint}</code></p>
   {/if}
   <button type="button" onclick={regen} disabled={busy}>{t("settings-net-token-regen")}</button>
-  {#if toast}<p class="toast">{toast}</p>{/if}
+  {#if toast}<p class="toast">{toast}<ReportButton message={failure} /></p>{/if}
 </Section>
 
 <style>

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.mikeweaver.freally</id>
+  <id>com.freallyproducts.sourcerer</id>
   <name>Freally Sourcerer</name>
   <summary>One search. Every source. Every OS.</summary>
-  <developer id="io.mikeweaver">
+  <developer id="com.freallyproducts">
     <name>Mike Weaver</name>
   </developer>
   <metadata_license>CC0-1.0</metadata_license>
@@ -11,7 +11,7 @@
   <description>
     <p>Freally is a cross-platform realtime filesystem search engine — filename, content, audio, and similarity lenses on one journal-fed index.</p>
   </description>
-  <launchable type="desktop-id">io.mikeweaver.freally.desktop</launchable>
+  <launchable type="desktop-id">com.freallyproducts.sourcerer.desktop</launchable>
   <url type="homepage">https://github.com/MikesRuthless12/freally-sourcerer</url>
   <url type="bugtracker">https://github.com/MikesRuthless12/freally-sourcerer/issues</url>
   <url type="help">https://mikesruthless12.github.io/freally-sourcerer/documentation.html</url>

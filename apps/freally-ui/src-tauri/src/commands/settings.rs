@@ -848,7 +848,7 @@ fn validate_and_clamp(s: &mut SettingsState) -> Result<(), String> {
 /// flags take effect live.
 #[tauri::command]
 pub fn settings_apply_to_daemon(state: SettingsState) -> Result<(), String> {
-    let daemon = crate::daemon::get().ok_or_else(|| "daemon not initialized".to_string())?;
+    let daemon = crate::daemon::require()?;
     let extras = &state.extras;
     let lens_content = extras.get("lens_content");
     let volumes_config = extras.get("volumes_config");

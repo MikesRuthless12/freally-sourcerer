@@ -39,7 +39,7 @@
 //!
 //! The daemon's UI surfaces a "fanotify upgrade available" banner when
 //! `CAP_SYS_ADMIN` is missing; the polkit policy at
-//! `/usr/share/polkit-1/actions/io.mikeweaver.freally.policy` brokers
+//! `/usr/share/polkit-1/actions/com.freallyproducts.sourcerer.policy` brokers
 //! the elevation.
 
 pub mod cursor;

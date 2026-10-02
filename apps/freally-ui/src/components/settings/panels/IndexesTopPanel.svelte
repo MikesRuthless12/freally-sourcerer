@@ -8,6 +8,7 @@
   import Dropdown from "../controls/Dropdown.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { t } from "../../../lib/i18n/t";
+  import ReportButton from "../../common/ReportButton.svelte";
   import type { IndexCoreSettings } from "../../../lib/ipc/types";
 
   function patch(p: Partial<IndexCoreSettings>) {
@@ -21,19 +22,24 @@
     rebuild: false
   });
   let toast = $state("");
+  /** The backend's own words behind a failure, for its Report button. */
+  let failure = $state<string | null>(null);
 
   async function fire(method: string, key: keyof typeof busy) {
     if (busy[key]) return;
     busy = { ...busy, [key]: true };
     toast = "";
+    failure = null;
     try {
       await invoke(method);
       toast = `${method.replace("index_", "Index ")} succeeded`;
     } catch (e) {
       toast = `Failed: ${e}`;
+      failure = String(e);
     } finally {
       busy = { ...busy, [key]: false };
-      setTimeout(() => (toast = ""), 3000);
+      // A failure stays until the next press: it may carry a Report button.
+      if (!failure) setTimeout(() => !failure && (toast = ""), 3000);
     }
   }
 </script>
@@ -109,7 +115,7 @@
   <button type="button" onclick={() => fire("index_verify", "verify")} disabled={busy.verify}>
     {busy.verify ? "Verifying…" : t("settings-ix-verify")}
   </button>
-  {#if toast}<p class="toast">{toast}</p>{/if}
+  {#if toast}<p class="toast">{toast}<ReportButton message={failure} /></p>{/if}
 </Section>
 
 <Section title={t("folders-section-extras")}>

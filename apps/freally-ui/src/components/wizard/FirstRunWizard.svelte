@@ -68,7 +68,7 @@
         // finish the wizard, search, find nothing, and have no way to
         // learn that the folder they picked was never added.
         console.warn("[wizard] failed to register root:", path, e);
-        toastStore.error(t("toast-index-root-failed", { path, error: String(e) }));
+        toastStore.error(t("toast-index-root-failed", { path, error: String(e) }), e);
       }
     }
   }

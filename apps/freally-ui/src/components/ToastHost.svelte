@@ -1,12 +1,18 @@
 <script lang="ts">
   import { toastStore } from "../lib/stores/toast.svelte";
   import { t } from "../lib/i18n/t";
+  import ReportButton from "./common/ReportButton.svelte";
 </script>
 
 {#if toastStore.current}
   {#key toastStore.current.id}
     <div class="toast {toastStore.current.tone}" role="status" aria-live="polite">
       <span class="msg">{toastStore.current.message}</span>
+      {#if toastStore.current.tone === "error"}
+        <!-- Only when Rust says the cause was the app's own failure; a
+             toast with a button to press stays until it is dismissed. -->
+        <ReportButton message={toastStore.current.cause} onFound={() => toastStore.keep()} />
+      {/if}
       <button
         type="button"
         class="close"

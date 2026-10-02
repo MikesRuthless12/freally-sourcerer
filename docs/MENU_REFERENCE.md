@@ -174,6 +174,5 @@ Contains help commands.
 | Command Line Options | — |
 | Freally Website | — |
 | Check for Updates… | — |
-| Report a Bug… | — |
 | Sponsor / Donate | — |
 | About Freally… | Ctrl+F1 |

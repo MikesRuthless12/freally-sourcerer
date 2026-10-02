@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Freally Sourcerer",
   "version": "0.23.2",
-  "identifier": "io.mikeweaver.freally",
+  "identifier": "com.freallyproducts.sourcerer",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "beforeBuildCommand": "pnpm build",
@@ -44,6 +44,7 @@
     "active": true,
     "createUpdaterArtifacts": true,
     "category": "Productivity",
+    "publisher": "mikeweaver",
     "shortDescription": "One search. Every source. Every OS.",
     "longDescription": "Freally is a cross-platform realtime filesystem search engine — filename, content, audio, and similarity lenses on one journal-fed index.",
     "copyright": "Copyright © 2026 Mike Weaver.",

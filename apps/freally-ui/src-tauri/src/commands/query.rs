@@ -98,7 +98,7 @@ pub fn query_run(
     property_columns: Option<Vec<String>>,
 ) -> Result<QueryRunHandle, String> {
     let bounded = bound_source(&source).to_string();
-    let daemon = daemon::get().ok_or_else(|| "daemon not initialized".to_string())?;
+    let daemon = daemon::require()?;
     let mut params =
         serde_json::to_value(search_opts.unwrap_or_default()).map_err(|e| e.to_string())?;
     params["source"] = serde_json::json!(bounded);
@@ -138,7 +138,7 @@ pub fn query_stats(
     natural_sort: Option<bool>,
 ) -> Result<freally_rpc::ResultStats, String> {
     let bounded = bound_source(&source).to_string();
-    let daemon = daemon::get().ok_or_else(|| "daemon not initialized".to_string())?;
+    let daemon = daemon::require()?;
     let mut params =
         serde_json::to_value(search_opts.unwrap_or_default()).map_err(|e| e.to_string())?;
     params["source"] = serde_json::json!(bounded);
@@ -151,7 +151,7 @@ pub fn query_stats(
 
 #[tauri::command]
 pub fn query_cancel(handle: String) -> Result<(), String> {
-    let daemon = daemon::get().ok_or_else(|| "daemon not initialized".to_string())?;
+    let daemon = daemon::require()?;
     daemon
         .call_void("query.cancel", serde_json::json!({ "handle": handle }))
         .map_err(|e| e.to_string())
@@ -159,7 +159,7 @@ pub fn query_cancel(handle: String) -> Result<(), String> {
 
 #[tauri::command]
 pub fn query_lens_timings(handle: String) -> Result<freally_rpc::LensTimings, String> {
-    let daemon = daemon::get().ok_or_else(|| "daemon not initialized".to_string())?;
+    let daemon = daemon::require()?;
     daemon
         .call(
             "query.lens_timings",

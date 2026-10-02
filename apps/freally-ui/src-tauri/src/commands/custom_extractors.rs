@@ -6,7 +6,7 @@ use crate::daemon;
 
 #[tauri::command]
 pub fn custom_extractors_list() -> Result<Vec<freally_rpc::CustomExtractorEntry>, String> {
-    let daemon = daemon::get().ok_or_else(|| "daemon not initialized".to_string())?;
+    let daemon = daemon::require()?;
     daemon
         .call("custom_extractors.list", serde_json::Value::Null)
         .map_err(|e| e.to_string())
@@ -20,7 +20,7 @@ pub struct SetTrustedArgs {
 
 #[tauri::command]
 pub fn custom_extractors_set_trusted(args: SetTrustedArgs) -> Result<(), String> {
-    let daemon = daemon::get().ok_or_else(|| "daemon not initialized".to_string())?;
+    let daemon = daemon::require()?;
     daemon
         .call_void(
             "custom_extractors.set_trusted",
@@ -31,7 +31,7 @@ pub fn custom_extractors_set_trusted(args: SetTrustedArgs) -> Result<(), String>
 
 #[tauri::command]
 pub fn custom_extractors_refresh_hashes() -> Result<(), String> {
-    let daemon = daemon::get().ok_or_else(|| "daemon not initialized".to_string())?;
+    let daemon = daemon::require()?;
     daemon
         .call_void("custom_extractors.refresh_hashes", serde_json::Value::Null)
         .map_err(|e| e.to_string())

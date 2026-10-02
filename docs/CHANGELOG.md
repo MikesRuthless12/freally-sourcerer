@@ -6,6 +6,24 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Changed
+
+- **The app's identifier is now `com.freallyproducts.sourcerer`,** the company's
+  domain reversed, like every Freally app. It used to be `io.mikeweaver.freally`.
+  - **Your settings, bookmarks and whole index move with it**, the first time the
+    new version starts. They live in a folder named after the identifier, so they
+    are renamed into place, never re-indexed and never deleted. If something
+    holds the old folder open, it is left whole and the app starts fresh beside
+    it.
+  - On macOS, `freally-indexd install` and `uninstall` also remove the old
+    `io.mikeweaver.freally.indexd` LaunchAgent, so two indexers never share one
+    index. Privacy permissions such as Full Disk Access belong to the identifier,
+    so macOS asks for them again.
+  - The Windows publisher stays "mikeweaver", the value the old identifier
+    implied, so upgrades find the existing install.
+  - The Flatpak, Snap and Homebrew packaging use the new id; Homebrew's uninstall
+    cleans both.
+
 ### Added
 
 - **[all platforms]** **The property lens** (SRC-N01 … SRC-N15) — a fifth lens
@@ -133,6 +151,20 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ### Changed
 
+- **[all platforms]** **Bug reports go through Freally Sourcerer's report
+  page, and only from a failure or a crash** (owner, 2026-10-01). An error the
+  app made itself — the indexer failing or not starting, the OS refusing to
+  open, copy or launch what was asked, an export it could not write — shows a
+  **Report** button beside it; a refusal of what you asked (a query that does
+  not parse, a file that is gone) never does. A crash is kept and offered on
+  the next launch, in a banner with **Report** and **Dismiss**. Report opens
+  `freallyproducts.com/freally-sourcerer/report/` in your browser with the
+  report's facts signed — where in the app it failed, the version, your OS,
+  your home folder written `~` — and nothing is sent unless you send it from
+  that page. The app itself still makes no network call for it. A panic the
+  app survives is a reportable fault, not a "crash last time". Only release
+  builds carry the signing key (`cargo run -p xtask -- release`, which now
+  builds the installers); a development or CI build offers no report at all.
 - **[all platforms]** **Filename search is dramatically faster for filtered
   queries.** Measured at one million files, `ext:json` went 229 ms → 11 ms
   (20.7×), `regex:^report-` 76 ms → 9.5 ms (7.9×), `*.rs` 60 ms → 19 ms (3.1×),
@@ -280,6 +312,10 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ### Removed
 
+- **[all platforms]** **Help → Report a Bug…** and its dialog, with its three
+  ways out: a pre-filled GitHub issue, a Gmail draft and a `mailto:` draft. A
+  report now starts only from an error or a crash, on the report page (see
+  *Changed*). The Logs & Debug crash drills stay, for builds that can report.
 - **[all platforms]** The **Automatically remove offline volumes** setting. It
   drove nothing — no code ever read it — and what it described is the opposite
   of the behaviour that shipped: an unplugged volume is deliberately *kept* as

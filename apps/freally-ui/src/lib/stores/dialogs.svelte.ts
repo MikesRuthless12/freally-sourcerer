@@ -12,8 +12,7 @@ export type ModalId =
   | "custom_extractor_manager"
   | "index_health"
   | "permission_health"
-  | "bulk_rename"
-  | "bug_report";
+  | "bulk_rename";
 
 class DialogsStore {
   active = $state<ModalId>(null);

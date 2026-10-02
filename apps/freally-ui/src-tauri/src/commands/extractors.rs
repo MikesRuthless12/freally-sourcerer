@@ -7,7 +7,7 @@ use crate::daemon;
 
 #[tauri::command]
 pub fn extractors_list() -> Result<Vec<freally_rpc::ExtractorInfo>, String> {
-    let daemon = daemon::get().ok_or_else(|| "daemon not initialized".to_string())?;
+    let daemon = daemon::require()?;
     daemon
         .call("extractors.list", serde_json::Value::Null)
         .map_err(|e| e.to_string())
@@ -21,7 +21,7 @@ pub struct SetModeArgs {
 
 #[tauri::command]
 pub fn extractors_set_mode(args: SetModeArgs) -> Result<(), String> {
-    let daemon = daemon::get().ok_or_else(|| "daemon not initialized".to_string())?;
+    let daemon = daemon::require()?;
     daemon
         .call_void(
             "extractors.set_mode",

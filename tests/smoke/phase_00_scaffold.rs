@@ -75,7 +75,7 @@ fn tauri_conf_has_identifier_and_window() {
             .join("src-tauri")
             .join("tauri.conf.json"),
     );
-    assert!(conf.contains("\"io.mikeweaver.freally\""));
+    assert!(conf.contains("\"com.freallyproducts.sourcerer\""));
     assert!(conf.contains("\"width\": 1100"));
     assert!(conf.contains("\"height\": 720"));
     assert!(conf.contains("\"theme\": \"Dark\""));

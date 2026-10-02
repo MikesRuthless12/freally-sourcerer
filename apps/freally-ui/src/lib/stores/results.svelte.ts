@@ -181,7 +181,7 @@ class ResultsStore {
       // the user cannot tell apart from a working search that found
       // nothing. Say it failed.
       console.warn("[results] run failed:", e);
-      toastStore.error(t("toast-search-failed", { error: String(e) }));
+      toastStore.error(t("toast-search-failed", { error: String(e) }), e);
       return;
     }
     if (my !== this.seq) {

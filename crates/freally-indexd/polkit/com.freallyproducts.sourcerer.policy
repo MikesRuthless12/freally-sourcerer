@@ -10,7 +10,7 @@
   fanotify subscriber, which gives correct rename tracking on Btrfs
   subvolumes and overlayfs that inotify cannot reproduce.
 
-  Install path: /usr/share/polkit-1/actions/io.mikeweaver.freally.policy
+  Install path: /usr/share/polkit-1/actions/com.freallyproducts.sourcerer.policy
   (the system-wide actions directory; user-local install at
    ~/.local/share/polkit-1/actions is also supported on polkit >= 0.106).
 -->
@@ -19,7 +19,7 @@
   <vendor>Mike Weaver</vendor>
   <vendor_url>https://github.com/MikesRuthless12/freally-sourcerer</vendor_url>
 
-  <action id="io.mikeweaver.freally.elevate">
+  <action id="com.freallyproducts.sourcerer.elevate">
     <description>Enable Freally fanotify upgrade</description>
     <description xml:lang="en_US">Enable Freally fanotify upgrade</description>
     <message>Authentication is required to enable Freally's fanotify-based file watcher. The unprivileged inotify watcher is also available; the fanotify watcher offers correct rename tracking on overlayfs and Btrfs subvolumes.</message>

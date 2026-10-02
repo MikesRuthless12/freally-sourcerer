@@ -37,9 +37,10 @@ use clap_complete::engine::ArgValueCandidates;
 use crate::Cli;
 
 /// Tauri's bundle identifier, which names the app-data directory.
-/// Must track `apps/freally-ui/src-tauri/tauri.conf.json`; the smoke
-/// test `build_02_completions` asserts they still agree.
-pub const APP_IDENTIFIER: &str = "io.mikeweaver.freally";
+/// Must track `apps/freally-ui/src-tauri/tauri.conf.json`;
+/// `app_identifier_tracks_tauri_conf` below holds them to one value (owner,
+/// 2026-10-02: "move all of them to com.freallyproducts").
+pub const APP_IDENTIFIER: &str = "com.freallyproducts.sourcerer";
 
 /// Refuse to parse a bookmarks file larger than this. The UI caps the
 /// store at 1024 entries of bounded length; anything far past that is
@@ -280,5 +281,24 @@ mod tests {
         // both are fine. What must hold is that it never panics and
         // never exceeds the cap.
         assert!(names.len() <= MAX_BOOKMARK_CANDIDATES);
+    }
+}
+
+#[cfg(test)]
+mod identifier_tests {
+    use super::APP_IDENTIFIER;
+
+    /// ⛔ The CLI finds the app's data by this id, so it must be the one Tauri
+    /// uses; the comment on `APP_IDENTIFIER` once named a test that didn't exist.
+    #[test]
+    fn app_identifier_tracks_tauri_conf() {
+        let conf = std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../apps/freally-ui/src-tauri/tauri.conf.json"),
+        )
+        .expect("tauri.conf.json");
+        let conf: serde_json::Value = serde_json::from_str(&conf).expect("valid JSON");
+        assert_eq!(conf["identifier"], APP_IDENTIFIER);
+        assert_eq!(APP_IDENTIFIER, "com.freallyproducts.sourcerer");
     }
 }

@@ -344,6 +344,8 @@ CI runs the same flow on `windows-latest`, `macos-14`, and `ubuntu-22.04` for ev
 
 Zero outbound network calls by default. Freally never sends your filesystem layout — the index never leaves your machine. The HTTPS API server is opt-in. Auto-update is the single, opt-out exception.
 
+Bug reports are offered only when the app fails or crashes: a **Report** button opens Freally Sourcerer's report page in your browser, showing exactly what the report carries (where in the app it failed, the version and your OS, with your home folder written `~`). The app sends nothing itself, and nothing is sent unless you send it from that page.
+
 The full threat model and dependency policy live in `docs/SECURITY.md`, which
 is not tracked in this repository.
 

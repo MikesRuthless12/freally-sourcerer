@@ -4,6 +4,7 @@
   // about it.
   import { untrack } from "svelte";
   import Modal from "../common/Modal.svelte";
+  import ReportButton from "../common/ReportButton.svelte";
   import { indexHealthStore } from "../../lib/stores/index_health.svelte";
   import { t } from "../../lib/i18n/t";
   import type { HealthAdvisory, VolumeHealth } from "../../lib/ipc/types";
@@ -58,7 +59,7 @@
   <h2 id="index-health-title">{t("health-title")}</h2>
 
   {#if indexHealthStore.error}
-    <p class="error">{indexHealthStore.error}</p>
+    <p class="error">{indexHealthStore.error}<ReportButton message={indexHealthStore.error} /></p>
   {:else if indexHealthStore.loading}
     <p class="muted">{t("health-loading")}</p>
   {:else if health}
