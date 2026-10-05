@@ -3,8 +3,8 @@
   "private": true,
   "scripts": {
     "ci:local": "node scripts/ci-local.mjs",
-    "site:build": "node scripts/build-docs-site.mjs",
-    "site:check": "node scripts/build-docs-site.mjs --check",
+    "site:build": "node docs/kit/build.mjs",
+    "site:check": "node docs/kit/build.mjs --check",
     "site:test": "node --test scripts/site.test.mjs",
     "site:no-downloads": "node scripts/check-no-downloads.mjs"
   }

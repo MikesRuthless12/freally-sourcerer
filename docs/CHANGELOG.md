@@ -287,7 +287,7 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
   written, defaulting to on, would have deleted the index for every unplugged
   drive.
 
-## [0.23.2] — Updater key rotation and CI repair (2026-08-19)
+## [0.23.2] — 2026-08-19 — Updater key rotation and CI repair
 
 Same application as `0.23.1`, which was tagged but whose release was
 replaced rather than published. Everything in the `0.23.1` section below
@@ -342,7 +342,7 @@ ships here; what follows is what changed on top of it.
 
 ---
 
-## [0.23.1] — Build 4 groundwork · the Build 3 handoff, closed out (2026-08-19)
+## [0.23.1] — 2026-08-19 — Build 4 groundwork · the Build 3 handoff, closed out
 
 ### Build 4 groundwork — closing out the Build 3 handoff
 
@@ -487,7 +487,7 @@ property-lens work sits on top of.
 
 ---
 
-## [0.23.0] — Build 3 · Must-Have stable gate, slice 3 of 3 (2026-08-03)
+## [0.23.0] — 2026-08-03 — Build 3 · Must-Have stable gate, slice 3 of 3
 
 The last of the three Must-Have builds: SRC-M17 … SRC-M24. Ships as
 v0.23.0, the **stable** tag.
@@ -982,7 +982,7 @@ other destructive command. Three changes:
 
 ---
 
-## [0.22.0] — Build 2 · Must-Have stable gate, slice 2 of 3 (2026-08-02)
+## [0.22.0] — 2026-08-02 — Build 2 · Must-Have stable gate, slice 2 of 3
 
 The second of the three Must-Have builds: SRC-M09 … SRC-M16.
 Cross-platform unless a per-OS note says otherwise. Full feature
@@ -1121,7 +1121,7 @@ i18n-lint` green.
 
 ---
 
-## [0.21.0] — Build 1 · Must-Have stable gate, slice 1 of 3 (2026-07-31)
+## [0.21.0] — 2026-07-31 — Build 1 · Must-Have stable gate, slice 1 of 3
 
 The first of the three Must-Have builds: SRC-M01 … SRC-M08.
 Cross-platform unless a per-OS note says otherwise. Full feature
@@ -1318,7 +1318,7 @@ months later is a guess wearing the same formatting as a fact. The one thing
 known about it for certain is in `[0.20.1]` below: its updater endpoint named
 a repository that does not exist, and it could not fix itself.
 
-## [0.19.84] — Phases 0–12 · the first public build (2026-06-21)
+## [0.19.84] — 2026-06-21 — Phases 0–12 · the first public build
 
 These notes sat under `## [Unreleased]` from 2026-05-11 until 2026-08-21,
 through five tagged releases. They are not unreleased work and never were —

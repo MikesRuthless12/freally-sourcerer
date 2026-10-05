@@ -7,7 +7,7 @@
 //         installed — CI runs it on Linux only)
 //   UI (apps/freally-ui, pnpm): svelte-check · vitest unit · tauri build
 //         --debug --no-bundle
-//   Site (docs/, Node only; not in ci.yml): the generated parts are current ·
+//   Site (docs/, Node only; not in ci.yml): the site kit's build is current ·
 //         no downloads before 1.0.0 · the site tests
 //
 // Unlike CI (which stops a job at the first failing step), this runs EVERY
@@ -142,7 +142,7 @@ if (!uiOnly && hasRust) {
 
 // The docs site's gates: Node only, a second each, so they lead the UI lane.
 if (!rustOnly) {
-  uiLane.push(["site: generated parts", "node scripts/build-docs-site.mjs --check", repoRoot]);
+  uiLane.push(["site: the kit build is current", "node docs/kit/build.mjs --check", repoRoot]);
   uiLane.push(["site: no downloads", "node scripts/check-no-downloads.mjs", repoRoot]);
   uiLane.push(["site: tests", "node --test scripts/site.test.mjs", repoRoot]);
 }

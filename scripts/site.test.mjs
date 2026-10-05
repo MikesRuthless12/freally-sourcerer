@@ -1,40 +1,51 @@
 /**
- * ⛔ The docs site's gate, ported from Freally Flipcopy's `scripts/site.test.mjs`
- * (run with `node --test`, because this repository's root has no Vitest):
+ * ⛔ The docs site's gate. The site is built by the Freally site kit —
+ * `docs/kit/`, copied whole and byte-identical from `Freally Bugs/site-kit/kit`
+ * — from `docs/site.json`, `docs/src/*.html`, `docs/ladder.json`,
+ * `docs/CHANGELOG.md` and the catalogs in `docs/i18n/`. Run with
+ * `node --test` (this repository's root has no dependencies to install).
  *
- *  - every relative link and source on every page resolves;
- *  - nothing is requested from a third party (no CDN, analytics, tracker or
- *    embedded font) — the only absolute URLs are links a reader clicks;
- *  - dark only: no light palette, no theme switch, no theme button;
- *  - the family's design tokens, the hero icon at 96px, and no link to a bug
- *    report in the footer (reports come only from the app);
- *  - the 18 catalogs pass the locale rules (`scripts/lib/locales.mjs`: the same
- *    keys, actually translated, no mojibake), English is exactly what the
- *    markup says, and a translated string keeps its markup and its code;
- *  - each language's catalogue script exists for `site.js` to load;
- *  - the changelog is keyed block by block and translated whole.
+ * `npm run site:check` (`node docs/kit/build.mjs --check`) already fails on a
+ * kit that differs from its seal, on generated pages or catalogues that are out
+ * of date, on a key a language lacks, on a broken link, on an inline script
+ * and on anything loaded from another origin. This file holds the owner's
+ * rules over what the kit built:
  *
- * That the generated parts (the ladder, the changelog, the catalogue scripts,
- * the search index) are current is `npm run site:check`'s
- * (`scripts/build-docs-site.mjs --check`); that nothing offers a download before
- * 1.0.0 is `npm run site:no-downloads`'s.
+ *  - every relative link and source resolves, and nothing is requested from a
+ *    third party (no CDN, analytics, tracker or remote font);
+ *  - every page wears the Sourcerer icon and the kit's shell: the four pages in
+ *    the navigation and the 18-language picker;
+ *  - dark only: one palette, no light scheme, no theme switch;
+ *  - free today, never a promise: the kit's notice ("future versions may be
+ *    sold") is on every page, and nothing says "free forever" except the
+ *    notice's own "might not be free forever";
+ *  - no downloads: the kit's "no downloads yet" is on the home page, and the
+ *    ladder's pills say "Done" (links are `npm run site:no-downloads`'s);
+ *  - reports come only from the app: no page links to a report page;
+ *  - the Features page keeps its comparison with the commercial tools;
+ *  - the 18 catalogs pass the locale rules (`scripts/lib/locales.mjs`: the
+ *    same keys, actually translated, no mojibake), and a translated string
+ *    keeps its markup and its code;
+ *  - the changelog has a section per finished rung, newest first, keyed block
+ *    by block and translated whole;
+ *  - the footer names the version `Cargo.toml` builds.
  */
 
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { describe, it } from 'node:test';
 
-import { DOCS } from './lib/common.mjs';
+import { textOf } from '../docs/kit/markdown.mjs';
+import { DOCS, walk, workspaceVersion } from './lib/common.mjs';
 import { CODES, onlyInvariant, problems } from './lib/locales.mjs';
-import { textOf } from './lib/markdown.mjs';
 
 const PAGES = ['index.html', 'features.html', 'documentation.html', 'changelog.html'];
 const read = (...parts) => readFileSync(join(DOCS, ...parts), 'utf8').replace(/\r\n/g, '\n');
 const html = Object.fromEntries(PAGES.map((p) => [p, read(p)]));
-const SITE_JS = read('site.js');
-const SEARCH_JS = read('search.js');
-const STYLES = read('styles.css');
+const SITE = JSON.parse(read('site.json'));
+const KIT_JS = read('kit', 'kit.js');
+const KIT_CSS = read('kit', 'kit.css');
 
 /** Words that are the same in every language on purpose: names and standards. */
 const INVARIANT = [
@@ -66,65 +77,33 @@ const INVARIANT = [
  * its reason — per locale and per key, never a blanket word list, and the
  * locale rules fail when an excuse outlives the match it excuses.
  */
-const SAME_AS_ENGLISH = {
-  de: { 'ladder.version': '"Version" is the German word.' },
-  fr: {
-    'ladder.version': '"Version" is the French word.',
-    'nav.documentation': '"Documentation" is the French word.',
-    'docs.title': '"Documentation" is the French word.',
-  },
-};
+const SAME_AS_ENGLISH = {};
 
-/** The part of `changelog.html` the generator writes. */
-const changelogBody = (page) =>
-  page.slice(page.indexOf('<!-- CHANGELOG:START'), page.indexOf('<!-- CHANGELOG:END'));
-
-/** Inner HTML as the catalogs hold it: whitespace collapsed. */
-const normal = (inner) => inner.replace(/\s+/g, ' ').trim();
+/** A comment in a stylesheet or a script may name what the file refuses to do. */
+const uncommented = (source) => source.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '');
 
 /**
- * `data-i18n-attr="placeholder:search.placeholder"` as `[[attribute, key]]`,
- * both halves trimmed — exactly `attrPairs` in `docs/site.js`.
+ * Every site key the pages carry — `data-i18n`, `data-i18n-html`,
+ * `data-i18n-attr` and `data-cycle` — without the kit's own (`kit.*`) and the
+ * changelog's blocks (`changelog.*`), which have catalogs of their own.
  */
-const attrPairs = (value) =>
-  value.split(',').map((pair) => {
-    const [attr, key] = pair.split(':');
-    return [attr.trim(), key.trim()];
-  });
-
-/**
- * Every key the pages carry, with the English the markup holds: `data-i18n`
- * (its text), `data-i18n-attr` (the attribute) and `data-i18n-html` outside the
- * generated changelog (its inner HTML, for the strings that carry code).
- */
-function markupEnglish() {
-  const out = new Map();
-  for (const [page, source] of Object.entries(html)) {
-    const own = page === 'changelog.html' ? source.replace(changelogBody(source), '') : source;
-    for (const m of own.matchAll(/<(\w+)[^>]*?\sdata-i18n="([^"]+)"[^>]*>([\s\S]*?)<\/\1\s*>/g)) {
-      out.set(m[2], textOf(m[3]));
-    }
-    for (const m of own.matchAll(
-      /<(\w+)[^>]*?\sdata-i18n-html="([^"]+)"[^>]*>([\s\S]*?)<\/\1\s*>/g,
-    )) {
-      out.set(m[2], normal(m[3]));
-    }
-    for (const m of own.matchAll(/<\w+[^>]*data-i18n-attr="([^"]+)"[^>]*>/g)) {
-      for (const [attr, key] of attrPairs(m[1])) {
-        const value = new RegExp(`\\s${attr}="([^"]*)"`).exec(m[0])?.[1] ?? '';
-        out.set(key, textOf(value));
-      }
+function siteKeys() {
+  const keys = new Set();
+  for (const source of Object.values(html)) {
+    for (const m of source.matchAll(/\sdata-(?:i18n|i18n-html|cycle)="([^"]+)"/g)) keys.add(m[1]);
+    for (const m of source.matchAll(/\sdata-i18n-attr="([^"]+)"/g)) {
+      for (const pair of m[1].split(',')) keys.add(pair.split(':')[1].trim());
     }
   }
-  return out;
+  return new Set([...keys].filter((key) => !key.startsWith('kit.') && !key.startsWith('changelog.')));
 }
 
-/** The keys whose English carries markup: they are filled as HTML. */
+/** The site keys whose English carries markup: they are filled as HTML. */
 function htmlKeys() {
   const keys = new Set();
   for (const source of Object.values(html)) {
     for (const m of source.matchAll(/\sdata-i18n-html="([^"]+)"/g)) {
-      if (!m[1].startsWith('changelog.')) keys.add(m[1]);
+      if (!m[1].startsWith('kit.') && !m[1].startsWith('changelog.')) keys.add(m[1]);
     }
   }
   return keys;
@@ -137,6 +116,22 @@ const markupOf = (s) => ({
 });
 
 const catalog = (code) => JSON.parse(read('i18n', `${code}.json`));
+
+/** A generated catalogue script's strings (`window.FREALLY_I18N[code] = {…}`). */
+function catalogueScript(code) {
+  const source = read('i18n', `${code}.js`);
+  const marker = `[${JSON.stringify(code)}] = `;
+  const at = source.indexOf(marker);
+  assert.ok(at > 0, `i18n/${code}.js does not fill window.FREALLY_I18N[${code}]`);
+  return JSON.parse(source.slice(at + marker.length).trim().replace(/;$/, ''));
+}
+
+/** A PNG's width and height, from its header. */
+function pngSize(path) {
+  const bytes = readFileSync(path);
+  assert.equal(bytes.toString('latin1', 1, 4), 'PNG', `${path} is not a PNG`);
+  return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+}
 
 describe('the docs site: files and requests', () => {
   for (const page of PAGES) {
@@ -151,35 +146,40 @@ describe('the docs site: files and requests', () => {
 
     it(`${page} loads nothing from a third party`, () => {
       const loads = [
-        ...html[page].matchAll(/<(?:script|img|video|source|iframe|link)\b[^>]*>/g),
+        ...html[page].matchAll(/<(?:script|img|video|audio|source|iframe|link|embed|object)\b[^>]*>/g),
       ].map((m) => m[0]);
-      const remote = loads.filter((tag) => /\b(?:src|href|poster)="(?:[a-z]+:)?\/\//i.test(tag));
+      const remote = loads.filter((tag) => /\b(?:src|href|poster|data)="(?:[a-z]+:)?\/\//i.test(tag));
       assert.deepEqual(remote, []);
     });
 
-    it(`${page} wears the Sourcerer icon and the family's header, nav and footer`, () => {
+    it(`${page} is the kit's page, wearing the Sourcerer icon`, () => {
+      assert.match(html[page], /<html lang="en" dir="ltr" class="no-js" data-page="[a-z]+" data-product="sourcerer">/);
+      assert.match(html[page], /<link rel="stylesheet" href="kit\/kit\.css" \/>/);
+      assert.match(html[page], /<script src="kit\/kit\.js"><\/script>/);
       assert.match(html[page], /<img src="sourcerer-icon\.png" alt="" width="28" height="28" \/>/);
-      const nav = [...html[page].matchAll(/<nav class="site-nav"[\s\S]*?<\/nav>/g)][0]?.[0] ?? '';
+      const nav = /<nav class="site-nav"[\s\S]*?<\/nav>/.exec(html[page])?.[0] ?? '';
       const links = [...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
       assert.deepEqual(links, ['index.html', 'features.html', 'documentation.html', 'changelog.html']);
-      assert.match(nav, /<select class="locale"/);
+      assert.match(html[page], /<select class="locale"/);
       assert.match(html[page], /<meta name="color-scheme" content="dark" \/>/);
+      assert.match(html[page], /<meta name="theme-color" content="#090c09" \/>/);
     });
 
-    // ⛔ Owner: reports come only from the app, never from a link on the site.
-    it(`${page} has no link in its footer`, () => {
+    // ⛔ Owner: bug reports come only from the app, never from a link on the site.
+    it(`${page} links no report page, and its footer offers none`, () => {
+      assert.doesNotMatch(html[page], /<a\b[^>]*\shref="[^"]*report/i);
       const footer = /<footer[\s\S]*?<\/footer>/.exec(html[page])?.[0] ?? '';
       assert.ok(footer.length > 0);
-      assert.doesNotMatch(footer, /<a\b/);
       assert.doesNotMatch(footer, /report/i);
     });
   }
 
-  it('the home and features pages show the icon at 96px', () => {
-    for (const page of ['index.html', 'features.html']) {
-      assert.match(html[page], /<img class="mark" src="sourcerer-icon\.png" alt="" width="96" height="96" \/>/);
-    }
-    assert.match(STYLES, /\.hero img\.mark \{\s*width: 96px;\s*height: 96px;/);
+  it('the home page shows the icon in its hero, and the icon is at least 96px', () => {
+    assert.match(html['index.html'], /<div class="hero__core"><img src="sourcerer-icon\.png" alt="" width="200" height="200" \/>/);
+    assert.equal(SITE.icon, 'sourcerer-icon.png');
+    const [width, height] = pngSize(join(DOCS, SITE.icon));
+    assert.equal(width, height, 'the icon is square');
+    assert.ok(width >= 96, `the icon is ${width}px`);
   });
 
   it('carries the new icon set, and none of the old ones', () => {
@@ -199,57 +199,52 @@ describe('the docs site: files and requests', () => {
     }
   });
 
-  it('the scripts build no absolute URL to load', () => {
-    for (const [name, source] of [
-      ['site.js', SITE_JS],
-      ['search.js', SEARCH_JS],
-    ]) {
-      const code = source.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '');
-      assert.doesNotMatch(code, /(?:[a-z]+:)?\/\/[\w.-]+\.[a-z]{2,}/i, name);
-      assert.doesNotMatch(code, /\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket/, name);
+  it("nothing of the old site's own machinery is left beside the kit", () => {
+    for (const old of ['styles.css', 'site.js', 'search.js']) {
+      assert.ok(!existsSync(join(DOCS, old)), old);
     }
   });
 
-  it('the stylesheet imports nothing and embeds no font', () => {
-    // Comments may name what the sheet refuses to do.
-    const css = STYLES.replace(/\/\*[\s\S]*?\*\//g, '');
-    assert.doesNotMatch(css, /@import|@font-face|url\(\s*['"]?(?:https?:)?\/\//);
+  it("the kit's script builds no absolute URL to load and talks to no server", () => {
+    const code = uncommented(KIT_JS);
+    assert.doesNotMatch(code, /(?:[a-z]+:)?\/\/[\w.-]+\.[a-z]{2,}/i);
+    assert.doesNotMatch(code, /\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource/);
+  });
+
+  it("the kit's stylesheet imports nothing, and its fonts are this site's own files", () => {
+    // An inline SVG (`url("data:…")`) is part of the sheet, not a request.
+    const css = uncommented(KIT_CSS).replace(/url\(\s*(['"])data:[\s\S]*?\1\s*\)/g, '');
+    assert.doesNotMatch(css, /@import/);
+    const urls = [...css.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)].map((m) => m[1]);
+    assert.ok(urls.length > 0);
+    for (const url of urls) {
+      assert.doesNotMatch(url, /^(?:[a-z]+:)?\/\/|^data:/i, url);
+      assert.ok(existsSync(join(DOCS, 'kit', url)), url);
+    }
   });
 
   it('is published as-is (no Jekyll)', () => {
     assert.ok(existsSync(join(DOCS, '.nojekyll')));
   });
 
-  it("uses the family's token values (Freally Flipcopy's, ground #090c09)", () => {
-    const FAMILY = {
-      '--color-bg': '#090c09',
-      '--color-surface': '#131813',
-      '--color-surface-2': '#1a211a',
-      '--color-border': '#27302a',
-      '--color-primary': '#79d920',
-      '--color-primary-hot': '#8cf523',
-      '--color-on-primary': '#090c09',
-      '--color-signal': '#22d3ee',
-      '--color-text': '#e8eaf0',
-      '--color-text-2': '#9aa3b2',
-      '--color-text-3': '#858fa0',
-      '--color-success': '#4ade80',
-      '--color-warning': '#fbbf24',
-      '--color-error': '#f87171',
-    };
-    for (const [name, value] of Object.entries(FAMILY)) {
-      assert.equal(new RegExp(`${name}:\\s*(#[0-9a-f]{6})`, 'i').exec(STYLES)?.[1], value, name);
-    }
+  it("uses the family's ground and lime (the apps' #090c09 and #79d920)", () => {
+    const root = /^:root \{[\s\S]*?^\}/m.exec(KIT_CSS)?.[0] ?? '';
+    assert.match(root, /--bg-base:\s*#090c09;/);
+    assert.match(root, /--accent:\s*#79d920;/);
+    assert.match(root, /--accent-bright:\s*#8cf523;/);
   });
 });
 
 /**
  * ⛔ DARK ONLY (owner): one palette, `color-scheme: dark`, and nothing on the
- * site that could make a second theme — Flipcopy's `theme.dark-only.test.ts`
- * patterns, held over this site's pages, stylesheet and scripts.
+ * site that could make a second theme — Freally Flipcopy's
+ * `theme.dark-only.test.ts` patterns, held over every page, stylesheet and
+ * script the site publishes, the kit's included.
  */
 describe('the docs site: dark only', () => {
-  const files = readdirSync(DOCS).filter((name) => /\.(html|css|js)$/.test(name));
+  const files = [...walk(DOCS, { ext: new Set(['.html', '.css', '.js', '.mjs']) })]
+    .filter((path) => !relative(DOCS, path).split(/[\\/]/).includes('src'))
+    .map((path) => relative(DOCS, path).split('\\').join('/'));
   /** Built from pieces so this file's own text is not a match. */
   const LIGHT = ['li', 'ght'].join('');
   const FORBIDDEN = [
@@ -264,13 +259,13 @@ describe('the docs site: dark only', () => {
   ];
 
   it('reads real files', () => {
-    for (const name of ['index.html', 'styles.css', 'site.js', 'search.js']) {
+    for (const name of ['index.html', 'kit/kit.css', 'kit/kit.js', 'search-index.js', 'i18n/de.js']) {
       assert.ok(files.includes(name), name);
     }
   });
 
   it('declares exactly one :root, and it is dark', () => {
-    const css = STYLES.replace(/\/\*[\s\S]*?\*\//g, '');
+    const css = uncommented(KIT_CSS);
     assert.deepEqual(
       [...css.matchAll(/^:root\b[^{]*\{/gm)].map((m) => m[0].trim()),
       [':root {'],
@@ -280,7 +275,7 @@ describe('the docs site: dark only', () => {
 
   it('nothing anywhere can switch to a second theme', () => {
     const offenders = files.flatMap((name) => {
-      const text = read(name);
+      const text = /\.(css|js|mjs)$/.test(name) ? uncommented(read(name)) : read(name);
       return FORBIDDEN.filter(([pattern]) => pattern.test(text)).map(([, what]) => `${name}: ${what}`);
     });
     assert.deepEqual(offenders, []);
@@ -289,24 +284,73 @@ describe('the docs site: dark only', () => {
 
 /** ⛔ Owner: never "free forever" — free today, and future versions may be sold. */
 describe('the docs site: free today, never a promise', () => {
-  it('no page and no English string says "free forever"', () => {
-    for (const [name, text] of [...Object.entries(html), ['i18n/en.json', read('i18n', 'en.json')]]) {
-      assert.doesNotMatch(text, /free[\s-]+forever|forever free/i, name);
+  const KIT_EN = JSON.parse(read('kit', 'i18n', 'en.json'));
+  /** The kit's notice says it *might not* be free forever; that is the one allowed use. */
+  const unpromised = (text) => text.replace(/might not be free forever/g, '');
+
+  it('no page and no English string promises "free forever"', () => {
+    for (const [name, text] of [
+      ...Object.entries(html),
+      ['i18n/en.json', read('i18n', 'en.json')],
+      ['site.json', read('site.json')],
+    ]) {
+      assert.doesNotMatch(unpromised(text), /free[\s-]+forever|forever free/i, name);
     }
   });
 
-  it('the home and features pages say it is free today and may be sold', () => {
-    const notice = catalog('en')['notice.price'];
-    assert.match(notice, /free today/);
-    assert.match(notice, /may be sold/);
-    for (const page of ['index.html', 'features.html']) {
-      assert.match(html[page], /data-i18n="notice\.price"/, page);
+  it('every page says it is free today and that future versions may be sold', () => {
+    assert.match(KIT_EN['kit.price'], /free today/);
+    assert.match(KIT_EN['kit.price'], /may be sold/);
+    for (const page of PAGES) {
+      assert.match(
+        html[page],
+        /<p class="fineprint" data-i18n="kit\.price">Freally Sourcerer is free today, but it might not be free forever: future versions may be sold\.<\/p>/,
+        page,
+      );
     }
   });
 });
 
+/** ⛔ Owner: no downloads before 1.0.0, and the road to it says "Done". */
+describe('the docs site: no downloads, and the ladder says Done', () => {
+  const ladder = JSON.parse(read('ladder.json'));
+
+  it('the home page says there are no downloads yet', () => {
+    assert.match(html['index.html'], /<strong data-i18n="kit\.noDownloads">There are no downloads yet, and the source code is private\.<\/strong>/);
+  });
+
+  it('every finished rung wears a "Done" pill, and every rung is on the page', () => {
+    const rungs = [...html['index.html'].matchAll(/<li class="rung rung--(\w+)[^"]*"><code class="rung__ver">([^<]+)<\/code><span class="state state-\1" data-i18n="kit\.ladder\.\1">([^<]+)<\/span>/g)];
+    assert.deepEqual(
+      rungs.map((m) => [m[2], m[1]]),
+      ladder.rungs.map((rung) => [rung.version, rung.state]),
+    );
+    const done = rungs.filter((m) => m[1] === 'done');
+    assert.ok(done.length > 0);
+    for (const m of done) assert.equal(m[3], 'Done', m[2]);
+  });
+});
+
+describe('the docs site: the Features page compares', () => {
+  const page = html['features.html'];
+
+  it('keeps the comparison with the commercial tools, with its legend', () => {
+    const table = /<table class="compare" id="compare-table">[\s\S]*?<\/table>/.exec(page)?.[0] ?? '';
+    assert.ok(table.length > 0);
+    const columns = [...table.matchAll(/<th scope="col"[^>]*>([\s\S]*?)<\/th>/g)].map((m) => textOf(m[1]));
+    assert.equal(columns[1], 'Freally Sourcerer 1.0');
+    assert.ok(columns.length >= 8, `${columns.length} columns`);
+    assert.ok([...table.matchAll(/<tr>/g)].length >= 10);
+    for (const state of ['yes', 'part', 'no', 'unknown']) assert.match(page, new RegExp(`<span class="mark mark--${state}"></span>`));
+  });
+
+  it('draws its marks, never with tick or cross characters', () => {
+    assert.doesNotMatch(page, /[✓✔✗✘◐]/u);
+  });
+});
+
 describe('the docs site: 18 languages', () => {
-  const english = markupEnglish();
+  const used = siteKeys();
   const catalogs = Object.fromEntries(
     readdirSync(join(DOCS, 'i18n'))
       .filter((f) => f.endsWith('.json'))
@@ -314,22 +358,17 @@ describe('the docs site: 18 languages', () => {
       .map((code) => [code, catalog(code)]),
   );
 
-  it('the picker offers exactly the 18, English first', () => {
-    const picker = [...SITE_JS.matchAll(/\{ code: '([\w-]+)'/g)].map((m) => m[1]);
+  it('the picker offers exactly the 18, English first, Arabic right to left', () => {
+    const picker = [...KIT_JS.matchAll(/\{ code: '([\w-]+)'/g)].map((m) => m[1]);
     assert.deepEqual(picker, CODES);
-    assert.match(SITE_JS, /\{ code: 'ar', name: 'العربية', rtl: true \}/);
+    assert.match(KIT_JS, /\{ code: 'ar', name: 'العربية', rtl: true \}/);
   });
 
-  it('en.json is exactly the English on the pages', () => {
-    for (const [key, value] of english) assert.equal(catalogs.en?.[key], value, key);
+  it('en.json holds exactly the keys the pages carry', () => {
+    assert.deepEqual(Object.keys(catalogs.en ?? {}).sort(), [...used].sort());
   });
 
   it('the 18 catalogs pass the locale rules: same keys, translated, no mojibake', () => {
-    // A key is used when a page carries it, or `search.js` writes it itself.
-    const used = new Set([
-      ...english.keys(),
-      ...Object.keys(catalogs.en ?? {}).filter((key) => SEARCH_JS.includes(`'${key}'`)),
-    ]);
     assert.deepEqual(
       problems(catalogs, used, { preserved: INVARIANT, sameAsEnglish: SAME_AS_ENGLISH }),
       [],
@@ -362,10 +401,15 @@ describe('the docs site: 18 languages', () => {
     assert.deepEqual(wrong, []);
   });
 
-  it('each language but English has the catalogue script site.js loads', () => {
-    assert.ok(SITE_JS.includes("'i18n/' + code + '.js'"));
+  it('each language but English has the catalogue script the kit loads, holding the whole site', () => {
+    assert.ok(KIT_JS.includes("'i18n/' + code + '.js'"));
+    const blocks = Object.keys(JSON.parse(read('i18n', 'changelog', 'en.json')));
     for (const code of CODES.filter((c) => c !== 'en')) {
-      assert.ok(existsSync(join(DOCS, 'i18n', `${code}.js`)), `i18n/${code}.js`);
+      const strings = catalogueScript(code);
+      const missing = [...used, ...blocks, 'kit.ladder.done', 'kit.price', 'kit.noDownloads'].filter(
+        (key) => typeof strings[key] !== 'string' || strings[key].trim() === '',
+      );
+      assert.deepEqual(missing, [], `i18n/${code}.js`);
     }
     assert.ok(!existsSync(join(DOCS, 'i18n', 'en.js')), 'English is the markup');
   });
@@ -381,6 +425,11 @@ describe('the changelog', () => {
   const done = JSON.parse(read('ladder.json'))
     .rungs.filter((rung) => rung.state === 'done')
     .map((rung) => rung.version);
+
+  it('is the page site.json names', () => {
+    assert.equal(SITE.changelog, 'CHANGELOG.md');
+    assert.ok(SITE.pages.includes('changelog'));
+  });
 
   it('has a section of its own for every rung the ladder calls done', () => {
     for (const version of done) assert.ok(headings.includes(version), `CHANGELOG.md has no ${version}`);
@@ -401,11 +450,12 @@ describe('the changelog', () => {
     assert.deepEqual(headings, sorted);
   });
 
-  const CHANGELOG_I18N = join(DOCS, 'i18n', 'changelog');
   const blocks = JSON.parse(read('i18n', 'changelog', 'en.json'));
 
   it('keys every heading, paragraph and item on the page, and en.json is exactly those', () => {
-    const body = changelogBody(html['changelog.html']);
+    const page = html['changelog.html'];
+    const body = page.slice(page.indexOf('<div class="releases">'), page.indexOf('</main>'));
+    assert.ok(body.length > 1000);
     const unkeyed = [...body.matchAll(/<(h[2-6]|p|li)(\s[^>]*)?>/g)]
       .filter((m) => !/\sdata-i18n-html="/.test(m[2] ?? ''))
       .map((m) => m[0]);
@@ -421,7 +471,7 @@ describe('the changelog', () => {
     // A block with nothing to translate — a version and a date — may stay as it is.
     const fixed = (s) => onlyInvariant(s.replace(/`[^`]+`/g, ' ').replace(/[*_]/g, ''), INVARIANT);
     for (const code of CODES.filter((c) => c !== 'en')) {
-      const translated = JSON.parse(readFileSync(join(CHANGELOG_I18N, `${code}.json`), 'utf8'));
+      const translated = JSON.parse(read('i18n', 'changelog', `${code}.json`));
       assert.deepEqual(Object.keys(translated), Object.keys(blocks), `${code}: the keys of en.json, in its order`);
       for (const [key, english] of Object.entries(blocks)) {
         const text = translated[key];
@@ -434,9 +484,20 @@ describe('the changelog', () => {
     }
   });
 
-  it('is filled by site.js as HTML, and given back its English', () => {
-    assert.ok(SITE_JS.includes("root.querySelectorAll('[data-i18n-html]')"));
-    assert.match(SITE_JS, /strings === null \? englishMarkup :/);
-    assert.match(SITE_JS, /\.innerHTML = markup;/);
+  it('is filled by the kit as HTML, and given back its English', () => {
+    assert.ok(KIT_JS.includes("querySelectorAll('[data-i18n-html]')"));
+    assert.match(KIT_JS, /strings === null \? englishMarkup :/);
+    assert.match(KIT_JS, /\.innerHTML = markup;/);
+  });
+});
+
+describe('the docs site: the version it names', () => {
+  it("is the version Cargo.toml builds, in site.json and in every page's footer", () => {
+    const version = `v${workspaceVersion()}`;
+    assert.equal(SITE.version, version, 'docs/site.json "version"');
+    const shown = new RegExp(
+      `<span class="status" data-i18n="kit\\.status\\.devVersion">In development · ${version.replace(/\./g, '\\.')}</span>`,
+    );
+    for (const page of PAGES) assert.match(html[page], shown, page);
   });
 });
