@@ -465,16 +465,5 @@
   "changelog.4f8d098583e4": "**[Windows のみ]** Phase 1 の `freally-journal-win` での USN ジャーナルのリネームの組み合わせは、リネームの旧名の側（およびすべての `FILE_DELETE` レコード）を**終端**として分類するようになりました。`USN_REASON_CLOSE` を待たずに、すぐに出力します。NTFS は旧名のセッションについて閉じるレコードを出さないため、そのパスでそれ以上待つものはありません。以前は、`CLOSE` のない `RENAME_OLD_NAME` レコードに対して分類器が `Pending` を返していたため、組み合わせの表は空のままで、対応する `RENAME_NEW_NAME | CLOSE` レコードは `?` によって黙って捨てられていました。その結果、ツリー内のどのリネームでも `JournalEvent::Rename` が出力されることはありませんでした。本物の NTFS ボリュームで診断を再実行して修正を確認しました。統合テスト `realtime_create_modify_rename_delete_round_trip` は現在、最初から最後まで合格し、もう `#[ignore]` されていません。",
   "changelog.6924516bf9eb": "**[Windows のみ]** `JournalEvent::Delete` は、レコードの `build_path` の結果にフォールバックする前に、FRN でリネームの組み合わせの表を参照するようになりました。最近の Windows は、POSIX の意味論による `NtSetInformationFile` の削除を使います。これは `FILE_DELETE` を発行する前に、内部でファイルを `$.dF{guid}` という一時的な名前にリネームします。この参照がないと、利用側には `Delete <original_path>` ではなく `Delete $.dF{guid}` が見えてしまいます。防御的な措置です。リネームのバグを見つけたテストでは、ここで従来の `DeleteFile` の動作が見られましたが、POSIX の経路は、ファイルがロックされている場合やプロセスをまたぐ場合に発生しうるからです。",
   "changelog.6b2e8f83dd8e": "非推奨",
-  "changelog.43e7d9ac5463": "_（なし）_",
-  "changelog.261a0a91e8b7": "このファイルの更新方法",
-  "changelog.7f595e71864a": "各フェーズは、完了とする前に、`[Unreleased]` の下にユーザーの視点での項目を少なくとも 1 つ追加しなければなりません。セクションは **追加 / 変更 / 修正 / 非推奨 / 削除 / セキュリティ** を使います。新しいクレートとライセンスを明記します。API の互換性を壊す変更には、先頭に `**BREAKING:**` を付けます。",
-  "changelog.421c995e549d": "リリースにタグを付けるときは、`[Unreleased]` を `[X.Y.Z] — YYYY-MM-DD` に改名し、新しい `[Unreleased]` ブロックを追加します。",
-  "changelog.d0320c0139a6": "クロスプラットフォームの同等性の規則",
-  "changelog.453f4c970ef9": "Freally は v0.19.84 から Windows、macOS、Linux で出荷されます。**すべての項目で、対象プラットフォームを角括弧の接頭辞で明示する必要があります。** 次のいずれかを使います：",
-  "changelog.0242ad80ada4": "`[all platforms]` — Windows、macOS、Linux に適用される変更。",
-  "changelog.1a0018aa8db8": "`[Windows-only]`、`[macOS-only]`、`[Linux-only]` — 単一の OS に関する作業。フェーズの途中では許容されますが、後続のフェーズでほかの OS とのバランスを取る必要があります。",
-  "changelog.d6c3b60c9fed": "`[Windows + macOS]`、`[macOS + Linux]`、`[Windows + Linux]` — 一部の OS だけが対象。",
-  "changelog.3211c26760b3": "**良い例** — 対象範囲の接頭辞を明示：",
-  "changelog.40224131030f": "**悪い例** — 対象範囲の接頭辞がない（フェーズのレビューで却下されます）：",
-  "changelog.70c52c7ae961": "フェーズのレビューでは、対象プラットフォームが明示されていない変更履歴は却下されます。"
+  "changelog.43e7d9ac5463": "_（なし）_"
 }

@@ -465,16 +465,5 @@
   "changelog.4f8d098583e4": "**[Windows 전용]** 1단계 `freally-journal-win`의 USN 저널 이름 바꾸기 짝 맞추기가 이제 이름 바꾸기의 이전 이름 쪽 반쪽(그리고 모든 `FILE_DELETE` 레코드)을 **종결**로 분류합니다. `USN_REASON_CLOSE`를 요구하지 않고 즉시 내보냅니다. NTFS는 이전 이름 세션에 대해 닫기 레코드를 내보내지 않으므로, 그 경로에서는 더 기다릴 것이 없습니다. 이전에는 분류기가 `CLOSE`가 없는 `RENAME_OLD_NAME` 레코드에 대해 `Pending`을 돌려주었고, 짝 맞추기 표는 빈 채로 남았으며, 대응하는 `RENAME_NEW_NAME | CLOSE` 레코드는 `?`를 통해 조용히 버려졌습니다. 결과적으로 트리 안의 어떤 이름 바꾸기에도 `JournalEvent::Rename`이 나오지 않았습니다. 실제 NTFS 볼륨에서 진단을 다시 실행해 수정을 확인했으며, 통합 테스트 `realtime_create_modify_rename_delete_round_trip`이 이제 끝까지 통과하고 더 이상 `#[ignore]` 처리되지 않습니다.",
   "changelog.6924516bf9eb": "**[Windows 전용]** `JournalEvent::Delete`가 이제 레코드의 `build_path` 결과로 물러나기 전에 FRN으로 이름 바꾸기 짝 맞추기 표를 조회합니다. 최신 Windows는 POSIX 의미의 `NtSetInformationFile` 삭제를 쓰는데, 이는 `FILE_DELETE`를 내기 전에 내부적으로 파일 이름을 `$.dF{guid}` 임시 이름으로 바꿉니다. 이 조회가 없으면 소비자는 `Delete <original_path>` 대신 `Delete $.dF{guid}`를 보게 됩니다. 방어적인 조치입니다. 이름 바꾸기 버그를 드러낸 테스트에서는 여기서 고전적인 `DeleteFile` 동작이 관찰되었지만, POSIX 경로는 파일이 잠긴 경우 / 프로세스 간 시나리오에서 일어날 수 있습니다.",
   "changelog.6b2e8f83dd8e": "사용 중단 예정",
-  "changelog.43e7d9ac5463": "_(없음)_",
-  "changelog.261a0a91e8b7": "이 파일을 갱신하는 방법",
-  "changelog.7f595e71864a": "모든 단계는 완료로 표시하기 전에 `[Unreleased]` 아래에 사용자 관점의 항목을 하나 이상 추가해야 합니다. 절은 **추가됨 / 변경됨 / 수정됨 / 사용 중단 예정 / 제거됨 / 보안**을 쓰세요. 새 크레이트와 라이선스를 밝히세요. API 호환성이 깨지는 변경은 맨 앞에 `**BREAKING:**`을 붙이세요.",
-  "changelog.421c995e549d": "릴리스에 태그를 붙일 때는 `[Unreleased]`를 `[X.Y.Z] — YYYY-MM-DD`로 이름을 바꾸고 새 `[Unreleased]` 블록을 추가하세요.",
-  "changelog.d0320c0139a6": "크로스 플랫폼 동등성 규칙",
-  "changelog.453f4c970ef9": "Freally는 v0.19.84부터 Windows, macOS, Linux에서 출시됩니다. **모든 항목은 대괄호 접두사로 플랫폼 범위를 밝혀야 합니다.** 다음 중 하나를 쓰세요:",
-  "changelog.0242ad80ada4": "`[all platforms]` — Windows, macOS, Linux에 모두 적용되는 변경.",
-  "changelog.1a0018aa8db8": "`[Windows-only]`, `[macOS-only]`, `[Linux-only]` — 한 OS만의 작업. 단계 도중에는 괜찮지만, 이후 단계에서 다른 OS로 균형을 맞춰야 합니다.",
-  "changelog.d6c3b60c9fed": "`[Windows + macOS]`, `[macOS + Linux]`, `[Windows + Linux]` — 부분 적용.",
-  "changelog.3211c26760b3": "**좋은 예** — 명시적인 범위 접두사:",
-  "changelog.40224131030f": "**나쁜 예** — 범위 접두사 없음(단계 리뷰에서 거부됨):",
-  "changelog.70c52c7ae961": "단계 리뷰는 명시적인 플랫폼 범위가 없는 변경 로그를 거부합니다."
+  "changelog.43e7d9ac5463": "_(없음)_"
 }

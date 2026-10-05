@@ -354,11 +354,6 @@ window.FREALLY_SEARCH_INDEX = [
  {
   "url": "changelog.html#0-19-84-2026-06-21-phases-0-12-the-first-public-build-security",
   "heading": "Security",
-  "text": "_(empty)_ How to update this file Every phase must add at least one user-perspective entry under [Unreleased] before being marked complete. Use sections Added / Changed / Fixed / Deprecated / Removed / Security . Cite new crates and licences. Mark API breaks **BREAKING:** first. When tagging a release, rename [Unreleased] to [X.Y.Z] — YYYY-MM-DD and add a fresh [Unreleased] block."
- },
- {
-  "url": "changelog.html#how-to-update-this-file-cross-platform-parity-rule",
-  "heading": "Cross-platform parity rule",
-  "text": "Freally ships on Windows, macOS, and Linux from v0.19.84. Every entry must call out platform scope with a bracketed prefix. Use one of: [all platforms] — change applies to Windows, macOS, and Linux. [Windows-only] , [macOS-only] , [Linux-only] — single-OS work. Acceptable mid-phase; should be balanced by the other OSes in subsequent phases. [Windows + macOS] , [macOS + Linux] , [Windows + Linux] — partial coverage. Do — explicit scope prefix: Added — [all platforms] Filename-similarity lens via bigram MinHash. Added — [Windows-only] NTFS USN journal subscriber. Don't — no scope prefix (phase review will reject): Added — Filename-similarity lens. Phase reviews will reject changelogs without explicit platform scope."
+  "text": "_(empty)_"
  }
 ];

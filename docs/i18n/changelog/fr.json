@@ -465,16 +465,5 @@
   "changelog.4f8d098583e4": "**[Windows uniquement]** L'appariement des renommages du journal USN dans le `freally-journal-win` de la phase 1 classe désormais la moitié « ancien nom » d'un renommage (ainsi que tout enregistrement `FILE_DELETE`) comme **terminale** : émission immédiate, sans exiger `USN_REASON_CLOSE`. NTFS n'émet pas d'enregistrement de clôture pour la session de l'ancien nom — il n'y a plus rien à attendre sur ce chemin. Auparavant, le classificateur renvoyait `Pending` pour les enregistrements `RENAME_OLD_NAME` dépourvus de `CLOSE`, la table d'appariement restait vide et l'enregistrement `RENAME_NEW_NAME | CLOSE` correspondant était silencieusement abandonné via `?`. Effet net : `JournalEvent::Rename` n'était jamais émis pour aucun renommage dans l'arborescence. Une nouvelle exécution de diagnostic sur un vrai volume NTFS a confirmé le correctif ; le test d'intégration `realtime_create_modify_rename_delete_round_trip` réussit désormais de bout en bout et n'est plus marqué `#[ignore]`.",
   "changelog.6924516bf9eb": "**[Windows uniquement]** `JournalEvent::Delete` consulte désormais la table d'appariement des renommages par FRN avant de se rabattre sur le résultat `build_path` de l'enregistrement. Les versions modernes de Windows effectuent des suppressions `NtSetInformationFile` à sémantique POSIX, qui renomment en interne le fichier en un nom temporaire `$.dF{guid}` avant d'émettre `FILE_DELETE` ; sans cette recherche, le consommateur verrait `Delete $.dF{guid}` au lieu de `Delete <original_path>`. Mesure défensive : le test qui a révélé le bogue de renommage a observé ici le comportement classique de `DeleteFile`, mais le chemin POSIX peut se déclencher dans des scénarios de fichiers verrouillés / multiprocessus.",
   "changelog.6b2e8f83dd8e": "Obsolète",
-  "changelog.43e7d9ac5463": "_(vide)_",
-  "changelog.261a0a91e8b7": "Comment mettre à jour ce fichier",
-  "changelog.7f595e71864a": "Chaque phase doit ajouter au moins une entrée du point de vue de l'utilisateur sous `[Unreleased]` avant d'être marquée comme terminée. Utilisez les sections **Ajouté / Modifié / Corrigé / Obsolète / Supprimé / Sécurité**. Citez les nouvelles crates et leurs licences. Signalez les ruptures d'API en commençant par `**BREAKING:**`.",
-  "changelog.421c995e549d": "Lors de l'étiquetage d'une version, renommez `[Unreleased]` en `[X.Y.Z] — YYYY-MM-DD` et ajoutez un nouveau bloc `[Unreleased]`.",
-  "changelog.d0320c0139a6": "Règle de parité multiplateforme",
-  "changelog.453f4c970ef9": "Freally est livré sous Windows, macOS et Linux à partir de v0.19.84. **Chaque entrée doit indiquer sa portée par plateforme** au moyen d'un préfixe entre crochets. Utilisez l'un des préfixes suivants :",
-  "changelog.0242ad80ada4": "`[all platforms]` — la modification s'applique à Windows, macOS et Linux.",
-  "changelog.1a0018aa8db8": "`[Windows-only]`, `[macOS-only]`, `[Linux-only]` — travail sur un seul OS. Acceptable en cours de phase ; doit être compensé pour les autres OS dans les phases suivantes.",
-  "changelog.d6c3b60c9fed": "`[Windows + macOS]`, `[macOS + Linux]`, `[Windows + Linux]` — couverture partielle.",
-  "changelog.3211c26760b3": "**À faire** — préfixe de portée explicite :",
-  "changelog.40224131030f": "**À éviter** — aucun préfixe de portée (la revue de phase le rejettera) :",
-  "changelog.70c52c7ae961": "Les revues de phase rejetteront les journaux des modifications sans portée par plateforme explicite."
+  "changelog.43e7d9ac5463": "_(vide)_"
 }

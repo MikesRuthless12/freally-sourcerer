@@ -465,16 +465,5 @@
   "changelog.4f8d098583e4": "**[alleen Windows]** Het koppelen van hernoemingen in het USN-journal in `freally-journal-win` van fase 1 classificeert de helft met de OUDE naam van een hernoeming (en elk record `FILE_DELETE`) nu als **terminaal**: meteen uitzenden zonder `USN_REASON_CLOSE` te vereisen. NTFS zendt geen afsluitend record uit voor de sessie met de oude naam — er valt op dat pad niets meer te wachten. Voorheen gaf de classificatie `Pending` terug voor records `RENAME_OLD_NAME` zonder `CLOSE`, bleef de koppeltabel leeg, en viel het bijbehorende record `RENAME_NEW_NAME | CLOSE` stilletjes weg via `?`. Netto-effect: `JournalEvent::Rename` werd nooit uitgezonden voor welke hernoeming binnen de boom dan ook. Een diagnostische herhaling op een echt NTFS-volume bevestigde de oplossing; de integratietest `realtime_create_modify_rename_delete_round_trip` slaagt nu van begin tot eind en is niet langer `#[ignore]`'d.",
   "changelog.6924516bf9eb": "**[alleen Windows]** `JournalEvent::Delete` raadpleegt nu eerst de koppeltabel voor hernoemingen op FRN voordat het terugvalt op het resultaat van `build_path` van het record. Modern Windows gebruikt verwijderingen met POSIX-semantiek via `NtSetInformationFile`, die het bestand intern hernoemen naar een tijdelijke naam `$.dF{guid}` voordat `FILE_DELETE` wordt uitgegeven; zonder deze opzoeking zou de consument `Delete $.dF{guid}` zien in plaats van `Delete <original_path>`. Defensief: de test die de hernoembug aan het licht bracht, zag hier het klassieke gedrag van `DeleteFile`, maar het POSIX-pad kan optreden bij vergrendelde bestanden / tussen processen.",
   "changelog.6b2e8f83dd8e": "Verouderd",
-  "changelog.43e7d9ac5463": "_(leeg)_",
-  "changelog.261a0a91e8b7": "Zo werk je dit bestand bij",
-  "changelog.7f595e71864a": "Elke fase moet minstens één item vanuit het perspectief van de gebruiker toevoegen onder `[Unreleased]` voordat ze als voltooid wordt gemarkeerd. Gebruik de secties **Toegevoegd / Gewijzigd / Opgelost / Verouderd / Verwijderd / Beveiliging**. Noem nieuwe crates en licenties. Markeer API-breuken met `**BREAKING:**` vooraan.",
-  "changelog.421c995e549d": "Hernoem bij het taggen van een release `[Unreleased]` naar `[X.Y.Z] — YYYY-MM-DD` en voeg een nieuw blok `[Unreleased]` toe.",
-  "changelog.d0320c0139a6": "Regel voor gelijkheid tussen platforms",
-  "changelog.453f4c970ef9": "Freally verschijnt vanaf v0.19.84 op Windows, macOS en Linux. **Elk item moet het platformbereik noemen** met een voorvoegsel tussen vierkante haken. Gebruik een van:",
-  "changelog.0242ad80ada4": "`[all platforms]` — de wijziging geldt voor Windows, macOS en Linux.",
-  "changelog.1a0018aa8db8": "`[Windows-only]`, `[macOS-only]`, `[Linux-only]` — werk voor één besturingssysteem. Halverwege een fase aanvaardbaar; moet in latere fasen in evenwicht worden gebracht door de andere besturingssystemen.",
-  "changelog.d6c3b60c9fed": "`[Windows + macOS]`, `[macOS + Linux]`, `[Windows + Linux]` — gedeeltelijke dekking.",
-  "changelog.3211c26760b3": "**Wel** — expliciet voorvoegsel voor het bereik:",
-  "changelog.40224131030f": "**Niet** — geen voorvoegsel voor het bereik (de faseronde wijst het af):",
-  "changelog.70c52c7ae961": "Faserondes wijzen wijzigingslogs zonder expliciet platformbereik af."
+  "changelog.43e7d9ac5463": "_(leeg)_"
 }

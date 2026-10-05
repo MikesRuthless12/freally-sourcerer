@@ -465,16 +465,5 @@
   "changelog.4f8d098583e4": "**[chỉ Windows]** Việc ghép cặp đổi tên của nhật ký USN trong `freally-journal-win` (giai đoạn 1) giờ xếp nửa tên CŨ của một lần đổi tên (và mọi bản ghi `FILE_DELETE`) vào loại **kết thúc**: phát ngay mà không cần `USN_REASON_CLOSE`. NTFS không phát bản ghi đóng cho phiên của tên cũ — ở đường dẫn đó không còn gì để chờ. Trước đây bộ phân loại trả về `Pending` cho các bản ghi `RENAME_OLD_NAME` thiếu `CLOSE`, bảng ghép cặp luôn rỗng, và bản ghi `RENAME_NEW_NAME | CLOSE` tương ứng âm thầm bị bỏ qua `?`. Hệ quả: `JournalEvent::Rename` chưa bao giờ được phát cho bất kỳ lần đổi tên nào trong cây. Lần chạy chẩn đoán lại trên một ổ NTFS thật đã xác nhận bản sửa; kiểm thử tích hợp `realtime_create_modify_rename_delete_round_trip` giờ đạt trọn vẹn và không còn bị `#[ignore]`.",
   "changelog.6924516bf9eb": "**[chỉ Windows]** `JournalEvent::Delete` giờ tra bảng ghép cặp đổi tên theo FRN trước khi quay về kết quả `build_path` của bản ghi. Windows hiện đại dùng thao tác xóa theo ngữ nghĩa POSIX qua `NtSetInformationFile`, vốn đổi tên tệp thành một tên tạm `$.dF{guid}` trước khi phát `FILE_DELETE`; nếu không tra như vậy, bên tiêu thụ sẽ thấy `Delete $.dF{guid}` thay vì `Delete <original_path>`. Đây là biện pháp phòng thủ: kiểm thử làm lộ ra lỗi đổi tên chỉ thấy hành vi `DeleteFile` cổ điển ở đây, nhưng đường POSIX có thể xảy ra trong các tình huống tệp bị khóa / giữa các tiến trình.",
   "changelog.6b2e8f83dd8e": "Ngừng hỗ trợ",
-  "changelog.43e7d9ac5463": "_(trống)_",
-  "changelog.261a0a91e8b7": "Cách cập nhật tệp này",
-  "changelog.7f595e71864a": "Mỗi giai đoạn phải thêm ít nhất một mục từ góc nhìn người dùng dưới `[Unreleased]` trước khi được đánh dấu là hoàn tất. Dùng các mục **Đã thêm / Đã thay đổi / Đã sửa / Ngừng hỗ trợ / Đã xóa / Bảo mật**. Nêu tên các crate và giấy phép mới. Đánh dấu thay đổi phá vỡ API bằng `**BREAKING:**` ở đầu.",
-  "changelog.421c995e549d": "Khi gắn thẻ một bản phát hành, đổi tên `[Unreleased]` thành `[X.Y.Z] — YYYY-MM-DD` và thêm một khối `[Unreleased]` mới.",
-  "changelog.d0320c0139a6": "Quy tắc đồng nhất giữa các nền tảng",
-  "changelog.453f4c970ef9": "Freally phát hành trên Windows, macOS và Linux từ v0.19.84. **Mỗi mục phải nêu rõ phạm vi nền tảng** bằng một tiền tố trong ngoặc vuông. Dùng một trong các tiền tố sau:",
-  "changelog.0242ad80ada4": "`[all platforms]` — thay đổi áp dụng cho Windows, macOS và Linux.",
-  "changelog.1a0018aa8db8": "`[Windows-only]`, `[macOS-only]`, `[Linux-only]` — công việc cho một hệ điều hành. Chấp nhận được giữa một giai đoạn; nên được cân bằng bởi các hệ điều hành khác ở các giai đoạn sau.",
-  "changelog.d6c3b60c9fed": "`[Windows + macOS]`, `[macOS + Linux]`, `[Windows + Linux]` — bao phủ một phần.",
-  "changelog.3211c26760b3": "**Nên** — tiền tố phạm vi rõ ràng:",
-  "changelog.40224131030f": "**Không nên** — không có tiền tố phạm vi (đợt rà soát giai đoạn sẽ từ chối):",
-  "changelog.70c52c7ae961": "Các đợt rà soát giai đoạn sẽ từ chối nhật ký thay đổi không nêu rõ phạm vi nền tảng."
+  "changelog.43e7d9ac5463": "_(trống)_"
 }

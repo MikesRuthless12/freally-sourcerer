@@ -465,16 +465,5 @@
   "changelog.4f8d098583e4": "**[solo Windows]** El emparejamiento de renombrados del diario USN en el `freally-journal-win` de la fase 1 ahora clasifica la mitad del nombre ANTIGUO de un renombrado (y cualquier registro `FILE_DELETE`) como **terminal**: se emite de inmediato sin exigir `USN_REASON_CLOSE`. NTFS no emite un registro de cierre para la sesión del nombre antiguo; no hay nada más que esperar en esa ruta. Antes, el clasificador devolvía `Pending` para los registros `RENAME_OLD_NAME` sin `CLOSE`, la tabla de emparejamiento seguía vacía y el registro `RENAME_NEW_NAME | CLOSE` correspondiente se perdía en silencio mediante `?`. Efecto neto: nunca se emitía `JournalEvent::Rename` para ningún renombrado dentro del árbol. Una nueva ejecución de diagnóstico en un volumen NTFS real confirmó la corrección; la prueba de integración `realtime_create_modify_rename_delete_round_trip` ahora pasa de extremo a extremo y ya no está marcada con `#[ignore]`.",
   "changelog.6924516bf9eb": "**[solo Windows]** `JournalEvent::Delete` ahora consulta la tabla de emparejamiento de renombrados por FRN antes de recurrir al resultado `build_path` del registro. Las versiones modernas de Windows usan eliminaciones con semántica POSIX mediante `NtSetInformationFile`, que internamente renombran el archivo a un nombre temporal `$.dF{guid}` antes de emitir `FILE_DELETE`; sin esta consulta, el consumidor vería `Delete $.dF{guid}` en lugar de `Delete <original_path>`. Es una medida defensiva: la prueba que destapó el error de renombrado vio aquí el comportamiento clásico de `DeleteFile`, pero la vía POSIX puede activarse en escenarios con archivos bloqueados o entre procesos.",
   "changelog.6b2e8f83dd8e": "Obsoleto",
-  "changelog.43e7d9ac5463": "_(vacío)_",
-  "changelog.261a0a91e8b7": "Cómo actualizar este archivo",
-  "changelog.7f595e71864a": "Cada fase debe añadir al menos una entrada desde la perspectiva del usuario bajo `[Unreleased]` antes de marcarse como completada. Usa las secciones **Añadido / Cambiado / Corregido / Obsoleto / Eliminado / Seguridad**. Cita los crates y las licencias nuevos. Marca primero las rupturas de API con `**BREAKING:**`.",
-  "changelog.421c995e549d": "Al etiquetar una versión, cambia el nombre de `[Unreleased]` a `[X.Y.Z] — YYYY-MM-DD` y añade un bloque `[Unreleased]` nuevo.",
-  "changelog.d0320c0139a6": "Regla de paridad multiplataforma",
-  "changelog.453f4c970ef9": "Freally se publica en Windows, macOS y Linux desde la v0.19.84. **Cada entrada debe indicar su alcance de plataforma** con un prefijo entre corchetes. Usa uno de estos:",
-  "changelog.0242ad80ada4": "`[all platforms]`: el cambio se aplica a Windows, macOS y Linux.",
-  "changelog.1a0018aa8db8": "`[Windows-only]`, `[macOS-only]`, `[Linux-only]`: trabajo para un solo sistema. Aceptable a mitad de fase; debería equilibrarse con los demás sistemas en fases posteriores.",
-  "changelog.d6c3b60c9fed": "`[Windows + macOS]`, `[macOS + Linux]`, `[Windows + Linux]`: cobertura parcial.",
-  "changelog.3211c26760b3": "**Sí**: prefijo de alcance explícito:",
-  "changelog.40224131030f": "**No**: sin prefijo de alcance (la revisión de fase lo rechazará):",
-  "changelog.70c52c7ae961": "Las revisiones de fase rechazarán los registros de cambios que no indiquen explícitamente el alcance de plataforma."
+  "changelog.43e7d9ac5463": "_(vacío)_"
 }

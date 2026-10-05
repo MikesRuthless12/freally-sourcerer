@@ -465,16 +465,5 @@
   "changelog.4f8d098583e4": "**[yalnızca Windows]** Aşama 1'in `freally-journal-win` içindeki USN günlüğü yeniden adlandırma eşleştirmesi artık bir yeniden adlandırmanın ESKİ ad yarısını (ve her `FILE_DELETE` kaydını) **son** olarak sınıflandırıyor: `USN_REASON_CLOSE` beklemeden hemen yayar. NTFS, eski ad oturumu için bir kapanış kaydı yaymaz — o yolda beklenecek başka bir şey yoktur. Önceden sınıflandırıcı, `CLOSE` içermeyen `RENAME_OLD_NAME` kayıtları için `Pending` döndürüyordu, eşleştirme tablosu boş kalıyordu ve eşleşen `RENAME_NEW_NAME | CLOSE` kaydı `?` ile sessizce düşüyordu. Net etki: ağaç içindeki hiçbir yeniden adlandırma için `JournalEvent::Rename` hiç yayılmadı. Gerçek bir NTFS birimi üzerinde yapılan tanılama çalıştırması düzeltmeyi doğruladı; `realtime_create_modify_rename_delete_round_trip` tümleştirme testi artık uçtan uca geçiyor ve artık `#[ignore]` ile işaretli değil.",
   "changelog.6924516bf9eb": "**[yalnızca Windows]** `JournalEvent::Delete` artık kaydın `build_path` sonucuna düşmeden önce yeniden adlandırma eşleştirme tablosuna FRN ile bakıyor. Modern Windows, `FILE_DELETE`'i vermeden önce dosyayı içeride `$.dF{guid}` geçici adına yeniden adlandıran POSIX anlamlı `NtSetInformationFile` silmelerini kullanır; bu arama olmadan tüketici `Delete <original_path>` yerine `Delete $.dF{guid}` görürdü. Önlem amaçlı: yeniden adlandırma hatasını ortaya çıkaran test burada klasik `DeleteFile` davranışı gördü, ama POSIX yolu kilitli dosya / işlemler arası senaryolarda devreye girebilir.",
   "changelog.6b2e8f83dd8e": "Kullanımdan kaldırıldı",
-  "changelog.43e7d9ac5463": "_(boş)_",
-  "changelog.261a0a91e8b7": "Bu dosya nasıl güncellenir",
-  "changelog.7f595e71864a": "Her aşama, tamamlandı olarak işaretlenmeden önce `[Unreleased]` altına en az bir kullanıcı bakış açısından girdi eklemelidir. **Eklendi / Değiştirildi / Düzeltildi / Kullanımdan kaldırıldı / Kaldırıldı / Güvenlik** bölümlerini kullanın. Yeni crate'leri ve lisansları belirtin. API kırılmalarını başta `**BREAKING:**` ile işaretleyin.",
-  "changelog.421c995e549d": "Bir sürümü etiketlerken `[Unreleased]` başlığını `[X.Y.Z] — YYYY-MM-DD` olarak yeniden adlandırın ve yeni bir `[Unreleased]` bloğu ekleyin.",
-  "changelog.d0320c0139a6": "Platformlar arası eşdeğerlik kuralı",
-  "changelog.453f4c970ef9": "Freally, v0.19.84'ten itibaren Windows, macOS ve Linux için gönderilir. **Her girdi platform kapsamını belirtmelidir**; bunu köşeli parantezli bir önekle yapın. Şunlardan birini kullanın:",
-  "changelog.0242ad80ada4": "`[all platforms]` — değişiklik Windows, macOS ve Linux için geçerlidir.",
-  "changelog.1a0018aa8db8": "`[Windows-only]`, `[macOS-only]`, `[Linux-only]` — tek işletim sistemine yönelik çalışma. Aşama ortasında kabul edilebilir; sonraki aşamalarda diğer işletim sistemleriyle dengelenmelidir.",
-  "changelog.d6c3b60c9fed": "`[Windows + macOS]`, `[macOS + Linux]`, `[Windows + Linux]` — kısmi kapsam.",
-  "changelog.3211c26760b3": "**Doğru** — açık kapsam öneki:",
-  "changelog.40224131030f": "**Yanlış** — kapsam öneki yok (aşama incelemesi reddeder):",
-  "changelog.70c52c7ae961": "Aşama incelemeleri, platform kapsamını açıkça belirtmeyen değişiklik günlüklerini reddeder."
+  "changelog.43e7d9ac5463": "_(boş)_"
 }

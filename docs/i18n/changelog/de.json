@@ -465,16 +465,5 @@
   "changelog.4f8d098583e4": "**[nur Windows]** Das Pairing von Umbenennungen im USN-Journal in `freally-journal-win` aus Phase 1 klassifiziert die Hälfte mit dem ALTEN Namen einer Umbenennung (und jeden `FILE_DELETE`-Datensatz) jetzt als **terminal**: sofort ausgeben, ohne `USN_REASON_CLOSE` zu verlangen. NTFS gibt für die Sitzung des alten Namens keinen abschließenden Datensatz aus — auf diesem Pfad gibt es nichts mehr abzuwarten. Zuvor lieferte der Klassifizierer für `RENAME_OLD_NAME`-Datensätze ohne `CLOSE` den Wert `Pending`, die Pairing-Tabelle blieb leer, und der passende Datensatz `RENAME_NEW_NAME | CLOSE` ging über `?` stillschweigend verloren. Unterm Strich: `JournalEvent::Rename` wurde für keine Umbenennung innerhalb des Baums je ausgegeben. Ein Diagnoselauf auf einem echten NTFS-Datenträger bestätigte die Korrektur; der Integrationstest `realtime_create_modify_rename_delete_round_trip` besteht jetzt durchgängig und ist nicht mehr mit `#[ignore]` markiert.",
   "changelog.6924516bf9eb": "**[nur Windows]** `JournalEvent::Delete` konsultiert jetzt die Pairing-Tabelle für Umbenennungen anhand der FRN, bevor es auf das Ergebnis von `build_path` des Datensatzes zurückfällt. Modernes Windows verwendet Löschvorgänge über `NtSetInformationFile` mit POSIX-Semantik, die die Datei intern in einen temporären Namen `$.dF{guid}` umbenennen, bevor `FILE_DELETE` ausgelöst wird; ohne dieses Nachschlagen sähe der Konsument `Delete $.dF{guid}` statt `Delete <original_path>`. Defensiv: Der Test, der den Umbenennungsfehler aufdeckte, sah hier klassisches `DeleteFile`-Verhalten, aber der POSIX-Pfad kann in Szenarien mit gesperrten Dateien oder über Prozessgrenzen hinweg greifen.",
   "changelog.6b2e8f83dd8e": "Veraltet",
-  "changelog.43e7d9ac5463": "_(leer)_",
-  "changelog.261a0a91e8b7": "So wird diese Datei aktualisiert",
-  "changelog.7f595e71864a": "Jede Phase muss mindestens einen Eintrag aus Benutzersicht unter `[Unreleased]` hinzufügen, bevor sie als abgeschlossen markiert wird. Verwenden Sie die Abschnitte **Hinzugefügt / Geändert / Behoben / Veraltet / Entfernt / Sicherheit**. Nennen Sie neue Crates und Lizenzen. Kennzeichnen Sie API-Brüche vorneweg mit `**BREAKING:**`.",
-  "changelog.421c995e549d": "Benennen Sie beim Taggen eines Releases `[Unreleased]` in `[X.Y.Z] — YYYY-MM-DD` um und fügen Sie einen frischen `[Unreleased]`-Block hinzu.",
-  "changelog.d0320c0139a6": "Regel zur plattformübergreifenden Gleichwertigkeit",
-  "changelog.453f4c970ef9": "Freally wird ab v0.19.84 für Windows, macOS und Linux ausgeliefert. **Jeder Eintrag muss seinen Plattformumfang ausweisen**, und zwar mit einem Präfix in eckigen Klammern. Verwenden Sie eines der folgenden:",
-  "changelog.0242ad80ada4": "`[all platforms]` — die Änderung gilt für Windows, macOS und Linux.",
-  "changelog.1a0018aa8db8": "`[Windows-only]`, `[macOS-only]`, `[Linux-only]` — Arbeit für ein einzelnes Betriebssystem. Mitten in einer Phase akzeptabel; sollte in den folgenden Phasen durch die anderen Betriebssysteme ausgeglichen werden.",
-  "changelog.d6c3b60c9fed": "`[Windows + macOS]`, `[macOS + Linux]`, `[Windows + Linux]` — teilweise Abdeckung.",
-  "changelog.3211c26760b3": "**Richtig** — ausdrückliches Plattformpräfix:",
-  "changelog.40224131030f": "**Falsch** — kein Plattformpräfix (das Phasen-Review lehnt das ab):",
-  "changelog.70c52c7ae961": "Phasen-Reviews lehnen Changelogs ohne ausdrücklichen Plattformumfang ab."
+  "changelog.43e7d9ac5463": "_(leer)_"
 }

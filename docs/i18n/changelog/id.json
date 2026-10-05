@@ -465,16 +465,5 @@
   "changelog.4f8d098583e4": "**[khusus Windows]** Pemasangan rename journal USN pada `freally-journal-win` Fase 1 kini mengklasifikasikan bagian nama-LAMA dari sebuah rename (dan rekaman `FILE_DELETE` apa pun) sebagai **terminal**: langsung dipancarkan tanpa mensyaratkan `USN_REASON_CLOSE`. NTFS tidak memancarkan rekaman penutup untuk sesi nama lama — tidak ada lagi yang perlu ditunggu di path itu. Sebelumnya pengklasifikasi mengembalikan `Pending` untuk rekaman `RENAME_OLD_NAME` yang tidak memiliki `CLOSE`, tabel pemasangan tetap kosong, dan rekaman `RENAME_NEW_NAME | CLOSE` yang sepadan dibuang diam-diam melalui `?`. Dampak bersihnya: `JournalEvent::Rename` tidak pernah dipancarkan untuk rename apa pun di dalam tree. Uji ulang diagnostik pada volume NTFS sungguhan mengonfirmasi perbaikannya; tes integrasi `realtime_create_modify_rename_delete_round_trip` kini lulus dari ujung ke ujung dan tidak lagi diberi `#[ignore]`.",
   "changelog.6924516bf9eb": "**[khusus Windows]** `JournalEvent::Delete` kini merujuk tabel pemasangan rename berdasarkan FRN sebelum beralih ke hasil `build_path` milik rekaman. Windows modern memakai penghapusan `NtSetInformationFile` bersemantik POSIX yang secara internal mengganti nama berkas menjadi nama sementara `$.dF{guid}` sebelum mengeluarkan `FILE_DELETE`; tanpa pencarian ini konsumen akan melihat `Delete $.dF{guid}` alih-alih `Delete <original_path>`. Defensif: tes yang mengungkap bug rename melihat perilaku `DeleteFile` klasik di sini, tetapi jalur POSIX dapat terpicu dalam skenario berkas terkunci / lintas proses.",
   "changelog.6b2e8f83dd8e": "Usang",
-  "changelog.43e7d9ac5463": "_(kosong)_",
-  "changelog.261a0a91e8b7": "Cara memperbarui berkas ini",
-  "changelog.7f595e71864a": "Setiap fase harus menambahkan setidaknya satu entri dari sudut pandang pengguna di bawah `[Unreleased]` sebelum ditandai selesai. Gunakan bagian **Ditambahkan / Diubah / Diperbaiki / Usang / Dihapus / Keamanan**. Sebutkan crate dan lisensi baru. Tandai perubahan API yang merusak kompatibilitas dengan `**BREAKING:**` di awal.",
-  "changelog.421c995e549d": "Saat memberi tag rilis, ganti nama `[Unreleased]` menjadi `[X.Y.Z] — YYYY-MM-DD` dan tambahkan blok `[Unreleased]` baru.",
-  "changelog.d0320c0139a6": "Aturan kesetaraan lintas platform",
-  "changelog.453f4c970ef9": "Freally dirilis di Windows, macOS, dan Linux sejak v0.19.84. **Setiap entri harus menyebutkan cakupan platform** dengan prefiks dalam kurung siku. Gunakan salah satu dari:",
-  "changelog.0242ad80ada4": "`[all platforms]` — perubahan berlaku untuk Windows, macOS, dan Linux.",
-  "changelog.1a0018aa8db8": "`[Windows-only]`, `[macOS-only]`, `[Linux-only]` — pekerjaan untuk satu OS. Dapat diterima di tengah fase; sebaiknya diimbangi oleh OS lain pada fase-fase berikutnya.",
-  "changelog.d6c3b60c9fed": "`[Windows + macOS]`, `[macOS + Linux]`, `[Windows + Linux]` — cakupan parsial.",
-  "changelog.3211c26760b3": "**Lakukan** — prefiks cakupan eksplisit:",
-  "changelog.40224131030f": "**Jangan** — tanpa prefiks cakupan (tinjauan fase akan menolaknya):",
-  "changelog.70c52c7ae961": "Tinjauan fase akan menolak changelog tanpa cakupan platform yang eksplisit."
+  "changelog.43e7d9ac5463": "_(kosong)_"
 }

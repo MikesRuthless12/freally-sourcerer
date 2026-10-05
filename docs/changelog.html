@@ -53,7 +53,7 @@
 <div class="wrap changelog">
 <nav class="changelog__rail" data-spy aria-label="Versions" data-i18n-attr="aria-label:kit.changelog.versions">
 <span class="label" data-i18n="kit.changelog.versions">Versions</span>
-<ol><li><a href="#unreleased">Unreleased</a></li><li><a href="#0-23-2-2026-08-19-updater-key-rotation-and-ci-repair">v0.23.2</a></li><li><a href="#0-23-1-2026-08-19-build-4-groundwork-the-build-3-handoff-closed-out">v0.23.1</a></li><li><a href="#0-23-0-2026-08-03-build-3-must-have-stable-gate-slice-3-of-3">v0.23.0</a></li><li><a href="#0-22-0-2026-08-02-build-2-must-have-stable-gate-slice-2-of-3">v0.22.0</a></li><li><a href="#0-21-0-2026-07-31-build-1-must-have-stable-gate-slice-1-of-3">v0.21.0</a></li><li><a href="#0-20-1-2026-07-10">v0.20.1</a></li><li><a href="#0-20-0-2026-07-01">v0.20.0</a></li><li><a href="#0-19-84-2026-06-21-phases-0-12-the-first-public-build">v0.19.84</a></li><li><a href="#how-to-update-this-file">How to update this file</a></li></ol>
+<ol><li><a href="#unreleased" data-i18n="kit.changelog.unreleased">Unreleased</a></li><li><a href="#0-23-2-2026-08-19-updater-key-rotation-and-ci-repair">v0.23.2</a></li><li><a href="#0-23-1-2026-08-19-build-4-groundwork-the-build-3-handoff-closed-out">v0.23.1</a></li><li><a href="#0-23-0-2026-08-03-build-3-must-have-stable-gate-slice-3-of-3">v0.23.0</a></li><li><a href="#0-22-0-2026-08-02-build-2-must-have-stable-gate-slice-2-of-3">v0.22.0</a></li><li><a href="#0-21-0-2026-07-31-build-1-must-have-stable-gate-slice-1-of-3">v0.21.0</a></li><li><a href="#0-20-1-2026-07-10">v0.20.1</a></li><li><a href="#0-20-0-2026-07-01">v0.20.0</a></li><li><a href="#0-19-84-2026-06-21-phases-0-12-the-first-public-build">v0.19.84</a></li></ol>
 </nav>
 <div class="releases"><article class="release release--latest" id="unreleased">
 <h2 class="release__head" data-i18n-html="changelog.69c6a54708de"><span class="release__meta"><span class="release__ver">Unreleased</span></span></h2>
@@ -734,24 +734,6 @@
 <ul>
 <li data-i18n-html="changelog.43e7d9ac5463">_(empty)_</li>
 </ul>
-</article>
-<article class="release" id="how-to-update-this-file">
-<h2 class="release__head" data-i18n-html="changelog.261a0a91e8b7"><span class="release__title">How to update this file</span></h2>
-<p data-i18n-html="changelog.7f595e71864a">Every phase must add at least one user-perspective entry under <code>[Unreleased]</code> before being marked complete. Use sections <strong>Added / Changed / Fixed / Deprecated / Removed / Security</strong>. Cite new crates and licences. Mark API breaks <code>**BREAKING:**</code> first.</p>
-<p data-i18n-html="changelog.421c995e549d">When tagging a release, rename <code>[Unreleased]</code> to <code>[X.Y.Z] — YYYY-MM-DD</code> and add a fresh <code>[Unreleased]</code> block.</p>
-<h3 id="how-to-update-this-file-cross-platform-parity-rule" data-i18n-html="changelog.d0320c0139a6">Cross-platform parity rule</h3>
-<p data-i18n-html="changelog.453f4c970ef9">Freally ships on Windows, macOS, and Linux from v0.19.84. <strong>Every entry must call out platform scope</strong> with a bracketed prefix. Use one of:</p>
-<ul>
-<li data-i18n-html="changelog.0242ad80ada4"><code>[all platforms]</code> — change applies to Windows, macOS, and Linux.</li>
-<li data-i18n-html="changelog.1a0018aa8db8"><code>[Windows-only]</code>, <code>[macOS-only]</code>, <code>[Linux-only]</code> — single-OS work. Acceptable mid-phase; should be balanced by the other OSes in subsequent phases.</li>
-<li data-i18n-html="changelog.d6c3b60c9fed"><code>[Windows + macOS]</code>, <code>[macOS + Linux]</code>, <code>[Windows + Linux]</code> — partial coverage.</li>
-</ul>
-<p data-i18n-html="changelog.3211c26760b3"><strong>Do</strong> — explicit scope prefix:</p>
-<pre><code>Added — [all platforms] Filename-similarity lens via bigram MinHash.
-Added — [Windows-only] NTFS USN journal subscriber.</code></pre>
-<p data-i18n-html="changelog.40224131030f"><strong>Don't</strong> — no scope prefix (phase review will reject):</p>
-<pre><code>Added — Filename-similarity lens.</code></pre>
-<p data-i18n-html="changelog.70c52c7ae961">Phase reviews will reject changelogs without explicit platform scope.</p>
 </article></div>
 </div>
 </section>

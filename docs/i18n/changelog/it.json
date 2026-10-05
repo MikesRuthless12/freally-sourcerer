@@ -465,16 +465,5 @@
   "changelog.4f8d098583e4": "**[solo Windows]** L'abbinamento delle rinomine del journal USN in `freally-journal-win` della Fase 1 ora classifica la metà con il VECCHIO nome di una rinomina (e qualsiasi record `FILE_DELETE`) come **terminale**: la emette subito senza richiedere `USN_REASON_CLOSE`. NTFS non emette un record di chiusura per la sessione del vecchio nome: su quel percorso non c'è altro da attendere. In precedenza il classificatore restituiva `Pending` per i record `RENAME_OLD_NAME` privi di `CLOSE`, la tabella di abbinamento restava vuota e il record corrispondente `RENAME_NEW_NAME | CLOSE` veniva scartato in silenzio tramite `?`. Effetto netto: `JournalEvent::Rename` non veniva mai emesso per nessuna rinomina all'interno dell'albero. Una nuova esecuzione diagnostica su un vero volume NTFS ha confermato la correzione; il test di integrazione `realtime_create_modify_rename_delete_round_trip` ora passa end-to-end e non è più marcato `#[ignore]`.",
   "changelog.6924516bf9eb": "**[solo Windows]** `JournalEvent::Delete` ora consulta la tabella di abbinamento delle rinomine tramite FRN prima di ripiegare sul risultato di `build_path` del record. Windows moderno usa eliminazioni `NtSetInformationFile` con semantica POSIX, che internamente rinominano il file con un nome temporaneo `$.dF{guid}` prima di emettere `FILE_DELETE`; senza questa ricerca il consumatore vedrebbe `Delete $.dF{guid}` invece di `Delete <original_path>`. Misura difensiva: il test che ha fatto emergere il bug delle rinomine ha osservato qui il classico comportamento di `DeleteFile`, ma il percorso POSIX può attivarsi in scenari con file bloccati / tra processi diversi.",
   "changelog.6b2e8f83dd8e": "Deprecazioni",
-  "changelog.43e7d9ac5463": "_(vuoto)_",
-  "changelog.261a0a91e8b7": "Come aggiornare questo file",
-  "changelog.7f595e71864a": "Ogni fase deve aggiungere almeno una voce dal punto di vista dell'utente sotto `[Unreleased]` prima di essere segnata come completata. Usa le sezioni **Aggiunte / Modifiche / Correzioni / Deprecazioni / Rimozioni / Sicurezza**. Cita i nuovi crate e le licenze. Contrassegna le modifiche incompatibili delle API anteponendo `**BREAKING:**`.",
-  "changelog.421c995e549d": "Quando si tagga una release, rinomina `[Unreleased]` in `[X.Y.Z] — YYYY-MM-DD` e aggiungi un nuovo blocco `[Unreleased]`.",
-  "changelog.d0320c0139a6": "Regola di parità multipiattaforma",
-  "changelog.453f4c970ef9": "Freally è distribuito su Windows, macOS e Linux dalla v0.19.84. **Ogni voce deve indicare l'ambito di piattaforma** con un prefisso tra parentesi quadre. Usa uno dei seguenti:",
-  "changelog.0242ad80ada4": "`[all platforms]` — la modifica si applica a Windows, macOS e Linux.",
-  "changelog.1a0018aa8db8": "`[Windows-only]`, `[macOS-only]`, `[Linux-only]` — lavoro su un solo sistema operativo. Accettabile a metà fase; dovrebbe essere bilanciato dagli altri sistemi operativi nelle fasi successive.",
-  "changelog.d6c3b60c9fed": "`[Windows + macOS]`, `[macOS + Linux]`, `[Windows + Linux]` — copertura parziale.",
-  "changelog.3211c26760b3": "**Da fare** — prefisso di ambito esplicito:",
-  "changelog.40224131030f": "**Da non fare** — nessun prefisso di ambito (la revisione di fase lo rifiuterà):",
-  "changelog.70c52c7ae961": "Le revisioni di fase rifiuteranno i changelog senza un ambito di piattaforma esplicito."
+  "changelog.43e7d9ac5463": "_(vuoto)_"
 }

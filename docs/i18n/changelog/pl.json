@@ -465,16 +465,5 @@
   "changelog.4f8d098583e4": "**[tylko Windows]** Parowanie zmian nazw w dzienniku USN w `freally-journal-win` z fazy 1 klasyfikuje teraz połówkę ze STARĄ nazwą (i każdy rekord `FILE_DELETE`) jako **końcową**: emituje ją natychmiast, bez wymagania `USN_REASON_CLOSE`. NTFS nie emituje rekordu zamykającego dla sesji starej nazwy — na tej ścieżce nie ma już na co czekać. Wcześniej klasyfikator zwracał `Pending` dla rekordów `RENAME_OLD_NAME` bez `CLOSE`, tabela parowania pozostawała pusta, a pasujący rekord `RENAME_NEW_NAME | CLOSE` po cichu przepadał przez `?`. Efekt netto: `JournalEvent::Rename` nigdy nie był emitowany dla żadnej zmiany nazwy w drzewie. Ponowne uruchomienie diagnostyczne na prawdziwym woluminie NTFS potwierdziło poprawkę; test integracyjny `realtime_create_modify_rename_delete_round_trip` przechodzi teraz od początku do końca i nie jest już oznaczony `#[ignore]`.",
   "changelog.6924516bf9eb": "**[tylko Windows]** `JournalEvent::Delete` sprawdza teraz tabelę parowania zmian nazw według FRN, zanim wróci do wyniku `build_path` rekordu. Nowoczesny Windows używa usuwania przez `NtSetInformationFile` z semantyką POSIX, które wewnętrznie zmienia nazwę pliku na tymczasową `$.dF{guid}` przed wydaniem `FILE_DELETE`; bez tego sprawdzenia konsument zobaczyłby `Delete $.dF{guid}` zamiast `Delete <original_path>`. Zabezpieczenie na zapas: test, który ujawnił błąd zmiany nazw, widział tu klasyczne zachowanie `DeleteFile`, ale ścieżka POSIX może zadziałać w scenariuszach z zablokowanymi plikami / między procesami.",
   "changelog.6b2e8f83dd8e": "Przestarzałe",
-  "changelog.43e7d9ac5463": "_(puste)_",
-  "changelog.261a0a91e8b7": "Jak aktualizować ten plik",
-  "changelog.7f595e71864a": "Każda faza, zanim zostanie oznaczona jako ukończona, musi dodać co najmniej jeden wpis z perspektywy użytkownika w `[Unreleased]`. Używaj sekcji **Dodano / Zmieniono / Naprawiono / Przestarzałe / Usunięto / Bezpieczeństwo**. Wymieniaj nowe crate'y i licencje. Zmiany łamiące API oznaczaj na początku przez `**BREAKING:**`.",
-  "changelog.421c995e549d": "Przy tagowaniu wydania zmień nazwę `[Unreleased]` na `[X.Y.Z] — YYYY-MM-DD` i dodaj nowy blok `[Unreleased]`.",
-  "changelog.d0320c0139a6": "Zasada zgodności między platformami",
-  "changelog.453f4c970ef9": "Od v0.19.84 Freally jest dostarczany dla Windows, macOS i Linuksa. **Każdy wpis musi określać zakres platform** prefiksem w nawiasach kwadratowych. Użyj jednego z:",
-  "changelog.0242ad80ada4": "`[all platforms]` — zmiana dotyczy Windows, macOS i Linuksa.",
-  "changelog.1a0018aa8db8": "`[Windows-only]`, `[macOS-only]`, `[Linux-only]` — praca dla jednego systemu. Dopuszczalna w trakcie fazy; powinna zostać zrównoważona przez pozostałe systemy w kolejnych fazach.",
-  "changelog.d6c3b60c9fed": "`[Windows + macOS]`, `[macOS + Linux]`, `[Windows + Linux]` — częściowe pokrycie.",
-  "changelog.3211c26760b3": "**Tak** — wyraźny prefiks zakresu:",
-  "changelog.40224131030f": "**Nie** — brak prefiksu zakresu (przegląd fazy to odrzuci):",
-  "changelog.70c52c7ae961": "Przeglądy faz odrzucają dzienniki zmian bez wyraźnie określonego zakresu platform."
+  "changelog.43e7d9ac5463": "_(puste)_"
 }

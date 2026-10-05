@@ -465,16 +465,5 @@
   "changelog.4f8d098583e4": "**[केवल Windows]** चरण 1 के `freally-journal-win` में USN-journal rename जोड़ी अब rename के पुराने-नाम वाले हिस्से (और किसी भी `FILE_DELETE` रिकॉर्ड) को **अंतिम** मानती है: `USN_REASON_CLOSE` की प्रतीक्षा किए बिना तुरंत भेजें। NTFS पुराने-नाम वाले सत्र के लिए कोई समापन रिकॉर्ड नहीं भेजता — उस पथ पर प्रतीक्षा करने को और कुछ नहीं है। पहले classifier `CLOSE` रहित `RENAME_OLD_NAME` रिकॉर्ड के लिए `Pending` लौटाता था, जोड़ी तालिका ख़ाली रहती थी, और मेल खाता `RENAME_NEW_NAME | CLOSE` रिकॉर्ड `?` से चुपचाप गिर जाता था। कुल प्रभाव: ट्री के भीतर किसी भी rename के लिए `JournalEvent::Rename` कभी भेजा ही नहीं गया। असली NTFS वॉल्यूम पर निदान के लिए दोबारा चलाने से सुधार की पुष्टि हुई; integration टेस्ट `realtime_create_modify_rename_delete_round_trip` अब शुरू से अंत तक पास होता है और अब `#[ignore]` नहीं है।",
   "changelog.6924516bf9eb": "**[केवल Windows]** `JournalEvent::Delete` अब रिकॉर्ड के `build_path` परिणाम पर लौटने से पहले FRN के आधार पर rename जोड़ी तालिका देखता है। आधुनिक Windows POSIX-अर्थ वाले `NtSetInformationFile` deletes उपयोग करता है, जो `FILE_DELETE` जारी करने से पहले फ़ाइल का नाम भीतर ही भीतर एक `$.dF{guid}` temp नाम में बदल देते हैं; इस lookup के बिना consumer को `Delete <original_path>` के बजाय `Delete $.dF{guid}` दिखता। बचाव के तौर पर: जिस टेस्ट ने rename बग पकड़ा, उसने यहाँ क्लासिक `DeleteFile` व्यवहार देखा, पर POSIX पथ file-locked / cross-process स्थितियों में चल सकता है।",
   "changelog.6b2e8f83dd8e": "अप्रचलित",
-  "changelog.43e7d9ac5463": "_(ख़ाली)_",
-  "changelog.261a0a91e8b7": "इस फ़ाइल को कैसे अपडेट करें",
-  "changelog.7f595e71864a": "पूरा चिह्नित होने से पहले हर चरण को `[Unreleased]` के अंतर्गत उपयोगकर्ता के दृष्टिकोण से कम से कम एक प्रविष्टि जोड़नी होगी। **जोड़ा गया / बदला गया / ठीक किया गया / अप्रचलित / हटाया गया / सुरक्षा** अनुभाग उपयोग करें। नए crates और लाइसेंस बताएँ। API में टूटने वाले बदलावों को सबसे पहले `**BREAKING:**` से चिह्नित करें।",
-  "changelog.421c995e549d": "रिलीज़ टैग करते समय `[Unreleased]` का नाम बदलकर `[X.Y.Z] — YYYY-MM-DD` करें और एक नया `[Unreleased]` ब्लॉक जोड़ें।",
-  "changelog.d0320c0139a6": "क्रॉस-प्लेटफ़ॉर्म समानता नियम",
-  "changelog.453f4c970ef9": "Freally, v0.19.84 से Windows, macOS और Linux पर शिप होता है। **हर प्रविष्टि में प्लेटफ़ॉर्म दायरा स्पष्ट बताना ज़रूरी है**, कोष्ठक वाले prefix के साथ। इनमें से एक उपयोग करें:",
-  "changelog.0242ad80ada4": "`[all platforms]` — बदलाव Windows, macOS और Linux पर लागू होता है।",
-  "changelog.1a0018aa8db8": "`[Windows-only]`, `[macOS-only]`, `[Linux-only]` — एकल-OS काम। चरण के बीच स्वीकार्य; बाद के चरणों में दूसरे OS से संतुलित होना चाहिए।",
-  "changelog.d6c3b60c9fed": "`[Windows + macOS]`, `[macOS + Linux]`, `[Windows + Linux]` — आंशिक कवरेज।",
-  "changelog.3211c26760b3": "**करें** — स्पष्ट दायरा prefix:",
-  "changelog.40224131030f": "**न करें** — कोई दायरा prefix नहीं (चरण समीक्षा अस्वीकार कर देगी):",
-  "changelog.70c52c7ae961": "चरण समीक्षाएँ स्पष्ट प्लेटफ़ॉर्म दायरे के बिना वाले changelogs अस्वीकार कर देंगी।"
+  "changelog.43e7d9ac5463": "_(ख़ाली)_"
 }

@@ -465,16 +465,5 @@
   "changelog.4f8d098583e4": "**[仅 Windows]** 第 1 阶段 `freally-journal-win` 中 USN 日志的重命名配对，现在把重命名的旧名称一半（以及任何 `FILE_DELETE` 记录）归类为**终结态**：立即发出，无需等待 `USN_REASON_CLOSE`。NTFS 不会为旧名称会话发出关闭记录——这条路径上已经没有什么可等的了。此前分类器对缺少 `CLOSE` 的 `RENAME_OLD_NAME` 记录返回 `Pending`，配对表始终为空，而对应的 `RENAME_NEW_NAME | CLOSE` 记录则通过 `?` 被悄悄丢弃。最终结果：任何树内重命名都从未发出过 `JournalEvent::Rename`。在真实 NTFS 卷上重新运行诊断证实了修复；集成测试 `realtime_create_modify_rename_delete_round_trip` 现在端到端通过，不再标记为 `#[ignore]`。",
   "changelog.6924516bf9eb": "**[仅 Windows]** `JournalEvent::Delete` 现在会先按 FRN 查询重命名配对表，再回退到记录的 `build_path` 结果。现代 Windows 使用具有 POSIX 语义的 `NtSetInformationFile` 删除，它在发出 `FILE_DELETE` 之前，会在内部把文件重命名为临时名称 `$.dF{guid}`；没有这次查询，使用方看到的会是 `Delete $.dF{guid}`，而不是 `Delete <original_path>`。这是防御性措施：暴露出重命名问题的那个测试在这里观察到的是经典的 `DeleteFile` 行为，但在文件被锁定 / 跨进程的场景下，POSIX 路径可能会触发。",
   "changelog.6b2e8f83dd8e": "已弃用",
-  "changelog.43e7d9ac5463": "_(空)_",
-  "changelog.261a0a91e8b7": "如何更新本文件",
-  "changelog.7f595e71864a": "每个阶段在标记为完成之前，都必须在 `[Unreleased]` 下至少添加一条面向用户视角的条目。请使用 **新增 / 变更 / 修复 / 弃用 / 移除 / 安全** 这几个小节。注明新增的 crate 及其许可证。API 破坏性变更以 `**BREAKING:**` 开头标注。",
-  "changelog.421c995e549d": "为版本打标签时，把 `[Unreleased]` 重命名为 `[X.Y.Z] — YYYY-MM-DD`，并新增一个空的 `[Unreleased]` 区块。",
-  "changelog.d0320c0139a6": "跨平台一致性规则",
-  "changelog.453f4c970ef9": "从 v0.19.84 起，Freally 在 Windows、macOS 和 Linux 上发布。**每条条目都必须用方括号前缀标明平台范围**。请使用以下之一：",
-  "changelog.0242ad80ada4": "`[all platforms]`——更改适用于 Windows、macOS 和 Linux。",
-  "changelog.1a0018aa8db8": "`[Windows-only]`、`[macOS-only]`、`[Linux-only]`——仅针对单一操作系统的工作。阶段进行中可以接受；应在后续阶段为其他操作系统补齐。",
-  "changelog.d6c3b60c9fed": "`[Windows + macOS]`、`[macOS + Linux]`、`[Windows + Linux]`——部分覆盖。",
-  "changelog.3211c26760b3": "**正确做法**——明确的范围前缀：",
-  "changelog.40224131030f": "**错误做法**——没有范围前缀（阶段审查会拒绝）：",
-  "changelog.70c52c7ae961": "阶段审查会拒绝没有明确标注平台范围的更新日志。"
+  "changelog.43e7d9ac5463": "_(空)_"
 }
