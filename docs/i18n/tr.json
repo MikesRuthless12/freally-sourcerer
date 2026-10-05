@@ -142,12 +142,7 @@
   "featuresPage.why.everything.title": "Zaten bildiklerinize saygı duyar",
   "featuresPage.why.everything.body": "Everything'in söz dizimi, filtreleri ve dosya listeleri orada nasıl davranıyorsa burada da öyle davranır ve bu testlerle denetlenir; böylece yılların alışkanlıkları iki işletim sistemine daha taşınır.",
   "featuresPage.coming.title": "Hâlâ gelecek olanlar",
-  "featuresPage.coming.intro": "Açıkça söylüyoruz, çünkü eksiklerini gizleyen bir özellik listesi okunmaya değmez. Bu sayfa 1.0 sürümünü anlatır ve Sourcerer her seferinde bir sürüm olmak üzere yapılır: 0.23'ten sonraki sürümler henüz gelmedi. 1.0'a giden yoldaki her biri durumuyla işaretlenmiştir.",
-  "featuresPage.coming.lenses": "Beş mercekten ikisi — dosyaların içindeki metin ve yalnızca yakın olan adlar — yapıldı ancak henüz aramaya bağlanmadı. 1.0'da yer aldıkları için bu sayfadalar.",
-  "featuresPage.coming.done": "derlenmiş ve etiketlenmiş, ama indirilebilir değil",
-  "featuresPage.coming.planned": "henüz yapılacak, 1.0 yolunda",
-  "featuresPage.coming.goal": "1.0 sürümünün kendisi ve bu sitenin sunacağı ilk indirmeler",
-  "featuresPage.coming.ladder": "1.0'a giden yoldaki her basamağı görün",
+  "featuresPage.coming.intro": "Açıkça söylüyoruz, çünkü eksiklerini gizleyen bir özellik listesi okunmaya değmez. Bu sayfa 1.0 sürümünü anlatır ve Sourcerer her seferinde bir sürüm olmak üzere yapılır: 0.23'ten sonraki sürümler henüz gelmedi. 1.0'a giden yoldaki her biri durumuyla işaretlenmiştir. Beş mercekten ikisi — dosyaların içindeki metin ve yalnızca yakın olan adlar — yapıldı ancak henüz aramaya bağlanmadı. 1.0'da yer aldıkları için bu sayfadalar.",
   "featuresPage.limits.title": "1.0'ın yapmadıkları",
   "featuresPage.limits.headers": "Özellikleri yalnızca dosya başlıklarından okur: bunları bulmak için resimlerin kodunu çözmez, video oynatmaz ya da belgeleri işlemez; bu yüzden başlığın taşımadığı bir özellikte arama yapılamaz.",
   "featuresPage.limits.firstIndex": "macOS ve Linux'ta ilk dizinleme her klasörü dolaşır; bu yüzden büyük bir diskte saniyeler değil dakikalar sürer.",
@@ -278,6 +273,5 @@
   "site.tagline": "Tek arama. Her kaynak. Her işletim sistemi.",
   "hero.headline": "<span class=\"hl-muted\">Tek arama.</span> <span class=\"hl-bright\">Her kaynak. Her işletim sistemi.</span>",
   "featuresPage.compare.summaryTitle": "Kısacası",
-  "featuresPage.compare.theyWinTitle": "Onların üstün olduğu yerler",
-  "featuresPage.coming.statesTitle": "Durumların anlamı"
+  "featuresPage.compare.theyWinTitle": "Onların üstün olduğu yerler"
 }

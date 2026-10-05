@@ -142,12 +142,7 @@
   "featuresPage.why.everything.title": "Respeta lo que ya sabes",
   "featuresPage.why.everything.body": "La sintaxis, los filtros y las listas de archivos de Everything se comportan como allí, comprobado por pruebas, así que los hábitos de años se trasladan, a dos sistemas operativos más.",
   "featuresPage.coming.title": "Lo que aún está por llegar",
-  "featuresPage.coming.intro": "Dicho sin rodeos, porque una lista de funciones que esconde sus carencias no merece la pena leerse. Esta página describe la versión 1.0, y Sourcerer se construye versión a versión: las versiones posteriores a la 0.23 aún están por llegar. Cada una de las del camino hacia la 1.0 está marcada con su estado.",
-  "featuresPage.coming.lenses": "Dos de las cinco lentes —el texto dentro de los archivos y los nombres que solo se parecen— están construidas pero aún no están conectadas a la búsqueda. Están en esta página porque forman parte de la 1.0.",
-  "featuresPage.coming.done": "compilado y etiquetado, pero no es una descarga",
-  "featuresPage.coming.planned": "aún por construir, de camino a la 1.0",
-  "featuresPage.coming.goal": "la versión 1.0 en sí, y las primeras descargas que ofrecerá este sitio",
-  "featuresPage.coming.ladder": "Ver cada peldaño del camino hacia la 1.0",
+  "featuresPage.coming.intro": "Dicho sin rodeos, porque una lista de funciones que esconde sus carencias no merece la pena leerse. Esta página describe la versión 1.0, y Sourcerer se construye versión a versión: las versiones posteriores a la 0.23 aún están por llegar. Cada una de las del camino hacia la 1.0 está marcada con su estado. Dos de las cinco lentes —el texto dentro de los archivos y los nombres que solo se parecen— están construidas pero aún no están conectadas a la búsqueda. Están en esta página porque forman parte de la 1.0.",
   "featuresPage.limits.title": "Lo que la 1.0 no hace",
   "featuresPage.limits.headers": "Solo lee las propiedades de las cabeceras de los archivos: no decodifica imágenes, ni reproduce vídeo, ni renderiza documentos para encontrarlas, así que una propiedad que no esté en la cabecera no se puede buscar.",
   "featuresPage.limits.firstIndex": "En macOS y Linux, el primer índice recorre todas las carpetas, así que en un disco grande tarda minutos en lugar de segundos.",
@@ -278,6 +273,5 @@
   "site.tagline": "Una búsqueda. Todas las fuentes. Todos los sistemas.",
   "hero.headline": "<span class=\"hl-muted\">Una búsqueda.</span> <span class=\"hl-bright\">Todas las fuentes. Todos los sistemas.</span>",
   "featuresPage.compare.summaryTitle": "En resumen",
-  "featuresPage.compare.theyWinTitle": "Dónde ganan ellos",
-  "featuresPage.coming.statesTitle": "Qué significan los estados"
+  "featuresPage.compare.theyWinTitle": "Dónde ganan ellos"
 }

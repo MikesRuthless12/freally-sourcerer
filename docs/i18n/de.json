@@ -142,12 +142,7 @@
   "featuresPage.why.everything.title": "Es respektiert, was du schon kannst",
   "featuresPage.why.everything.body": "Syntax, Filter und Dateilisten von Everything verhalten sich wie dort, durch Tests geprüft, sodass jahrelange Gewohnheiten erhalten bleiben — auf zwei weiteren Betriebssystemen.",
   "featuresPage.coming.title": "Was noch kommt",
-  "featuresPage.coming.intro": "Offen gesagt, weil eine Funktionsliste, die ihre Lücken versteckt, nicht lesenswert ist. Diese Seite zeigt Version 1.0, und Sourcerer wird Version für Version gebaut: Die Versionen nach 0.23 kommen erst noch. Jede auf dem Weg zur 1.0 ist mit ihrem Status markiert.",
-  "featuresPage.coming.lenses": "Zwei der fünf Lupen — der Text in Dateien und Namen, die nur ähnlich sind — sind gebaut, aber noch nicht an die Suche angeschlossen. Sie stehen auf dieser Seite, weil sie in 1.0 enthalten sind.",
-  "featuresPage.coming.done": "gebaut und getaggt, aber kein Download",
-  "featuresPage.coming.planned": "noch zu bauen, auf dem Weg zur 1.0",
-  "featuresPage.coming.goal": "Version 1.0 selbst und die ersten Downloads, die diese Seite anbieten wird",
-  "featuresPage.coming.ladder": "Alle Sprossen auf dem Weg zur 1.0 ansehen",
+  "featuresPage.coming.intro": "Offen gesagt, weil eine Funktionsliste, die ihre Lücken versteckt, nicht lesenswert ist. Diese Seite zeigt Version 1.0, und Sourcerer wird Version für Version gebaut: Die Versionen nach 0.23 kommen erst noch. Jede auf dem Weg zur 1.0 ist mit ihrem Status markiert. Zwei der fünf Lupen — der Text in Dateien und Namen, die nur ähnlich sind — sind gebaut, aber noch nicht an die Suche angeschlossen. Sie stehen auf dieser Seite, weil sie in 1.0 enthalten sind.",
   "featuresPage.limits.title": "Was 1.0 nicht kann",
   "featuresPage.limits.headers": "Es liest Eigenschaften nur aus Dateiheadern: Es dekodiert keine Bilder, spielt keine Videos ab und rendert keine Dokumente, um sie zu finden, daher lässt sich eine Eigenschaft, die ein Header nicht enthält, nicht durchsuchen.",
   "featuresPage.limits.firstIndex": "Unter macOS und Linux durchläuft der erste Index jeden Ordner, daher dauert er auf einer großen Festplatte Minuten statt Sekunden.",
@@ -278,6 +273,5 @@
   "site.tagline": "Eine Suche. Jede Quelle. Jedes Betriebssystem.",
   "hero.headline": "<span class=\"hl-muted\">Eine Suche.</span> <span class=\"hl-bright\">Jede Quelle. Jedes Betriebssystem.</span>",
   "featuresPage.compare.summaryTitle": "Kurz gesagt",
-  "featuresPage.compare.theyWinTitle": "Wo sie vorn liegen",
-  "featuresPage.coming.statesTitle": "Was die Zustände bedeuten"
+  "featuresPage.compare.theyWinTitle": "Wo sie vorn liegen"
 }

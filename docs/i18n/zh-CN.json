@@ -142,12 +142,7 @@
   "featuresPage.why.everything.title": "它尊重你已有的习惯",
   "featuresPage.why.everything.body": "Everything 的语法、筛选器和文件列表在这里的表现与在 Everything 中一致，并经过测试验证，因此多年养成的习惯可以直接沿用——还多了两个操作系统。",
   "featuresPage.coming.title": "还在路上的功能",
-  "featuresPage.coming.intro": "坦白说明，因为一份隐藏缺口的功能清单不值得一读。本页介绍的是 1.0 版，而 Sourcerer 是一个版本一个版本地构建的：0.23 之后的版本都还没到来。通往 1.0 之路上的每个版本都标明了其状态。",
-  "featuresPage.coming.lenses": "五个透镜中有两个——文件里的文字和只是相近的名字——已经构建完成，但尚未接入搜索。它们出现在本页，是因为它们包含在 1.0 中。",
-  "featuresPage.coming.done": "已构建并打上标签，但不提供下载",
-  "featuresPage.coming.planned": "尚待构建，正通往 1.0",
-  "featuresPage.coming.goal": "1.0 版本身，也是本站将提供的首批下载",
-  "featuresPage.coming.ladder": "查看通往 1.0 之路上的每一级",
+  "featuresPage.coming.intro": "坦白说明，因为一份隐藏缺口的功能清单不值得一读。本页介绍的是 1.0 版，而 Sourcerer 是一个版本一个版本地构建的：0.23 之后的版本都还没到来。通往 1.0 之路上的每个版本都标明了其状态。五个透镜中有两个——文件里的文字和只是相近的名字——已经构建完成，但尚未接入搜索。它们出现在本页，是因为它们包含在 1.0 中。",
   "featuresPage.limits.title": "1.0 不做的事",
   "featuresPage.limits.headers": "它只从文件头读取属性：不会为了找到属性而解码图片、播放视频或渲染文档，因此文件头中没有的属性无法被搜索。",
   "featuresPage.limits.firstIndex": "在 macOS 和 Linux 上，首次建立索引要遍历每个文件夹，因此在大磁盘上需要几分钟而不是几秒。",
@@ -278,6 +273,5 @@
   "site.tagline": "一次搜索。所有来源。所有系统。",
   "hero.headline": "<span class=\"hl-muted\">一次搜索。</span><span class=\"hl-bright\">所有来源。所有系统。</span>",
   "featuresPage.compare.summaryTitle": "简而言之",
-  "featuresPage.compare.theyWinTitle": "它们胜出之处",
-  "featuresPage.coming.statesTitle": "各状态的含义"
+  "featuresPage.compare.theyWinTitle": "它们胜出之处"
 }

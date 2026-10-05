@@ -142,12 +142,7 @@
   "featuresPage.why.everything.title": "이미 아는 것을 존중합니다",
   "featuresPage.why.everything.body": "Everything의 구문, 필터, 파일 목록이 Everything에서와 똑같이 동작하고 테스트로 확인되므로, 몇 년 동안 익힌 습관이 그대로 이어집니다. 그것도 운영체제 두 개를 더해서.",
   "featuresPage.coming.title": "아직 오고 있는 것",
-  "featuresPage.coming.intro": "솔직하게 적습니다. 빈틈을 숨기는 기능 목록은 읽을 가치가 없으니까요. 이 페이지는 버전 1.0을 설명하며, Sourcerer는 한 버전씩 만들어지고 있습니다. 0.23 이후 버전은 아직 나오지 않았습니다. 1.0으로 가는 길의 각 버전에는 상태가 표시되어 있습니다.",
-  "featuresPage.coming.lenses": "다섯 렌즈 중 두 개 — 파일 안의 텍스트와 비슷하기만 한 이름 — 는 만들어져 있지만 아직 검색에 연결되지 않았습니다. 1.0에 포함되기 때문에 이 페이지에 실려 있습니다.",
-  "featuresPage.coming.done": "빌드되고 태그가 붙었지만, 다운로드는 아님",
-  "featuresPage.coming.planned": "1.0으로 가는 길에서 아직 만들어야 함",
-  "featuresPage.coming.goal": "버전 1.0 그 자체, 그리고 이 사이트가 처음 제공할 다운로드",
-  "featuresPage.coming.ladder": "1.0으로 가는 길의 모든 단 보기",
+  "featuresPage.coming.intro": "솔직하게 적습니다. 빈틈을 숨기는 기능 목록은 읽을 가치가 없으니까요. 이 페이지는 버전 1.0을 설명하며, Sourcerer는 한 버전씩 만들어지고 있습니다. 0.23 이후 버전은 아직 나오지 않았습니다. 1.0으로 가는 길의 각 버전에는 상태가 표시되어 있습니다. 다섯 렌즈 중 두 개 — 파일 안의 텍스트와 비슷하기만 한 이름 — 는 만들어져 있지만 아직 검색에 연결되지 않았습니다. 1.0에 포함되기 때문에 이 페이지에 실려 있습니다.",
   "featuresPage.limits.title": "1.0이 하지 않는 것",
   "featuresPage.limits.headers": "속성은 파일 헤더에서만 읽습니다. 속성을 찾으려고 그림을 디코딩하거나, 비디오를 재생하거나, 문서를 렌더링하지 않으므로, 헤더에 없는 속성은 검색할 수 없습니다.",
   "featuresPage.limits.firstIndex": "macOS와 Linux에서는 첫 색인이 모든 폴더를 훑기 때문에, 큰 디스크에서는 몇 초가 아니라 몇 분이 걸립니다.",
@@ -278,6 +273,5 @@
   "site.tagline": "한 번의 검색으로. 모든 소스를. 모든 OS에서.",
   "hero.headline": "<span class=\"hl-muted\">한 번의 검색으로.</span> <span class=\"hl-bright\">모든 소스를. 모든 OS에서.</span>",
   "featuresPage.compare.summaryTitle": "한마디로",
-  "featuresPage.compare.theyWinTitle": "그들이 앞서는 점",
-  "featuresPage.coming.statesTitle": "상태의 의미"
+  "featuresPage.compare.theyWinTitle": "그들이 앞서는 점"
 }

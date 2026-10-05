@@ -142,12 +142,7 @@
   "featuresPage.why.everything.title": "すでに身につけた知識を尊重する",
   "featuresPage.why.everything.body": "Everything の構文、フィルター、ファイルリストは Everything とまったく同じように動作し、そのことはテストで確認されています。長年の習慣をそのまま持ち込めます。しかも、さらに 2 つの OS へ。",
   "featuresPage.coming.title": "これから来るもの",
-  "featuresPage.coming.intro": "率直に書きます。欠けている点を隠す機能一覧には読む価値がないからです。このページはバージョン 1.0 についてのもので、Sourcerer は 1 バージョンずつ作られています。0.23 より後のバージョンはまだこれからです。1.0 までの道のりにある各バージョンには、その状態を示しています。",
-  "featuresPage.coming.lenses": "5 つのレンズのうち 2 つ、つまりファイル内のテキストと近いだけの名前は、作られてはいますが、まだ検索につながっていません。1.0 に含まれるため、このページに載せています。",
-  "featuresPage.coming.done": "ビルドとタグ付けは済んでいるが、ダウンロードではない",
-  "featuresPage.coming.planned": "1.0 に向けて、これから作るもの",
-  "featuresPage.coming.goal": "バージョン 1.0 そのもの、そしてこのサイトが初めて提供するダウンロード",
-  "featuresPage.coming.ladder": "1.0 までの道のりの全段を見る",
+  "featuresPage.coming.intro": "率直に書きます。欠けている点を隠す機能一覧には読む価値がないからです。このページはバージョン 1.0 についてのもので、Sourcerer は 1 バージョンずつ作られています。0.23 より後のバージョンはまだこれからです。1.0 までの道のりにある各バージョンには、その状態を示しています。5 つのレンズのうち 2 つ、つまりファイル内のテキストと近いだけの名前は、作られてはいますが、まだ検索につながっていません。1.0 に含まれるため、このページに載せています。",
   "featuresPage.limits.title": "1.0 にできないこと",
   "featuresPage.limits.headers": "プロパティはファイルのヘッダーからのみ読み取ります。そのために画像をデコードしたり、ビデオを再生したり、文書をレンダリングしたりはしないため、ヘッダーに含まれないプロパティは検索できません。",
   "featuresPage.limits.firstIndex": "macOS と Linux では最初のインデックス作成ですべてのフォルダーをたどるため、大きなディスクでは数秒ではなく数分かかります。",
@@ -278,6 +273,5 @@
   "site.tagline": "ひとつの検索で、あらゆるソースを、あらゆるOSで。",
   "hero.headline": "<span class=\"hl-muted\">ひとつの検索で、</span><span class=\"hl-bright\">あらゆるソースを、あらゆるOSで。</span>",
   "featuresPage.compare.summaryTitle": "要するに",
-  "featuresPage.compare.theyWinTitle": "他社が勝る点",
-  "featuresPage.coming.statesTitle": "状態の意味"
+  "featuresPage.compare.theyWinTitle": "他社が勝る点"
 }

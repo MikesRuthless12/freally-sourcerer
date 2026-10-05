@@ -142,12 +142,7 @@
   "featuresPage.why.everything.title": "Ele respeita o que você já sabe",
   "featuresPage.why.everything.body": "A sintaxe, os filtros e as listas de arquivos do Everything se comportam como lá, verificados por testes, então hábitos de anos continuam valendo — em mais dois sistemas operacionais.",
   "featuresPage.coming.title": "O que ainda está por vir",
-  "featuresPage.coming.intro": "Dito com franqueza, porque uma lista de recursos que esconde suas lacunas não vale a leitura. Esta página é a versão 1.0, e o Sourcerer é construído uma versão de cada vez: as versões depois da 0.23 ainda estão por vir. Cada uma no caminho até a 1.0 está marcada com o seu estado.",
-  "featuresPage.coming.lenses": "Duas das cinco lentes — o texto dentro dos arquivos e os nomes apenas parecidos — estão construídas, mas ainda não conectadas à busca. Elas estão nesta página porque fazem parte da 1.0.",
-  "featuresPage.coming.done": "compilado e marcado com tag, mas não é um download",
-  "featuresPage.coming.planned": "ainda a construir, a caminho da 1.0",
-  "featuresPage.coming.goal": "a própria versão 1.0, e os primeiros downloads que este site vai oferecer",
-  "featuresPage.coming.ladder": "Veja cada degrau no caminho até a 1.0",
+  "featuresPage.coming.intro": "Dito com franqueza, porque uma lista de recursos que esconde suas lacunas não vale a leitura. Esta página é a versão 1.0, e o Sourcerer é construído uma versão de cada vez: as versões depois da 0.23 ainda estão por vir. Cada uma no caminho até a 1.0 está marcada com o seu estado. Duas das cinco lentes — o texto dentro dos arquivos e os nomes apenas parecidos — estão construídas, mas ainda não conectadas à busca. Elas estão nesta página porque fazem parte da 1.0.",
   "featuresPage.limits.title": "O que a 1.0 não faz",
   "featuresPage.limits.headers": "Ele lê propriedades somente dos cabeçalhos dos arquivos: não decodifica imagens, não reproduz vídeos nem renderiza documentos para encontrá-las, então uma propriedade que o cabeçalho não traz não pode ser pesquisada.",
   "featuresPage.limits.firstIndex": "No macOS e no Linux, o primeiro índice percorre todas as pastas, então em um disco grande ele leva minutos, e não segundos.",
@@ -278,6 +273,5 @@
   "site.tagline": "Uma busca. Todas as fontes. Todos os sistemas.",
   "hero.headline": "<span class=\"hl-muted\">Uma busca.</span> <span class=\"hl-bright\">Todas as fontes. Todos os sistemas.</span>",
   "featuresPage.compare.summaryTitle": "Em resumo",
-  "featuresPage.compare.theyWinTitle": "Onde eles ganham",
-  "featuresPage.coming.statesTitle": "O que os estados significam"
+  "featuresPage.compare.theyWinTitle": "Onde eles ganham"
 }

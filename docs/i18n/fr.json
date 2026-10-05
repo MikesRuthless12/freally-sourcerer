@@ -142,12 +142,7 @@
   "featuresPage.why.everything.title": "Il respecte ce que vous savez déjà",
   "featuresPage.why.everything.body": "La syntaxe, les filtres et les listes de fichiers d'Everything se comportent comme dans Everything, ce que vérifient des tests, si bien que des années d'habitudes se transposent — sur deux systèmes d'exploitation de plus.",
   "featuresPage.coming.title": "Ce qui arrive encore",
-  "featuresPage.coming.intro": "Dit franchement, car une liste de fonctionnalités qui cache ses lacunes ne vaut pas la peine d'être lue. Cette page décrit la version 1.0, et Sourcerer se construit une version à la fois : les versions postérieures à la 0.23 restent à venir. Chacune, sur la route vers la 1.0, est marquée de son état.",
-  "featuresPage.coming.lenses": "Deux des cinq lentilles — le texte à l'intérieur des fichiers et les noms seulement proches — sont construites mais pas encore branchées à la recherche. Elles figurent sur cette page parce qu'elles font partie de la 1.0.",
-  "featuresPage.coming.done": "compilé et tagué, mais pas un téléchargement",
-  "featuresPage.coming.planned": "encore à construire, en route vers la 1.0",
-  "featuresPage.coming.goal": "la version 1.0 elle-même, et les premiers téléchargements que proposera ce site",
-  "featuresPage.coming.ladder": "Voir chaque échelon de la route vers la 1.0",
+  "featuresPage.coming.intro": "Dit franchement, car une liste de fonctionnalités qui cache ses lacunes ne vaut pas la peine d'être lue. Cette page décrit la version 1.0, et Sourcerer se construit une version à la fois : les versions postérieures à la 0.23 restent à venir. Chacune, sur la route vers la 1.0, est marquée de son état. Deux des cinq lentilles — le texte à l'intérieur des fichiers et les noms seulement proches — sont construites mais pas encore branchées à la recherche. Elles figurent sur cette page parce qu'elles font partie de la 1.0.",
   "featuresPage.limits.title": "Ce que la 1.0 ne fait pas",
   "featuresPage.limits.headers": "Il lit les propriétés uniquement dans les en-têtes de fichiers : il ne décode pas les images, ne lit pas les vidéos et n'effectue pas le rendu des documents pour les trouver ; une propriété que l'en-tête ne contient pas ne peut donc pas être recherchée.",
   "featuresPage.limits.firstIndex": "Sous macOS et Linux, le premier index parcourt chaque dossier : sur un grand disque, il prend donc des minutes plutôt que des secondes.",
@@ -278,6 +273,5 @@
   "site.tagline": "Une recherche. Toutes les sources. Tous les OS.",
   "hero.headline": "<span class=\"hl-muted\">Une recherche.</span> <span class=\"hl-bright\">Toutes les sources. Tous les OS.</span>",
   "featuresPage.compare.summaryTitle": "En bref",
-  "featuresPage.compare.theyWinTitle": "Là où ils gagnent",
-  "featuresPage.coming.statesTitle": "Ce que signifient les états"
+  "featuresPage.compare.theyWinTitle": "Là où ils gagnent"
 }

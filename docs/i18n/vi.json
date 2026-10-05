@@ -142,12 +142,7 @@
   "featuresPage.why.everything.title": "Nó tôn trọng những gì bạn đã biết",
   "featuresPage.why.everything.body": "Cú pháp, bộ lọc và danh sách tệp của Everything hoạt động y như ở đó, được kiểm chứng bằng các bài kiểm thử, nên thói quen nhiều năm được giữ nguyên — trên thêm hai hệ điều hành nữa.",
   "featuresPage.coming.title": "Những gì vẫn đang đến",
-  "featuresPage.coming.intro": "Nói thẳng ra, vì một danh sách tính năng che giấu chỗ thiếu thì không đáng đọc. Trang này mô tả phiên bản 1.0, và Sourcerer được xây dựng từng phiên bản một: các phiên bản sau 0.23 vẫn còn ở phía trước. Mỗi phiên bản trên con đường đến 1.0 đều được đánh dấu trạng thái.",
-  "featuresPage.coming.lenses": "Hai trong năm ống kính — chữ bên trong tệp và những cái tên chỉ gần giống — đã được xây dựng nhưng chưa được kết nối với việc tìm kiếm. Chúng có trên trang này vì chúng nằm trong 1.0.",
-  "featuresPage.coming.done": "đã dựng và gắn thẻ, nhưng chưa phải bản tải xuống",
-  "featuresPage.coming.planned": "vẫn cần xây dựng, trên đường đến 1.0",
-  "featuresPage.coming.goal": "chính phiên bản 1.0, và những bản tải xuống đầu tiên trang này sẽ cung cấp",
-  "featuresPage.coming.ladder": "Xem mọi nấc trên con đường đến 1.0",
+  "featuresPage.coming.intro": "Nói thẳng ra, vì một danh sách tính năng che giấu chỗ thiếu thì không đáng đọc. Trang này mô tả phiên bản 1.0, và Sourcerer được xây dựng từng phiên bản một: các phiên bản sau 0.23 vẫn còn ở phía trước. Mỗi phiên bản trên con đường đến 1.0 đều được đánh dấu trạng thái. Hai trong năm ống kính — chữ bên trong tệp và những cái tên chỉ gần giống — đã được xây dựng nhưng chưa được kết nối với việc tìm kiếm. Chúng có trên trang này vì chúng nằm trong 1.0.",
   "featuresPage.limits.title": "Những gì 1.0 không làm",
   "featuresPage.limits.headers": "Nó chỉ đọc thuộc tính từ header của tệp: nó không giải mã ảnh, phát video hay kết xuất tài liệu để tìm chúng, nên một thuộc tính mà header không mang thì không thể tìm kiếm được.",
   "featuresPage.limits.firstIndex": "Trên macOS và Linux, lần lập chỉ mục đầu tiên đi qua từng thư mục, nên trên một ổ đĩa lớn sẽ mất vài phút thay vì vài giây.",
@@ -278,6 +273,5 @@
   "site.tagline": "Một lần tìm. Mọi nguồn. Mọi hệ điều hành.",
   "hero.headline": "<span class=\"hl-muted\">Một lần tìm.</span> <span class=\"hl-bright\">Mọi nguồn. Mọi hệ điều hành.</span>",
   "featuresPage.compare.summaryTitle": "Tóm lại",
-  "featuresPage.compare.theyWinTitle": "Họ hơn ở đâu",
-  "featuresPage.coming.statesTitle": "Ý nghĩa của các trạng thái"
+  "featuresPage.compare.theyWinTitle": "Họ hơn ở đâu"
 }

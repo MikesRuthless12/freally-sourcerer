@@ -142,12 +142,7 @@
   "featuresPage.why.everything.title": "Het respecteert wat je al weet",
   "featuresPage.why.everything.body": "De syntaxis, filters en bestandslijsten van Everything gedragen zich zoals daar, gecontroleerd door tests, zodat de gewoonten van jaren meegaan — naar nog twee besturingssystemen.",
   "featuresPage.coming.title": "Wat er nog komt",
-  "featuresPage.coming.intro": "Gewoon gezegd, want een functielijst die haar gaten verbergt, is het lezen niet waard. Deze pagina beschrijft versie 1.0, en Sourcerer wordt versie voor versie gebouwd: de versies na 0.23 komen nog. Elke versie op de weg naar 1.0 is gemarkeerd met haar status.",
-  "featuresPage.coming.lenses": "Twee van de vijf lenzen — de tekst in bestanden en namen die alleen in de buurt komen — zijn gebouwd maar nog niet aangesloten op het zoeken. Ze staan op deze pagina omdat ze in 1.0 zitten.",
-  "featuresPage.coming.done": "gebouwd en getagd, maar geen download",
-  "featuresPage.coming.planned": "nog te bouwen, op weg naar 1.0",
-  "featuresPage.coming.goal": "versie 1.0 zelf, en de eerste downloads die deze site zal aanbieden",
-  "featuresPage.coming.ladder": "Bekijk elke sport op de weg naar 1.0",
+  "featuresPage.coming.intro": "Gewoon gezegd, want een functielijst die haar gaten verbergt, is het lezen niet waard. Deze pagina beschrijft versie 1.0, en Sourcerer wordt versie voor versie gebouwd: de versies na 0.23 komen nog. Elke versie op de weg naar 1.0 is gemarkeerd met haar status. Twee van de vijf lenzen — de tekst in bestanden en namen die alleen in de buurt komen — zijn gebouwd maar nog niet aangesloten op het zoeken. Ze staan op deze pagina omdat ze in 1.0 zitten.",
   "featuresPage.limits.title": "Wat 1.0 niet doet",
   "featuresPage.limits.headers": "Het leest eigenschappen alleen uit bestandsheaders: het decodeert geen afbeeldingen, speelt geen video af en rendert geen documenten om ze te vinden, dus een eigenschap die niet in de header staat, kan niet worden doorzocht.",
   "featuresPage.limits.firstIndex": "Op macOS en Linux loopt de eerste index elke map door, dus op een grote schijf duurt dat minuten in plaats van seconden.",
@@ -278,6 +273,5 @@
   "site.tagline": "Eén zoekopdracht. Elke bron. Elk besturingssysteem.",
   "hero.headline": "<span class=\"hl-muted\">Eén zoekopdracht.</span> <span class=\"hl-bright\">Elke bron. Elk besturingssysteem.</span>",
   "featuresPage.compare.summaryTitle": "Kort gezegd",
-  "featuresPage.compare.theyWinTitle": "Waar zij winnen",
-  "featuresPage.coming.statesTitle": "Wat de statussen betekenen"
+  "featuresPage.compare.theyWinTitle": "Waar zij winnen"
 }

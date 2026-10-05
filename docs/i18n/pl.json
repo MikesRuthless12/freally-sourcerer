@@ -142,12 +142,7 @@
   "featuresPage.why.everything.title": "Szanuje to, co już znasz",
   "featuresPage.why.everything.body": "Składnia, filtry i listy plików Everything zachowują się tak jak tam, co sprawdzają testy, więc nawyki z lat przechodzą dalej — na dwa kolejne systemy operacyjne.",
   "featuresPage.coming.title": "Co jeszcze nadchodzi",
-  "featuresPage.coming.intro": "Mówimy to wprost, bo lista funkcji, która ukrywa swoje braki, nie jest warta czytania. Ta strona opisuje wersję 1.0, a Sourcerer powstaje wersja po wersji: wersje po 0.23 są jeszcze przed nami. Każda na drodze do 1.0 jest oznaczona swoim stanem.",
-  "featuresPage.coming.lenses": "Dwie z pięciu soczewek — tekst wewnątrz plików i nazwy tylko podobne — są zbudowane, ale jeszcze niepodłączone do wyszukiwania. Są na tej stronie, bo są w 1.0.",
-  "featuresPage.coming.done": "zbudowane i otagowane, ale nie do pobrania",
-  "featuresPage.coming.planned": "jeszcze do zbudowania, w drodze do 1.0",
-  "featuresPage.coming.goal": "sama wersja 1.0 i pierwsze pliki do pobrania, jakie zaoferuje ta strona",
-  "featuresPage.coming.ladder": "Zobacz każdy szczebel na drodze do 1.0",
+  "featuresPage.coming.intro": "Mówimy to wprost, bo lista funkcji, która ukrywa swoje braki, nie jest warta czytania. Ta strona opisuje wersję 1.0, a Sourcerer powstaje wersja po wersji: wersje po 0.23 są jeszcze przed nami. Każda na drodze do 1.0 jest oznaczona swoim stanem. Dwie z pięciu soczewek — tekst wewnątrz plików i nazwy tylko podobne — są zbudowane, ale jeszcze niepodłączone do wyszukiwania. Są na tej stronie, bo są w 1.0.",
   "featuresPage.limits.title": "Czego 1.0 nie robi",
   "featuresPage.limits.headers": "Odczytuje właściwości tylko z nagłówków plików: nie dekoduje obrazów, nie odtwarza wideo ani nie renderuje dokumentów, aby je znaleźć, więc właściwości, której nagłówek nie zawiera, nie da się wyszukać.",
   "featuresPage.limits.firstIndex": "W macOS i Linuksie pierwsze indeksowanie przechodzi przez każdy folder, więc na dużym dysku trwa minuty, a nie sekundy.",
@@ -278,6 +273,5 @@
   "site.tagline": "Jedno wyszukiwanie. Każde źródło. Każdy system.",
   "hero.headline": "<span class=\"hl-muted\">Jedno wyszukiwanie.</span> <span class=\"hl-bright\">Każde źródło. Każdy system.</span>",
   "featuresPage.compare.summaryTitle": "W skrócie",
-  "featuresPage.compare.theyWinTitle": "Gdzie wygrywają",
-  "featuresPage.coming.statesTitle": "Co oznaczają stany"
+  "featuresPage.compare.theyWinTitle": "Gdzie wygrywają"
 }

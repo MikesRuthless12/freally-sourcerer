@@ -142,12 +142,7 @@
   "featuresPage.why.everything.title": "Rispetta ciò che sai già",
   "featuresPage.why.everything.body": "La sintassi, i filtri e gli elenchi di file di Everything si comportano come lì, verificati da test, così le abitudini di anni si trasferiscono, su altri due sistemi operativi.",
   "featuresPage.coming.title": "Cosa deve ancora arrivare",
-  "featuresPage.coming.intro": "Detto chiaramente, perché un elenco di funzionalità che nasconde le proprie lacune non vale la pena di essere letto. Questa pagina descrive la versione 1.0, e Sourcerer viene costruito una versione alla volta: le versioni successive alla 0.23 devono ancora arrivare. Ognuna sulla strada verso la 1.0 è contrassegnata con il suo stato.",
-  "featuresPage.coming.lenses": "Due delle cinque lenti — il testo dentro i file e i nomi solo simili — sono costruite ma non ancora collegate alla ricerca. Sono in questa pagina perché fanno parte della 1.0.",
-  "featuresPage.coming.done": "compilata e taggata, ma non è un download",
-  "featuresPage.coming.planned": "ancora da costruire, sulla strada verso la 1.0",
-  "featuresPage.coming.goal": "la versione 1.0 stessa, e i primi download che questo sito offrirà",
-  "featuresPage.coming.ladder": "Vedi ogni gradino sulla strada verso la 1.0",
+  "featuresPage.coming.intro": "Detto chiaramente, perché un elenco di funzionalità che nasconde le proprie lacune non vale la pena di essere letto. Questa pagina descrive la versione 1.0, e Sourcerer viene costruito una versione alla volta: le versioni successive alla 0.23 devono ancora arrivare. Ognuna sulla strada verso la 1.0 è contrassegnata con il suo stato. Due delle cinque lenti — il testo dentro i file e i nomi solo simili — sono costruite ma non ancora collegate alla ricerca. Sono in questa pagina perché fanno parte della 1.0.",
   "featuresPage.limits.title": "Cosa non fa la 1.0",
   "featuresPage.limits.headers": "Legge le proprietà solo dalle intestazioni dei file: per trovarle non decodifica immagini, non riproduce video e non esegue il rendering dei documenti, quindi una proprietà che l'intestazione non contiene non si può cercare.",
   "featuresPage.limits.firstIndex": "Su macOS e Linux il primo indice percorre ogni cartella, quindi su un disco grande richiede minuti anziché secondi.",
@@ -278,6 +273,5 @@
   "site.tagline": "Una ricerca. Ogni sorgente. Ogni sistema operativo.",
   "hero.headline": "<span class=\"hl-muted\">Una ricerca.</span> <span class=\"hl-bright\">Ogni sorgente. Ogni sistema operativo.</span>",
   "featuresPage.compare.summaryTitle": "In breve",
-  "featuresPage.compare.theyWinTitle": "Dove vincono loro",
-  "featuresPage.coming.statesTitle": "Cosa significano gli stati"
+  "featuresPage.compare.theyWinTitle": "Dove vincono loro"
 }

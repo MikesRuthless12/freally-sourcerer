@@ -142,12 +142,7 @@
   "featuresPage.why.everything.title": "Ia menghargai apa yang sudah Anda ketahui",
   "featuresPage.why.everything.body": "Sintaks, filter, dan daftar berkas Everything berperilaku seperti di sana, diperiksa oleh tes, sehingga kebiasaan bertahun-tahun ikut terbawa — ke dua sistem operasi lagi.",
   "featuresPage.coming.title": "Apa yang masih akan datang",
-  "featuresPage.coming.intro": "Dinyatakan terus terang, karena daftar fitur yang menyembunyikan kekurangannya tidak layak dibaca. Halaman ini menjelaskan versi 1.0, dan Sourcerer dibangun satu versi demi satu versi: versi setelah 0.23 masih akan datang. Setiap versi di jalan menuju 1.0 ditandai dengan statusnya.",
-  "featuresPage.coming.lenses": "Dua dari lima lensa — teks di dalam berkas dan nama yang hanya mirip — sudah dibangun tetapi belum tersambung ke pencarian. Keduanya ada di halaman ini karena termasuk dalam 1.0.",
-  "featuresPage.coming.done": "sudah dibangun dan ditandai (tag), tetapi bukan unduhan",
-  "featuresPage.coming.planned": "masih akan dibangun, dalam perjalanan menuju 1.0",
-  "featuresPage.coming.goal": "versi 1.0 itu sendiri, dan unduhan pertama yang akan ditawarkan situs ini",
-  "featuresPage.coming.ladder": "Lihat setiap anak tangga di jalan menuju 1.0",
+  "featuresPage.coming.intro": "Dinyatakan terus terang, karena daftar fitur yang menyembunyikan kekurangannya tidak layak dibaca. Halaman ini menjelaskan versi 1.0, dan Sourcerer dibangun satu versi demi satu versi: versi setelah 0.23 masih akan datang. Setiap versi di jalan menuju 1.0 ditandai dengan statusnya. Dua dari lima lensa — teks di dalam berkas dan nama yang hanya mirip — sudah dibangun tetapi belum tersambung ke pencarian. Keduanya ada di halaman ini karena termasuk dalam 1.0.",
   "featuresPage.limits.title": "Apa yang tidak dilakukan 1.0",
   "featuresPage.limits.headers": "Ia hanya membaca properti dari header berkas: ia tidak mendekode gambar, memutar video, atau merender dokumen untuk menemukannya, sehingga properti yang tidak dibawa oleh header tidak dapat dicari.",
   "featuresPage.limits.firstIndex": "Di macOS dan Linux, indeks pertama menelusuri setiap folder, sehingga pada disk yang besar prosesnya memakan waktu menit, bukan detik.",
@@ -278,6 +273,5 @@
   "site.tagline": "Satu pencarian. Setiap sumber. Setiap OS.",
   "hero.headline": "<span class=\"hl-muted\">Satu pencarian.</span> <span class=\"hl-bright\">Setiap sumber. Setiap OS.</span>",
   "featuresPage.compare.summaryTitle": "Singkatnya",
-  "featuresPage.compare.theyWinTitle": "Di mana mereka unggul",
-  "featuresPage.coming.statesTitle": "Arti setiap status"
+  "featuresPage.compare.theyWinTitle": "Di mana mereka unggul"
 }
