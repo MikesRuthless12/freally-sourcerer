@@ -153,7 +153,9 @@ describe('the docs site: files and requests', () => {
     });
 
     it(`${page} is the kit's page, wearing the Sourcerer icon`, () => {
-      assert.match(html[page], /<html lang="en" dir="ltr" class="no-js" data-page="[a-z]+" data-product="sourcerer">/);
+      assert.match(html[page], /<html lang="en" dir="ltr" class="no-js" data-page="[a-z]+" data-product="sourcerer"[\s>]/);
+      // The browser itself refuses anything from another origin, and any inline script.
+      assert.match(html[page], /<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self';[^"]*" \/>/);
       assert.match(html[page], /<link rel="stylesheet" href="kit\/kit\.css" \/>/);
       assert.match(html[page], /<script src="kit\/kit\.js"><\/script>/);
       assert.match(html[page], /<img src="sourcerer-icon\.png" alt="" width="28" height="28" \/>/);

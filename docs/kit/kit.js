@@ -191,6 +191,7 @@
       if (locale.code === painted) return;
       translateWithin(document, locale.code);
       painted = locale.code;
+      retitle();
       restartCycles();
     });
   }
@@ -228,6 +229,23 @@
         if (typeof value === 'string' && value !== '') attributed[k].setAttribute(pairs[p][0], value);
       }
     }
+  }
+
+  /**
+   * The tab's title in the language on the page: `<name> — <tagline>` on the
+   * home page, `<page> — <name>` on the others — the builder's own order.
+   */
+  var englishTitle = document.title;
+  function retitle() {
+    var key = root.getAttribute('data-title-key');
+    var name = root.getAttribute('data-name') || '';
+    if (painted === 'en' || !key) {
+      document.title = englishTitle;
+      return;
+    }
+    var word = phrase(key, '');
+    if (word === '') return;
+    document.title = root.getAttribute('data-page') === 'index' ? name + ' — ' + word : word + ' — ' + name;
   }
 
   /** ⛔ The one way anything built later (the search results) gets translated. */

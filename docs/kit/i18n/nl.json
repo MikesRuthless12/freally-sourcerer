@@ -57,5 +57,6 @@
   "kit.label.products": "Producten",
   "kit.label.about": "Over",
   "kit.label.formats": "Formaten",
-  "kit.label.shortcuts": "Sneltoetsen"
+  "kit.label.shortcuts": "Sneltoetsen",
+  "kit.status.version": "Versie {version}"
 }

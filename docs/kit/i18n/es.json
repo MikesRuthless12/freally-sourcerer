@@ -57,5 +57,6 @@
   "kit.label.products": "Productos",
   "kit.label.about": "Acerca de",
   "kit.label.formats": "Formatos",
-  "kit.label.shortcuts": "Atajos"
+  "kit.label.shortcuts": "Atajos",
+  "kit.status.version": "Versión {version}"
 }
