@@ -58,6 +58,9 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 # reaches it through the git CLI and the machine's credentials
 # (`.cargo/config.toml`).
 freally-report = { git = "https://github.com/MikesRuthless12/freally-midi-master", tag = "shared-v7", package = "freally-report" }
+# The OS folders the app id names a child of (`src/identity.rs`): the crate
+# Tauri's own path resolver uses, already in this tree through `tauri`.
+dirs = "6"
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.59", features = [

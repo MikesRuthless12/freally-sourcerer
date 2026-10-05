@@ -72,8 +72,7 @@ pub fn keys_file() -> PathBuf {
 /// contents: a JSON parse error quotes the text it choked on.
 pub fn report_key(file: &Path) -> Result<String, String> {
     let shown = file.display();
-    let text =
-        std::fs::read_to_string(file).map_err(|_| format!("{shown} could not be read"))?;
+    let text = std::fs::read_to_string(file).map_err(|_| format!("{shown} could not be read"))?;
     let keys: serde_json::Value =
         serde_json::from_str(&text).map_err(|_| format!("{shown} is not JSON"))?;
     let hex = keys
@@ -211,6 +210,10 @@ mod tests {
 
         let keyless = announce(&Err("~/.freally-bugs/keys.json could not be read".into()));
         assert!(keyless.iter().any(|line| line.contains("NO REPORT KEY")));
-        assert!(keyless.iter().any(|line| line.contains("keys.json could not be read")));
+        assert!(
+            keyless
+                .iter()
+                .any(|line| line.contains("keys.json could not be read"))
+        );
     }
 }

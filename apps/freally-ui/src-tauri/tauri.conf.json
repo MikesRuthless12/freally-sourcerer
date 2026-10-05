@@ -57,7 +57,9 @@
     ],
     "targets": "all",
     "windows": {
-      "wix": {},
+      "wix": {
+        "upgradeCode": "fb92b6c6-6af9-5e65-83b3-21122078cd54"
+      },
       "nsis": {}
     },
     "macOS": {

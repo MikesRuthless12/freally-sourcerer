@@ -43,20 +43,25 @@ pub const IDENTIFIER: &str = "com.freallyproducts.sourcerer";
 pub const OLD_IDENTIFIER: &str = "io.mikeweaver.freally";
 
 /// Every folder the identifier names a child of, on this OS.
+///
+/// ⚠ Through `dirs`, the crate Tauri's own path resolver reads them with, so
+/// each root is exactly the parent of an `app_*_dir` Tauri hands out.
 fn roots() -> Vec<PathBuf> {
-    let Some(base) = directories::BaseDirs::new() else {
-        return Vec::new();
-    };
-    let mut roots: Vec<PathBuf> = vec![
-        base.config_dir().to_path_buf(),
-        base.data_dir().to_path_buf(),
-        base.data_local_dir().to_path_buf(),
-        base.cache_dir().to_path_buf(),
-    ];
+    let mut roots: Vec<PathBuf> = [
+        dirs::config_dir(),
+        dirs::data_dir(),
+        dirs::data_local_dir(),
+        dirs::cache_dir(),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
     if cfg!(target_os = "macos") {
-        let library = base.home_dir().join("Library");
-        for sub in ["Logs", "WebKit", "HTTPStorages"] {
-            roots.push(library.join(sub));
+        if let Some(home) = dirs::home_dir() {
+            let library = home.join("Library");
+            for sub in ["Logs", "WebKit", "HTTPStorages"] {
+                roots.push(library.join(sub));
+            }
         }
     }
     // Several of these are one folder on some systems (data and local data on
@@ -145,9 +150,19 @@ mod tests {
         std::fs::write(root.join(OLD_IDENTIFIER).join("settings.json"), "{}").unwrap();
 
         assert_eq!(migrate_in(&root), Migration::Moved);
-        assert!(!root.join(OLD_IDENTIFIER).exists(), "the old folder is gone");
-        let moved = root.join(IDENTIFIER).join("index").join("config").join("folders.json");
-        assert_eq!(std::fs::read_to_string(moved).unwrap(), r#"["C:/Users/me/Music"]"#);
+        assert!(
+            !root.join(OLD_IDENTIFIER).exists(),
+            "the old folder is gone"
+        );
+        let moved = root
+            .join(IDENTIFIER)
+            .join("index")
+            .join("config")
+            .join("folders.json");
+        assert_eq!(
+            std::fs::read_to_string(moved).unwrap(),
+            r#"["C:/Users/me/Music"]"#
+        );
         assert!(root.join(IDENTIFIER).join("settings.json").is_file());
 
         // Once: a second launch finds nothing to do.

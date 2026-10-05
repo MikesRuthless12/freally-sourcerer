@@ -168,7 +168,9 @@ fn plist_path_for(label: &str) -> Result<PathBuf> {
 /// because the new agent must still be installable.
 fn remove_legacy_agents() {
     for label in LEGACY_LABELS {
-        let Ok(path) = plist_path_for(label) else { return };
+        let Ok(path) = plist_path_for(label) else {
+            return;
+        };
         if !path.exists() {
             continue;
         }
@@ -288,7 +290,9 @@ mod tests {
         let path = plist_path().unwrap();
         assert_eq!(
             path,
-            PathBuf::from("/tmp/test-home/Library/LaunchAgents/com.freallyproducts.sourcerer.indexd.plist")
+            PathBuf::from(
+                "/tmp/test-home/Library/LaunchAgents/com.freallyproducts.sourcerer.indexd.plist"
+            )
         );
         unsafe {
             match prior {

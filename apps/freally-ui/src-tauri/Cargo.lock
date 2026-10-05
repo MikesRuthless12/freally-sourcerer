@@ -1831,6 +1831,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "freally-report"
+version = "1.0.0-rc"
+source = "git+https://github.com/MikesRuthless12/freally-midi-master?tag=shared-v7#0476839457155de8695c37305a6e9a6dc087d3ab"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "freally-rpc"
 version = "0.23.2"
 dependencies = [
@@ -1863,10 +1873,12 @@ version = "0.23.2"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
+ "dirs",
  "freally-audio",
  "freally-extractors",
  "freally-properties",
  "freally-query",
+ "freally-report",
  "freally-rpc",
  "image",
  "parking_lot",

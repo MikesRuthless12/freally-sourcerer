@@ -357,8 +357,7 @@ pub fn keep_crashes(dir: PathBuf) {
     if !reports.offered() {
         return;
     }
-    *MAIN_THREAD.lock().unwrap_or_else(PoisonError::into_inner) =
-        Some(std::thread::current().id());
+    *MAIN_THREAD.lock().unwrap_or_else(PoisonError::into_inner) = Some(std::thread::current().id());
     install_hook(reports, &dir);
 }
 
@@ -485,8 +484,8 @@ impl Reports {
             std::thread::current().name().unwrap_or("unnamed")
         );
         // ⚠ this thread's, or another's crash is not this panic to clear
-        let Some(panicked) =
-            crash::pending(dir).filter(|kept| kept.kind == Kind::Panic && kept.error_type == thread)
+        let Some(panicked) = crash::pending(dir)
+            .filter(|kept| kept.kind == Kind::Panic && kept.error_type == thread)
         else {
             return;
         };
@@ -919,11 +918,10 @@ pub(crate) mod tests {
             assert!(source.contains(call), "nothing makes a {error_type} fault");
         }
         // ⛔ and every daemon call goes through the one door that keeps them
-        let daemon = std::fs::read_to_string(
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("src/daemon.rs"),
-        )
-        .unwrap()
-        .replace("\r\n", "\n");
+        let daemon =
+            std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/daemon.rs"))
+                .unwrap()
+                .replace("\r\n", "\n");
         assert!(
             daemon.contains("#[track_caller]\n    pub fn call<"),
             "Daemon::call names the command that asked"
@@ -1031,7 +1029,10 @@ pub(crate) mod tests {
         assert_eq!(keyed.find(""), None);
 
         let off = Reports::off();
-        assert_eq!(record(&off, faults::OS_FAILED, "the clipboard said no"), None);
+        assert_eq!(
+            record(&off, faults::OS_FAILED, "the clipboard said no"),
+            None
+        );
         assert_eq!(
             off.find("the clipboard said no"),
             None,
@@ -1281,7 +1282,11 @@ pub(crate) mod tests {
         assert!(reports.drill());
         let kept = reports.pending().expect("the drill's crash");
         assert!(kept.message.starts_with("TEST CRASH"), "{}", kept.message);
-        assert!(kept.location.starts_with("src/report.rs:"), "{}", kept.location);
+        assert!(
+            kept.location.starts_with("src/report.rs:"),
+            "{}",
+            kept.location
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
