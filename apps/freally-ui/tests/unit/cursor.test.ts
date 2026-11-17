@@ -28,7 +28,7 @@ function filesUnder(dir: string, pattern: RegExp): string[] {
 
 /** This app's own files: never the kits' synced copies. */
 const own = (pattern: RegExp) =>
-  filesUnder(SRC, pattern).filter((f) => !/[\\/](cursor-kit|plot-kit)[\\/]/.test(f));
+  filesUnder(SRC, pattern).filter((f) => !/[\\/](cursor-kit|plot-kit|eula-kit|intro-kit)[\\/]/.test(f));
 
 const stripCssComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
@@ -85,7 +85,8 @@ describe("where it is mounted", () => {
     expect(firstRender).toBeGreaterThan(-1);
     expect(mounted).toBeLessThan(firstRender);
     const elsewhere = own(/\.(ts|svelte)$/).filter(
-      (f) => !f.endsWith("main.ts") && readFileSync(f, "utf8").includes("mountCursor(")
+      // the app's entry, and the Freally intro's own window's (`src/splash/entry.ts`)
+      (f) => !/(^|[\\/])(main\.ts|splash[\\/]entry\.ts)$/.test(f) && readFileSync(f, "utf8").includes("mountCursor(")
     );
     expect(elsewhere).toEqual([]);
   });

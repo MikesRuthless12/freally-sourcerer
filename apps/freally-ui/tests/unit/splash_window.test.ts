@@ -1,0 +1,82 @@
+// ⛔⛔ THE FREALLY INTRO KEEPS ONE SCHEDULE (the owner, 2026-11-17; the global rule: "a test pins
+// it (its length, its sound covering it, the still under reduced motion)"). Four places count the
+// same milliseconds: the scene (from its music), `Splash.svelte`, `window.css` and Rust's
+// `SPLASH_MS`. If two disagree the window closes mid-intro or sits on its last frame. And the
+// intro starts and ends on the icon exactly as it is, under 12 s.
+
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+import { LEAVE_MS as KIT_LEAVE_MS, STILL_MS as KIT_STILL_MS } from "../../src/intro-kit/core/intro.js";
+import { LENS, sourcererScene, type IntroMusic } from "../../src/intro-kit/scene-sourcerer/scene.js";
+
+const SRC = resolve("src");
+const CSS = readFileSync(join(SRC, "splash", "window.css"), "utf8");
+const SVELTE = readFileSync(join(SRC, "splash", "Splash.svelte"), "utf8");
+const RUST = readFileSync(resolve("src-tauri", "src", "splash.rs"), "utf8");
+const MUSIC = JSON.parse(
+  readFileSync(join(SRC, "intro-kit", "scene-sourcerer", "music.json"), "utf8")
+) as IntroMusic;
+const SOUND = readFileSync(join(SRC, "intro-kit", "scene-sourcerer", "intro.wav"));
+const scene = sourcererScene(MUSIC);
+
+const cssMs = (name: string) => Number(new RegExp(`--${name}:\\s*(\\d+)ms`).exec(CSS)?.[1] ?? NaN);
+const constant = (name: string) => Number(new RegExp(`const ${name} = (\\d+);`).exec(SVELTE)?.[1] ?? NaN);
+
+/** The sound's length, ms, from its WAV header: the `data` chunk over the byte rate. */
+function soundMs(): number {
+  let at = 12;
+  let rate = 0;
+  while (at < SOUND.length - 8) {
+    const id = SOUND.toString("latin1", at, at + 4);
+    const size = SOUND.readUInt32LE(at + 4);
+    if (id === "fmt ") rate = SOUND.readUInt32LE(at + 16);
+    if (id === "data") return (size / rate) * 1000;
+    at += 8 + size + (size & 1);
+  }
+  return 0;
+}
+
+describe("the Freally intro keeps one schedule", () => {
+  it("its length is the scene's, under 12 s, in the page, the stylesheet and Rust", () => {
+    const play = constant("PLAY_MS");
+    expect(play).toBe(scene.duration);
+    expect(play).toBeLessThan(12_000);
+    expect(cssMs("play-duration")).toBe(play);
+    expect(constant("LEAVE_MS")).toBe(KIT_LEAVE_MS);
+    expect(cssMs("leave-duration")).toBe(KIT_LEAVE_MS);
+    expect(constant("STILL_MS")).toBe(KIT_STILL_MS);
+    const rust = /SPLASH_MS: u64 = (\d+) \+ (\d+);/.exec(RUST);
+    expect(rust, "splash.rs declares SPLASH_MS as play + leave").not.toBeNull();
+    expect([Number(rust?.[1]), Number(rust?.[2])]).toEqual([play, KIT_LEAVE_MS]);
+  });
+
+  it("its sound covers it, the library's own trap beat", () => {
+    expect(soundMs()).toBeGreaterThanOrEqual(scene.duration - 50);
+    expect(soundMs()).toBeLessThan(12_000);
+    const devices = MUSIC.tracks.map((track) => track.device);
+    for (const part of ["factory.hat909", "factory.snare909", "factory.kick808"]) expect(devices).toContain(part);
+  });
+
+  it("starts and ends on the icon as it is: the lens home, nothing lifted, no field", () => {
+    for (const ms of [0, scene.duration]) {
+      const frame = scene.frame(ms);
+      expect(frame.face.uOff).toEqual([0, 0]);
+      expect(frame.face.uLift).toBe(0);
+      expect(frame.face.uField).toBe(0);
+      expect(frame.bloom ?? 0).toBe(0);
+    }
+    expect(scene.still).toBe(0);
+  });
+
+  it("the lens lands on each find exactly on its beat", () => {
+    const beatMs = 60_000 / MUSIC.bpm;
+    for (const [i, start] of scene.findStarts.entries()) {
+      expect(start).toBeCloseTo(MUSIC.leadInMs + (MUSIC.find ?? [])[i] * beatMs, 6);
+      const { center, lift } = scene.lensAt(start);
+      expect(lift).toBeGreaterThan(0.9);
+      expect(Math.hypot(center[0] - LENS.x, center[1] - LENS.y)).toBeGreaterThan(50);
+    }
+  });
+});

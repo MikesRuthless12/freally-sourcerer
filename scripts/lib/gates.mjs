@@ -76,6 +76,9 @@ export const GATES = [
   // The fleet's one EULA form (owner, 2026-11-17): `src/eula-kit/` is a copy
   // of `Freally Bugs/eula-kit`, synced, sealed by its manifest, never edited.
   { name: 'ui: Freally EULA kit', cmd: 'node scripts/check-eula-kit.mjs', in: 'ui', lane: 'ui' },
+  // The Freally intro (owner, 2026-11-17): `src/intro-kit/` is the engine and
+  // Sourcerer's own scene from `Freally Bugs/intro-kit`, synced, sealed, never edited.
+  { name: 'ui: Freally intro kit', cmd: 'node scripts/check-intro-kit.mjs', in: 'ui', lane: 'ui' },
   { name: 'ui: svelte-check', cmd: 'pnpm run check', in: 'ui', lane: 'ui' },
   { name: 'ui: vitest unit', cmd: 'pnpm run test:unit', in: 'ui', lane: 'ui' },
   // Last in its lane on purpose: it compiles Rust, so on Windows it would

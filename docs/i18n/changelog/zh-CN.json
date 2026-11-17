@@ -1,6 +1,7 @@
 {
   "changelog.69c6a54708de": "[未发布]",
   "changelog.6b02e0d363a4": "新增",
+  "changelog.45d535c59917": "**[Windows、Linux]** **Sourcerer 以自己的开场动画启动。**放大镜从图标上升起，在一片采样之间搜寻，在它自己的陷阱节拍乐句的每一拍上找到一个，并在最后一个和弦时落回原位：不到 8 秒，在应用出现之前于独立窗口中播放。第一次会完整播放；之后可在“设置 › 常规 › 界面 › 跳过启动画面”中关闭。减少动态效果时，图标静止且无声。",
   "changelog.e8fbb0608b08": "**[所有平台]** **先看许可协议。**首次启动时，Sourcerer 会以与所有 Freally 应用相同的表单显示其最终用户许可协议：读到末尾后才能点击**我同意**，**拒绝并退出**则不做任何更改直接关闭。帮助 › 关于可再次查看该协议。",
   "changelog.14fd600a1a74": "**[所有平台]** **音乐标签可以搜索了。**`artist:`、`album:`、`album-artist:`、`title:`、`genre:`、`year:`、`track:` 和 `composer:` 按标签查找歌曲：MP3 的 ID3、FLAC、Ogg 和 Opus 的 Vorbis 注释、M4A 的标签以及 WAV 的 INFO 列表，均从文件头读取，无需播放。`artist:lovelace year:1843` 如你所想地工作，MP3 中 `(17)` 这样的编号流派会显示为名称。设置 › 透镜 › 属性中新增了 music 组，可将其关闭。",
   "changelog.6433c051577f": "**[所有平台]** **采样包：`loop:`、`root-note:`、`tempo:` 和 `beats:`。**WAV 的 sampler 和 ACID 块会说明它是循环还是单次、根音、速度以及包含多少拍：`loop:yes tempo:120` 查找包中 120 BPM 的循环，`root-note:a3` 查找根音为 A3 的采样。从文件头读取，从不播放。",

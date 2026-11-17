@@ -1,6 +1,30 @@
 import { expect, FIXTURES, invoke, test } from "./window";
 
 /**
+ * The Freally intro (the owner, 2026-11-17: every app opens with its own, a Freally staple): its
+ * own transparent window plays Sourcerer's scene and trap beat, then hands over to the app's
+ * window. Photographed while it plays, if the leg reaches it in time; proven played through
+ * either way, from the app itself, and the app's window shown after it.
+ */
+test("the Freally intro plays through and hands over to the app @intro", async ({ window: page }, info) => {
+  const splash = page
+    .context()
+    .browser()
+    ?.contexts()
+    .flatMap((context) => context.pages())
+    .find((p) => /splash\.html/.test(p.url()));
+  if (splash && !splash.isClosed()) {
+    const figure = splash.getByTestId("splash-figure");
+    await expect(figure).toBeVisible({ timeout: 10_000 }).catch(() => {});
+    if (!splash.isClosed()) {
+      await info.attach("intro", { body: await splash.screenshot().catch(() => Buffer.alloc(0)), contentType: "image/png" });
+    }
+  }
+  await expect.poll(() => invoke<boolean>(page, "splash_seen"), { timeout: 30_000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => document.visibilityState), { timeout: 15_000 }).toBe("visible");
+});
+
+/**
  * Before anything else, the EULA (the owner, 2026-11-17: every app's form is
  * Freally File Manager's, from the eula-kit). Nothing of the app is there
  * until it is accepted; I Agree waits for the end of the agreement; the

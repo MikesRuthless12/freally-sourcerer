@@ -20,6 +20,16 @@ export default defineConfig({
     dedupe: ["@tauri-apps/api"]
   },
   clearScreen: false,
+  // Two pages: the app, and the Freally intro's own transparent window (`splash.html`), which
+  // carries the intro engine, the icon and the sound and not the app.
+  build: {
+    rollupOptions: {
+      input: {
+        main: resolve(fileURLToPath(new URL(".", import.meta.url)), "index.html"),
+        splash: resolve(fileURLToPath(new URL(".", import.meta.url)), "splash.html")
+      }
+    }
+  },
   server: {
     port: 1420,
     strictPort: true,

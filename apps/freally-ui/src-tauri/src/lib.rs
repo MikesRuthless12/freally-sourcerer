@@ -18,6 +18,7 @@ pub mod native_menu;
 pub mod preview;
 pub mod report;
 pub mod shell_actions;
+pub mod splash;
 pub mod updates;
 pub mod url_protocol;
 
@@ -291,7 +292,9 @@ pub fn run() {
                 .first()
                 .cloned()
                 .ok_or("tauri.conf.json has no window")?;
-            let mut window = tauri::WebviewWindowBuilder::from_config(handle, &config)?;
+            // Hidden until the intro hands over (`splash.rs`), or shown at once below.
+            let mut window =
+                tauri::WebviewWindowBuilder::from_config(handle, &config)?.visible(false);
             if let Some(data) = freally_rpc::portable::data_dir() {
                 window = window.data_directory(data.join("webview"));
             }
@@ -325,6 +328,11 @@ pub fn run() {
             // Before the boot thread: it reads the saved settings the moment
             // the indexer is up.
             app.manage(SettingsStore::new(handle));
+            // The Freally intro (owner, 2026-11-17): its window plays first and hands over to
+            // this one; when it does not play, the app shows at once.
+            if !splash::open(handle) {
+                splash::hand_over(handle);
+            }
             let boot_handle = handle.clone();
             std::thread::Builder::new()
                 .name("freally-daemon-boot".into())
@@ -421,6 +429,9 @@ pub fn run() {
             eula::eula_status,
             eula::eula_accept,
             eula::eula_decline_quit,
+            // The Freally intro's hand-over, and whether it has played through.
+            splash::splash_finished,
+            splash::splash_seen,
             // Daemon-routed query lifecycle.
             commands::query::query_run,
             commands::query::query_cancel,

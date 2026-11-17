@@ -318,6 +318,8 @@ fn phase_12_default_extras() -> HashMap<String, serde_json::Value> {
         ("single_click_open", "system_settings".into()),
         ("underline_icon_titles", "system_settings".into()),
         ("animated_theme_crossfade", true.into()),
+        // The Freally intro: skipped only once it has played through (`splash.rs`).
+        ("skip_splash", false.into()),
         // §8.3 General → Home
         ("default_match_case", "use_last".into()),
         ("default_match_whole_word", "use_last".into()),

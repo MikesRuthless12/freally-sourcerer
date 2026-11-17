@@ -8,6 +8,12 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 
+- **[Windows, Linux]** **Sourcerer opens with its own intro.** Its magnifying
+  glass lifts off the icon and searches a field of samples, finding one on
+  every beat of its own trap phrase, and lands home on the last chord: under
+  8 seconds, in a window of its own, before the app appears. It plays in full
+  the first time; after that, Settings › General › UI › Skip the splash screen
+  turns it off. With reduced motion, the icon shows still and silent.
 - **[all platforms]** **The license agreement, first.** The first time it
   starts, Sourcerer shows its End User License Agreement in the same form
   as every Freally app: **I Agree** waits until you have reached the end,

@@ -7,6 +7,18 @@
   import Dropdown from "../controls/Dropdown.svelte";
   import { t } from "../../../lib/i18n/t";
   import type { SettingsState } from "../../../lib/ipc/types";
+  import { invoke } from "@tauri-apps/api/core";
+  import { onMount } from "svelte";
+
+  // The Freally intro's skip is offered only once it has played all the way through (the
+  // fleet's rule; the record is the shell's own, `splash.rs`).
+  let introSeen = $state(false);
+  onMount(() => {
+    invoke<boolean>("splash_seen").then(
+      (seen) => (introSeen = seen),
+      () => {}
+    );
+  });
 
   function patch<K extends keyof SettingsState>(key: K, value: SettingsState[K]) {
     settingsStore.patch({ [key]: value } as Partial<SettingsState>);
@@ -39,6 +51,17 @@
     label={t("settings-ui-anim-crossfade")}
     checked={settingsStore.state.animated_theme_crossfade}
     onChange={(v) => patch("animated_theme_crossfade", v)}
+  />
+</Section>
+
+<Section title={t("ui-section-startup")}>
+  <Checkbox
+    id="ui-skip-splash"
+    label={t("settings-ui-skip-splash")}
+    description={t("settings-ui-skip-splash-hint")}
+    checked={settingsStore.state.skip_splash}
+    disabled={!introSeen}
+    onChange={(v) => patch("skip_splash", v)}
   />
 </Section>
 

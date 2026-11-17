@@ -1,0 +1,102 @@
+<script lang="ts">
+  // ⛔⛔ THE FREALLY INTRO: THE LENS SEARCHES (the owner, 2026-11-17: "like the Sourcerer app
+  // inside the icon doing its thing while playing a trap beat, so that it shows what it does or
+  // files being searched somehow"; "i want them all to play their own trap beat though, that is a
+  // standard"). The fleet's intro engine (`src/intro-kit/`, synced from `Freally Bugs/intro-kit`,
+  // never edited here) plays Sourcerer's scene on its icon: the lens lifts and searches a field of
+  // samples, landing on one on every find beat of its own trap phrase, home on the last chord.
+  //
+  // ⚠ Nothing starts until the face has decoded. ⛔ Reduced motion: the icon still and silent for
+  // STILL_MS. ⛔ No WebGL2: the still picture, so the window never fails to the desktop.
+  import { onDestroy, onMount } from "svelte";
+  import { invoke } from "@tauri-apps/api/core";
+
+  import face from "../../../../images/freally-main.png";
+  import { createIntro, loadImage, type Intro } from "../intro-kit/core/intro.js";
+  import music from "../intro-kit/scene-sourcerer/music.json";
+  import sound from "../intro-kit/scene-sourcerer/intro.wav";
+  import { sourcererScene, type IntroMusic } from "../intro-kit/scene-sourcerer/scene.js";
+
+  /** How long the intro plays, ms: its scene's own length. `splash_window.test.ts` holds it to
+   *  the scene, to the stylesheet and to Rust's `SPLASH_MS`. */
+  const PLAY_MS = 7916;
+  /** The fade on the way out. ⛔ Must match `--leave-duration` in `window.css`. */
+  const LEAVE_MS = 420;
+  /** Reduced motion: the still, this long. */
+  const STILL_MS = 900;
+  /** How long the face may take before the still is shown instead. */
+  const FACE_WAIT_MS = 4000;
+  /** The window's square, CSS px. */
+  const STAGE = 560;
+
+  const reduced =
+    typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let canvas = $state<HTMLCanvasElement | null>(null);
+  let playing = $state(false);
+  let leaving = $state(false);
+  let fallback = $state(false);
+  let intro: Intro | null = null;
+  let context: AudioContext | null = null;
+  let done = false;
+  let hold: ReturnType<typeof setTimeout> | undefined;
+
+  function finish(playedThrough: boolean) {
+    leaving = true;
+    setTimeout(() => {
+      if (done) return;
+      done = true;
+      void invoke("splash_finished", { playedThrough });
+    }, LEAVE_MS);
+  }
+
+  onMount(() => {
+    context = typeof AudioContext === "function" ? new AudioContext() : null;
+    const audio = (async () => {
+      if (context === null || reduced) return null;
+      try {
+        const bytes = await (await fetch(sound)).arrayBuffer();
+        return await context.decodeAudioData(bytes);
+      } catch {
+        return null;
+      }
+    })();
+    void (async () => {
+      try {
+        const image = await Promise.race([
+          loadImage(face),
+          new Promise<never>((_, fail) => setTimeout(() => fail(new Error("the face took too long")), FACE_WAIT_MS))
+        ]);
+        if (canvas === null) throw new Error("no stage");
+        intro = createIntro(canvas, sourcererScene(music as IntroMusic, { canvas: STAGE }), image);
+        intro.draw(0);
+      } catch {
+        fallback = true;
+      }
+      playing = true;
+      if (reduced || fallback || intro === null) {
+        intro?.still();
+        hold = setTimeout(() => finish(false), STILL_MS);
+        return;
+      }
+      if (context !== null && context.state === "suspended") await context.resume().catch(() => {});
+      await intro.play({ audio: await audio, context });
+      finish(true);
+    })();
+  });
+
+  onDestroy(() => {
+    clearTimeout(hold);
+    intro?.destroy();
+    void context?.close();
+  });
+</script>
+
+<div class="splash-stage" data-playing={playing} data-leaving={leaving} data-reduced={reduced}>
+  {#if fallback}
+    <img src={face} alt="" draggable="false" class="splash-still" data-testid="splash-figure" />
+  {:else}
+    <!-- Decorative, in a window with no interface: the app's window is what gets announced. -->
+    <canvas bind:this={canvas} aria-hidden="true" class="splash-intro" data-testid="splash-figure"></canvas>
+  {/if}
+</div>

@@ -51,7 +51,8 @@ async function appPage(browser: Browser, timeoutMs = 60_000): Promise<Page> {
     const page = browser
       .contexts()
       .flatMap((context) => context.pages())
-      .find((p) => /tauri\.localhost|index\.html/.test(p.url()));
+      // the app's page, never the Freally intro's own window (`splash.html`)
+      .find((p) => /tauri\.localhost|index\.html/.test(p.url()) && !/splash\.html/.test(p.url()));
     if (page) return page;
     if (Date.now() > deadline) throw new Error("no WebView2 page served the app");
     await new Promise((resolve) => setTimeout(resolve, 500));
