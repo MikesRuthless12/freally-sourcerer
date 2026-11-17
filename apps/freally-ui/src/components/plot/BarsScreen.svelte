@@ -36,9 +36,6 @@
   const ROW = 12;
   const GAP = 10;
   const PAD = 6;
-  // ⚠ Room under the last row: the screen's glass gathers a shade at its
-  // foot, and the last count is a figure to read, not to dim.
-  const FOOT_ROOM = 10;
   /** A character of the mono face at the size the pen writes figures in. */
   const CHAR = 7.3;
   /** The most room a label is given before it is shortened. */
@@ -68,7 +65,7 @@
   const figures = $derived(Math.ceil(Math.max(...rows.map((row) => row.figure.length), 1) * CHAR) + 10);
   const room = $derived(Math.max(24, width - gutter - figures));
   const most = $derived(Math.max(...rows.map((row) => row.value), 0));
-  const height = $derived(barsAcrossHeight(rows.length, ROW, GAP) + PAD * 2 + FOOT_ROOM);
+  const height = $derived(barsAcrossHeight(rows.length, ROW, GAP) + PAD * 2);
   /** Where a row's words stand: on its bar's own line. */
   const wordsY = (at: number) => PAD + at * (ROW + GAP) + ROW - 2;
 </script>

@@ -22,7 +22,7 @@
   // loudness inside it.
 
   import { Inks, Plot, Ruler, Screen, Uprights, Waiting, Wave, nextInkPrefix } from "../../plot-kit/svelte";
-  import { clockAxis, clockText } from "../../plot-kit/core/plot.js";
+  import { clockAxis, clockText, onPixels } from "../../plot-kit/core/plot.js";
   import type { Waveform } from "../../lib/ipc/media";
   import { t } from "../../lib/i18n/t";
   import { plotBox } from "./measure";
@@ -78,14 +78,13 @@
     };
   });
 
-  // ⚠ The played part moves a whole pixel at a time. `position` changes
-  // about sixty times a second while the track plays, and the kit's wave
-  // draws its played part again each time its share changes: held to the
-  // picture's own pixels, that is once for every pixel the playhead
-  // crosses (and the playhead stands on a whole pixel, as a 1 px line
-  // should).
+  // ⚠ The played part moves a whole pixel at a time (the kit's `onPixels`).
+  // `position` changes about sixty times a second while the track plays,
+  // and the kit's wave draws its played part again each time its share
+  // changes: held to the picture's own pixels, that is once for every pixel
+  // the playhead crosses, and the playhead stands on a whole pixel.
   const share = $derived(
-    duration > 0 ? Math.round(Math.min(1, Math.max(0, position / duration)) * width) / width : 0
+    duration > 0 ? onPixels(Math.min(1, Math.max(0, position / duration)), width) : 0
   );
 
   // The ruler: minutes and seconds, each mark with its words.
@@ -99,14 +98,14 @@
   const figure = (value: number, places: number) =>
     `${value < 0 ? "−" : ""}${Math.abs(value).toFixed(places)}`;
 
-  // The head: what the file is (its codec) and the two figures measured.
-  // ⚠ One line: the preview pane is narrow, and a third figure (or a longer
-  // title) wrapped the head onto a second. The channel count is a small
-  // figure in the plot's corner instead.
+  // The head: what the file is (its codec) and the figures measured, on
+  // one line in the narrow preview pane: the kit's tight head keeps each
+  // figure as wide as its own digits.
   const readouts = $derived(
     waveform
       ? [
           { key: "rate", label: "kHz", value: String(waveform.sample_rate / 1000) },
+          { key: "channels", label: "ch", value: String(waveform.channels) },
           ...(waveform.lufs_integrated === null
             ? []
             : [{ key: "lufs", label: "LUFS", value: figure(waveform.lufs_integrated, 1) }])
@@ -122,7 +121,7 @@
   }
 </script>
 
-<Screen title={waveform?.codec ?? ""} label={name} {readouts}>
+<Screen title={waveform?.codec ?? ""} label={name} {readouts} fit="tight">
   <!-- The Seek slider beside the transport is the keyboard's and a screen
        reader's way; a press on the picture is the pointer's. -->
   <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -145,11 +144,7 @@
           played={share}
           {inks}
         />
-        <g class="wave-corner">
-          <text x={width - 2} y={TOP + 9} text-anchor="end" class="plot-corner-text"
-            >{waveform?.channels} ch</text
-          >
-        </g>
+
         <Ruler {marks} x0={0} y={FOOT} {width} />
       </Plot>
     {/if}

@@ -67,7 +67,8 @@ describe("the audio preview", () => {
     await waitFor(() => expect(container.querySelector(".plot-wave-peak")).not.toBeNull());
     expect(container.querySelector(".plot-waiting")).toBeNull();
     expect(container.querySelector(".plot-title")?.textContent?.trim()).toBe("wav");
-    expect(container.querySelector("text.plot-corner-text")?.textContent).toBe("1 ch");
+    const figures = [...container.querySelectorAll(".plot-readout")].map((r) => r.textContent?.replace(/\s+/g, ""));
+    expect(figures).toEqual(["kHz48", "ch1", "LUFS−18.0"]);
   });
 
   it("shows no screen when no waveform can be had: the file still plays", async () => {

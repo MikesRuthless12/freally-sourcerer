@@ -207,24 +207,22 @@ describe("the audio preview's waveform", () => {
     expect(container.querySelectorAll(".plot-grid[data-axis='across'] line")).toHaveLength(words.length);
   });
 
-  it("says what the file is on the screen's head, and the two figures measured", () => {
+  it("says what the file is on the screen's head, and the three figures measured", () => {
     const { container } = draw({ waveform: measured() });
-    // One line in the narrow preview pane: the codec, and two figures. The
-    // channel count is a small figure in the plot's corner (three figures
-    // wrapped the head onto a second line).
+    // The kit's tight head (each figure as wide as its own digits) keeps
+    // three figures on one line in the narrow preview pane.
+    const screen = container.querySelector("figure.plot-screen")!;
+    expect(screen.getAttribute("data-fit")).toBe("tight");
     expect(container.querySelector(".plot-title")?.textContent?.trim()).toBe("flac");
-    const corner = container.querySelector("text.plot-corner-text")!;
-    expect(corner.textContent).toBe("2 ch");
-    // Drawn, not merely written: an element of the picture's own kind.
-    expect(corner.namespaceURI).toBe(SVG);
+    expect(container.querySelector("text.plot-corner-text")).toBeNull();
     const readouts = [...container.querySelectorAll(".plot-readout")].map(
       (r) => `${r.querySelector("dt")!.textContent}=${r.querySelector("dd")!.textContent}`
     );
-    expect(readouts).toEqual(["kHz=44.1", "LUFS=−14.2"]);
+    expect(readouts).toEqual(["kHz=44.1", "ch=2", "LUFS=−14.2"]);
     // A clip too short to have a loudness shows no figure for it.
     cleanup();
     const quiet = draw({ waveform: { ...measured(), lufs_integrated: null } }).container;
-    expect([...quiet.querySelectorAll(".plot-readout dt")].map((d) => d.textContent)).toEqual(["kHz"]);
+    expect([...quiet.querySelectorAll(".plot-readout dt")].map((d) => d.textContent)).toEqual(["kHz", "ch"]);
     // A rate is said in kilohertz, with the places it has.
     cleanup();
     const rates = [48_000, 22_050, 96_000].map(
@@ -236,6 +234,9 @@ describe("the audio preview's waveform", () => {
 
   it("is made of the kit's own pieces, and writes no colour of its own", () => {
     const source = readFileSync("src/components/plot/WaveScreen.svelte", "utf8");
+    // The played share on whole pixels is the kit's rule, not one of its own.
+    expect(source).toMatch(/\bonPixels\(/);
+    expect(source).not.toMatch(/\* width\) \/ width/);
     // The pen is the kit's: its screen, its plot, its wave, its ruler.
     for (const piece of ["Screen", "Plot", "Inks", "Wave", "Ruler", "Uprights", "Waiting"])
       expect(source, piece).toMatch(new RegExp(`<${piece}[\\s>]`));
