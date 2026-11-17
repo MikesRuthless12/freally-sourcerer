@@ -154,7 +154,15 @@ fn list_zip(
         // name containing `\n` / `\r` / `\0`, which would inject
         // synthetic line breaks into the search blob and let one
         // entry impersonate many. Sanitise before format!.
-        let safe_name = super::util::sanitize_inline(entry.name());
+        // zip 9 answers a name as a `Result` (it reads a name that is not
+        // UTF-8 as CP437, which every byte decodes). Should a name ever be
+        // refused, the entry is still listed, by its bytes decoded as well
+        // as they go: one odd name never fails the whole archive.
+        let name = entry
+            .name()
+            .map(|n| n.into_owned())
+            .unwrap_or_else(|_| String::from_utf8_lossy(entry.name_raw()).into_owned());
+        let safe_name = super::util::sanitize_inline(&name);
         let line = format!(
             "{archive_name}!{safe_name} size={size}\n",
             size = entry.size()
@@ -193,6 +201,7 @@ fn list_7z(
         // name with embedded `\n` would otherwise inject phantom rows
         // into the search blob.
         let safe_name = super::util::sanitize_inline(entry.name());
+
         let line = format!(
             "{archive_name}!{safe_name} size={size}\n",
             size = entry.size()
@@ -325,6 +334,49 @@ mod tests {
         assert!(ext.matches(Path::new("/tmp/file.zip"), b""));
         assert!(ext.matches(Path::new("/tmp/no-ext"), b"PK\x03\x04..."));
         assert!(!ext.matches(Path::new("/tmp/notes.txt"), b"hi"));
+    }
+
+    /// An entry whose name is not UTF-8 is listed, and fails nothing: zip
+    /// reads such a name as CP437 (the format's old encoding, in which every
+    /// byte is a character). Pinned because zip 9 made a name a `Result`:
+    /// should a later zip ever refuse one, the listing still never fails the
+    /// whole archive over it (`list_zip` lists it by its bytes).
+    #[test]
+    fn an_entry_whose_name_does_not_decode_is_listed_and_fails_nothing() {
+        // "é" makes the writer flag the name UTF-8; its first byte is then
+        // made one no UTF-8 holds, in the local header and the central one.
+        let mut bytes = make_zip(&[("ok.txt", b"1"), ("caf\u{e9}.txt", b"22")]);
+        let good = "caf\u{e9}.txt".as_bytes().to_vec();
+        let mut bad = good.clone();
+        bad[3] = 0xFF;
+        let mut patched = 0;
+        let mut at = 0;
+        while let Some(found) = bytes[at..]
+            .windows(good.len())
+            .position(|w| w == good.as_slice())
+        {
+            let start = at + found;
+            bytes[start..start + good.len()].copy_from_slice(&bad);
+            patched += 1;
+            at = start + good.len();
+        }
+        assert_eq!(
+            patched, 2,
+            "the name is in the local header and the central directory"
+        );
+
+        let path = write_fixture("names.zip", &bytes);
+        let mut sink = TextSink::new(1024);
+        ArchivePeekExtractor::default()
+            .extract(&path, &mut sink)
+            .expect("one undecodable name never fails the archive");
+        let out = std::str::from_utf8(sink.as_bytes()).unwrap();
+        assert!(out.contains("names.zip!ok.txt size=1"), "{out}");
+        // 0xFF 0xA9 in CP437: a no-break space and a reversed not sign.
+        assert!(
+            out.contains("names.zip!caf\u{a0}\u{2310}.txt size=2"),
+            "{out}"
+        );
     }
 
     #[test]

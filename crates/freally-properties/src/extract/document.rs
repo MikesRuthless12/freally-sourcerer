@@ -280,8 +280,8 @@ mod tests {
         let p = dir.path().join(name);
         let f = std::fs::File::create(&p).unwrap();
         let mut zip = zip::ZipWriter::new(f);
-        let opts: zip::write::FileOptions<'_, ()> =
-            zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Stored);
+        let opts: zip::write::SimpleFileOptions = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
         zip.start_file("docProps/core.xml", opts).unwrap();
         zip.write_all(core.as_bytes()).unwrap();
         zip.start_file("docProps/app.xml", opts).unwrap();
@@ -384,8 +384,8 @@ mod tests {
         let p = dir.path().join("bare.docx");
         let f = std::fs::File::create(&p).unwrap();
         let mut zip = zip::ZipWriter::new(f);
-        let opts: zip::write::FileOptions<'_, ()> =
-            zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Stored);
+        let opts: zip::write::SimpleFileOptions = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
         zip.start_file("word/document.xml", opts).unwrap();
         zip.write_all(b"<w:document/>").unwrap();
         zip.finish().unwrap();

@@ -258,9 +258,10 @@ impl Extractor for PptxExtractor {
         let mut slide_paths: Vec<String> = (0..zip.len())
             .filter_map(|i| {
                 let entry = zip.by_index(i).ok()?;
-                let name = entry.name();
+                // A name zip cannot decode is no slide of PowerPoint's.
+                let name = entry.name().ok()?;
                 if name.starts_with("ppt/slides/slide") && name.ends_with(".xml") {
-                    Some(name.to_owned())
+                    Some(name.into_owned())
                 } else {
                     None
                 }

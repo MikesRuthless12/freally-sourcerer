@@ -1,4 +1,4 @@
-﻿[package]
+[package]
 name = "freally-index"
 version.workspace = true
 edition.workspace = true
@@ -20,7 +20,7 @@ serde_json = { workspace = true }
 tracing = { workspace = true }
 freally-journal = { path = "../freally-journal" }
 tantivy = "0.26"
-rusqlite = { version = "0.37", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
 memmap2 = "0.9"
 blake3 = "1"
 parking_lot = "0.12"

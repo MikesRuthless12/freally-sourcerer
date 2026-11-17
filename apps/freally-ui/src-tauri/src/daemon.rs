@@ -301,17 +301,17 @@ fn locate_indexd_binary() -> Option<PathBuf> {
     } else {
         "freally-indexd"
     };
-    if let Ok(cur) = std::env::current_exe() {
-        if let Some(dir) = cur.parent() {
-            let sibling = dir.join(exe_name);
-            if sibling.exists() {
-                return Some(sibling);
-            }
-            for profile in ["debug", "release"] {
-                let candidate = dir.join("..").join(profile).join(exe_name);
-                if candidate.exists() {
-                    return Some(candidate);
-                }
+    if let Ok(cur) = std::env::current_exe()
+        && let Some(dir) = cur.parent()
+    {
+        let sibling = dir.join(exe_name);
+        if sibling.exists() {
+            return Some(sibling);
+        }
+        for profile in ["debug", "release"] {
+            let candidate = dir.join("..").join(profile).join(exe_name);
+            if candidate.exists() {
+                return Some(candidate);
             }
         }
     }

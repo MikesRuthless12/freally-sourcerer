@@ -55,7 +55,7 @@ describe('the gate list', () => {
     const host = gatesFor('host').map((gate) => gate.name);
     const linux = gatesFor('linux').map((gate) => gate.name);
     // Judged once, on this machine: the whole dependency graph, and git's own list of files.
-    for (const name of ['rust: cargo-deny', 'zero AI (dependencies)', 'contact (freallyproducts@gmail.com)']) {
+    for (const name of ['rust: cargo-deny', 'rust: cargo-deny (src-tauri)', 'zero AI (dependencies)', 'contact (freallyproducts@gmail.com)']) {
       assert.ok(host.includes(name), name);
       assert.ok(!linux.includes(name), `${name} is not the Linux leg's`);
     }

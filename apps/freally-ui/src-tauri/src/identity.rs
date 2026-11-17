@@ -56,12 +56,12 @@ fn roots() -> Vec<PathBuf> {
     .into_iter()
     .flatten()
     .collect();
-    if cfg!(target_os = "macos") {
-        if let Some(home) = dirs::home_dir() {
-            let library = home.join("Library");
-            for sub in ["Logs", "WebKit", "HTTPStorages"] {
-                roots.push(library.join(sub));
-            }
+    if cfg!(target_os = "macos")
+        && let Some(home) = dirs::home_dir()
+    {
+        let library = home.join("Library");
+        for sub in ["Logs", "WebKit", "HTTPStorages"] {
+            roots.push(library.join(sub));
         }
     }
     // Several of these are one folder on some systems (data and local data on

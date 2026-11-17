@@ -17,7 +17,24 @@ yanked = "warn"
 # (transitive text-shaping dep, same font/text stack). Informational only —
 # neither is a vulnerability. Re-audit each release; drop when the upstream
 # text/font dep moves off them.
-ignore = ["RUSTSEC-2026-0192", "RUSTSEC-2026-0206"]
+#
+# The app shell's graph (apps/freally-ui/src-tauri, checked with
+# --manifest-path; this file serves both), unmaintained with no safe
+# upgrade, none a vulnerability (2026-11-16, Build 4):
+# RUSTSEC-2024-0370: proc-macro-error, a build-time macro under glib-macros
+# 0.18, the GTK 3 stack Tauri 2 draws its Linux window with; it goes when
+# Tauri moves to GTK 4. RUSTSEC-2026-0370, -0371, -0372: zvariant,
+# zbus_names, zvariant_derive, folded into zbus 6; they come in through zbus
+# 5 under tauri-plugin-opener 2.7 (Linux, opening files over D-Bus), and only
+# its 3.0 alpha moves to zbus 6. Drop each when its parent moves.
+ignore = [
+    "RUSTSEC-2026-0192",
+    "RUSTSEC-2026-0206",
+    "RUSTSEC-2024-0370",
+    "RUSTSEC-2026-0370",
+    "RUSTSEC-2026-0371",
+    "RUSTSEC-2026-0372",
+]
 
 [licenses]
 confidence-threshold = 0.93
@@ -46,7 +63,26 @@ allow = [
 # Hard-banned licenses. AGPL is the headline ban; SSPL/BUSL/CC-BY-NC/CC-BY-SA also blocked
 # per the Build Guide. cargo-deny rejects anything not on the `allow` list above, so this
 # section is documentation-of-intent rather than functional.
-exceptions = []
+#
+# Crate by crate, never a licence for every crate. Found 2026-11-16, when
+# this file first judged the app shell's own graph (apps/freally-ui/src-tauri,
+# outside the workspace): each has shipped in the app all along.
+exceptions = [
+    # The fleet's shared bug-report crate, the owner's own code (Freally MIDI
+    # Master's repository, All Rights Reserved).
+    { allow = ["LicenseRef-AllRightsReserved"], crate = "freally-report" },
+    # ⚠ Waiting for the owner's word (roadmap Open decision 10: a dependency
+    # outside the charter's MIT / Apache-2.0 / CC-BY-4.0 needs his written
+    # exception). Both permissive and OSI-approved, both shipped since the
+    # app's first build:
+    # - BSL-1.0 (Boost): the Windows clipboard, through Tauri's clipboard
+    #   plugin (arboard -> clipboard-win -> error-code);
+    # - CDLA-Permissive-2.0: Mozilla's root-certificate list, data, through
+    #   the update check's TLS (reqwest -> rustls-platform-verifier).
+    { allow = ["BSL-1.0"], crate = "clipboard-win" },
+    { allow = ["BSL-1.0"], crate = "error-code" },
+    { allow = ["CDLA-Permissive-2.0"], crate = "webpki-root-certs" },
+]
 
 [[licenses.clarify]]
 name = "ring"
@@ -64,4 +100,6 @@ highlight = "all"
 unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
-allow-git = []
+# The fleet's shared crates (the bug report), from Freally MIDI Master's
+# private repository at a pinned tag.
+allow-git = ["https://github.com/MikesRuthless12/freally-midi-master"]

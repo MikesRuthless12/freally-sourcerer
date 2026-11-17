@@ -128,6 +128,18 @@ export const GATES = [
     legs: ['host'],
     needs: 'deny',
   },
+  // ⛔ And the app shell's own graph, which the one above never reaches (it
+  // is outside the workspace): the app a person installs. Never judged
+  // before 2026-11-16, when it carried TLS advisories in the update check's
+  // rustls, a zip 4 in the updater plugin, and unmaintained crates.
+  {
+    name: 'rust: cargo-deny (src-tauri)',
+    cmd: 'cargo deny --manifest-path apps/freally-ui/src-tauri/Cargo.toml check',
+    in: 'root',
+    lane: 'rust',
+    legs: ['host'],
+    needs: 'deny',
+  },
   // The Linux change journal, where only Linux can run it. ⚠ fanotify needs a
   // privilege a container may not have: the script says SKIPPED for that part
   // itself, never silently.

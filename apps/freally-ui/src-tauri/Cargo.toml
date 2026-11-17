@@ -2,7 +2,7 @@
 name = "freally-ui"
 version = "0.23.2"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.95"
 license = "LicenseRef-MikeWeaver-Proprietary-AllRightsReserved"
 repository = "https://github.com/MikesRuthless12/freally-sourcerer"
 authors = ["Mike Weaver <freallyproducts@gmail.com>"]

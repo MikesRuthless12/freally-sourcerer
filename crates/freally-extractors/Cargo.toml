@@ -28,15 +28,15 @@ freally-properties = { path = "../freally-properties" }
 
 # Phase 8 — format extractors.
 # Office / archive-peek / OOXML helpers
-zip = { version = "5", default-features = false, features = ["deflate", "deflate64", "bzip2", "zstd"] }
+zip = { version = "9", default-features = false, features = ["deflate", "deflate64", "bzip2", "zstd"] }
 quick-xml = "0.41"
-calamine = "0.36"
+calamine = "0.38"
 sevenz-rust2 = "0.21"
 tar = "0.4"
 
 # Structured-data (JSON / CSV / YAML)
 csv = "1"
-serde_yaml_ng = "0.10"
+serde_norway = "0.9"
 
 # PDF — pure-Rust (pdf-rs ecosystem), MIT
 # 0.12 pulls lopdf >=0.42 (clears RUSTSEC-2026-0187 stack-overflow DoS).
@@ -102,5 +102,5 @@ windows-sys = { version = "0.59", features = [
 [dev-dependencies]
 # SRC-N15 test fixtures build a real database; the extractor itself
 # reaches SQLite only through `freally-properties`.
-rusqlite = { version = "0.37", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
 tempfile = "3"

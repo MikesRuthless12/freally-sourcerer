@@ -199,8 +199,8 @@ mod tests {
         let p = dir.path().join(name);
         let f = std::fs::File::create(&p).unwrap();
         let mut zip = zip::ZipWriter::new(f);
-        let opts: zip::write::FileOptions<'_, ()> =
-            zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+        let opts: zip::write::SimpleFileOptions = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Deflated);
         for (entry_name, body) in entries {
             zip.start_file(*entry_name, opts).unwrap();
             zip.write_all(body).unwrap();

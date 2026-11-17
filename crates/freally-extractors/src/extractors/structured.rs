@@ -1,7 +1,7 @@
 //! Structured-data extractor — JSON / CSV / YAML.
 //!
 //! Build Guide Phase 8: "serde_json/csv/serde_yaml; flatten to
-//! key=value text for full-text search." We use `serde_yaml_ng`
+//! key=value text for full-text search." We use `serde_norway`
 //! (actively-maintained MIT fork of serde_yaml) instead of the
 //! upstream serde_yaml, which RustSec marked unmaintained in
 //! mid-2024. The flattening shape is:
@@ -190,8 +190,8 @@ fn extract_yaml(buf: &[u8], sink: &mut TextSink) -> Result<(), ExtractError> {
         .map_err(|e| ExtractError::Malformed(format!("YAML must be UTF-8: {e}")))?;
     // Multi-document YAML — flatten each document with a [doc=N]
     // prefix so search snippets distinguish them.
-    let docs: Vec<serde_yaml_ng::Value> = serde_yaml_ng::Deserializer::from_str(s)
-        .map(serde_yaml_ng::Value::deserialize)
+    let docs: Vec<serde_norway::Value> = serde_norway::Deserializer::from_str(s)
+        .map(serde_norway::Value::deserialize)
         .collect::<Result<_, _>>()
         .map_err(|e| ExtractError::Malformed(format!("invalid YAML: {e}")))?;
 
@@ -209,12 +209,12 @@ fn extract_yaml(buf: &[u8], sink: &mut TextSink) -> Result<(), ExtractError> {
 }
 
 fn flatten_yaml(
-    value: &serde_yaml_ng::Value,
+    value: &serde_norway::Value,
     prefix: &mut String,
     sink: &mut TextSink,
     counter: &mut usize,
 ) -> Result<(), ExtractError> {
-    use serde_yaml_ng::Value;
+    use serde_norway::Value;
     match value {
         Value::Null => write_kv(prefix, "null", sink, counter),
         Value::Bool(b) => write_kv(prefix, if *b { "true" } else { "false" }, sink, counter),
