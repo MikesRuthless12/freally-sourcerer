@@ -2,6 +2,10 @@
 @import "./theme/tokens.dark.css";
 @import "./theme/tokens.light.css";
 @import "./theme/animations.css";
+/* The Freally plot kit: the pen every drawing made from data is drawn with
+   (synced from Freally Bugs/plot-kit, never edited). After the app's own
+   tokens, whose names it follows where the app has them. */
+@import "./plot-kit/css/plot.css";
 
 @tailwind base;
 @tailwind components;
