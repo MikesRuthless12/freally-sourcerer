@@ -24,6 +24,22 @@ pub fn run(locales: Option<PathBuf>) -> Result<()> {
     let mut errors: Vec<String> = Vec::new();
     let mut checked = 0usize;
 
+    // Every property has a name (Build 5, TASK-017); the other locales are
+    // held to English's keys below, so English naming each is enough.
+    let registry_path = workspace_root()
+        .join("crates")
+        .join("freally-properties")
+        .join("src")
+        .join("registry.rs");
+    let registry = fs::read_to_string(&registry_path)
+        .with_context(|| format!("read the property registry {}", registry_path.display()))?;
+    if registry_keys(&registry).is_empty() {
+        bail!("no property found in {}", registry_path.display());
+    }
+    for id in missing_property_names(&registry, &source_keys) {
+        errors.push(format!("[{SOURCE_LOCALE}] a property has no name: {id}"));
+    }
+
     let entries =
         fs::read_dir(&root).with_context(|| format!("read locales dir {}", root.display()))?;
     for entry in entries {
@@ -89,6 +105,51 @@ fn extract_keys(body: &str) -> BTreeSet<String> {
         }
     }
     keys
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_property_with_no_name_is_named() {
+        // Build 5, TASK-017: the registry is the list, read from its own
+        // source (two readers must agree), and English holds the names
+        // every other locale must match.
+        let registry = r#"
+            Width            => "width",             Int,   Image;
+            // A comment => "not-a-property",
+            Duration         => "duration",          Float, Video, shadowed;
+        "#;
+        let en: BTreeSet<String> = ["property-width".to_string()].into();
+        assert_eq!(registry_keys(registry), vec!["width", "duration"]);
+        assert_eq!(missing_property_names(registry, &en), vec!["property-duration"]);
+    }
+}
+
+/// Every property in the registry (`crates/freally-properties/src/
+/// registry.rs`), read from its rows: `Width => "width", Int, Image;`.
+fn registry_keys(registry: &str) -> Vec<String> {
+    registry
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.starts_with("//") && l.ends_with(';'))
+        .filter_map(|l| {
+            let (_, rest) = l.split_once("=>")?;
+            let rest = rest.trim_start().strip_prefix('"')?;
+            let (key, _) = rest.split_once('"')?;
+            Some(key.to_string())
+        })
+        .collect()
+}
+
+/// The `property-<key>` messages the source locale lacks.
+fn missing_property_names(registry: &str, source_keys: &BTreeSet<String>) -> Vec<String> {
+    registry_keys(registry)
+        .into_iter()
+        .map(|k| format!("property-{k}"))
+        .filter(|id| !source_keys.contains(id))
+        .collect()
 }
 
 fn is_valid_ident(s: &str) -> bool {

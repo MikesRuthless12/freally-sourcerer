@@ -11,12 +11,12 @@
 // file and asserts the key sets match. A property added on one side and
 // not the other fails the build rather than rendering a blank column.
 //
-// **Labels are derived, not translated.** `aspect-ratio` shows as
-// "Aspect ratio" in every locale. Seventy-odd property names across
-// eighteen locales is a translation job, not a code change, and a
-// machine-guessed Hungarian for "chroma subsampling" would be worse
-// than the English key it replaced. The UI chrome around them — the
-// panel, the menus, the popover — is localised normally.
+// **Labels are translated**: one Fluent message per property, `property-<key>`,
+// in every locale (Build 5, TASK-017); `xtask i18n-lint` fails on a property
+// with no name. They were derived from their keys until then, so every
+// language read English column names.
+
+import { t } from "./i18n/t";
 
 export type PropertyKind = "int" | "float" | "text" | "bool" | "date";
 
@@ -160,9 +160,12 @@ export function propertyKeyOf(columnId: string): string | null {
   return columnId.startsWith("prop:") ? columnId.slice("prop:".length) : null;
 }
 
-/** `aspect-ratio` → `Aspect ratio`. See the note at the top of the file
- *  on why this is derived rather than translated. */
+/** A property's name in the person's language (`property-<key>` in each
+ *  locale; Build 5, TASK-017, all eighteen, held by `xtask i18n-lint`).
+ *  A key with no name yet reads as its words: `aspect-ratio`, "Aspect ratio". */
 export function propertyLabel(key: string): string {
+  const name = t(`property-${key}`);
+  if (name !== `property-${key}`) return name;
   const words = key.split("-");
   const head = words[0] ?? "";
   return [head.charAt(0).toUpperCase() + head.slice(1), ...words.slice(1)].join(" ");
