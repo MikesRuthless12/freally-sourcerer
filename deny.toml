@@ -1,5 +1,9 @@
 # cargo-deny configuration for Freally.
 # Enforces Mike Weaver's license policy: permissive only, AGPL hard-banned.
+# The owner's word, 2026-11-16: "i want MIT or Apache 2.0 licenses or
+# licenses that are fully permissive". Every licence on the allow list below
+# is fully permissive; anything else is an exception, crate by crate, with
+# its reason.
 
 [graph]
 all-features = false
@@ -50,7 +54,13 @@ allow = [
     "Unicode-DFS-2016",
     "Unicode-3.0",
     "Zlib",
-    "MPL-2.0",
+    # Boost: fully permissive, a binary needs no notice at all (the Windows
+    # clipboard: arboard -> clipboard-win -> error-code; ryu).
+    "BSL-1.0",
+    # The Linux Foundation's permissive data licence: any use, no
+    # share-alike (Mozilla's root certificates, for the update check's TLS:
+    # reqwest -> rustls-platform-verifier -> webpki-root-certs).
+    "CDLA-Permissive-2.0",
     # bzip2-1.0.6 is a 4-clause-style permissive license used by libbz2-rs-sys
     # (transitive via the `bzip2` feature on the `zip` crate + sevenz-rust2).
     # FSF lists it as a free, GPL-compatible license; required for archive-peek
@@ -71,17 +81,32 @@ exceptions = [
     # The fleet's shared bug-report crate, the owner's own code (Freally MIDI
     # Master's repository, All Rights Reserved).
     { allow = ["LicenseRef-AllRightsReserved"], crate = "freally-report" },
-    # ⚠ Waiting for the owner's word (roadmap Open decision 10: a dependency
-    # outside the charter's MIT / Apache-2.0 / CC-BY-4.0 needs his written
-    # exception). Both permissive and OSI-approved, both shipped since the
-    # app's first build:
-    # - BSL-1.0 (Boost): the Windows clipboard, through Tauri's clipboard
-    #   plugin (arboard -> clipboard-win -> error-code);
-    # - CDLA-Permissive-2.0: Mozilla's root-certificate list, data, through
-    #   the update check's TLS (reqwest -> rustls-platform-verifier).
-    { allow = ["BSL-1.0"], crate = "clipboard-win" },
-    { allow = ["BSL-1.0"], crate = "error-code" },
-    { allow = ["CDLA-Permissive-2.0"], crate = "webpki-root-certs" },
+    # ⚠ MPL-2.0 is not fully permissive (file-level copyleft: whoever ships
+    # it must offer those files' source). Until 2026-11-16 it was allowed for
+    # every crate; now only the crates that already had it, waiting for the
+    # owner's word (Live-To-Do, "needs you"). The audio decoder, the audio
+    # lens and the waveform: symphonia, every part of it.
+    { allow = ["MPL-2.0"], crate = "symphonia" },
+    { allow = ["MPL-2.0"], crate = "symphonia-bundle-flac" },
+    { allow = ["MPL-2.0"], crate = "symphonia-bundle-mp3" },
+    { allow = ["MPL-2.0"], crate = "symphonia-codec-aac" },
+    { allow = ["MPL-2.0"], crate = "symphonia-codec-alac" },
+    { allow = ["MPL-2.0"], crate = "symphonia-codec-pcm" },
+    { allow = ["MPL-2.0"], crate = "symphonia-codec-vorbis" },
+    { allow = ["MPL-2.0"], crate = "symphonia-core" },
+    { allow = ["MPL-2.0"], crate = "symphonia-format-isomp4" },
+    { allow = ["MPL-2.0"], crate = "symphonia-format-ogg" },
+    { allow = ["MPL-2.0"], crate = "symphonia-format-riff" },
+    { allow = ["MPL-2.0"], crate = "symphonia-metadata" },
+    { allow = ["MPL-2.0"], crate = "symphonia-utils-xiph" },
+    # Tauri's own: wry and tauri-utils parse HTML with dom_query (servo's
+    # cssparser and selectors, and dtoa-short under them); dirs, which Tauri
+    # and the app use for the system's folders, brings option-ext.
+    { allow = ["MPL-2.0"], crate = "cssparser" },
+    { allow = ["MPL-2.0"], crate = "cssparser-macros" },
+    { allow = ["MPL-2.0"], crate = "selectors" },
+    { allow = ["MPL-2.0"], crate = "dtoa-short" },
+    { allow = ["MPL-2.0"], crate = "option-ext" },
 ]
 
 [[licenses.clarify]]
