@@ -1,12 +1,25 @@
 <script lang="ts">
   import Modal from "../common/Modal.svelte";
   import { t } from "../../lib/i18n/t";
+  import { environment } from "../../lib/ipc/app_env";
 
   interface Props {
     open: boolean;
     onClose: () => void;
   }
   let { open, onClose }: Props = $props();
+
+  // The version the running process reports, as the installer and the
+  // updater have it. Until 2026-11-16 this dialog wrote a constant, four
+  // releases behind what shipped. Nothing is said until it is known.
+  let version = $state<string | null>(null);
+  $effect(() => {
+    if (!open || version !== null) return;
+    void environment().then(
+      (env) => (version = env.version),
+      () => {}
+    );
+  });
 </script>
 
 <Modal
@@ -16,7 +29,7 @@
   style="width: 360px; padding: 24px; text-align: center;"
 >
   <h1>{t("app-name")}</h1>
-  <p class="version">{t("about-version", { version: "0.19.84" })}</p>
+  <p class="version">{t("about-version", { version: version ?? "…" })}</p>
   <p>{t("tagline")}</p>
   <p class="meta">{t("about-copyright")}</p>
   <footer>
