@@ -1,19 +1,23 @@
 #!/usr/bin/env node
-// Local CI — run the SAME checks as .github/workflows/ci.yml before pushing.
+// Local CI — every gate on this machine, THE PHASE CLOSEOUT step 4. The list
+// is `scripts/lib/gates.mjs`, the same one the Linux leg (`ci-linux.mjs`) runs
+// in Docker. CI is local only (the owner, 2026-10-01): nothing runs on GitHub
+// on a push.
 //
-// Mirrors the single matrix `ci` job (windows / macOS / ubuntu):
 //   Rust: cargo fmt --check · clippy -D warnings · nextest · doctests ·
-//         src-tauri fmt+clippy+test · xtask i18n-lint (+ cargo-deny if
-//         installed — CI runs it on Linux only)
+//         the app shell's own fmt + clippy + test (it is outside the
+//         workspace) · xtask i18n-lint · cargo-deny · the timed budgets
 //   UI (apps/freally-ui, pnpm): svelte-check · vitest unit · tauri build
 //         --debug --no-bundle
-//   Site (docs/, Node only; not in ci.yml): the site kit's build is current ·
-//         no downloads before 1.0.0 · the site tests
+//   Site and house rules (Node only): the site kit's build is current · no
+//         downloads before 1.0.0 · the contact · zero AI · every script's test
 //
-// Unlike CI (which stops a job at the first failing step), this runs EVERY
-// check and prints one summary at the end, so a single pass surfaces all
-// problems. It exits non-zero if anything failed, so it's safe to gate a
-// push on it.
+// It runs EVERY gate and prints one summary at the end, so a single pass
+// surfaces all problems, and exits non-zero if anything failed.
+//
+// ⛔ Reported gate by gate (the owner, 2026-10-24): each gate says when it
+// starts and how it ended, with its time, as it happens, and the last line is
+// the count and the minutes (`C:\Users\miken\.claude\ci-gates.mjs` reads them).
 //
 // The Rust and UI lanes run CONCURRENTLY, each sequential within itself.
 // They touch different toolchains and different directories, so there is
@@ -21,34 +25,63 @@
 // compiles Rust and therefore waits for the Rust lane to release the cargo
 // lock. Ordering it last in the UI lane is what makes that free.
 //
-// Not mirrored locally:
-//   • fsbench correctness+benchmark (macOS/Linux only, 1.5M synthetic
-//     files) — CI skips it on Windows anyway; too heavy for the inner loop.
-//   • FSEvents smoke (macOS only).
+// Not run here: fsbench (macOS and Linux only, 1.5M synthetic files) and the
+// FSEvents smoke (macOS only); the Linux journal smoke is the Linux leg's.
 //
 // Usage:  node scripts/ci-local.mjs [--rust-only] [--ui-only] [--no-build]
-//                                   [--install] [--serial]
-//   --rust-only  run only the Rust checks
-//   --ui-only    run only the UI checks
-//   --no-build   skip the heavy `tauri build` step (fast inner-loop)
+//                                   [--install] [--serial] [--only=<a>,<b>]
+//   --rust-only  run only the Rust lane
+//   --ui-only    run only the UI lane (the site and the house rules with it)
+//   --no-build   skip the heavy `tauri build` step (fast inner loop)
 //   --install    (re)install UI deps first: pnpm install --frozen-lockfile
-//   --serial     run the lanes one after another (readable interleaved
-//                output is the tradeoff; use when a failure is confusing)
+//   --serial     run the lanes one after another, their output streamed
+//   --only=…     only the gates named, one after another: the red ones of a
+//                run, by themselves (a closeout runs them all)
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { failureExcerpt, gateLine, gatesFor, onlyFrom, passed, summaryLine } from "./lib/gates.mjs";
+
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const uiDir = join(repoRoot, "apps", "freally-ui");
-const tauriDir = join(uiDir, "src-tauri");
+const DIRS = { root: repoRoot, ui: uiDir, tauri: join(uiDir, "src-tauri") };
+const LABELS = { root: ".", ui: "apps/freally-ui", tauri: "src-tauri" };
 
-const args = new Set(process.argv.slice(2));
+const argv = process.argv.slice(2);
+const args = new Set(argv);
 const rustOnly = args.has("--rust-only");
 const uiOnly = args.has("--ui-only");
 const noBuild = args.has("--no-build");
 const doInstall = args.has("--install");
 const serial = args.has("--serial");
+
+let gates;
+let only;
+try {
+  only = onlyFrom(argv);
+  gates = gatesFor("host", { noBuild, only });
+} catch (error) {
+  console.error(`ci:local: ${error.message}`);
+  process.exit(2);
+}
+if (!only) {
+  if (rustOnly) gates = gates.filter((g) => g.lane === "rust");
+  if (uiOnly) gates = gates.filter((g) => g.lane === "ui");
+}
+if (doInstall && !rustOnly && !only && existsSync(join(uiDir, "package.json"))) {
+  gates.unshift({
+    name: "ui: pnpm install",
+    cmd: "pnpm install --frozen-lockfile",
+    in: "ui",
+    lane: "ui"
+  });
+}
+if (gates.length === 0) {
+  console.error("ci:local: nothing to run (filtered out).");
+  process.exit(1);
+}
 
 // Pass the whole probe as one shell string (not an args array) — with
 // shell:true an args array triggers a Node deprecation warning and isn't
@@ -56,163 +89,80 @@ const serial = args.has("--serial");
 function have(commandLine) {
   return spawnSync(commandLine, { stdio: "ignore", shell: true }).status === 0;
 }
+// ⛔ A gate whose tool is not installed is red, and says so: a run that
+// quietly skipped one is how a closeout claims a step it did not run.
+const TOOLS = { nextest: "cargo nextest --version", deny: "cargo deny --version" };
+const installed = Object.fromEntries(
+  [...new Set(gates.map((g) => g.needs).filter(Boolean))].map((tool) => [tool, have(TOOLS[tool])])
+);
 
-const hasRust = existsSync(join(repoRoot, "Cargo.toml"));
-const hasUi = existsSync(join(uiDir, "package.json"));
+const timed = gates.filter((g) => g.timed);
+const rustLane = gates.filter((g) => g.lane === "rust" && !g.timed);
+const uiLane = gates.filter((g) => g.lane === "ui" && !g.timed);
 
-// CI runs `cargo nextest`, which is markedly faster on this suite (most of
-// the 760 tests build their own Tantivy index, and a process per test keeps
-// them off each other's locks). Fall back to `cargo test` when it isn't
-// installed rather than making it a hard prerequisite.
-const hasNextest = hasRust && have("cargo nextest --version");
-// A handful of tests assert a wall-clock budget, and the lanes below run
-// concurrently — so those two facts cannot both hold at once. Measured
-// while `vitest` and `svelte-check` are competing for cores, the parser
-// budget test fails on a machine that is fine: it is measuring the load,
-// not the parser. Its own comment says so, and best-of-5 rounds cannot
-// escape *sustained* load the way it escapes a single stolen core.
-//
-// So they come out of the parallel phase and run on their own at the end,
-// which is the only condition under which the number means anything.
-// Kept identical to the filter in `.github/workflows/ci.yml`, which splits
-// its nextest step the same way. Two copies of one expression that have to
-// agree: if they drift, the local gate stops predicting CI for exactly the
-// tests that are hardest to reproduce.
-const TIMED = "test(magic_moment) or test(latency)";
-const testCmd = hasNextest
-  ? `cargo nextest run --workspace --locked -E "not (${TIMED})"`
-  : "cargo test --workspace --locked";
-// Probed once: the step and the note that explains its absence have to
-// agree, and two separate `have()` calls is two chances for them not to.
-const hasDeny = hasRust && have("cargo deny --version");
-
-const rustLane = [];
-const uiLane = [];
-
-if (!uiOnly && hasRust) {
-  rustLane.push(["rust: fmt", "cargo fmt --all -- --check", repoRoot]);
-  rustLane.push([
-    "rust: clippy",
-    "cargo clippy --workspace --all-targets --locked -- -D warnings",
-    repoRoot
-  ]);
-  // `apps/freally-ui/src-tauri` is excluded from the workspace, so neither
-  // of the two above ever reaches it. CI grew its own step for this after
-  // three clippy errors sat there unnoticed; local CI has to match or it
-  // stops being a pre-push gate.
-  //
-  // These two run for THIS platform only, which is the gate's remaining
-  // blind spot: this crate is full of `#[cfg(windows)]` / `#[cfg(unix)]`
-  // branches, and it builds under `-D warnings`. A variable assigned
-  // unconditionally but read only inside a `cfg(windows)` block compiles
-  // clean here and fails both other legs — which is exactly what happened
-  // on 2026-08-22. To check the Linux side before pushing:
-  //
-  //   docker build -f scripts/docker/bench-linux.Dockerfile \
-  //     -t freally-bench-linux scripts/docker
-  //   docker run --rm -v "$PWD:/src" -v freally-linux-target:/target \
-  //     freally-bench-linux bash -lc \
-  //     'cd /src/apps/freally-ui/src-tauri && cargo clippy --all-targets --locked -- -D warnings'
-  //
-  // macOS has no equivalent here; that leg is still push-and-see.
-  rustLane.push(["rust: fmt (src-tauri)", "cargo fmt -- --check", tauriDir]);
-  rustLane.push([
-    "rust: clippy (src-tauri)",
-    "cargo clippy --all-targets --locked -- -D warnings",
-    tauriDir
-  ]);
-  // Its tests too. Same exclusion, same consequence one step over: the
-  // menu-bar / status-bar parity suites and the Phase-13 packaging +
-  // updater gates live here, and `--workspace` has never run them.
-  rustLane.push(["rust: test (src-tauri)", "cargo test --locked", tauriDir]);
-  rustLane.push([hasNextest ? "rust: nextest" : "rust: test", testCmd, repoRoot]);
-  // nextest does not run doctests, so CI runs them separately (Linux
-  // only, since they are not platform-specific). Mirrored here or a
-  // doctest added tomorrow passes the pre-push gate and fails CI.
-  if (hasNextest) {
-    rustLane.push(["rust: doctests", "cargo test --workspace --doc --locked", repoRoot]);
-  }
-  rustLane.push(["rust: xtask i18n-lint", "cargo run -p xtask --locked -- i18n-lint", repoRoot]);
-  // CI runs cargo-deny on Linux only (Docker action); run it locally when
-  // installed.
-  if (hasDeny) {
-    rustLane.push(["rust: cargo-deny", "cargo deny check", repoRoot]);
-  }
-}
-
-// The docs site's gates: Node only, a second each, so they lead the UI lane.
-if (!rustOnly) {
-  uiLane.push(["site: the kit build is current", "node docs/kit/build.mjs --check", repoRoot]);
-  uiLane.push(["site: no downloads", "node scripts/check-no-downloads.mjs", repoRoot]);
-  uiLane.push(["site: tests", "node --test scripts/site.test.mjs", repoRoot]);
-}
-
-if (!rustOnly && hasUi) {
-  if (doInstall) {
-    uiLane.push(["ui: pnpm install", "pnpm install --frozen-lockfile", uiDir]);
-  }
-  uiLane.push(["ui: svelte-check", "pnpm run check", uiDir]);
-  uiLane.push(["ui: vitest unit", "pnpm run test:unit", uiDir]);
-  if (!noBuild) {
-    // Last in the lane on purpose: it compiles Rust, so it would otherwise
-    // sit blocked on the cargo lock the Rust lane is holding.
-    uiLane.push(["ui: tauri build", "pnpm tauri build --debug --no-bundle", uiDir]);
-  }
-}
-
-if (rustLane.length === 0 && uiLane.length === 0) {
-  console.error("ci-local: nothing to run (no Rust/UI detected, or filtered out).");
-  process.exit(1);
-}
-
-if (!uiOnly && hasRust) {
-  if (!hasNextest) {
-    console.log("• note: cargo-nextest not installed — using `cargo test` (CI uses nextest).");
-  }
-  if (!hasDeny) {
-    console.log("• note: cargo-deny not installed — skipping (CI runs it on Linux).");
-  }
-  console.log("• note: fsbench + FSEvents smoke are macOS/Linux-only CI steps — not run locally.");
-}
-
-// Concurrent lanes buffer their output and print it as each step ends, so
+console.log("• note: fsbench + FSEvents smoke are macOS/Linux-only — not run here.");
+// Concurrent lanes buffer their output and print it as each gate ends, so
 // two lanes cannot interleave mid-line into unreadable soup.
-const buffered = !serial && rustLane.length > 0 && uiLane.length > 0;
+const buffered = !serial && !only && rustLane.length > 0 && uiLane.length > 0;
 if (buffered) {
-  console.log("• lanes: rust ∥ ui — output is buffered per step (use --serial to stream).");
+  console.log("• lanes: rust ∥ ui — output is buffered per gate (use --serial to stream).");
 }
 
+/**
+ * A clock-reading gate, on the cores its budgets were set on. ⚠ The owner's
+ * heavy runs go on the efficiency cores at below-normal priority, where a
+ * budgeted test read 4,431 µs against 4,000 (2026-11-16): the same test on
+ * the performance cores at normal priority passes. So a run started that way
+ * names the cores the clock is read on (`SOURCERER_CLOCK_AFFINITY`, a hex
+ * mask: `FFFF` is threads 0 to 15), and only the timed gate moves there.
+ * Unset, or off Windows, the gate runs where the run does.
+ */
+function onClockCores(cmd) {
+  const mask = process.env.SOURCERER_CLOCK_AFFINITY ?? "";
+  if (process.platform !== "win32" || !/^[0-9a-fA-F]{1,16}$/.test(mask)) return cmd;
+  return `start "" /b /wait /normal /affinity ${mask} ${cmd}`;
+}
+
+/** One command: its status and everything it printed; shown as it arrives unless `buffered`. */
 function run(cmd, cwd) {
   return new Promise((resolve) => {
-    if (!buffered) {
-      const r = spawnSync(cmd, { cwd, stdio: "inherit", shell: true });
-      resolve({ status: r.status, out: "" });
-      return;
-    }
     const child = spawn(cmd, { cwd, shell: true });
     let out = "";
-    child.stdout.on("data", (d) => (out += d));
-    child.stderr.on("data", (d) => (out += d));
-    child.on("close", (status) => resolve({ status, out }));
+    const take = (chunk) => {
+      out += chunk;
+      if (!buffered) process.stdout.write(chunk);
+    };
+    child.stdout.on("data", take);
+    child.stderr.on("data", take);
+    child.on("error", (error) => resolve({ status: 1, out: `${out}\n${error.message}` }));
+    child.on("close", (status) => resolve({ status: status ?? 1, out }));
   });
 }
 
 async function runLane(steps, results) {
-  for (const [name, cmd, cwd] of steps) {
-    const label = cwd === repoRoot ? "." : cwd === uiDir ? "apps/freally-ui" : "src-tauri";
+  for (const gate of steps) {
+    const { name, cmd } = gate;
     const bar = "─".repeat(Math.max(0, 56 - name.length));
     // Streaming prints the header first; buffered prints it with the
     // output, so two lanes cannot interleave a header away from its log.
-    const header = `\n▶ ${name} ${bar}\n  $ ${cmd}  (in ${label})`;
+    const header = `\n▶ ${name} ${bar}\n  $ ${cmd}  (in ${LABELS[gate.in]})`;
+    // Said the moment a gate starts and the moment it ends, whatever the
+    // lanes are doing (`ci-gates.mjs watch` reads these two lines).
+    console.log(`▶ ${name} …`);
     if (!buffered) console.log(header);
     const started = process.hrtime.bigint();
-    const { status, out } = await run(cmd, cwd);
+    const missing = gate.needs && !installed[gate.needs];
+    const { status, out } = missing
+      ? { status: 1, out: `ci:local: NOT INSTALLED — \`${TOOLS[gate.needs]}\` failed; the gate cannot run\n` }
+      : await run(gate.timed ? onClockCores(cmd) : cmd, DIRS[gate.in]);
     const secs = Number((process.hrtime.bigint() - started) / 1_000_000n) / 1000;
-    if (buffered) {
-      console.log(header);
+    if (buffered || missing) {
+      if (buffered) console.log(header);
       if (out) process.stdout.write(out.endsWith("\n") ? out : out + "\n");
     }
-    results.push({ name, ok: status === 0, secs });
+    const result = status === 0 ? passed(out).status : "fail";
+    console.log(gateLine(name, result, secs));
+    results.push({ name, status: result, secs, out });
   }
 }
 
@@ -224,31 +174,26 @@ if (buffered) {
   await runLane(rustLane, results);
   await runLane(uiLane, results);
 }
-
-// After both lanes are done, with nothing else running.
-if (!uiOnly && hasRust && hasNextest) {
-  await runLane(
-    [["rust: timed budgets", `cargo nextest run --workspace --locked -E "${TIMED}"`, repoRoot]],
-    results
-  );
-}
+// After both lanes are done, with nothing else running: under load a
+// wall-clock budget measures the load, not the code.
+await runLane(timed, results);
 const wallSecs = Number((process.hrtime.bigint() - wall) / 1_000_000n) / 1000;
 
 console.log("\n" + "═".repeat(64));
 console.log("  Local CI summary");
 console.log("═".repeat(64));
-let failed = 0;
-for (const r of results) {
-  const mark = r.ok ? "✓ pass" : "✗ FAIL";
-  console.log(`  ${mark}  ${r.name.padEnd(24)} ${r.secs.toFixed(1)}s`);
-  if (!r.ok) failed++;
-}
+for (const r of results) console.log(gateLine(r.name, r.status, r.secs));
 console.log("─".repeat(64));
 console.log(`  wall clock${" ".repeat(21)}${wallSecs.toFixed(1)}s`);
 console.log("═".repeat(64));
 
-if (failed > 0) {
-  console.error(`\n✗ ${failed} check(s) failed — fix before pushing.`);
-  process.exit(1);
+// What each red gate said, where it matters: every failing test's own output,
+// then its last lines (the gate's whole output is above, in the run).
+for (const r of results.filter((x) => x.status === "fail")) {
+  console.log(`\n── ${r.name}: red ──\n${failureExcerpt(r.out.trim().split(/\r?\n/))}`);
 }
-console.log("\n✓ All checks passed — matches CI. Safe to push.");
+if (noBuild) console.log("\nnote: --no-build skipped the app build. Run without it before a closeout.");
+
+// The run's last line: the count and the minutes.
+console.log("\n" + summaryLine("local", results, wallSecs / 60));
+process.exit(results.some((r) => r.status === "fail") ? 1 : 0);

@@ -6,6 +6,9 @@ Cargo.lock.bak
 
 # Tauri
 apps/freally-ui/src-tauri/target/
+# The release's sidecars (freally-indexd, freally), built by scripts/sidecars.mjs
+# for each release build; never committed.
+apps/freally-ui/src-tauri/binaries/
 apps/freally-ui/src-tauri/gen/schemas/
 
 # Node

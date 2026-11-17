@@ -244,4 +244,10 @@ jobs:
           # `--target x86_64-apple-darwin` to cross-compile on the arm64 runner;
           # tauri-action names its bundles per-arch and merges each platform into
           # the release's latest.json.
-          args: ${{ matrix.args }}
+          #
+          # ⛔ And the release's own config, on every leg: it declares the
+          # indexer and the `freally` command as sidecars and builds them for
+          # the leg's target first (`scripts/sidecars.mjs`). No installer up to
+          # 0.23.2 carried the indexer (found 2026-11-16). The same flag as
+          # `cargo run -p xtask -- release`.
+          args: --config src-tauri/tauri.release.conf.json ${{ matrix.args }}

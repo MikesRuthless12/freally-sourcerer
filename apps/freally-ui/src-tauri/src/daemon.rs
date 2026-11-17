@@ -377,3 +377,105 @@ pub const NOT_READY: &str = "daemon not initialized";
 pub fn require() -> Result<Arc<Daemon>, String> {
     get().ok_or_else(|| NOT_READY.to_string())
 }
+
+/// ⛔ **The installer carries the indexer and the command** (found
+/// 2026-11-16: no release up to 0.23.2 carried `freally-indexd`, and an
+/// installed copy started with no index, while the docs site said "The
+/// installer sets up both").
+///
+/// The release build (`cargo run -p xtask -- release`) merges
+/// `tauri.release.conf.json`, which declares both binaries as sidecars:
+/// Tauri installs a sidecar beside the app's executable, which is where
+/// [`locate_indexd_binary`] looks first. `tauri.conf.json` itself declares
+/// none, on purpose: Tauri's build script refuses to compile while a
+/// declared sidecar is missing, and every gate builds this crate without
+/// one.
+#[cfg(test)]
+mod release_bundle_tests {
+    fn config(name: &str) -> serde_json::Value {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(name);
+        let text =
+            std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        serde_json::from_str(&text).unwrap_or_else(|e| panic!("{name}: {e}"))
+    }
+
+    /// The sidecars the release config declares, by the name each is installed under.
+    fn sidecars() -> Vec<String> {
+        config("tauri.release.conf.json")["bundle"]["externalBin"]
+            .as_array()
+            .expect("tauri.release.conf.json declares no bundle.externalBin")
+            .iter()
+            .map(|p| {
+                let p = p.as_str().expect("a sidecar's path is a string");
+                p.rsplit('/').next().unwrap_or(p).to_owned()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_release_carries_the_indexer_under_the_name_the_app_looks_for() {
+        let installed = if cfg!(windows) {
+            "freally-indexd.exe"
+        } else {
+            "freally-indexd"
+        };
+        let sidecars = sidecars();
+        assert!(
+            sidecars
+                .iter()
+                .any(|s| format!("{s}{}", std::env::consts::EXE_SUFFIX) == installed),
+            "the release installs {sidecars:?}, and the app looks for {installed} beside itself"
+        );
+    }
+
+    #[test]
+    fn the_release_carries_the_freally_command() {
+        assert!(
+            sidecars().iter().any(|s| s == "freally"),
+            "{:?}",
+            sidecars()
+        );
+    }
+
+    #[test]
+    fn the_release_builds_its_sidecars_before_the_app() {
+        let before = config("tauri.release.conf.json")["build"]["beforeBuildCommand"]
+            .as_str()
+            .map(str::to_owned)
+            .unwrap_or_default();
+        assert!(
+            before.contains("pnpm run sidecars"),
+            "beforeBuildCommand: {before:?}"
+        );
+        // …the interface's script that builds them (`scripts/sidecars.mjs`).
+        let package: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../package.json"),
+            )
+            .expect("apps/freally-ui/package.json"),
+        )
+        .expect("package.json");
+        let script = package["scripts"]["sidecars"].as_str().unwrap_or_default();
+        assert!(
+            script.contains("scripts/sidecars.mjs"),
+            "the sidecars script: {script:?}"
+        );
+        // …and still builds the interface first, as the app's own config does.
+        let own = config("tauri.conf.json")["build"]["beforeBuildCommand"]
+            .as_str()
+            .map(str::to_owned)
+            .unwrap_or_default();
+        assert!(
+            before.starts_with(&own),
+            "{before:?} does not start with {own:?}"
+        );
+    }
+
+    #[test]
+    fn the_apps_own_config_declares_no_sidecar() {
+        assert!(
+            config("tauri.conf.json")["bundle"]["externalBin"].is_null(),
+            "tauri.conf.json declares a sidecar: every gate that builds this crate would need it first"
+        );
+    }
+}

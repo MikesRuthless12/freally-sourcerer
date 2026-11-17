@@ -36,6 +36,14 @@ const PRODUCT: &str = "sourcerer";
 /// The variable `report::build_key` reads at compile time.
 const KEY_VAR: &str = "FREALLY_REPORT_KEY";
 
+/// The release's own config, merged over `tauri.conf.json` (relative to
+/// `apps/freally-ui`, where the build runs). ⛔ It declares the indexer and
+/// the `freally` command as sidecars, so every installer carries them (found
+/// 2026-11-16: none up to 0.23.2 carried the indexer), and builds them
+/// first (`scripts/sidecars.mjs`). The app's own config declares none: the
+/// gates build the app without them.
+pub const RELEASE_CONFIG: &str = "src-tauri/tauri.release.conf.json";
+
 pub fn run() -> Result<()> {
     let key = report_key(&keys_file());
     for line in announce(&key) {
@@ -109,7 +117,9 @@ pub fn announce(key: &Result<String, String>) -> Vec<String> {
 pub fn release_build(ui: &Path, key: Option<&str>) -> Command {
     // `pnpm` is a `.cmd` shim on Windows, and `Command` only adds `.exe`.
     let mut command = Command::new(if cfg!(windows) { "pnpm.cmd" } else { "pnpm" });
-    command.args(["tauri", "build"]).current_dir(ui);
+    command
+        .args(["tauri", "build", "--config", RELEASE_CONFIG])
+        .current_dir(ui);
     command.env_remove(KEY_VAR);
     if let Some(key) = key {
         command.env(KEY_VAR, key);
@@ -192,12 +202,40 @@ mod tests {
         assert_eq!(set(&keyed), [(KEY_VAR.to_owned(), Some(key.clone()))]);
         assert_eq!(
             keyed.get_args().collect::<Vec<_>>(),
-            [OsStr::new("tauri"), OsStr::new("build")]
+            [
+                OsStr::new("tauri"),
+                OsStr::new("build"),
+                OsStr::new("--config"),
+                OsStr::new(RELEASE_CONFIG)
+            ]
         );
         assert_eq!(keyed.get_current_dir(), Some(ui));
 
         let keyless = release_build(ui, None);
         assert_eq!(set(&keyless), [(KEY_VAR.to_owned(), None)]);
+    }
+
+    /// ⛔ **A release carries the indexer and the command** (found
+    /// 2026-11-16: no installer up to 0.23.2 carried `freally-indexd`, so an
+    /// installed copy started with no index). The release build merges
+    /// `tauri.release.conf.json`, which declares both as sidecars; the file
+    /// it names is the one beside `tauri.conf.json`.
+    #[test]
+    fn the_release_build_takes_the_release_config_beside_the_apps_own() {
+        let shell = workspace_root()
+            .join("apps")
+            .join("freally-ui")
+            .join("src-tauri");
+        assert!(shell.join("tauri.conf.json").is_file());
+        assert_eq!(RELEASE_CONFIG, "src-tauri/tauri.release.conf.json");
+        assert!(
+            workspace_root()
+                .join("apps")
+                .join("freally-ui")
+                .join(RELEASE_CONFIG)
+                .is_file(),
+            "the release config the build names does not exist"
+        );
     }
 
     /// ⛔ What the release prints says whether there is a key, never what it
