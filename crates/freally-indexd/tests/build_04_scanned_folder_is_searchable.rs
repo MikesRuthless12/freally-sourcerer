@@ -96,6 +96,20 @@ fn over_the_wire_each(
     landed: u64,
     queries: &[(&str, serde_json::Value)],
 ) -> Vec<Vec<String>> {
+    answers_over_the_wire(tag, files, landed, queries)
+        .into_iter()
+        .map(|(found, _)| found)
+        .collect()
+}
+
+/// As [over_the_wire_each], with the search each query's `query:done`
+/// suggests ("did you mean"), if it suggests one.
+fn answers_over_the_wire(
+    tag: &str,
+    files: &std::path::Path,
+    landed: u64,
+    queries: &[(&str, serde_json::Value)],
+) -> Vec<(Vec<String>, Option<String>)> {
     let tmp = tempdir().unwrap();
     let index_root = tmp.path().join("index");
     let socket = scratch_socket(tmp.path(), tag);
@@ -195,20 +209,30 @@ fn over_the_wire_each(
             }
             let run: QueryRunHandle = c.call("query.run", params).await.expect("query.run");
             let deadline = Instant::now() + Duration::from_secs(30);
+            let mut found = None;
             loop {
                 let left = deadline.saturating_duration_since(Instant::now());
                 let n = tokio::time::timeout(left, stream.next())
                     .await
-                    .expect("no filename batch arrived")
+                    .expect("no filename batch and done arrived")
                     .expect("the notification stream closed");
-                if n.method != "query:batch" {
+                let params = n.params.unwrap_or_default();
+                if params["handle"] != run.handle.as_str() {
                     continue;
                 }
-                let batch: QueryBatch = serde_json::from_value(n.params.unwrap()).unwrap();
-                if batch.handle == run.handle && batch.lens == LensId::Filename {
-                    let mut v: Vec<String> = batch.hits.into_iter().map(|h| h.name).collect();
-                    v.sort();
-                    answers.push(v);
+                if n.method == "query:batch" {
+                    let batch: QueryBatch = serde_json::from_value(params).unwrap();
+                    if batch.lens == LensId::Filename {
+                        let mut v: Vec<String> = batch.hits.into_iter().map(|h| h.name).collect();
+                        v.sort();
+                        found = Some(v);
+                    }
+                } else if n.method == "query:done" {
+                    let suggested = params["did_you_mean"]["query"].as_str().map(str::to_string);
+                    answers.push((
+                        found.take().expect("done came before the filename batch"),
+                        suggested,
+                    ));
                     break;
                 }
             }
@@ -229,6 +253,32 @@ fn a_folder_added_over_the_wire_is_found_by_name() {
     let files = files();
     let found = over_the_wire("name", files.path(), 4, false, &["srcfx-nested-file"]);
     assert_eq!(found, vec![vec!["srcfx-nested-file.txt".to_string()]]);
+}
+
+/// "Did you mean" offers the person's own search with the typo mended,
+/// never the kinds the app narrowed it to (Build 4 closeout's code review:
+/// with Pictures on, accepting the suggestion for `rport` typed
+/// `picture: report` into the search box).
+#[test]
+fn a_suggestion_mends_the_search_and_leaves_the_kinds_out() {
+    let files = tempdir().unwrap();
+    std::fs::write(files.path().join("report.txt"), b"r").unwrap();
+    let answers = answers_over_the_wire(
+        "suggest",
+        files.path(),
+        2,
+        &[
+            ("rport", serde_json::json!({})),
+            ("rport", serde_json::json!({ "filter": "picture:" })),
+        ],
+    );
+    assert_eq!(
+        answers,
+        vec![
+            (vec![], Some("report".to_string())),
+            (vec![], Some("report".to_string())),
+        ]
+    );
 }
 
 /// A PCM WAV of `seconds` of a 440 Hz tone, mono (the app leg's own, from

@@ -12,41 +12,47 @@
   /** The backend's own words behind a failure, for its Report button. */
   let failure = $state<string | null>(null);
 
-  async function startStop() {
+  /** Each toast's number: a timer clears only the toast it was set for. */
+  let shown = 0;
+
+  /** Show `text`; a failure (`error`) stays until the next press, since it
+   *  carries a Report button, and anything else goes after 3 s. */
+  function say(text: string, error?: unknown) {
+    toast = text;
+    failure = error === undefined ? null : String(error);
+    const mine = ++shown;
+    if (failure === null) setTimeout(() => shown === mine && (toast = ""), 3000);
+  }
+
+  /** Run one press of the panel: what it did, or what went wrong. */
+  async function press(work: () => Promise<string>) {
     if (busy) return;
     busy = true;
-    toast = "";
-    failure = null;
+    say("");
     try {
-      if (networkStore.status.https_running) {
-        await networkStore.stopHttps();
-        toast = "HTTPS server stopped";
-      } else {
-        await networkStore.startHttps();
-        toast = "HTTPS server started";
-      }
+      say(await work());
     } catch (e) {
-      toast = `Failed: ${e}`;
-      failure = String(e);
+      say(`Failed: ${e}`, e);
     } finally {
       busy = false;
-      // A failure stays until the next press: it may carry a Report button.
-      if (!failure) setTimeout(() => !failure && (toast = ""), 3000);
     }
   }
 
-  async function regen() {
-    if (busy) return;
-    busy = true;
-    failure = null;
-    try {
+  const startStop = () =>
+    press(async () => {
+      if (networkStore.status.https_running) {
+        await networkStore.stopHttps();
+        return "HTTPS server stopped";
+      }
+      await networkStore.startHttps();
+      return "HTTPS server started";
+    });
+
+  const regen = () =>
+    press(async () => {
       await networkStore.regenToken();
-      toast = "Token rotated";
-    } finally {
-      busy = false;
-      setTimeout(() => (toast = ""), 3000);
-    }
-  }
+      return "Token rotated";
+    });
 </script>
 
 <h1>HTTPS Server</h1>

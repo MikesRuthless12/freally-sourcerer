@@ -37,8 +37,12 @@
         // What the search on screen asked, kinds included (found
         // 2026-11-17: without them, the summary counted files the
         // Filters toolbar had left out).
+        // With every kind switched off the search finds nothing and asks
+        // nothing: that is a summary too, never a wait.
         const request = searchRequest(source);
-        const s = request ? await ipcQuery.stats(request.source, request.opts) : null;
+        const s: ResultStats | null = request
+          ? await ipcQuery.stats(request.source, request.opts)
+          : { files: 0, folders: 0, total_bytes: 0, by_extension: [], by_kind: [] };
         if (!cancelled && s) stats = s;
       } catch (e) {
         // Saying nothing would read as "this result set has no

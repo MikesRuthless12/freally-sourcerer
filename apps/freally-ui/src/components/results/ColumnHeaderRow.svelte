@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { columnsStore } from "../../lib/stores/columns.svelte";
   import { queryStore } from "../../lib/stores/query.svelte";
   import { resultsStore } from "../../lib/stores/results.svelte";
@@ -43,11 +44,18 @@
       return;
     }
     await columnsStore.addProperty(key);
-    // The rows on screen were asked for without this property: searched
-    // again, so the new column is filled (found 2026-11-17 by /simplify:
-    // it stayed blank until the next keystroke).
-    await resultsStore.run(queryStore.source);
   }
+
+  // A property column the rows on screen were asked for without is blank:
+  // searched again, it is filled, whatever brought it (this menu, a column
+  // shown again, another profile, a kind's automatic layout). Found
+  // 2026-11-17: it stayed blank until the next keystroke.
+  $effect(() => {
+    const keys = columnsStore.propertyKeys;
+    untrack(() => {
+      if (resultsStore.lacksColumns(keys)) void resultsStore.run(queryStore.source);
+    });
+  });
 
   function onWindowKey(ev: KeyboardEvent) {
     if (ev.key === "Escape") menu = null;

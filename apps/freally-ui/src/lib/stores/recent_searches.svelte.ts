@@ -59,8 +59,17 @@ class RecentSearchesStore {
     this.write(next);
   }
 
+  /**
+   * Kept at once, never after a pause: forgetting what was searched for is
+   * a privacy act, and a quit straight after it must not bring the list
+   * back. A keep still pending would write the old list, so it goes too.
+   */
   async clear() {
-    this.write([]);
+    clearTimeout(this.keepTimer);
+    settingsStore.state.recent_searches = [];
+    await settingsIpc.set({ recent_searches: [] }).catch((e) => {
+      console.warn("[recent] keeping the cleared list failed:", e);
+    });
   }
 
   /**

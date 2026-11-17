@@ -324,18 +324,24 @@ fn trigram_sized(s: &str) -> String {
 /// - A backslash ends the run rather than being decoded. An escape can be
 ///   a character class or a literal, and telling them apart is exactly
 ///   the kind of cleverness that turns a fast path into a wrong answer.
+/// - An alternation anywhere means the run may not be required at all
+///   (`^draft|final` finds `final-two`), so there is no seed. Counting the
+///   `|` inside a class or an escape too only costs a scan, never a row.
 fn regex_literal_prefix(raw: &str) -> String {
     let Some(body) = raw.strip_prefix('^') else {
         return String::new();
     };
+    if body.contains('|') {
+        return String::new();
+    }
     let mut lit = String::new();
     for ch in body.chars() {
         match ch {
             // No regex meaning, and common in file names.
             'a'..='z' | 'A'..='Z' | '0'..='9' | '_' | '-' | ' ' | '/' => lit.push(ch),
-            // The preceding character can occur zero times, so it is not
-            // required at all — hand it back.
-            '*' | '?' => {
+            // The preceding character can occur zero times (`{0,1}` as
+            // much as `*`), so it is not required at all — hand it back.
+            '*' | '?' | '{' => {
                 lit.pop();
                 break;
             }
@@ -1651,6 +1657,24 @@ fn normalize_node(node: &QueryNode, mm: &MatchMode) -> QueryNode {
             kind: *kind,
             inner: Box::new(normalize_node(inner, mm)),
         },
+        // A regex's case is the pattern's to carry: with Match Case off it
+        // is compiled again, once a query, ignoring case, so `IMG_\d`
+        // finds `img_0001.jpg` as a plain term would.
+        QueryNode::Text(TextPattern::Regex { raw, compiled }) if !mm.match_case => {
+            match regex::RegexBuilder::new(compiled.as_str())
+                .case_insensitive(true)
+                .build()
+            {
+                Ok(ci) => QueryNode::Text(TextPattern::Regex {
+                    raw: raw.clone(),
+                    compiled: std::sync::Arc::new(ci),
+                }),
+                // It compiled once already; the same pattern with a
+                // flag cannot fail, but if it did, the case-sensitive
+                // reading is the one to keep.
+                Err(_) => node.clone(),
+            }
+        }
         // Wildcards and regexes carry a compiled pattern rather than a
         // needle, and quick filters carry no text at all.
         QueryNode::Text(_) | QueryNode::QuickFilter(_) | QueryNode::True => node.clone(),
@@ -2258,17 +2282,10 @@ fn match_text(pattern: &TextPattern, target: &[u8], mm: &MatchMode) -> bool {
         TextPattern::Wildcard { compiled, .. } => {
             compiled.is_match(&folded(Cow::Borrowed(target_str), mm))
         }
+        // With Match Case off the prepared tree compiled the pattern to
+        // ignore case (`normalize_node`), so the name is matched as spelled.
         TextPattern::Regex { compiled, .. } => {
-            let target_eff = folded(Cow::Borrowed(target_str), mm);
-            if mm.match_case {
-                compiled.is_match(&target_eff)
-            } else {
-                // Re-run case-insensitively by relying on regex's own
-                // (?i) prefix when the user didn't supply one. We don't
-                // mutate the cached compiled regex — instead we lower
-                // both sides and run a new match.
-                compiled.is_match(&target_eff.to_lowercase())
-            }
+            compiled.is_match(&folded(Cow::Borrowed(target_str), mm))
         }
     }
 }

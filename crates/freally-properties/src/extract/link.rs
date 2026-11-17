@@ -260,11 +260,18 @@ fn split_exec(value: &str) -> (String, String) {
 /// make the call we are refusing to make.
 fn is_local_target(target: &Path) -> bool {
     let s = target.as_os_str().to_string_lossy();
-    // UNC in every spelling Windows accepts, including `\?\UNC\` and
-    // the forward-slash form. `\?\C:\` is swept up with them; a
-    // verbatim path is not a thing a shortcut carries, and refusing one
-    // costs a property nobody asked for.
-    if s.starts_with("\\\\") || s.starts_with("//") {
+    // Windows reads a path whose first two characters are both
+    // separators, `\` and `/` in any mix, as UNC (`\\host\s`,
+    // `\/host\s`, `/\host\s`), a device (`\\.\`) or a verbatim path
+    // (`\\?\UNC\`), never as a local one; this is its own rule
+    // (RtlDetermineDosPathNameType_U), so no spelling slips past. `\\?\C:\`
+    // is swept up with them; a verbatim path is not a thing a shortcut
+    // carries, and refusing one costs a property nobody asked for. Any
+    // other target is a drive path or resolves against the shortcut's
+    // own folder, so it stays on the shortcut's own volume.
+    let separator = |c: Option<char>| matches!(c, Some('\\' | '/'));
+    let mut lead = s.chars();
+    if separator(lead.next()) && separator(lead.next()) {
         return false;
     }
     // A `.desktop` `URL=` line, and anything else wearing a scheme.
@@ -432,6 +439,65 @@ mod tests {
             props.get(PropertyId::Title),
             Some(&PropertyValue::Text("Freally".into()))
         );
+    }
+
+    #[test]
+    fn a_target_windows_reads_as_another_host_is_never_checked() {
+        // Two leading separators, `\` and `/` in any mix, are UNC (or a
+        // device or verbatim path) to Windows: checking one would offer
+        // the user's credentials to that host (Build 4 closeout's
+        // security review, 2026-11-17: `\/host\s\x` got past the guard).
+        for remote in [
+            r"\/host\s\x",
+            r"/\host\s\x",
+            r"\/.\UNC\host\s\x",
+            r"/\?\UNC\host\s\x",
+            r"\\host\s\x",
+            "//host/s/x",
+            r"\\?\UNC\host\s\x",
+            "file://host/s/x",
+        ] {
+            assert!(
+                !is_local_target(Path::new(remote)),
+                "{remote} was taken for local"
+            );
+        }
+        for local in [
+            r"C:\Program Files\App\app.exe",
+            "C:/Program Files/App/app.exe",
+            r"sub\x.txt",
+            r"..\sibling\x.txt",
+            "/usr/bin/freally",
+            r"\Windows\notepad.exe",
+        ] {
+            assert!(is_local_target(Path::new(local)), "{local} was refused");
+        }
+    }
+
+    #[test]
+    fn a_shortcut_naming_another_host_with_mixed_slashes_is_not_checked() {
+        // 127.0.0.1, so that the test, before the fix, reaches no other
+        // machine either.
+        let target = r"\/127.0.0.1\nothing\x";
+        let dir = TempDir::new().unwrap();
+        let desktop = dir.path().join("notes.desktop");
+        std::fs::write(&desktop, format!("[Desktop Entry]\nExec={target}\n")).unwrap();
+        let lnk = dir.path().join("notes.lnk");
+        std::fs::write(&lnk, lnk_bytes(target, None)).unwrap();
+        for p in [desktop, lnk] {
+            let props = extract_path(&p).unwrap();
+            assert_eq!(
+                props.get(PropertyId::LinkTarget),
+                Some(&PropertyValue::Text(target.into())),
+                "{}",
+                p.display()
+            );
+            assert!(
+                !props.contains(PropertyId::BrokenLink),
+                "{} was checked",
+                p.display()
+            );
+        }
     }
 
     #[test]

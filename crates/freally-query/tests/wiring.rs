@@ -83,6 +83,64 @@ fn regex_term_anchored() {
     assert_eq!(rs.rows()[0].name, "report-001.txt");
 }
 
+fn names(idx: &Index, q: &str, opts: ExecOpts) -> Vec<String> {
+    let rs = execute(idx, &parse(q).unwrap(), opts).unwrap();
+    let mut names: Vec<String> = rs.rows().iter().map(|r| r.name.clone()).collect();
+    names.sort();
+    names
+}
+
+/// A regex reads case the way a plain term does: off by default, so an
+/// upper-case letter in the pattern finds the name in either case (Build 4
+/// closeout's code review: with Match Case off the name was lowered and
+/// the pattern was not, so `IMG_\d{4}` could never match anything).
+#[test]
+fn a_regex_follows_match_case() {
+    let idx = idx_with_files(vec![
+        create("/synth/IMG_1234.jpg", 1, 0),
+        create("/synth/img_5678.jpg", 1, 0),
+        create("/synth/notes.txt", 1, 0),
+    ]);
+    assert_eq!(
+        names(&idx, r"regex:IMG_\d{4}", ExecOpts::default()),
+        ["IMG_1234.jpg", "img_5678.jpg"]
+    );
+    assert_eq!(
+        names(&idx, r"regex:^[A-Z]+_\d", ExecOpts::default()),
+        ["IMG_1234.jpg", "img_5678.jpg"]
+    );
+    let case = ExecOpts {
+        match_mode: MatchMode {
+            match_case: true,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    assert_eq!(names(&idx, r"regex:IMG_\d{4}", case), ["IMG_1234.jpg"]);
+}
+
+/// The trigram seed takes only what every match must contain (the code
+/// review: `|` and `{` ended the literal run and kept it, so a name the
+/// other branch or the optional letter matched was never a candidate).
+#[test]
+fn a_regex_seed_never_drops_a_name_the_pattern_matches() {
+    let idx = idx_with_files(vec![
+        create("/synth/draft-one.txt", 1, 0),
+        create("/synth/final-two.txt", 1, 0),
+        create("/synth/abd-1.txt", 1, 0),
+        create("/synth/abcd-2.txt", 1, 0),
+        create("/synth/other.txt", 1, 0),
+    ]);
+    assert_eq!(
+        names(&idx, "regex:^draft|final", ExecOpts::default()),
+        ["draft-one.txt", "final-two.txt"]
+    );
+    assert_eq!(
+        names(&idx, "regex:^abc{0,1}d-", ExecOpts::default()),
+        ["abcd-2.txt", "abd-1.txt"]
+    );
+}
+
 #[test]
 fn boolean_and_or_not() {
     let idx = idx_with_files(vec![

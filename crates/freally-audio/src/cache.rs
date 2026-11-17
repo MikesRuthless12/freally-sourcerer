@@ -76,6 +76,11 @@ pub struct AudioCache {
     /// Per-extraction time budget. Defaults to
     /// `DEFAULT_AUDIO_TIME_BUDGET`; tests + the daemon may override.
     time_budget: Mutex<Duration>,
+    /// Files whose analysis failed, with the version (mtime) that
+    /// failed: a damaged or overlong sound is tried once a version, not
+    /// once a query. In memory only, so a restart (a newer decoder, a
+    /// longer budget) tries again.
+    failed: Mutex<HashMap<PathBuf, i64>>,
 }
 
 impl Default for AudioCache {
@@ -94,6 +99,7 @@ impl AudioCache {
             in_flight: Mutex::new(HashSet::new()),
             in_flight_cv: Condvar::new(),
             time_budget: Mutex::new(DEFAULT_AUDIO_TIME_BUDGET),
+            failed: Mutex::new(HashMap::new()),
         }
     }
 
@@ -135,6 +141,7 @@ impl AudioCache {
             in_flight: Mutex::new(HashSet::new()),
             in_flight_cv: Condvar::new(),
             time_budget: Mutex::new(DEFAULT_AUDIO_TIME_BUDGET),
+            failed: Mutex::new(HashMap::new()),
         })
     }
 
@@ -165,10 +172,12 @@ impl AudioCache {
     /// `flush()` afterward is required to persist the empty state.
     pub fn clear(&self) {
         self.map.lock().clear();
+        self.failed.lock().clear();
     }
 
     /// Drop one entry. Returns `true` if it was present.
     pub fn invalidate(&self, path: &Path) -> bool {
+        self.failed.lock().remove(path);
         self.map.lock().remove(path).is_some()
     }
 
@@ -257,6 +266,11 @@ impl AudioCache {
         if let Some(hit) = self.lookup(path, mtime_ns) {
             return Ok(Some(hit));
         }
+        // This version failed once already: unknown, as the query
+        // executor reads a failure, without paying for it again.
+        if self.failed.lock().get(path) == Some(&mtime_ns) {
+            return Ok(None);
+        }
         // Single-flight: if another thread is already extracting this
         // path, wait for it to finish then re-look-up. Otherwise
         // claim the slot ourselves before releasing the in_flight
@@ -295,7 +309,15 @@ impl AudioCache {
         if opts.time_budget.is_none() {
             opts.time_budget = Some(*self.time_budget.lock());
         }
-        let attrs = analyze_with_opts(path, opts)?;
+        let attrs = match analyze_with_opts(path, opts) {
+            Ok(attrs) => attrs,
+            // A cancelled analysis says nothing about the file.
+            Err(AudioError::Cancelled) => return Err(AudioError::Cancelled),
+            Err(e) => {
+                self.failed.lock().insert(path.to_path_buf(), mtime_ns);
+                return Err(e);
+            }
+        };
         self.insert(path.to_path_buf(), mtime_ns, attrs.clone());
         Ok(Some(attrs))
     }
@@ -382,6 +404,29 @@ mod tests {
         let attrs = cache2.lookup(&song, 100).unwrap();
         assert_eq!(attrs.codec, "flac");
         assert_eq!(attrs.sample_rate, 44_100);
+    }
+
+    /// A file that cannot be analysed is tried once a version, not once a
+    /// keystroke (Build 4 closeout's code review: since a failure became
+    /// a per-row unknown, every query analysed each damaged or overlong
+    /// sound again, up to the 5 s budget apiece).
+    #[test]
+    fn a_failure_is_remembered_until_the_file_changes() {
+        let dir = tempdir().unwrap();
+        let broken = dir.path().join("broken.flac");
+        std::fs::write(&broken, b"not a sound at all").unwrap();
+        let cache = AudioCache::new();
+        assert!(cache.get(&broken, 100).is_err(), "the first try fails");
+        assert!(
+            matches!(cache.get(&broken, 100), Ok(None)),
+            "tried again at the same version"
+        );
+        assert!(cache.get(&broken, 101).is_err(), "a new version is tried");
+        cache.clear();
+        assert!(
+            cache.get(&broken, 101).is_err(),
+            "clear forgets the failure"
+        );
     }
 
     #[test]

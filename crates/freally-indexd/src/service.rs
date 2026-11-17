@@ -444,6 +444,7 @@ async fn run_query_streaming(
     let sort = p.sort_spec();
     let parsed = p.parse();
     let QueryRunParams {
+        source,
         per_lens_limits,
         property_columns,
         ..
@@ -534,7 +535,7 @@ async fn run_query_streaming(
         parsed
             .as_ref()
             .ok()
-            .and_then(|q| suggest_correction(&svc.state, q))
+            .and_then(|q| suggest_correction(&svc.state, q, &source))
     } else {
         None
     };
@@ -573,21 +574,27 @@ const SUGGEST_CANDIDATE_CAP: usize = 2_000;
 /// that caused the empty result. Names are compared as stems: the user
 /// typed a word, not a filename, and leaving `.txt` attached would
 /// spend the whole edit budget on the extension.
+///
+/// `own` is the search as the person typed it. The suggested query is
+/// that, mended: the kinds the app narrowed it to (`query` holds both)
+/// stay the app's, so accepting a suggestion never types them into the
+/// search box.
 fn suggest_correction(
     state: &crate::state::DaemonState,
     query: &freally_query::Query,
+    own: &str,
 ) -> Option<freally_rpc::DidYouMean> {
     let typed = query.sole_literal_term()?;
     if freally_similarity::max_distance_for(typed) == 0 {
         return None;
     }
     // The rewrite below is a textual substitution, so it is only safe
-    // when the term appears once in the source. `path:report report`
-    // has one literal but two occurrences, and replacing the first
-    // would silently edit the modifier instead of the search term.
-    // Offering no suggestion beats offering a query the user did not
-    // ask for.
-    if query.source().matches(typed).count() != 1 {
+    // when the term appears once in the person's search. `path:report
+    // report` has one literal but two occurrences, and replacing the
+    // first would silently edit the modifier instead of the search term.
+    // A literal that came from the kinds is not in it at all. Offering
+    // no suggestion beats offering a query the user did not ask for.
+    if own.matches(typed).count() != 1 {
         return None;
     }
     let needle = typed.to_lowercase();
@@ -617,7 +624,7 @@ fn suggest_correction(
     let best = freally_similarity::best_suggestion(typed, stems.iter().map(String::as_str))?;
     // Replace only the term itself, so the surrounding modifiers,
     // booleans and quoting survive verbatim.
-    let rewritten = query.source().replacen(typed, &best.term, 1);
+    let rewritten = own.replacen(typed, &best.term, 1);
     Some(freally_rpc::DidYouMean {
         typed: typed.to_string(),
         suggested: best.term,

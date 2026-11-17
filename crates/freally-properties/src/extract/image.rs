@@ -765,9 +765,19 @@ fn heif(path: &Path, b: &Bytes<'_>, props: &mut PropertyMap) -> bool {
     }
 
     // EXIF, for the camera, the date and the GPS flag. Its orientation is
-    // not read: in HEIF the turn is `irot`'s.
+    // not read: in HEIF the turn is `irot`'s. It fills only what the
+    // container left unsaid: its pixel size and colour space are often the
+    // picture the HEIC was made from, and `ispe` and the `yuv` the image
+    // is coded in are this one's (as a JPEG's frame header outranks its
+    // EXIF).
     if let Some(tiff) = heif_exif(path, b, &children) {
-        let _ = exif::parse_tiff(&tiff, props, false);
+        let mut from_exif = PropertyMap::new();
+        let _ = exif::parse_tiff(&tiff, &mut from_exif, false);
+        for (id, value) in from_exif {
+            if !props.contains(id) {
+                props.insert(id, value);
+            }
+        }
     }
     rotated
 }
@@ -1737,8 +1747,13 @@ mod tests {
         tiff_entry_be(&mut tiff, 0x0001, 2, 2, *b"N\0\0\0"); // GPSLatitudeRef
         tiff.extend_from_slice(&0u32.to_be_bytes());
         tiff.extend_from_slice(b"iPhone\0");
+        heic_with_exif(pad, &tiff)
+    }
+
+    /// [phone_heic_bytes]'s HEIC, its EXIF item holding `tiff`.
+    fn heic_with_exif(pad: usize, tiff: &[u8]) -> Vec<u8> {
         // The item: the offset of its TIFF header, `Exif\0\0`, the TIFF.
-        let exif = [&6u32.to_be_bytes()[..], b"Exif\0\0", &tiff].concat();
+        let exif = [&6u32.to_be_bytes()[..], b"Exif\0\0", tiff].concat();
         let exif_len = exif.len() as u32;
 
         let infe = |id: u16, kind: &[u8; 4]| {
@@ -1857,6 +1872,37 @@ mod tests {
                 Some(&PropertyValue::Bool(false))
             );
         }
+    }
+
+    /// The container's own size and coding outrank an EXIF copy, which an
+    /// encoder carries over from the picture it was made from (Build 4
+    /// closeout's code review: a 4000 × 3000 photo made into this HEIC
+    /// answered `width:4000`, and an sRGB colour space for its yuv).
+    #[test]
+    fn a_heic_keeps_its_own_size_over_its_exif_copy() {
+        let exif_at: u32 = 8 + 2 + 12 + 4;
+        let mut tiff = b"MM\0\x2A\0\0\0\x08".to_vec();
+        tiff.extend_from_slice(&1u16.to_be_bytes());
+        tiff_entry_be(&mut tiff, 0x8769, 4, 1, exif_at.to_be_bytes()); // the Exif directory
+        tiff.extend_from_slice(&0u32.to_be_bytes());
+        tiff.extend_from_slice(&3u16.to_be_bytes());
+        tiff_entry_be(&mut tiff, 0xA001, 3, 1, [0, 1, 0, 0]); // ColorSpace: sRGB
+        tiff_entry_be(&mut tiff, 0xA002, 4, 1, 4000u32.to_be_bytes()); // PixelXDimension
+        tiff_entry_be(&mut tiff, 0xA003, 4, 1, 3000u32.to_be_bytes()); // PixelYDimension
+        tiff.extend_from_slice(&0u32.to_be_bytes());
+
+        let dir = TempDir::new().unwrap();
+        let props = read(&dir, "made.heic", &heic_with_exif(0, &tiff));
+        // The grid's 4032 × 3024, shown a quarter-turn round.
+        assert_eq!(
+            props.get(PropertyId::Width),
+            Some(&PropertyValue::Int(3024))
+        );
+        assert_eq!(
+            props.get(PropertyId::Height),
+            Some(&PropertyValue::Int(4032))
+        );
+        assert_eq!(props.get(PropertyId::ColorSpace).cloned(), text("yuv"));
     }
 
     /// A TIFF as libtiff writes it: the header, the image data, then the

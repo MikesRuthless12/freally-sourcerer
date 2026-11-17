@@ -106,7 +106,8 @@ pub(crate) fn parse_tiff_bytes(
     let mut next = b.u32_at(4, little)? as usize;
 
     let mut exif_ifd = None;
-    let mut gps_ifd = None;
+    // `Some(None)`: IFD0 has a GPS pointer that cannot be read.
+    let mut gps_ifd: Option<Option<usize>> = None;
     let mut ifds_read = 0;
     let mut seen: Vec<usize> = Vec::new();
 
@@ -128,6 +129,9 @@ pub(crate) fn parse_tiff_bytes(
             }
             break;
         };
+        // IFD0 is the picture. A later directory, a thumbnail or a second
+        // page, never answers for its size, depth, coding or turn.
+        let picture = image_tags && ifds_read == 1;
         for e in &entries {
             match e.tag {
                 TAG_MAKE => props.insert_text(PropertyId::CameraMake, string_value(&b, e, little)),
@@ -137,27 +141,31 @@ pub(crate) fn parse_tiff_bytes(
                 TAG_SOFTWARE => {
                     props.insert_text(PropertyId::CreatedWith, string_value(&b, e, little))
                 }
-                TAG_ORIENTATION => {
+                TAG_ORIENTATION if ifds_read == 1 => {
                     // 1..8; 5..8 are the rotated-by-90 cases, where the
                     // stored width is the displayed height.
                     if let Some(v) = uint_value(&b, e, little) {
                         info.rotated = (5..=8).contains(&v);
                     }
                 }
-                TAG_EXIF_IFD => exif_ifd = uint_value(&b, e, little).map(|v| v as usize),
-                TAG_GPS_IFD => gps_ifd = uint_value(&b, e, little).map(|v| v as usize),
+                TAG_EXIF_IFD if exif_ifd.is_none() => {
+                    exif_ifd = uint_value(&b, e, little).map(|v| v as usize)
+                }
+                TAG_GPS_IFD if gps_ifd.is_none() => {
+                    gps_ifd = Some(uint_value(&b, e, little).map(|v| v as usize))
+                }
                 TAG_ICC_PROFILE => props.insert(PropertyId::IccProfile, true),
-                TAG_IMAGE_WIDTH if image_tags => {
+                TAG_IMAGE_WIDTH if picture => {
                     if let Some(v) = uint_value(&b, e, little) {
                         props.insert(PropertyId::Width, v as i64);
                     }
                 }
-                TAG_IMAGE_LENGTH if image_tags => {
+                TAG_IMAGE_LENGTH if picture => {
                     if let Some(v) = uint_value(&b, e, little) {
                         props.insert(PropertyId::Height, v as i64);
                     }
                 }
-                TAG_BITS_PER_SAMPLE if image_tags => {
+                TAG_BITS_PER_SAMPLE if picture => {
                     // One entry per sample; the sum is the pixel depth,
                     // of every sample or none (a cut file would sum
                     // the ones it kept).
@@ -169,12 +177,12 @@ pub(crate) fn parse_tiff_bytes(
                         props.insert(PropertyId::BitDepth, total as i64);
                     }
                 }
-                TAG_PHOTOMETRIC if image_tags => {
+                TAG_PHOTOMETRIC if picture => {
                     if let Some(v) = uint_value(&b, e, little) {
                         props.insert(PropertyId::ColorSpace, photometric_word(v));
                     }
                 }
-                TAG_EXTRA_SAMPLES if image_tags => {
+                TAG_EXTRA_SAMPLES if picture => {
                     // Any extra sample at all means a channel beyond the
                     // colour ones, which for every real TIFF is alpha.
                     props.insert(PropertyId::HasAlpha, e.count > 0);
@@ -195,11 +203,13 @@ pub(crate) fn parse_tiff_bytes(
         // one with location services off. One entry beyond the version
         // tag is what "this photo knows where it was" means. A directory
         // cut short says neither.
-        Some(off) => {
+        Some(Some(off)) => {
             if let Some(entries) = read_ifd(&b, off, little) {
                 props.insert(PropertyId::HasGps, entries.len() > 1);
             }
         }
+        // A pointer that cannot be read says nothing either way.
+        Some(None) => {}
         // IFD0, read whole, points at no GPS directory: the picture does
         // not know where it was taken, and `has-gps:no` has to find it.
         None => props.insert(PropertyId::HasGps, false),
@@ -300,7 +310,8 @@ fn type_size(typ: u16) -> usize {
     match typ {
         1 | 2 | 6 | 7 => 1,
         3 | 8 => 2,
-        4 | 9 | 11 => 4,
+        // 13 is IFD: an offset to a directory, written as a LONG is.
+        4 | 9 | 11 | 13 => 4,
         5 | 10 | 12 => 8,
         _ => 0,
     }
@@ -335,7 +346,7 @@ fn nth_uint(b: &Bytes<'_>, e: &Entry, little: bool, n: usize) -> Option<u32> {
     match e.typ {
         1 | 6 | 7 => b.u8(at).map(u32::from),
         3 | 8 => b.u16_at(at, little).map(u32::from),
-        4 | 9 => b.u32_at(at, little),
+        4 | 9 | 13 => b.u32_at(at, little),
         _ => None,
     }
 }
@@ -496,6 +507,69 @@ mod tests {
             bytes.extend_from_slice(&den.to_le_bytes());
         }
         Val::Data(bytes)
+    }
+
+    /// IFD0 is the picture; a later directory (a thumbnail, a second page)
+    /// takes nothing from what it said (Build 4 closeout's code review: a
+    /// TIFF with a 160 × 120 thumbnail answered `width:160`, and its turn
+    /// was the thumbnail's).
+    #[test]
+    fn a_later_directory_never_overrides_the_first() {
+        let ifd1_at: u32 = 8 + 2 + 3 * 12 + 4;
+        let ifd = |buf: &mut Vec<u8>, w: u32, h: u32, turn: u16, next: u32| {
+            buf.extend_from_slice(&3u16.to_le_bytes());
+            let turn = turn.to_le_bytes();
+            for (tag, typ, val) in [
+                (TAG_IMAGE_WIDTH, 4u16, w.to_le_bytes()),
+                (TAG_IMAGE_LENGTH, 4, h.to_le_bytes()),
+                (TAG_ORIENTATION, 3, [turn[0], turn[1], 0, 0]),
+            ] {
+                buf.extend_from_slice(&tag.to_le_bytes());
+                buf.extend_from_slice(&typ.to_le_bytes());
+                buf.extend_from_slice(&1u32.to_le_bytes());
+                buf.extend_from_slice(&val);
+            }
+            buf.extend_from_slice(&next.to_le_bytes());
+        };
+        let mut buf = b"II".to_vec();
+        buf.extend_from_slice(&42u16.to_le_bytes());
+        buf.extend_from_slice(&8u32.to_le_bytes());
+        ifd(&mut buf, 4000, 3000, 6, ifd1_at);
+        ifd(&mut buf, 160, 120, 1, 0);
+
+        let mut props = PropertyMap::new();
+        let info = parse_tiff(&buf, &mut props, true).unwrap();
+        assert_eq!(
+            props.get(PropertyId::Width),
+            Some(&PropertyValue::Int(4000))
+        );
+        assert_eq!(
+            props.get(PropertyId::Height),
+            Some(&PropertyValue::Int(3000))
+        );
+        assert!(info.rotated, "the picture's own turn");
+    }
+
+    /// A GPS pointer written as type IFD (13) is still the GPS directory;
+    /// one that cannot be read says nothing either way (Build 4 closeout's
+    /// code review: both answered `has-gps:no`).
+    #[test]
+    fn a_gps_pointer_of_type_ifd_is_followed_and_an_unreadable_one_is_unknown() {
+        let with_type = |typ: u16| {
+            let gps = vec![
+                (0x0000, 1, 4, Val::Inline([2, 3, 0, 0])), // GPSVersionID
+                (0x0001, 2, 2, Val::Inline(*b"N\0\0\0")),  // GPSLatitudeRef
+            ];
+            let mut buf = tiff_with(vec![], vec![(TAG_GPS_IFD, gps)]);
+            // The pointer is IFD0's only entry; its type is bytes 12..14.
+            buf[12..14].copy_from_slice(&typ.to_le_bytes());
+            let mut props = PropertyMap::new();
+            parse_tiff(&buf, &mut props, true).unwrap();
+            props.get(PropertyId::HasGps).cloned()
+        };
+        assert_eq!(with_type(4), Some(PropertyValue::Bool(true)), "LONG");
+        assert_eq!(with_type(13), Some(PropertyValue::Bool(true)), "IFD");
+        assert_eq!(with_type(2), None, "ASCII, which no pointer is");
     }
 
     /// ⛔ A privacy promise (the changelog's SRC-N03, and this module's

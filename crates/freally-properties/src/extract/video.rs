@@ -373,11 +373,7 @@ fn matroska(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
     if !b.starts_with(&[0x1A, 0x45, 0xDF, 0xA3]) {
         return;
     }
-    let mut state = MkvState {
-        // The default the spec assigns when the element is absent.
-        timecode_scale: 1_000_000,
-        ..MkvState::default()
-    };
+    let mut state = MkvState::default();
     walk_ebml(b, 0, b.len(), 0, &mut state, props, opts);
 
     // The EBML header's DocType says which: `webm`, or `matroska`, its
@@ -408,7 +404,7 @@ fn matroska(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
     }
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 struct MkvState {
     timecode_scale: u64,
     duration_ticks: Option<f64>,
@@ -427,6 +423,26 @@ struct MkvState {
     header_whole: bool,
     info_whole: bool,
     tracks_whole: bool,
+}
+
+impl Default for MkvState {
+    fn default() -> Self {
+        Self {
+            // The default the spec assigns when the element is absent.
+            timecode_scale: 1_000_000,
+            duration_ticks: None,
+            audio_tracks: 0,
+            subtitle_tracks: 0,
+            default_frame_ns: None,
+            current_track: 0,
+            video_codec: None,
+            track_frame_ns: None,
+            doc_type: None,
+            header_whole: false,
+            info_whole: false,
+            tracks_whole: false,
+        }
+    }
 }
 
 fn walk_ebml(
@@ -683,6 +699,14 @@ mod tests {
     use super::*;
     use crate::extract::extract as extract_path;
     use tempfile::TempDir;
+
+    /// A Matroska walk's state starts at the spec's own default scale, a
+    /// millisecond a tick, wherever it is made (Build 4 closeout's code
+    /// review: a derived default of 0 would read every duration as 0 s).
+    #[test]
+    fn a_matroska_walk_starts_at_the_spec_default_scale() {
+        assert_eq!(MkvState::default().timecode_scale, 1_000_000);
+    }
 
     fn bx(kind: &[u8; 4], payload: &[u8]) -> Vec<u8> {
         let mut v = ((payload.len() + 8) as u32).to_be_bytes().to_vec();

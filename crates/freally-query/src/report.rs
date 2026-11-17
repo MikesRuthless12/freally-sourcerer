@@ -278,6 +278,20 @@ pub fn parse_to_report(s: &str, opts: ParseOpts) -> ParseReport {
         };
     }
 
+    // Search › Enable Regex: the whole search is one pattern, as
+    // `parse_with` reads it for the indexer — never words, operators or
+    // modifiers, so neither the lexer nor the strict pre-scan has a say.
+    if opts.regex {
+        let start = s.len() - s.trim_start().len();
+        let end = s.trim_end().len();
+        tokens.push(TokenInfo {
+            kind: TokenKind::Regex,
+            span: TokenSpan::new(start, end),
+            text: s[start..end].to_string(),
+        });
+        return finish(s, opts, tokens, errors);
+    }
+
     // Phase-1 token stream — best-effort; bail with a single Error
     // if the lexer surfaces one (an unterminated quoted string).
     match tokenize(s) {
@@ -337,14 +351,25 @@ pub fn parse_to_report(s: &str, opts: ParseOpts) -> ParseReport {
         }
     }
 
-    // Run the real parser. Strict-violations are also raised here as
-    // typed errors; the pre-scan above is the authoritative source for
-    // strict violations (it walks every token and surfaces them all,
-    // with spans covering the full Word). The parser bails on the
-    // first violation it sees, with a span covering only the colon-
-    // terminated prefix — so if the parse error is a strict-violation
-    // AND the pre-scan already populated any strict-violation, the
-    // parse-error is the duplicate-first-found copy and we drop it.
+    finish(s, opts, tokens, errors)
+}
+
+/// Run the real parser over `s` and complete the report.
+///
+/// Strict-violations are also raised here as typed errors; the
+/// pre-scan in [`parse_to_report`] is the authoritative source for
+/// strict violations (it walks every token and surfaces them all, with
+/// spans covering the full Word). The parser bails on the first
+/// violation it sees, with a span covering only the colon-terminated
+/// prefix — so if the parse error is a strict-violation AND the
+/// pre-scan already populated any strict-violation, the parse-error is
+/// the duplicate-first-found copy and we drop it.
+fn finish(
+    s: &str,
+    opts: ParseOpts,
+    tokens: Vec<TokenInfo>,
+    mut errors: Vec<ErrorInfo>,
+) -> ParseReport {
     match parse_with(s, opts) {
         Ok(q) => ParseReport {
             source: s.to_string(),
@@ -729,6 +754,32 @@ mod tests {
 
     fn rep_strict(s: &str) -> ParseReport {
         parse_to_report(s, ParseOpts::strict())
+    }
+
+    /// Search › Enable Regex: the search box reads the whole search as one
+    /// pattern, as the indexer does (Build 4 closeout's code review: the
+    /// box tokenized it as words, so `^"draft` showed an unterminated
+    /// quote the indexer never saw, and strict mode flagged `width:`).
+    #[test]
+    fn with_enable_regex_the_report_reads_one_pattern() {
+        let on = ParseOpts {
+            regex: true,
+            strict_everything: true,
+        };
+        for s in [r#"^"draft"#, r"width:\d+ OR (x|y)", r"  ^IMG_\d{4}  "] {
+            let r = parse_to_report(s, on);
+            assert!(r.errors.is_empty(), "{s}: {:?}", r.errors);
+            assert!(
+                matches!(r.ast, Some(AstNode::Regex { .. })),
+                "{s}: {:?}",
+                r.ast
+            );
+            assert_eq!(r.tokens.len(), 1, "{s}: {:?}", r.tokens);
+            assert_eq!(r.tokens[0].kind, TokenKind::Regex);
+            assert_eq!(r.tokens[0].text, s.trim());
+            let span = r.tokens[0].span;
+            assert_eq!(&s[span.start as usize..span.end as usize], s.trim());
+        }
     }
 
     #[test]

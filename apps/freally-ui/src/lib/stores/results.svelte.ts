@@ -106,6 +106,18 @@ class ResultsStore {
    *  matches" for a search that matched. */
   private awaitingHandle = 0;
   private early: Array<{ batch: QueryBatch } | { done: QueryDone }> = [];
+  /** The property columns the last search asked values for (`null`
+   *  before the first search). */
+  private askedColumns: string[] | null = null;
+
+  /** Whether a property column in `keys` was not asked for by the search
+   *  that filled the rows, so it shows blank: added, shown again, or
+   *  brought by another profile or a kind's layout (Build 4 closeout's
+   *  code review). Searched again, it is filled. */
+  lacksColumns(keys: string[]): boolean {
+    const asked = this.askedColumns;
+    return asked !== null && keys.some((k) => !asked.includes(k));
+  }
 
   async ensureListeners() {
     // Claim the slot before awaiting: two `run()` calls can interleave
@@ -176,6 +188,8 @@ class ResultsStore {
 
   async run(source: string) {
     const my = ++this.seq;
+    const propertyColumns = columnsStore.propertyKeys;
+    this.askedColumns = propertyColumns;
     // SRC-M22 — feed the sidebar's Recent list. Fire-and-forget: a
     // settings write must never delay a keystroke-rate search, and a
     // failed one is not worth failing the query over.
@@ -221,7 +235,7 @@ class ResultsStore {
         // SRC-N06 — only the property columns actually on screen. The
         // daemon reads its property cache for these and nothing else,
         // so the default profile costs exactly what it did before.
-        property_columns: columnsStore.propertyKeys
+        property_columns: propertyColumns
       }));
     } catch (e) {
       // A search that throws leaves the previous batches in place or an

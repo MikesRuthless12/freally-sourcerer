@@ -47,7 +47,10 @@
   // reached a control that could not be operated. This is the ARIA window
   // splitter: arrows nudge, Home/End jump to the bounds.
   const KEY_STEP = 8;
+  const RESIZE_KEYS = new Set(["ArrowLeft", "ArrowRight", "Home", "End"]);
 
+  // As a drag: on screen while the key is down (and while it repeats),
+  // kept once, when it is let go.
   function onGripKey(ev: KeyboardEvent) {
     let next: number | null = null;
     if (ev.key === "ArrowLeft") next = width - KEY_STEP;
@@ -56,7 +59,13 @@
     else if (ev.key === "End") next = MAX_COL_WIDTH;
     if (next === null) return;
     ev.preventDefault();
-    void columnsStore.setWidth(id, Math.max(MIN_COL_WIDTH, Math.min(MAX_COL_WIDTH, next)));
+    void columnsStore.setWidth(id, Math.max(MIN_COL_WIDTH, Math.min(MAX_COL_WIDTH, next)), {
+      keep: false
+    });
+  }
+
+  function onGripKeyUp(ev: KeyboardEvent) {
+    if (RESIZE_KEYS.has(ev.key)) void columnsStore.keepWidths();
   }
 
   function onSortClick() {
@@ -116,6 +125,7 @@
     aria-valuemax={MAX_COL_WIDTH}
     tabindex="0"
     onkeydown={onGripKey}
+    onkeyup={onGripKeyUp}
     onpointerdown={onPointerDown}
     onpointermove={onPointerMove}
     onpointerup={onPointerUp}
