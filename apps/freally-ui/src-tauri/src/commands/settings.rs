@@ -717,6 +717,7 @@ const MAX_CUSTOM_COMMAND_ARGS: usize = 32;
 
 #[tauri::command]
 pub fn settings_set(
+    app: tauri::AppHandle,
     patch: serde_json::Value,
     store: State<'_, SettingsStore>,
 ) -> Result<SettingsState, String> {
@@ -738,8 +739,15 @@ pub fn settings_set(
 
     validate_and_clamp(&mut next)?;
 
+    let chord_changed = guard.hotkey != next.hotkey;
     *guard = next.clone();
     write_to_disk(&store.path, &guard);
+    drop(guard);
+    // A chord that cannot be had is still the person's choice: it is saved,
+    // and `hotkey_status` says why it does not work.
+    if chord_changed && let Err(e) = crate::hotkey::register(&app, &next.hotkey) {
+        tracing::warn!("global hotkey `{}` registration failed: {e}", next.hotkey);
+    }
     Ok(next)
 }
 

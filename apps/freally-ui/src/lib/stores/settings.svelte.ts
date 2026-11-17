@@ -397,6 +397,22 @@ class SettingsStore {
     this.state = { ...this.state, ...p };
   }
 
+  /// A choice made outside the Options dialog (a menu item, the status bar,
+  /// the sidebar, a column header, the first-run wizard): shown at once and
+  /// kept. `patch` alone is the dialog's own edit, kept by its OK and undone
+  /// by Cancel; called from anywhere else it lasted until the app closed
+  /// (found 2026-11-17 by the app leg). Sends only what changed, so a dialog
+  /// edit in progress is never saved behind its back.
+  async save(p: Partial<SettingsState>) {
+    await this.patch(p);
+    try {
+      await ipc.set(p);
+    } catch (e) {
+      console.warn("[settings] save failed:", e);
+      toastStore.error(t("toast-settings-save-failed", { error: String(e) }), e);
+    }
+  }
+
   /// Persist the current state to disk + the daemon.
   async flush() {
     try {

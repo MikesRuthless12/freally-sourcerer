@@ -35,9 +35,10 @@ const TOKEN: Record<TypeFilterId, string> = {
   document: "document:",
   executable: "exec:",
   compressed: "archive:",
-  folder: "folder:", // NOTE: parser maps `folder:` to a Parent(value) modifier,
-                     // not "directories only". The Folder chip will not filter
-                     // correctly until a proper folder-only modifier exists.
+  // Folders by their attribute. Never `folder:`: this parser reads that as
+  // "in a folder named…" (`parent:`), and empty it matches every file, so
+  // any set of kinds that held Folder filtered nothing (found 2026-11-17).
+  folder: "attrib:D",
 };
 
 class TypeFilterStore {
@@ -63,7 +64,10 @@ class TypeFilterStore {
     return this.selected.size === ALL_TYPE_FILTERS.length;
   }
 
-  toggle(id: TypeFilterId) {
+  /** Resolves once the new set is in place: a search started after it
+   *  asks for the kinds the press chose (found 2026-11-17: it asked for
+   *  the set before the press when the press narrowed to one kind). */
+  async toggle(id: TypeFilterId): Promise<void> {
     const next = new Set(this.selected);
     if (next.has(id)) next.delete(id);
     else next.add(id);
@@ -83,9 +87,11 @@ class TypeFilterStore {
     // again. `finally`, so a layout that fails still lets the filter
     // through: the chip is the thing the user clicked.
     if (next.size === 1) {
-      void this.applyAutoLayout([...next][0]!).finally(() => {
+      try {
+        await this.applyAutoLayout([...next][0]!);
+      } finally {
         this.selected = next;
-      });
+      }
     } else {
       this.selected = next;
     }

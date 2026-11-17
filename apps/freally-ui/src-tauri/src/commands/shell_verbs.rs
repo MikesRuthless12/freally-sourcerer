@@ -61,6 +61,9 @@ pub async fn open_with(
     known: State<'_, KnownPaths>,
 ) -> Result<(), String> {
     let p = known.verify(&path, Provenance::QueryHit)?;
+    if crate::kept_by_the_leg(&format!("open {path} with {handler_id}")) {
+        return Ok(());
+    }
     os_result(shell_actions::open_with(&p, &handler_id))
 }
 

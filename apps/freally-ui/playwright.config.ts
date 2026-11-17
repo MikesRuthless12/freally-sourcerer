@@ -9,6 +9,9 @@ import { defineConfig, devices } from "@playwright/test";
 // Then: pnpm test:e2e
 export default defineConfig({
   testDir: "./e2e",
+  // The app leg's specs drive the real app over CDP (`playwright.app.config.ts`),
+  // never this mocked page.
+  testIgnore: /[\\/]app[\\/]/,
   outputDir: "./e2e/.output",
   fullyParallel: false,
   workers: 1,

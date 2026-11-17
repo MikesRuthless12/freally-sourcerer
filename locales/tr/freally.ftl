@@ -217,6 +217,7 @@ settings-fc-theme-inherit = Tema değişiminde özel renkleri otomatik çevir
 
 # §8.9 General → Keyboard.
 settings-keyboard-global-hotkey = Genel Kısayol
+settings-keyboard-hotkey-unavailable = { $chord } kullanılamıyor: başka bir program veya sistem zaten kullanıyor.
 settings-keyboard-new-window = Yeni pencere Kısayolu
 settings-keyboard-show-window = Pencere göster Kısayolu
 settings-keyboard-toggle-window = Pencere aç/kapat Kısayolu

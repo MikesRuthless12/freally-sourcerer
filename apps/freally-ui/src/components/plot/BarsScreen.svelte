@@ -17,7 +17,7 @@
   // at all draw nothing at all.
 
   import { BarsAcross, Plot, Screen, barsAcrossHeight } from "../../plot-kit/svelte";
-  import { plotBox } from "./measure";
+  import { followWidth } from "./measure";
 
   interface Row {
     label: string;
@@ -44,12 +44,8 @@
   let frame = $state<HTMLDivElement | null>(null);
   let measured = $state(0);
   $effect(() => {
-    if (!frame || typeof ResizeObserver === "undefined") return;
-    const seen = new ResizeObserver(() => {
-      measured = plotBox(frame)?.width ?? 0;
-    });
-    seen.observe(frame);
-    return () => seen.disconnect();
+    if (!frame) return;
+    return followWidth(frame, (width) => (measured = width));
   });
   const width = $derived(measured > 0 ? Math.round(measured) : BARS_FALLBACK_WIDTH);
 

@@ -217,6 +217,7 @@ settings-fc-theme-inherit = Invertir colores personalizados al cambiar de tema
 
 # §8.9 General → Keyboard.
 settings-keyboard-global-hotkey = Tecla de acceso global
+settings-keyboard-hotkey-unavailable = { $chord } no se puede usar: otro programa o el sistema ya lo usa.
 settings-keyboard-new-window = Tecla de acceso para ventana nueva
 settings-keyboard-show-window = Tecla de acceso para mostrar la ventana
 settings-keyboard-toggle-window = Tecla de acceso para alternar la ventana

@@ -8,6 +8,7 @@
 
 import * as ipcQuery from "../ipc/query";
 import type { ParseReport } from "../ipc/types";
+import { searchOptsStore } from "./search_opts.svelte";
 
 const MAX_QUERY_LEN = 64_000;
 
@@ -27,7 +28,10 @@ class QueryStore {
     this.parsing = true;
     let next: ParseReport | null = null;
     try {
-      next = await ipcQuery.parse(s, { strict_everything: this.strict });
+      next = await ipcQuery.parse(s, {
+        strict_everything: this.strict,
+        regex: searchOptsStore.get("enable_regex")
+      });
     } catch (e) {
       console.warn("[query] parse failed:", e);
     }

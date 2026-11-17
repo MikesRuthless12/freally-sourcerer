@@ -217,6 +217,7 @@ settings-fc-theme-inherit = Aangepaste kleuren automatisch omkeren bij thema-wis
 
 # §8.9 General → Keyboard.
 settings-keyboard-global-hotkey = Globale sneltoets
+settings-keyboard-hotkey-unavailable = { $chord } kan niet worden gebruikt: een ander programma of het systeem gebruikt deze al.
 settings-keyboard-new-window = Sneltoets nieuw venster
 settings-keyboard-show-window = Sneltoets venster tonen
 settings-keyboard-toggle-window = Sneltoets venster wisselen

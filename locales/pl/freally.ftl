@@ -217,6 +217,7 @@ settings-fc-theme-inherit = Automatycznie odwracaj własne kolory przy zmianie m
 
 # §8.9 General → Keyboard.
 settings-keyboard-global-hotkey = Skrót globalny
+settings-keyboard-hotkey-unavailable = Nie można użyć { $chord }: inny program lub system już go używa.
 settings-keyboard-new-window = Skrót nowego okna
 settings-keyboard-show-window = Skrót pokazania okna
 settings-keyboard-toggle-window = Skrót przełączania okna

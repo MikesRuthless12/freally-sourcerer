@@ -45,7 +45,9 @@ describe("query.run wire shape", () => {
     });
     expect(last?.cmd).toBe("query_run");
     // `match_whole_word` is the settings key; `whole_word` is the wire
-    // field. `enable_regex` belongs to ParseOpts and must not appear.
+    // field. `enable_regex` crosses as `regex`: the daemon reads it into
+    // ParseOpts (found 2026-11-17: it was kept off the wire on purpose,
+    // and so Enable Regex changed nothing at all).
     expect(last?.args.searchOpts).toEqual({
       match_case: true,
       whole_word: true,
@@ -53,7 +55,8 @@ describe("query.run wire shape", () => {
       match_diacritics: true,
       match_phonetic: true,
       ignore_punctuation: true,
-      ignore_whitespace: true
+      ignore_whitespace: true,
+      regex: true
     });
   });
 
@@ -66,7 +69,8 @@ describe("query.run wire shape", () => {
       match_diacritics: false,
       match_phonetic: false,
       ignore_punctuation: false,
-      ignore_whitespace: false
+      ignore_whitespace: false,
+      regex: false
     });
   });
 

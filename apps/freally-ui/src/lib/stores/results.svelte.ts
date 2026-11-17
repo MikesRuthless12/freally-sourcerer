@@ -56,10 +56,21 @@ class ResultsStore {
   /** Per-lens match counts from the last `query:done`. Empty until one
    *  arrives, and on a daemon too old to send them. */
   totals = $state<LensTotal[]>([]);
+  /** How many searches have finished: the results area carries it, so a
+   *  test (or anything else) can wait for the search it started, never
+   *  for the list to merely look still. */
+  doneCount = $state(0);
   private seq = 0;
   private batchUnlisten: UnlistenFn | null = null;
   private doneUnlisten: UnlistenFn | null = null;
   private listenersPending = false;
+  /** `query_run` calls still waiting for their handle, and what the
+   *  daemon sent meanwhile. A small index answers in well under a
+   *  millisecond, so a query's batches routinely arrive before the reply
+   *  that names their handle; dropped as strangers, they showed "No
+   *  matches" for a search that matched. */
+  private awaitingHandle = 0;
+  private early: Array<{ batch: QueryBatch } | { done: QueryDone }> = [];
 
   async ensureListeners() {
     // Claim the slot before awaiting: two `run()` calls can interleave
@@ -79,29 +90,52 @@ class ResultsStore {
   private async registerListeners() {
     if (!this.batchUnlisten) {
       this.batchUnlisten = await listen<QueryBatch>("query:batch", (e) => {
-        const batch = e.payload;
-        const cur = this.running;
-        if (!cur || cur.handle !== batch.handle) return;
-        // Replace any prior batch for the same lens (handles partial
-        // streaming where the daemon emits multiple batches per lens —
-        // for Phase 12 each lens emits one batch; keep the contract
-        // forward-compatible).
-        const next = this.batches.filter((b) => b.lens !== batch.lens);
-        next.push(batch);
-        this.batches = next;
+        if (this.awaitingHandle > 0 && !this.running) this.early.push({ batch: e.payload });
+        else this.takeBatch(e.payload);
       });
     }
     if (!this.doneUnlisten) {
       this.doneUnlisten = await listen<QueryDone>("query:done", (e) => {
-        const done = e.payload;
-        const cur = this.running;
-        if (!cur || cur.handle !== done.handle) return;
-        this.timings = done.timings;
-        this.lastQueryMs = Math.round(performance.now() - cur.startedAt);
-        this.didYouMean = done.did_you_mean ?? null;
-        this.totals = done.totals ?? [];
-        this.running = null;
+        if (this.awaitingHandle > 0 && !this.running) this.early.push({ done: e.payload });
+        else this.takeDone(e.payload);
       });
+    }
+  }
+
+  private takeBatch(batch: QueryBatch) {
+    const cur = this.running;
+    if (!cur || cur.handle !== batch.handle) return;
+    // Replace any prior batch for the same lens (handles partial
+    // streaming where the daemon emits multiple batches per lens —
+    // for Phase 12 each lens emits one batch; keep the contract
+    // forward-compatible).
+    const next = this.batches.filter((b) => b.lens !== batch.lens);
+    next.push(batch);
+    this.batches = next;
+  }
+
+  private takeDone(done: QueryDone) {
+    const cur = this.running;
+    if (!cur || cur.handle !== done.handle) return;
+    this.timings = done.timings;
+    this.lastQueryMs = Math.round(performance.now() - cur.startedAt);
+    this.didYouMean = done.did_you_mean ?? null;
+    this.totals = done.totals ?? [];
+    this.running = null;
+    this.doneCount += 1;
+  }
+
+  /** Takes what arrived early for `handle` (null: nothing is taken), and
+   *  forgets the rest once no `query_run` is still waiting for its own. */
+  private adoptEarly(handle: string | null) {
+    const mine = this.early.filter((n) => ("batch" in n ? n.batch : n.done).handle === handle);
+    this.early =
+      this.awaitingHandle > 0
+        ? this.early.filter((n) => ("batch" in n ? n.batch : n.done).handle !== handle)
+        : [];
+    for (const n of mine) {
+      if ("batch" in n) this.takeBatch(n.batch);
+      else this.takeDone(n.done);
     }
   }
 
@@ -160,6 +194,7 @@ class ResultsStore {
     await this.ensureListeners();
     const t0 = performance.now();
     let handle: string;
+    this.awaitingHandle += 1;
     try {
       ({ handle } = await ipcQuery.run(composed, {
         strict_everything: settingsStore.state.strict_everything_mode,
@@ -182,9 +217,13 @@ class ResultsStore {
       // nothing. Say it failed.
       console.warn("[results] run failed:", e);
       toastStore.error(t("toast-search-failed", { error: String(e) }), e);
+      this.awaitingHandle -= 1;
+      this.adoptEarly(null);
       return;
     }
+    this.awaitingHandle -= 1;
     if (my !== this.seq) {
+      this.adoptEarly(null);
       try {
         await ipcQuery.cancel(handle);
       } catch {
@@ -202,6 +241,7 @@ class ResultsStore {
     selectionStore.clear();
     this.timings = null;
     this.running = { handle, source, startedAt: t0 };
+    this.adoptEarly(handle);
   }
 
   async cancel() {

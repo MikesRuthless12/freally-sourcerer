@@ -1,0 +1,361 @@
+//! Build 4 (found by the app leg, 2026-11-16): a folder the first-run wizard
+//! adds is scanned — the indexer's log says every file landed — and yet a
+//! search for any of them finds nothing.
+//!
+//! The first test holds the scanner and the query engine together, in
+//! process. The second holds what the app actually does: the real daemon on
+//! a scratch index and endpoint, `folders.add` over the wire, then
+//! `query.run` with the arguments the app sends, and the filename lens's
+//! `query:batch` read back.
+
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use freally_index::Index;
+use freally_query::{
+    ExecOpts, Lenses, Narrowing, execute_narrowing_with_lenses, execute_with_lenses, parse,
+};
+use freally_rpc::{Client, IndexState, LensId, QueryBatch, QueryRunHandle, SocketPath};
+use tempfile::tempdir;
+
+fn names(rows: freally_query::ResultSet) -> Vec<String> {
+    let mut v: Vec<String> = rows.collect().into_iter().map(|r| r.name).collect();
+    v.sort();
+    v
+}
+
+/// The leg's own shape: a file at the top and one two folders down.
+fn files() -> tempfile::TempDir {
+    let files = tempdir().unwrap();
+    std::fs::write(files.path().join("srcfx-notes-alpha.txt"), b"a").unwrap();
+    let deep = files.path().join("srcfx-sub").join("srcfx-deep");
+    std::fs::create_dir_all(&deep).unwrap();
+    std::fs::write(deep.join("srcfx-nested-file.txt"), b"b").unwrap();
+    files
+}
+
+#[test]
+fn a_scanned_folder_is_found_by_name() {
+    let files = files();
+    let index_dir = tempdir().unwrap();
+    let index: Arc<Index> = Index::open(index_dir.path()).unwrap();
+    let landed =
+        freally_indexd::scanner::scan_folder(index.clone(), files.path().to_path_buf(), None)
+            .unwrap();
+    assert!(landed >= 4, "the scan landed {landed}");
+
+    let query = parse("srcfx-nested-file").unwrap();
+    let opts = ExecOpts {
+        limit: 200,
+        ..Default::default()
+    };
+    // As the service runs it without a narrowing cache…
+    let plain = execute_with_lenses(&index, Lenses::default(), &query, opts).unwrap();
+    assert_eq!(names(plain), vec!["srcfx-nested-file.txt"]);
+    // …and with one, as search-as-you-type does.
+    let mut narrowing = Narrowing::default();
+    let narrowed =
+        execute_narrowing_with_lenses(&index, Lenses::default(), &mut narrowing, &query, opts)
+            .unwrap();
+    assert_eq!(names(narrowed), vec!["srcfx-nested-file.txt"]);
+}
+
+fn scratch_socket(dir: &std::path::Path, tag: &str) -> SocketPath {
+    if cfg!(windows) {
+        SocketPath::Pipe(format!(
+            r"\\.\pipe\freally-indexd-test-searchable-{tag}-{}",
+            std::process::id()
+        ))
+    } else {
+        SocketPath::Path(dir.join(format!("{tag}.sock")))
+    }
+}
+
+/// The real daemon on a scratch index and endpoint: `folders.add` for
+/// `files`, as the first-run wizard sends it, then each query as the app's
+/// `query_run` forwards it (Search › Enable Regex as `regex`), answered with
+fn over_the_wire(
+    tag: &str,
+    files: &std::path::Path,
+    landed: u64,
+    regex: bool,
+    queries: &[&str],
+) -> Vec<Vec<String>> {
+    let each: Vec<(&str, serde_json::Value)> = queries
+        .iter()
+        .map(|q| (*q, serde_json::json!({ "regex": regex })))
+        .collect();
+    over_the_wire_each(tag, files, landed, &each)
+}
+
+/// As [over_the_wire], each query with its own flags over the app's
+/// defaults ({ "match_diacritics": true }, say).
+fn over_the_wire_each(
+    tag: &str,
+    files: &std::path::Path,
+    landed: u64,
+    queries: &[(&str, serde_json::Value)],
+) -> Vec<Vec<String>> {
+    let tmp = tempdir().unwrap();
+    let index_root = tmp.path().join("index");
+    let socket = scratch_socket(tmp.path(), tag);
+
+    let (ready_tx, ready_rx) = std::sync::mpsc::channel::<()>();
+    let (stop_tx, stop_rx) = tokio::sync::oneshot::channel::<()>();
+    let socket_for_daemon = socket.clone();
+    let daemon = std::thread::spawn(move || {
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        rt.block_on(freally_indexd::installed::run_with(
+            Some(index_root),
+            Some(socket_for_daemon),
+            move || {
+                let _ = ready_tx.send(());
+            },
+            async move {
+                let _ = stop_rx.await;
+            },
+        ))
+        .map_err(|e| e.to_string())
+    });
+    ready_rx
+        .recv_timeout(Duration::from_secs(30))
+        .expect("the daemon never reported ready");
+
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let found = rt.block_on(async {
+        let mut client = None;
+        for _ in 0..100 {
+            if let Ok(c) = Client::connect(socket.clone()).await {
+                client = Some(c);
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        let c = client.expect("could not connect to the daemon");
+        let mut stream = c.notifications();
+
+        let _: serde_json::Value = c
+            .call(
+                "folders.add",
+                serde_json::json!({
+                    "id": format!("wizard-{tag}"),
+                    "path": files.to_string_lossy(),
+                    "monitor_changes": false,
+                    "buffer_kb": 64,
+                    "rescan_on_full_buffer": false,
+                    "rescan_schedule": { "kind": "never" },
+                }),
+            )
+            .await
+            .expect("folders.add");
+
+        // The scan runs in the background; wait for it to land.
+        let deadline = Instant::now() + Duration::from_secs(30);
+        loop {
+            let state: IndexState = c
+                .call("index.state", serde_json::json!({}))
+                .await
+                .expect("index.state");
+            if state.files_total >= landed {
+                break;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "the scan never landed: {state:?}"
+            );
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+
+        let mut answers = Vec::new();
+        for (source, extra) in queries {
+            let mut params = serde_json::json!({
+                "source": source,
+                "strict_everything": false,
+                "natural_sort": true,
+                "property_columns": [],
+                "match_case": false,
+                "whole_word": false,
+                "match_path": false,
+                "match_diacritics": false,
+                "match_phonetic": false,
+                "ignore_punctuation": false,
+                "ignore_whitespace": false,
+                "regex": false,
+            });
+            if let (Some(base), Some(more)) = (params.as_object_mut(), extra.as_object()) {
+                for (key, value) in more {
+                    base.insert(key.clone(), value.clone());
+                }
+            }
+            let run: QueryRunHandle = c.call("query.run", params).await.expect("query.run");
+            let deadline = Instant::now() + Duration::from_secs(30);
+            loop {
+                let left = deadline.saturating_duration_since(Instant::now());
+                let n = tokio::time::timeout(left, stream.next())
+                    .await
+                    .expect("no filename batch arrived")
+                    .expect("the notification stream closed");
+                if n.method != "query:batch" {
+                    continue;
+                }
+                let batch: QueryBatch = serde_json::from_value(n.params.unwrap()).unwrap();
+                if batch.handle == run.handle && batch.lens == LensId::Filename {
+                    let mut v: Vec<String> = batch.hits.into_iter().map(|h| h.name).collect();
+                    v.sort();
+                    answers.push(v);
+                    break;
+                }
+            }
+        }
+        answers
+    });
+
+    let _ = stop_tx.send(());
+    daemon
+        .join()
+        .expect("daemon thread panicked")
+        .expect("the daemon returned an error on shutdown");
+    found
+}
+
+#[test]
+fn a_folder_added_over_the_wire_is_found_by_name() {
+    let files = files();
+    let found = over_the_wire("name", files.path(), 4, false, &["srcfx-nested-file"]);
+    assert_eq!(found, vec![vec!["srcfx-nested-file.txt".to_string()]]);
+}
+
+/// A PCM WAV of `seconds` of a 440 Hz tone, mono (the app leg's own, from
+/// `scripts/lib/e2e-fixtures.mjs`).
+fn wav(seconds: f64, rate: u32, bits: u16) -> Vec<u8> {
+    let frames = (seconds * f64::from(rate)).round() as usize;
+    let bytes = usize::from(bits / 8);
+    let mut data = vec![0u8; frames * bytes];
+    for i in 0..frames {
+        let s = (2.0 * std::f64::consts::PI * 440.0 * i as f64 / f64::from(rate)).sin() * 0.5;
+        if bits == 16 {
+            let v = (s * 32767.0).round() as i16;
+            data[i * 2..i * 2 + 2].copy_from_slice(&v.to_le_bytes());
+        } else {
+            data[i] = (128.0 + s * 127.0).round() as u8;
+        }
+    }
+    let mut v = Vec::new();
+    v.extend_from_slice(b"RIFF");
+    v.extend_from_slice(&(36 + data.len() as u32).to_le_bytes());
+    v.extend_from_slice(b"WAVEfmt ");
+    v.extend_from_slice(&16u32.to_le_bytes());
+    v.extend_from_slice(&1u16.to_le_bytes());
+    v.extend_from_slice(&1u16.to_le_bytes());
+    v.extend_from_slice(&rate.to_le_bytes());
+    v.extend_from_slice(&(rate * bytes as u32).to_le_bytes());
+    v.extend_from_slice(&(bytes as u16).to_le_bytes());
+    v.extend_from_slice(&bits.to_le_bytes());
+    v.extend_from_slice(b"data");
+    v.extend_from_slice(&(data.len() as u32).to_le_bytes());
+    v.extend_from_slice(&data);
+    v
+}
+
+/// An MP4 with a `moov` and no track at all, as the app leg writes it: a
+/// video the audio analyser has nothing to decode in.
+fn mp4_without_sound(seconds: u32) -> Vec<u8> {
+    let boxed = |kind: &[u8; 4], payload: &[u8]| {
+        let mut v = ((payload.len() + 8) as u32).to_be_bytes().to_vec();
+        v.extend_from_slice(kind);
+        v.extend_from_slice(payload);
+        v
+    };
+    let mut mvhd = vec![0u8; 100];
+    mvhd[12..16].copy_from_slice(&1000u32.to_be_bytes());
+    mvhd[16..20].copy_from_slice(&(seconds * 1000).to_be_bytes());
+    let mut v = boxed(b"ftyp", b"isom\0\0\0\0isommp42");
+    v.extend(boxed(b"moov", &boxed(b"mvhd", &mvhd)));
+    v
+}
+
+/// Build 4 (found by the app leg, 2026-11-17): `length:` found no sound at
+/// all on the real app, though the analyser measures the leg's tone in
+/// 70 ms. One file in scope it could not decode (a video with no sound
+/// track) failed the whole query, and the failure read as "no matches".
+/// The daemon's own path: the files scanned, then the query.
+#[test]
+fn the_audio_lens_answers_length_over_the_wire() {
+    let files = tempdir().unwrap();
+    std::fs::write(files.path().join("srcfx-tone-3s.wav"), wav(3.0, 44_100, 16)).unwrap();
+    std::fs::write(
+        files.path().join("srcfx-tone-long.wav"),
+        wav(200.0, 8_000, 8),
+    )
+    .unwrap();
+    std::fs::write(files.path().join("srcfx-clip.mp4"), mp4_without_sound(12)).unwrap();
+    let found = over_the_wire(
+        "audio",
+        files.path(),
+        4,
+        false,
+        &["srcfx length:>3:00", "srcfx length:<0:10"],
+    );
+    assert_eq!(
+        found,
+        vec![
+            vec!["srcfx-tone-long.wav".to_string()],
+            vec!["srcfx-tone-3s.wav".to_string()],
+        ]
+    );
+}
+
+/// Search › Enable Regex (found 2026-11-17 by the app leg): the toggle sent
+/// nothing, so the search stayed literal. Sent as `regex`, the whole search
+/// is one pattern over the name.
+#[test]
+fn enable_regex_reads_the_search_as_a_pattern_over_the_wire() {
+    let files = files();
+    let on = over_the_wire(
+        "regex-on",
+        files.path(),
+        4,
+        true,
+        &["srcfx-no.es-alpha", "regex:^srcfx-n"],
+    );
+    assert_eq!(
+        on,
+        vec![
+            vec!["srcfx-notes-alpha.txt".to_string()],
+            vec![
+                "srcfx-nested-file.txt".to_string(),
+                "srcfx-notes-alpha.txt".to_string()
+            ],
+        ]
+    );
+    let off = over_the_wire("regex-off", files.path(), 4, false, &["srcfx-no.es-alpha"]);
+    assert_eq!(off, vec![Vec::<String>::new()]);
+}
+
+/// Search › Match Diacritics off, on, then off again, the same search each
+/// time (found 2026-11-17 by the app leg: off again found nothing, though
+/// the first off found the file).
+#[test]
+fn match_diacritics_off_again_finds_what_it_first_found() {
+    let files = files();
+    let off = serde_json::json!({ "match_diacritics": false });
+    let on = serde_json::json!({ "match_diacritics": true });
+    let found = over_the_wire_each(
+        "diacritics",
+        files.path(),
+        4,
+        &[
+            ("srcfx-nötes", off.clone()),
+            ("srcfx-nötes", on),
+            ("srcfx-nötes", off),
+        ],
+    );
+    let notes = vec!["srcfx-notes-alpha.txt".to_string()];
+    assert_eq!(found, vec![notes.clone(), Vec::new(), notes]);
+}

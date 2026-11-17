@@ -55,6 +55,9 @@ pub async fn files_open(
     known: State<'_, KnownPaths>,
 ) -> Result<(), String> {
     verify_readable(&path, &known)?;
+    if crate::kept_by_the_leg(&format!("open {path}")) {
+        return Ok(());
+    }
     app.opener()
         .open_path(&path, None::<&str>)
         .map_err(|e| opener_failed(&path, e))
@@ -71,6 +74,9 @@ pub async fn files_reveal(
         .parent()
         .map(|p| p.to_string_lossy().to_string())
         .unwrap_or_else(|| path.clone());
+    if crate::kept_by_the_leg(&format!("reveal {path}")) {
+        return Ok(());
+    }
     app.opener()
         .open_path(&parent, None::<&str>)
         .map_err(|e| opener_failed(&parent, e))

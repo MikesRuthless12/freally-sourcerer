@@ -454,6 +454,13 @@ impl Reports {
         at: &Location<'_>,
     ) -> Option<u32> {
         debug_assert!(reportable(error_type), "{error_type} is not in REPORTABLE");
+        // The app leg's guard sees every fault, signed or not (`e2e.rs`).
+        #[cfg(feature = "e2e")]
+        crate::e2e::saw(
+            error_type,
+            shown,
+            &format!("{}:{}:{}", at.file(), at.line(), at.column()),
+        );
         if !self.offered() || !reportable(error_type) {
             return None;
         }
@@ -495,6 +502,12 @@ impl Reports {
             }
             None => crash::clear(dir),
         }
+        #[cfg(feature = "e2e")]
+        crate::e2e::saw(
+            &panicked.error_type,
+            &panic_words(&panicked.message),
+            &panicked.location.to_string(),
+        );
         let Ok(mut faults) = self.faults.try_lock() else {
             return;
         };
@@ -618,6 +631,9 @@ fn unavailable() -> String {
 /// in first, and a portable install puts that in user-writable places
 /// (`shell_actions::system32` says why that matters).
 fn open_page(url: &str) -> io::Result<()> {
+    if crate::kept_by_the_leg(&format!("report page {url}")) {
+        return Ok(());
+    }
     #[cfg(windows)]
     {
         if !is_report_page(url) {

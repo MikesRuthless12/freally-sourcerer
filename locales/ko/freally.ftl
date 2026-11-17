@@ -217,6 +217,7 @@ settings-fc-theme-inherit = 테마 전환 시 사용자 지정 색상 자동 반
 
 # §8.9 General → Keyboard.
 settings-keyboard-global-hotkey = 전역 단축키
+settings-keyboard-hotkey-unavailable = { $chord }을(를) 사용할 수 없습니다. 다른 프로그램이나 시스템이 이미 사용 중입니다.
 settings-keyboard-new-window = 새 창 단축키
 settings-keyboard-show-window = 창 표시 단축키
 settings-keyboard-toggle-window = 창 토글 단축키

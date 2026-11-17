@@ -14,3 +14,33 @@ export function plotBox(frame: Element | null): { left: number; width: number } 
   const right = parseFloat(style.paddingRight) || 0;
   return { left: box.left + left, width: box.width - left - right };
 }
+
+/**
+ * Follows the picture's width as the screen gives it, in whole pixels.
+ *
+ * Measured on the next frame, never inside the observer's own callback: a
+ * width set there resizes the picture, which resizes the frame within the
+ * same frame, and the browser reports "ResizeObserver loop completed with
+ * undelivered notifications" (found 2026-11-17 by the app leg, each time the
+ * statistics popover opened). A width that has not changed is not set again,
+ * so the picture and its frame settle at once.
+ */
+export function followWidth(frame: Element, set: (width: number) => void): () => void {
+  if (typeof ResizeObserver === "undefined") return () => {};
+  let last = -1;
+  let pending = 0;
+  const seen = new ResizeObserver(() => {
+    cancelAnimationFrame(pending);
+    pending = requestAnimationFrame(() => {
+      const width = Math.round(plotBox(frame)?.width ?? 0);
+      if (width === last) return;
+      last = width;
+      set(width);
+    });
+  });
+  seen.observe(frame);
+  return () => {
+    cancelAnimationFrame(pending);
+    seen.disconnect();
+  };
+}

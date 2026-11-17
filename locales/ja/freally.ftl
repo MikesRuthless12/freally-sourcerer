@@ -217,6 +217,7 @@ settings-fc-theme-inherit = テーマ切り替え時にカスタム色を自動�
 
 # §8.9 General → Keyboard.
 settings-keyboard-global-hotkey = グローバルホットキー
+settings-keyboard-hotkey-unavailable = { $chord } は使用できません。別のプログラムまたはシステムがすでに使用しています。
 settings-keyboard-new-window = 新しいウィンドウのホットキー
 settings-keyboard-show-window = ウィンドウ表示のホットキー
 settings-keyboard-toggle-window = ウィンドウ切り替えのホットキー

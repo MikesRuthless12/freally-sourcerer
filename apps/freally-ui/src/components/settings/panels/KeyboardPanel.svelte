@@ -5,8 +5,22 @@
   import TextInput from "../controls/TextInput.svelte";
   import { t } from "../../../lib/i18n/t";
   import type { KeyboardChord, KeyboardState } from "../../../lib/ipc/types";
+  import { hotkeyStatus, type HotkeyStatus } from "../../../lib/ipc/settings";
 
   let filter = $state("");
+
+  // Whether the saved chord is the one that works: a chord Windows or
+  // another program already holds is saved, and said so here, never only
+  // in the log (Live-To-Do record 16).
+  let status = $state<HotkeyStatus | null>(null);
+  $effect(() => {
+    hotkeyStatus()
+      .then((s) => (status = s))
+      .catch(() => (status = null));
+  });
+  let unavailable = $derived(
+    status?.error && status.chord === settingsStore.state.hotkey.trim() ? status.chord : null
+  );
 
   function patchKbd(p: Partial<KeyboardState>) {
     settingsStore.patch({ keyboard: { ...settingsStore.state.keyboard, ...p } });
@@ -46,6 +60,11 @@
   <TextInput id="kb-global" label={t("settings-keyboard-global-hotkey")} value={settingsStore.state.hotkey}
     placeholder={t("keyboard-placeholder-example")}
     onChange={(v) => patchHotkey(v)} />
+  {#if unavailable}
+    <p class="unavailable" role="status" data-testid="hotkey-unavailable">
+      {t("settings-keyboard-hotkey-unavailable", { chord: unavailable })}
+    </p>
+  {/if}
   <TextInput id="kb-new" label={t("settings-keyboard-new-window")} value={settingsStore.state.keyboard.new_window_hotkey}
     onChange={(v) => patchKbd({ new_window_hotkey: v })} />
   <TextInput id="kb-show" label={t("settings-keyboard-show-window")} value={settingsStore.state.keyboard.show_window_hotkey}
@@ -81,4 +100,5 @@
   .bind { width: 200px; padding: 4px 6px; background: var(--bg-canvas); color: var(--text-primary); border: 1px solid var(--border); border-radius: 3px; font: inherit; }
   button { padding: 3px 8px; background: var(--bg-canvas); color: var(--text-primary); border: 1px solid var(--border); border-radius: 3px; cursor: pointer; font: inherit; }
   .add { margin: 8px 0; }
+  .unavailable { margin: 2px 0 8px; font-size: 12px; color: var(--danger); }
 </style>

@@ -47,7 +47,7 @@
 
   async function finish() {
     themeStore.set(themeChoice);
-    await settingsStore.patch({
+    await settingsStore.save({
       theme: themeChoice,
       locale,
       first_run_complete: true

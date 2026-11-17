@@ -21,7 +21,7 @@
     if (!canSubmit) return;
     // Persist as the active endpoint. `kind` is what the menu's
     // "Disconnect" gate reads — anything ≠ "local" enables it.
-    await settingsStore.patch({
+    await settingsStore.save({
       endpoint: {
         name: host,
         // FTP servers connect over the network — surface them as "remote"

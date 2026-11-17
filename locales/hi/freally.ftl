@@ -217,6 +217,7 @@ settings-fc-theme-inherit = थीम बदलने पर कस्टम र
 
 # §8.9 General → Keyboard.
 settings-keyboard-global-hotkey = ग्लोबल हॉटकी
+settings-keyboard-hotkey-unavailable = { $chord } का उपयोग नहीं किया जा सकता: कोई दूसरा प्रोग्राम या सिस्टम पहले से इसका उपयोग कर रहा है।
 settings-keyboard-new-window = नई विंडो हॉटकी
 settings-keyboard-show-window = विंडो दिखाने की हॉटकी
 settings-keyboard-toggle-window = विंडो टॉगल करने की हॉटकी

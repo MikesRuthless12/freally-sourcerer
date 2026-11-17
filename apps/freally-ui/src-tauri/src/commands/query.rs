@@ -16,6 +16,10 @@ use crate::daemon;
 #[derive(Debug, Clone, Deserialize)]
 pub struct ParseOpts {
     pub strict_everything: bool,
+    /// Search › Enable Regex: the box reads the search as the daemon will,
+    /// one pattern, or its highlighting would mark a regex up as words.
+    #[serde(default)]
+    pub regex: bool,
 }
 
 /// Hard cap on query source length. Anything larger is rejected at the
@@ -42,10 +46,9 @@ fn bound_source(source: &str) -> &str {
 #[tauri::command]
 pub fn query_parse(source: String, opts: ParseOpts) -> ParseReport {
     let bounded = bound_source(&source);
-    let real_opts = if opts.strict_everything {
-        RealParseOpts::strict()
-    } else {
-        RealParseOpts::default()
+    let real_opts = RealParseOpts {
+        strict_everything: opts.strict_everything,
+        regex: opts.regex,
     };
     parse_to_report(bounded, real_opts)
 }
@@ -86,6 +89,11 @@ pub struct QuerySearchOpts {
     pub match_phonetic: bool,
     pub ignore_punctuation: bool,
     pub ignore_whitespace: bool,
+    /// Search › Enable Regex. A parse option on the daemon's side rather
+    /// than a match mode, carried here with the flags all the same: this
+    /// struct is what crosses from the page, and a field it does not
+    /// declare is dropped without a word (found 2026-11-17).
+    pub regex: bool,
 }
 
 #[tauri::command]

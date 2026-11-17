@@ -217,6 +217,7 @@ settings-fc-theme-inherit = Inverser automatiquement les couleurs personnalisée
 
 # §8.9 General → Keyboard.
 settings-keyboard-global-hotkey = Raccourci global
+settings-keyboard-hotkey-unavailable = { $chord } est indisponible : un autre programme ou le système l’utilise déjà.
 settings-keyboard-new-window = Raccourci Nouvelle fenêtre
 settings-keyboard-show-window = Raccourci Afficher la fenêtre
 settings-keyboard-toggle-window = Raccourci Basculer la fenêtre

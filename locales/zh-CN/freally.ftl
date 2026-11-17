@@ -217,6 +217,7 @@ settings-fc-theme-inherit = 切换主题时自动翻转自定义颜色
 
 # §8.9 General → Keyboard.
 settings-keyboard-global-hotkey = 全局热键
+settings-keyboard-hotkey-unavailable = 无法使用 { $chord }：其他程序或系统已占用该组合键。
 settings-keyboard-new-window = 新建窗口热键
 settings-keyboard-show-window = 显示窗口热键
 settings-keyboard-toggle-window = 切换窗口热键

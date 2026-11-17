@@ -127,7 +127,7 @@ class ColumnsStore {
     const profiles = settingsStore.state.column_profiles.map((p) =>
       p.id === active ? { ...p, columns: update(p.columns) } : p
     );
-    await settingsStore.patch({ column_profiles: profiles });
+    await settingsStore.save({ column_profiles: profiles });
   }
 }
 

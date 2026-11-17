@@ -25,7 +25,7 @@
   import { clockAxis, clockText, onPixels } from "../../plot-kit/core/plot.js";
   import type { Waveform } from "../../lib/ipc/media";
   import { t } from "../../lib/i18n/t";
-  import { plotBox } from "./measure";
+  import { followWidth, plotBox } from "./measure";
 
   interface Props {
     /** The file's name: what the picture is of, said to a screen reader. */
@@ -55,12 +55,8 @@
   let frame = $state<HTMLDivElement | null>(null);
   let measured = $state(0);
   $effect(() => {
-    if (!frame || typeof ResizeObserver === "undefined") return;
-    const seen = new ResizeObserver(() => {
-      measured = plotBox(frame)?.width ?? 0;
-    });
-    seen.observe(frame);
-    return () => seen.disconnect();
+    if (!frame) return;
+    return followWidth(frame, (width) => (measured = width));
   });
   const width = $derived(measured > 0 ? Math.round(measured) : PLOT_FALLBACK_WIDTH);
 

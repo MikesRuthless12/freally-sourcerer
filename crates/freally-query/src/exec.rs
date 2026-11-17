@@ -1485,7 +1485,15 @@ impl<'a> RowHydrator<'a> {
         // side of an `Or` that the audio half already answered.
         let attrs: Option<AudioAttributes> = if self.needs_audio {
             let provider = self.lenses.audio.expect("audio provider checked at entry");
-            provider.get(&row.path, row.mtime_ns)?
+            // A file the analyser cannot read (a video with no sound track,
+            // a damaged file, one past its time budget) is this row's
+            // unknown, never the query's failure: it matches no audio
+            // predicate and every other row is still answered. With `?`
+            // here, one such file in scope failed the whole query, and the
+            // daemon reports a failed query as no matches (found
+            // 2026-11-17 by the app leg). The property lens has promised
+            // the same since SRC-N01.
+            provider.get(&row.path, row.mtime_ns).unwrap_or(None)
         } else {
             None
         };

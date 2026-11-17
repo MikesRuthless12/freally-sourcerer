@@ -217,6 +217,7 @@ settings-fc-theme-inherit = Автоматически менять свои ц�
 
 # §8.9 General → Keyboard.
 settings-keyboard-global-hotkey = Глобальная горячая клавиша
+settings-keyboard-hotkey-unavailable = { $chord } недоступно: его уже использует другая программа или система.
 settings-keyboard-new-window = Горячая клавиша нового окна
 settings-keyboard-show-window = Горячая клавиша показа окна
 settings-keyboard-toggle-window = Горячая клавиша переключения окна

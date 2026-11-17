@@ -217,6 +217,7 @@ settings-fc-theme-inherit = Auto-flip custom colors on theme switch
 
 # §8.9 General → Keyboard.
 settings-keyboard-global-hotkey = Global Hotkey
+settings-keyboard-hotkey-unavailable = { $chord } can’t be used: another program or the system already has it.
 settings-keyboard-new-window = New window Hotkey
 settings-keyboard-show-window = Show window Hotkey
 settings-keyboard-toggle-window = Toggle window Hotkey

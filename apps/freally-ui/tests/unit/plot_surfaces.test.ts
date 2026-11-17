@@ -139,6 +139,20 @@ describe("the statistics popover", () => {
     expect(container.querySelector("dl.totals")?.textContent).toContain("15");
   });
 
+  it("says every number is a floor when the 200,000-row cap bit (SRC-N07)", async () => {
+    bridge({ query_stats: { ...stats, truncated: true } });
+    const { container } = render(StatsPopover, { props: { source: "", onClose: () => {} } });
+    await waitFor(() => expect(container.querySelector(".hint")).not.toBeNull());
+    expect(container.querySelector(".hint")?.textContent).toContain("200,000");
+  });
+
+  it("says nothing of a floor when the cap did not bite", async () => {
+    bridge({ query_stats: stats });
+    const { container } = render(StatsPopover, { props: { source: "", onClose: () => {} } });
+    await waitFor(() => expect(container.querySelector("dl.totals")).not.toBeNull());
+    expect(container.querySelector(".hint")).toBeNull();
+  });
+
   it("draws nothing while the daemon has not answered: it says it is loading", async () => {
     bridge({ query_stats: () => new Promise(() => {}) });
     const { container } = render(StatsPopover, { props: { source: "", onClose: () => {} } });

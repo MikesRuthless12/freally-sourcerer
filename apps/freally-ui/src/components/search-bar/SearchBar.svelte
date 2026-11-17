@@ -20,6 +20,14 @@
     await resultsStore.run(v);
   }
 
+  // The search is read again under the new mode, as the Search menu's
+  // Enable Regex does: the list on screen was for the old one.
+  async function toggleRegex() {
+    await searchOptsStore.toggle("enable_regex");
+    await queryStore.setSource(queryStore.source);
+    await resultsStore.run(queryStore.source);
+  }
+
   function onKey(ev: KeyboardEvent) {
     if (ev.key === "Escape") {
       if (inputEl) inputEl.value = "";
@@ -59,7 +67,7 @@
         title={t("menu-search-enable-regex")}
         aria-label={t("menu-search-enable-regex")}
         data-testid="regex-toggle"
-        onclick={() => searchOptsStore.toggle("enable_regex")}>.*</button
+        onclick={toggleRegex}>.*</button
       >
       <button
         type="button"

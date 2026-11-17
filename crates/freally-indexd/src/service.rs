@@ -219,6 +219,12 @@ struct QueryRunParams {
     ignore_punctuation: bool,
     #[serde(default)]
     ignore_whitespace: bool,
+    /// Search › Enable Regex: the whole search is one pattern over the name
+    /// (`ParseOpts::regex`). It changes how the query is parsed, not how a
+    /// row matches, so it is no part of `MatchMode`. Found 2026-11-17: the
+    /// toggle never left the page.
+    #[serde(default)]
+    regex: bool,
     /// SRC-M24 — Settings → Results → *Natural sort*.
     ///
     /// Defaults to `true` rather than to `bool`'s `false`, so a client
@@ -241,6 +247,15 @@ fn natural_sort_default() -> bool {
 }
 
 impl QueryRunParams {
+    /// How the source is read: Strict Everything and Enable Regex. One
+    /// place, because the search and its statistics must read it alike.
+    fn parse_opts(&self) -> freally_query::ParseOpts {
+        freally_query::ParseOpts {
+            strict_everything: self.strict_everything,
+            regex: self.regex,
+        }
+    }
+
     fn match_mode(&self) -> freally_query::MatchMode {
         freally_query::MatchMode {
             match_case: self.match_case,
@@ -326,16 +341,12 @@ async fn query_lens_timings(svc: &IndexdService, params: Value) -> Result<Value,
 /// take longer than the search did.
 async fn query_stats(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
     let p: QueryRunParams = serde_json::from_value(params)?;
-    let parse_opts = if p.strict_everything {
-        freally_query::ParseOpts::strict()
-    } else {
-        freally_query::ParseOpts::default()
-    };
-    let query = freally_query::parse_with(&p.source, parse_opts).map_err(|e| RpcError::Remote {
-        code: codes::INVALID_PARAMS,
-        message: format!("query did not parse: {e}"),
-        data: None,
-    })?;
+    let query =
+        freally_query::parse_with(&p.source, p.parse_opts()).map_err(|e| RpcError::Remote {
+            code: codes::INVALID_PARAMS,
+            message: format!("query did not parse: {e}"),
+            data: None,
+        })?;
 
     let catalogs = svc.state.catalogs.read().await.clone();
     let property_provider = property_lens(&svc.state);
@@ -425,9 +436,9 @@ async fn run_query_streaming(
 ) -> LensTimings {
     let match_mode = p.match_mode();
     let sort = p.sort_spec();
+    let parse_opts = p.parse_opts();
     let QueryRunParams {
         source,
-        strict_everything,
         per_lens_limits,
         property_columns,
         ..
@@ -441,11 +452,6 @@ async fn run_query_streaming(
         LensId::Similarity,
     ];
 
-    let parse_opts = if strict_everything {
-        freally_query::ParseOpts::strict()
-    } else {
-        freally_query::ParseOpts::default()
-    };
     let parsed = freally_query::parse_with(&source, parse_opts);
     let mut total_hits = 0usize;
     // Per-lens match counts for the status bar. Distinct from total_hits,
@@ -705,7 +711,11 @@ async fn filename_lens_hits(
         }
         // A query that failed to execute matched nothing, and saying so
         // is better than leaving the previous search's count on screen.
-        Err(_) => {
+        // Logged, so a failure never again passes for an empty answer
+        // with nothing to show for it (found 2026-11-17: one unreadable
+        // sound failed every `length:` query, without a word).
+        Err(e) => {
+            tracing::warn!(error = %e, "filename lens: the query failed; answered as no matches");
             return (
                 Vec::new(),
                 Vec::new(),

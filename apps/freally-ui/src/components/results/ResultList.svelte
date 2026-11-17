@@ -32,7 +32,15 @@
   }
 </script>
 
-<div class="result-area">
+<!-- `aria-busy` while a search runs, so assistive tech knows the list is
+     changing; `data-searches-done` counts finished searches, so the app leg
+     waits for the search it started (Build 4, TASK-005). -->
+<div
+  class="result-area"
+  data-testid="results"
+  aria-busy={resultsStore.running !== null}
+  data-searches-done={resultsStore.doneCount}
+>
   <!-- SRC-M22 — lives inside `.result-area` so the sidebar, the list
        and the preview pane share one flex row, and so toggling it does
        not disturb the menu / search / status chrome above and below. -->

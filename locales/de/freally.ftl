@@ -217,6 +217,7 @@ settings-fc-theme-inherit = Eigene Farben beim Designwechsel automatisch umkehre
 
 # §8.9 General → Keyboard.
 settings-keyboard-global-hotkey = Globales Tastenkürzel
+settings-keyboard-hotkey-unavailable = { $chord } ist nicht verfügbar: Ein anderes Programm oder das System verwendet es bereits.
 settings-keyboard-new-window = Tastenkürzel für neues Fenster
 settings-keyboard-show-window = Tastenkürzel zum Anzeigen des Fensters
 settings-keyboard-toggle-window = Tastenkürzel zum Umschalten des Fensters

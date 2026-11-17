@@ -217,6 +217,7 @@ settings-fc-theme-inherit = Tự động đổi màu tùy chỉnh khi chuyển g
 
 # §8.9 General → Keyboard.
 settings-keyboard-global-hotkey = Phím tắt toàn cục
+settings-keyboard-hotkey-unavailable = Không thể dùng { $chord }: một chương trình khác hoặc hệ thống đã dùng tổ hợp này.
 settings-keyboard-new-window = Phím tắt cửa sổ mới
 settings-keyboard-show-window = Phím tắt hiện cửa sổ
 settings-keyboard-toggle-window = Phím tắt bật/tắt cửa sổ

@@ -33,6 +33,7 @@ import * as files from "./ipc/files";
 import * as fileLists from "./ipc/file_lists";
 import * as indexIpc from "./ipc/index_api";
 import { t } from "./i18n/t";
+import { HELP_URLS, openHelp } from "./help_links";
 
 let booted = false;
 let keyboardBound = false;
@@ -240,7 +241,7 @@ async function setWindowSize(w: number, h: number) {
     await win.setSize(new LogicalSize(w, h));
     // Persist so the next launch restores this size. Stored in the
     // SettingsState extras as `window_size: { w, h }`.
-    await settingsStore.patch({ window_size: { w, h } });
+    await settingsStore.save({ window_size: { w, h } });
   } catch (e) {
     console.warn("[cmd] window resize failed:", e);
   }
@@ -463,26 +464,26 @@ function registerHandlers() {
     dialogsStore.open("settings");
   });
   registry.register("view.preview", async () =>
-    settingsStore.patch({ show_preview: !settingsStore.state.show_preview })
+    settingsStore.save({ show_preview: !settingsStore.state.show_preview })
   );
   // SRC-M22 — the optional bookmarks/filters sidebar.
   registry.register("view.sidebar", async () =>
-    settingsStore.patch({ show_sidebar: !settingsStore.state.show_sidebar })
+    settingsStore.save({ show_sidebar: !settingsStore.state.show_sidebar })
   );
   registry.register("view.status_bar", async () =>
-    settingsStore.patch({ show_status_bar: !settingsStore.state.show_status_bar })
+    settingsStore.save({ show_status_bar: !settingsStore.state.show_status_bar })
   );
   registry.register("view.thumbs.xl", async () =>
-    settingsStore.patch({ thumb_size: "xl", row_density: "comfortable" })
+    settingsStore.save({ thumb_size: "xl", row_density: "comfortable" })
   );
   registry.register("view.thumbs.l", async () =>
-    settingsStore.patch({ thumb_size: "l", row_density: "comfortable" })
+    settingsStore.save({ thumb_size: "l", row_density: "comfortable" })
   );
   registry.register("view.thumbs.m", async () =>
-    settingsStore.patch({ thumb_size: "m", row_density: "comfortable" })
+    settingsStore.save({ thumb_size: "m", row_density: "comfortable" })
   );
   registry.register("view.details", async () =>
-    settingsStore.patch({ thumb_size: "details", row_density: "compact" })
+    settingsStore.save({ thumb_size: "details", row_density: "compact" })
   );
 
   registry.register("view.window_size.small", async () => setWindowSize(900, 600));
@@ -492,15 +493,15 @@ function registerHandlers() {
 
   registry.register("view.zoom.in", async () => {
     zoomStore.in();
-    await settingsStore.patch({ zoom: zoomStore.scale });
+    await settingsStore.save({ zoom: zoomStore.scale });
   });
   registry.register("view.zoom.out", async () => {
     zoomStore.out();
-    await settingsStore.patch({ zoom: zoomStore.scale });
+    await settingsStore.save({ zoom: zoomStore.scale });
   });
   registry.register("view.zoom.reset", async () => {
     zoomStore.reset();
-    await settingsStore.patch({ zoom: zoomStore.scale });
+    await settingsStore.save({ zoom: zoomStore.scale });
   });
 
   const sortMap: Record<string, SortField> = {
@@ -550,15 +551,15 @@ function registerHandlers() {
 
   registry.register("view.theme.system", async () => {
     themeStore.set("system");
-    await settingsStore.patch({ theme: "system" });
+    await settingsStore.save({ theme: "system" });
   });
   registry.register("view.theme.light", async () => {
     themeStore.set("light");
-    await settingsStore.patch({ theme: "light" });
+    await settingsStore.save({ theme: "light" });
   });
   registry.register("view.theme.dark", async () => {
     themeStore.set("dark");
-    await settingsStore.patch({ theme: "dark" });
+    await settingsStore.save({ theme: "dark" });
   });
 
   registry.register("view.lens.filename", async () => toggleLens("filename"));
@@ -570,13 +571,13 @@ function registerHandlers() {
   // queryStore.source into setAlwaysOnTop calls, so these handlers just
   // record the user's choice and let reactivity do the rest.
   registry.register("view.on_top.never", async () => {
-    await settingsStore.patch({ on_top: "never" });
+    await settingsStore.save({ on_top: "never" });
   });
   registry.register("view.on_top.always", async () => {
-    await settingsStore.patch({ on_top: "always" });
+    await settingsStore.save({ on_top: "always" });
   });
   registry.register("view.on_top.while_searching", async () => {
-    await settingsStore.patch({ on_top: "while_searching" });
+    await settingsStore.save({ on_top: "while_searching" });
   });
 
   // ---- Search toggles ----
@@ -591,9 +592,23 @@ function registerHandlers() {
     "search.enable_regex": "enable_regex"
   };
   for (const [id, key] of Object.entries(searchToggleIds)) {
-    registry.register(id as CommandId, async () => searchOptsStore.toggle(key));
+    registry.register(id as CommandId, async () => {
+      await searchOptsStore.toggle(key);
+      // The answer on screen was for the option as it was: read and
+      // searched again, as a press on a kind does (found 2026-11-17: the
+      // list stayed stale until the next keystroke). Read again too,
+      // because Enable Regex changes how the box marks the search up.
+      await queryStore.setSource(queryStore.source);
+      await resultsStore.run(queryStore.source);
+    });
   }
-  registry.register("search.advanced", async () => dialogsStore.open("settings"));
+  // No query-builder dialog is built: Options › Search holds the search
+  // language's own options. Selected first, so it never opens wherever
+  // Options was left last.
+  registry.register("search.advanced", async () => {
+    settingsDialog.setSelected("general.search");
+    dialogsStore.open("settings");
+  });
   registry.register("search.within_results", async () => {
     // SRC-M02: open the refine bar and let it take focus. Pressing the
     // shortcut again while it is open re-focuses rather than closing —
@@ -621,7 +636,7 @@ function registerHandlers() {
   };
   for (const [id, fid] of Object.entries(filterMenuToId)) {
     registry.register(id as CommandId, async () => {
-      typeFilterStore.toggle(fid);
+      await typeFilterStore.toggle(fid);
       await resultsStore.run(queryStore.source);
     });
   }
@@ -658,9 +673,12 @@ function registerHandlers() {
   // ---- Tools ----
   registry.register("tools.connect_endpoint", async () => dialogsStore.open("connect_endpoint"));
   registry.register("tools.disconnect_endpoint", async () =>
-    settingsStore.patch({ endpoint: { name: "Local DB", kind: "local" } })
+    settingsStore.save({ endpoint: { name: "Local DB", kind: "local" } })
   );
-  registry.register("tools.file_list_editor", async () => dialogsStore.open("settings"));
+  registry.register("tools.file_list_editor", async () => {
+    settingsDialog.setSelected("indexes.file_lists");
+    dialogsStore.open("settings");
+  });
   registry.register("tools.custom_extractor_manager", async () =>
     dialogsStore.open("custom_extractor_manager")
   );
@@ -675,21 +693,10 @@ function registerHandlers() {
   registry.register("tools.options", async () => dialogsStore.open("settings"));
 
   // ---- Help ----
-  const helpUrls: Record<string, string> = {
-    "help.help": "https://github.com/MikesRuthless12/freally-sourcerer/wiki",
-    "help.search_syntax": "https://github.com/MikesRuthless12/freally-sourcerer/wiki/search-syntax",
-    "help.regex_syntax": "https://github.com/MikesRuthless12/freally-sourcerer/wiki/regex-syntax",
-    "help.audio_modifier_reference": "https://github.com/MikesRuthless12/freally-sourcerer/wiki/audio-modifiers",
-    "help.similarity_modifier_reference":
-      "https://github.com/MikesRuthless12/freally-sourcerer/wiki/similarity",
-    "help.command_line_options": "https://github.com/MikesRuthless12/freally-sourcerer/wiki/cli",
-    "help.website": "https://github.com/MikesRuthless12/freally-sourcerer",
-    "help.sponsor": "https://github.com/sponsors/MikesRuthless12"
-  };
-  for (const [id, url] of Object.entries(helpUrls)) {
+  for (const id of Object.keys(HELP_URLS)) {
     registry.register(id as CommandId, async () => {
       try {
-        await files.open(url);
+        await openHelp(id);
       } catch (e) {
         console.warn("[cmd] open url failed:", e);
       }
@@ -714,7 +721,7 @@ function registerHandlers() {
 
 function toggleLens(lens: "filename" | "content" | "audio" | "similarity") {
   const current = settingsStore.state.lens_visibility;
-  void settingsStore.patch({
+  void settingsStore.save({
     lens_visibility: { ...current, [lens]: !current[lens] }
   });
 }

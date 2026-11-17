@@ -329,7 +329,7 @@ impl NameIndex {
         // window — non-ASCII multi-byte sequences are still valid
         // candidate keys; Phase 5 widens the window to grapheme-aware
         // tokenization.
-        push_trigrams(&mut inner.trigrams, bytes, row_id);
+        push_trigrams(&mut inner.trigrams, posting_key(&key).as_bytes(), row_id);
         // Only once something has asked for it — see `seed_trigrams`.
         // The lazy build and this incremental maintenance have to
         // produce byte-identical postings, so they go through the same
@@ -478,7 +478,7 @@ impl NameIndex {
     /// suffix array and a packed-postings on-disk layout.
     pub fn candidates(&self, q_lower: &str) -> Vec<u64> {
         let inner = self.inner.read();
-        let rows = trigram_intersection(&inner, q_lower.as_bytes());
+        let rows = trigram_intersection(&inner, posting_key(q_lower).as_bytes());
         let mut out = Vec::new();
         for r in rows {
             if let Some(&fid) = inner.file_ids.get(r as usize)
@@ -507,7 +507,13 @@ impl NameIndex {
         F: FnMut(NameRow<'_>),
     {
         let inner = self.inner.read();
-        emit_candidates(&inner, &inner.trigrams, q_lower.as_bytes(), cap, f);
+        emit_candidates(
+            &inner,
+            &inner.trigrams,
+            posting_key(q_lower).as_bytes(),
+            cap,
+            f,
+        );
     }
 
     /// SRC-M23: [`for_each_candidate_named`](Self::for_each_candidate_named)
@@ -618,7 +624,8 @@ impl NameIndex {
     ) where
         F: FnMut(u64, &[u8]),
     {
-        let bytes = q_lower.as_bytes();
+        let folded = posting_key(q_lower);
+        let bytes = folded.as_bytes();
         if bytes.len() < 3 || min_shared == 0 {
             return;
         }
@@ -948,6 +955,25 @@ pub fn seed_key(s: &str) -> std::borrow::Cow<'_, str> {
     )
 }
 
+/// The form the primary postings hold a key's trigrams in, and the form a
+/// needle is looked up in: accents folded, everything else as stored.
+///
+/// Search › Match Diacritics is off by default, which folds accents on
+/// both sides, so a seed over the raw bytes ruled out the very rows the
+/// match would accept: `cafe` never reached `café-menu.txt` and `nötes`
+/// never reached `notes-alpha.txt` (found 2026-11-17 by the app leg).
+/// Folding is a superset filter, as `seed_key`'s note explains: an
+/// accent-exact search still gets its row, and the per-row test keeps it
+/// exact. The postings are rebuilt in memory at every open, so nothing on
+/// disk changes; ASCII, the common case, is handed straight back.
+fn posting_key(s: &str) -> std::borrow::Cow<'_, str> {
+    if s.is_ascii() {
+        std::borrow::Cow::Borrowed(s)
+    } else {
+        std::borrow::Cow::Owned(strip_diacritics(s))
+    }
+}
+
 /// NFKD-decompose, drop combining marks, recompose.
 ///
 /// Lives here rather than in `freally-query` because the stripped seed
@@ -1207,6 +1233,30 @@ mod tests {
             ni.upsert(&crate::test_row(i as i64, n)).expect("upsert");
         }
         (dir, ni)
+    }
+
+    /// Search › Match Diacritics is off by default, which folds accents on
+    /// both sides; the trigram seed has to fold them too, or it rules out
+    /// the very row the match would accept (found 2026-11-17 by the app
+    /// leg: `cafe` never found `café-menu.txt`, `nötes` never found
+    /// `notes-alpha.txt`). Folding is a superset filter: an accent-exact
+    /// search still gets its row, and the per-row test keeps it exact.
+    #[test]
+    fn the_seed_finds_a_name_under_either_spelling_of_its_accents() {
+        let (_dir, ni) = index_with(&["srcfx-café-menu.txt", "srcfx-notes-alpha.txt"]);
+        let names = |q: &str| {
+            let mut v = Vec::new();
+            ni.for_each_candidate_named(q, 0, |row| {
+                v.push(String::from_utf8_lossy(row.key).into_owned());
+            });
+            v.sort();
+            v
+        };
+        assert_eq!(names("cafe"), vec!["srcfx-café-menu.txt"]);
+        assert_eq!(names("café"), vec!["srcfx-café-menu.txt"]);
+        assert_eq!(names("nötes"), vec!["srcfx-notes-alpha.txt"]);
+        assert_eq!(names("notes"), vec!["srcfx-notes-alpha.txt"]);
+        assert_eq!(ni.candidates("cafe"), vec![0]);
     }
 
     /// A commit must cost what changed, not what the index holds.

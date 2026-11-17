@@ -20,6 +20,13 @@
   // Reuses the chip row's existing labels rather than minting parallel
   // keys for the same seven words. `folder` has no `quick-filter-` key
   // because the chip row does not offer it, so it borrows the menu's.
+  // A kind pressed here searches again, as the chip row and the Search menu
+  // do: the press used to change the chip and leave the results as they were.
+  async function toggleKind(id: TypeFilterId) {
+    await typeFilterStore.toggle(id);
+    await resultsStore.run(queryStore.source);
+  }
+
   const TYPE_LABEL: Record<TypeFilterId, string> = {
     audio: "quick-filter-audio",
     video: "quick-filter-video",
@@ -84,7 +91,7 @@
     const toAt = ids.indexOf(targetId);
     if (fromAt < 0 || toAt < 0) return;
     ids.splice(toAt, 0, ids.splice(fromAt, 1)[0]);
-    await settingsStore.patch({ sidebar_bookmark_order: ids });
+    await settingsStore.save({ sidebar_bookmark_order: ids });
   }
 </script>
 
@@ -122,7 +129,7 @@
             type="button"
             class:active={typeFilterStore.has(id)}
             aria-pressed={typeFilterStore.has(id)}
-            onclick={() => typeFilterStore.toggle(id)}>{t(TYPE_LABEL[id])}</button
+            onclick={() => toggleKind(id)}>{t(TYPE_LABEL[id])}</button
           >
         </li>
       {/each}

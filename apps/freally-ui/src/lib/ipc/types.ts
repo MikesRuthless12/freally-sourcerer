@@ -70,6 +70,8 @@ export interface ParseReport {
 
 export interface ParseOpts {
   strict_everything: boolean;
+  /** Search › Enable Regex: the whole search is one pattern, as the daemon reads it. */
+  regex?: boolean;
 }
 
 // ---- query.run (mock) ----

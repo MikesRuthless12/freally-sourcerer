@@ -217,6 +217,7 @@ settings-fc-theme-inherit = Inverti automaticamente i colori personalizzati al c
 
 # §8.9 General → Keyboard.
 settings-keyboard-global-hotkey = Scorciatoia globale
+settings-keyboard-hotkey-unavailable = { $chord } non è utilizzabile: un altro programma o il sistema lo usa già.
 settings-keyboard-new-window = Scorciatoia nuova finestra
 settings-keyboard-show-window = Scorciatoia mostra finestra
 settings-keyboard-toggle-window = Scorciatoia mostra/nascondi finestra

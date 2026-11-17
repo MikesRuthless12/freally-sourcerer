@@ -36,8 +36,9 @@ export interface RunOpts {
  *  Field-by-field rather than spreading `search_opts`: the settings key
  *  is `match_whole_word` and the wire field is `whole_word`, so a spread
  *  would drop that flag on the floor with no type error. `enable_regex`
- *  is deliberately absent — it changes how the query is *parsed*, not
- *  how a row is matched, and belongs to ParseOpts.
+ *  crosses as `regex`: it changes how the query is *parsed*, not how a
+ *  row is matched, so the daemon reads it into ParseOpts — but it has to
+ *  arrive to be read (found 2026-11-17: kept off the wire, it did nothing).
  *
  *  One copy, because `run` and `stats` have to send the same thing: a
  *  summary computed under different flags describes a different set of
@@ -50,7 +51,8 @@ function searchOptsWire(m: Partial<SearchOpts> = {}) {
     match_diacritics: m.match_diacritics ?? false,
     match_phonetic: m.match_phonetic ?? false,
     ignore_punctuation: m.ignore_punctuation ?? false,
-    ignore_whitespace: m.ignore_whitespace ?? false
+    ignore_whitespace: m.ignore_whitespace ?? false,
+    regex: m.enable_regex ?? false
   };
 }
 

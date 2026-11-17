@@ -22,7 +22,7 @@
   ];
 
   async function toggle(chip: FilterChip) {
-    typeFilterStore.toggle(chip.id);
+    await typeFilterStore.toggle(chip.id);
     await resultsStore.run(queryStore.source);
   }
 </script>

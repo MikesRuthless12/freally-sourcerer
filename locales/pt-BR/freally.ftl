@@ -217,6 +217,7 @@ settings-fc-theme-inherit = Inverter cores personalizadas automaticamente ao tro
 
 # §8.9 General → Keyboard.
 settings-keyboard-global-hotkey = Tecla de atalho global
+settings-keyboard-hotkey-unavailable = { $chord } não pode ser usado: outro programa ou o sistema já o usa.
 settings-keyboard-new-window = Tecla de atalho para nova janela
 settings-keyboard-show-window = Tecla de atalho para mostrar janela
 settings-keyboard-toggle-window = Tecla de atalho para alternar janela

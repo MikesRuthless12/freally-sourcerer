@@ -50,6 +50,12 @@ pub struct ParseOpts {
     /// surfaces this so a user can paste a Freally query into a
     /// voidtools-pure session and see *which* modifiers wouldn't ship.
     pub strict_everything: bool,
+    /// Search › Enable Regex: the whole search is one regular expression
+    /// over the name, as voidtools' Everything reads it with its own toggle
+    /// on, spaces and all. A leading `regex:` (the regex builder writes
+    /// one) says the same thing. Off, `regex:<pattern>` still introduces a
+    /// regex term inside an ordinary query.
+    pub regex: bool,
 }
 
 impl ParseOpts {
@@ -57,6 +63,7 @@ impl ParseOpts {
     pub fn strict() -> Self {
         Self {
             strict_everything: true,
+            ..Self::default()
         }
     }
 }
@@ -73,6 +80,23 @@ pub fn parse_with(s: &str, opts: ParseOpts) -> Result<Query, ParseError> {
     let trimmed = s.trim();
     if trimmed.is_empty() {
         return Err(ParseError::Empty);
+    }
+    if opts.regex {
+        let pattern = match trimmed.get(..6) {
+            Some(head) if head.eq_ignore_ascii_case("regex:") => &trimmed[6..],
+            _ => trimmed,
+        };
+        let compiled = Regex::new(pattern).map_err(|e| ParseError::InvalidRegex {
+            regex: pattern.to_string(),
+            source: e,
+        })?;
+        return Ok(Query::new(
+            s.to_string(),
+            QueryNode::Text(TextPattern::Regex {
+                raw: pattern.to_string(),
+                compiled: Arc::new(compiled),
+            }),
+        ));
     }
     let tokens = tokenize(trimmed)?;
     let mut p = Parser::new(&tokens, opts);
@@ -1437,6 +1461,35 @@ mod tests {
     #[test]
     fn empty_query_errors() {
         assert!(matches!(parse("   "), Err(ParseError::Empty)));
+    }
+
+    /// Search › Enable Regex (found 2026-11-17 by the app leg: the toggle
+    /// moved a checkmark, sent nothing, and the search stayed literal).
+    #[test]
+    fn enable_regex_reads_the_whole_search_as_one_pattern() {
+        let on = ParseOpts {
+            regex: true,
+            ..ParseOpts::default()
+        };
+        let raw_of = |q: &Query| match q.root() {
+            QueryNode::Text(TextPattern::Regex { raw, .. }) => Some(raw.clone()),
+            _ => None,
+        };
+        let q = parse_with("srcfx-no.es-alpha", on).expect("parse");
+        assert_eq!(raw_of(&q).as_deref(), Some("srcfx-no.es-alpha"));
+        // A space is part of the pattern, never an AND.
+        let q = parse_with("srcfx no.es", on).expect("parse");
+        assert_eq!(raw_of(&q).as_deref(), Some("srcfx no.es"));
+        // The regex builder's leading `regex:` says the same thing.
+        let q = parse_with("regex:^srcfx", on).expect("parse");
+        assert_eq!(raw_of(&q).as_deref(), Some("^srcfx"));
+        // A pattern that does not compile is the parse's error.
+        assert!(matches!(
+            parse_with("srcfx(", on),
+            Err(ParseError::InvalidRegex { .. })
+        ));
+        // Off, the same text is the literal it always was.
+        assert_eq!(raw_of(&pp("srcfx-no.es-alpha")), None);
     }
 
     #[test]

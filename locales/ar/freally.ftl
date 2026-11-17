@@ -217,6 +217,7 @@ settings-fc-theme-inherit = قلب الألوان المخصّصة تلقائي�
 
 # §8.9 General → Keyboard.
 settings-keyboard-global-hotkey = مفتاح اختصار عام
+settings-keyboard-hotkey-unavailable = { $chord } غير متاح: يستخدمه برنامج آخر أو النظام بالفعل.
 settings-keyboard-new-window = مفتاح اختصار النافذة الجديدة
 settings-keyboard-show-window = مفتاح اختصار إظهار النافذة
 settings-keyboard-toggle-window = مفتاح اختصار تبديل النافذة

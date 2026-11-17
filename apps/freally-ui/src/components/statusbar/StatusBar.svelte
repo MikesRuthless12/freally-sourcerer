@@ -166,7 +166,7 @@
       title={`${t("settings-ui-theme")}: ${t(`theme-${themeStore.choice}`)}`}
       onclick={() => {
         themeStore.cycle();
-        void settingsStore.patch({ theme: themeStore.choice });
+        void settingsStore.save({ theme: themeStore.choice });
       }}
     >
       {themeStore.choice === "dark" ? "🌙" : themeStore.choice === "light" ? "☀" : "◐"}

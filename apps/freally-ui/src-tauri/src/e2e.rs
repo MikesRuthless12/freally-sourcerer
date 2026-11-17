@@ -1,0 +1,98 @@
+//! The app leg's test doors (`scripts/e2e-app.mjs`; Build 4, TASK-005) —
+//! only in a build with the `e2e` feature. The leg builds the release app
+//! with it to drive, then again without it, and refuses a shipped binary
+//! that carries [`MARK`].
+//!
+//! - every command the app handled during the run (`e2e_commands`), so the
+//!   leg can name a command no test drove;
+//! - everything it would have opened outside its window (e2e_opened): a
+//!   file, a folder, a page — noted, never opened on the owner's screen;
+//! - every fault the app made and every panic it survived (`e2e_faults`),
+//!   whether or not this build can sign a report: the guard asks after every
+//!   test, and anything new fails it, naming the fault and where.
+
+use std::collections::BTreeSet;
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+/// A sentence only this module holds: the leg looks for it in each binary.
+pub const MARK: &str = "the app leg's own door, never in a shipped build";
+
+static HANDLED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+static FAULTS: Mutex<Vec<SeenFault>> = Mutex::new(Vec::new());
+static OPENED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+fn locked<T>(m: &'static Mutex<T>) -> MutexGuard<'static, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// A fault the app made, as the leg's guard reads it.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct SeenFault {
+    pub error_type: String,
+    pub shown: String,
+    pub at: String,
+}
+
+/// A command the app handled.
+pub fn handled(command: &str) {
+    locked(&HANDLED).insert(command.to_owned());
+}
+
+/// A fault the app made, or a panic it survived. ⚠ Called from the panic
+/// hook too: it never panics, and never waits on a lock another thread
+/// holds.
+pub fn saw(error_type: &str, shown: &str, at: &str) {
+    let Ok(mut faults) = FAULTS.try_lock() else {
+        return;
+    };
+    faults.push(SeenFault {
+        error_type: error_type.to_owned(),
+        shown: shown.to_owned(),
+        at: at.to_owned(),
+    });
+}
+
+/// Something the app would have opened outside its window — a file in its
+/// own app, a folder in Explorer, a report page in the browser: noted for the
+/// leg, never opened on the owner's screen.
+pub fn opened(what: &str) {
+    locked(&OPENED).push(what.to_owned());
+}
+
+#[tauri::command]
+pub fn e2e_opened() -> Vec<String> {
+    locked(&OPENED).clone()
+}
+
+#[tauri::command]
+pub fn e2e_commands() -> Vec<String> {
+    locked(&HANDLED).iter().cloned().collect()
+}
+
+#[tauri::command]
+pub fn e2e_faults() -> Vec<SeenFault> {
+    locked(&FAULTS).clone()
+}
+
+#[tauri::command]
+pub fn e2e_mark() -> &'static str {
+    MARK
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_fault_and_a_command_are_kept_for_the_leg() {
+        handled("query_run");
+        saw("indexer", "the indexer stopped", "src/daemon.rs:1:1");
+        assert!(e2e_commands().contains(&"query_run".to_owned()));
+        assert!(
+            e2e_faults()
+                .iter()
+                .any(|f| f.shown == "the indexer stopped")
+        );
+        assert_eq!(e2e_mark(), MARK);
+    }
+}

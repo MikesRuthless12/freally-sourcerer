@@ -31,7 +31,7 @@ class SearchOptsStore {
       ignore_whitespace: false,
       enable_regex: false
     };
-    await settingsStore.patch({
+    await settingsStore.save({
       search_opts: { ...cur, [key]: !cur[key] }
     });
   }

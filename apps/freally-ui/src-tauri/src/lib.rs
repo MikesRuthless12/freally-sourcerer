@@ -8,6 +8,8 @@
 
 pub mod commands;
 pub mod daemon;
+#[cfg(feature = "e2e")]
+pub mod e2e;
 pub mod hotkey;
 mod identity;
 pub mod menu_spec;
@@ -59,32 +61,153 @@ fn init_tracing() {
     let _ = tracing_subscriber::fmt().with_env_filter(filter).try_init();
 }
 
-/// Single-instance enforcement: kill any other live `freally-ui` /
-/// `freally-indexd` processes before this one boots, so the new launch
-/// can take ownership of the tantivy writer lock + the RPC pipe.
+/// Single-instance enforcement: end any other running copy of *this* app —
+/// the same `freally-ui.exe`, by its full path, and the `freally-indexd.exe`
+/// beside it — before this one boots, so the new launch can take ownership
+/// of the tantivy writer lock + the RPC pipe.
+///
+/// ⛔ By path, never by image name (found 2026-11-16, Build 4): Freally File
+/// Manager's binary is also `freally-ui.exe`, and `taskkill /IM` ended it
+/// too, whatever it was in the middle of.
 #[cfg(windows)]
 fn kill_other_freally_instances() {
     use std::process::{Command, Stdio};
-    // SRC-M17 — never in portable mode. This kills by image name, so a
-    // stick plugged into a machine that already runs Freally would take
-    // down the installed app the user was in the middle of using. A
-    // portable instance binds its own pipe and its own index, so it has
-    // nothing to take ownership of.
+    // SRC-M17 — never in portable mode. A stick plugged into a machine
+    // that already runs Freally would take down the installed app the
+    // user was in the middle of using. A portable instance binds its own
+    // pipe and its own index, so it has nothing to take ownership of.
     if freally_rpc::portable::is_active() {
         return;
     }
-    let me = std::process::id();
-    let filter = format!("PID ne {me}");
-    for name in ["freally-ui.exe", "freally-indexd.exe"] {
-        let _ = Command::new("taskkill")
-            .args(["/F", "/T", "/FI", filter.as_str(), "/IM", name])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
+    let Ok(me) = std::env::current_exe() else {
+        return;
+    };
+    let mine = std::process::id();
+    let mut ended = false;
+    for (pid, path) in single_instance::running() {
+        if pid != mine && single_instance::is_this_apps(&path, &me) {
+            let _ = Command::new("taskkill")
+                .args(["/F", "/T", "/PID", &pid.to_string()])
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+            ended = true;
+        }
     }
     // Give Windows a beat to release the tantivy writer lock + named pipe
     // before the new daemon tries to claim them.
-    std::thread::sleep(std::time::Duration::from_millis(300));
+    if ended {
+        std::thread::sleep(std::time::Duration::from_millis(300));
+    }
+}
+
+/// Which running processes are this app's own (Windows).
+#[cfg(any(windows, test))]
+mod single_instance {
+    use std::path::{Path, PathBuf};
+
+    /// Whether `path` is this app's executable `me`, or the indexer beside it.
+    /// Paths on Windows compare without case.
+    pub(crate) fn is_this_apps(path: &Path, me: &Path) -> bool {
+        let same = |a: &Path, b: &Path| {
+            a.to_string_lossy()
+                .eq_ignore_ascii_case(&b.to_string_lossy())
+        };
+        same(path, me) || same(path, &me.with_file_name("freally-indexd.exe"))
+    }
+
+    /// Every running `freally-ui.exe` and `freally-indexd.exe`, with the full
+    /// path of the file it runs (a process whose path cannot be read is left
+    /// out: it is not one this user can end anyway).
+    #[cfg(windows)]
+    pub(crate) fn running() -> Vec<(u32, PathBuf)> {
+        use windows::Win32::Foundation::CloseHandle;
+        use windows::Win32::System::Diagnostics::ToolHelp::{
+            CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW,
+            TH32CS_SNAPPROCESS,
+        };
+        use windows::Win32::System::Threading::{
+            OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+            QueryFullProcessImageNameW,
+        };
+        use windows::core::PWSTR;
+
+        let mut found = Vec::new();
+        // SAFETY: a process snapshot read with its own entry struct, sized as
+        // the API asks; every handle opened here is closed here.
+        unsafe {
+            let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
+                return found;
+            };
+            let mut entry = PROCESSENTRY32W {
+                dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+                ..Default::default()
+            };
+            let mut more = Process32FirstW(snapshot, &mut entry).is_ok();
+            while more {
+                let len = entry.szExeFile.iter().position(|&c| c == 0).unwrap_or(0);
+                let name = String::from_utf16_lossy(&entry.szExeFile[..len]);
+                if (name.eq_ignore_ascii_case("freally-ui.exe")
+                    || name.eq_ignore_ascii_case("freally-indexd.exe"))
+                    && let Ok(process) = OpenProcess(
+                        PROCESS_QUERY_LIMITED_INFORMATION,
+                        false,
+                        entry.th32ProcessID,
+                    )
+                {
+                    let mut buf = [0u16; 1024];
+                    let mut size = buf.len() as u32;
+                    if QueryFullProcessImageNameW(
+                        process,
+                        PROCESS_NAME_WIN32,
+                        PWSTR(buf.as_mut_ptr()),
+                        &mut size,
+                    )
+                    .is_ok()
+                    {
+                        let path = String::from_utf16_lossy(&buf[..size as usize]);
+                        found.push((entry.th32ProcessID, PathBuf::from(path)));
+                    }
+                    let _ = CloseHandle(process);
+                }
+                more = Process32NextW(snapshot, &mut entry).is_ok();
+            }
+            let _ = CloseHandle(snapshot);
+        }
+        found
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn only_this_apps_own_files_are_its_own() {
+            let me = Path::new(r"C:\Program Files\Freally Sourcerer\freally-ui.exe");
+            assert!(is_this_apps(me, me));
+            // the same file, as Windows spells it in another case
+            assert!(is_this_apps(
+                Path::new(r"c:\program files\freally sourcerer\FREALLY-UI.EXE"),
+                me
+            ));
+            // its own indexer, beside it
+            assert!(is_this_apps(
+                Path::new(r"C:\Program Files\Freally Sourcerer\freally-indexd.exe"),
+                me
+            ));
+            // ⛔ Freally File Manager's binary has the same name: never this app's.
+            assert!(!is_this_apps(
+                Path::new(r"C:\Program Files\Freally File Manager\freally-ui.exe"),
+                me
+            ));
+            // nor a portable copy elsewhere, nor another indexer
+            assert!(!is_this_apps(Path::new(r"E:\Sourcerer\freally-ui.exe"), me));
+            assert!(!is_this_apps(
+                Path::new(r"E:\Sourcerer\freally-indexd.exe"),
+                me
+            ));
+        }
+    }
 }
 
 #[cfg(not(windows))]
@@ -143,7 +266,24 @@ pub fn run() {
             // thread below is covered — a panic there is one the app
             // survives, and `report` makes it a fault, not a crash.
             report::keep_crashes(commands::settings::app_data_root(handle).join("crash-reports"));
-            // Free signed auto-updater (ed25519/minisign). Desktop-only —
+            // The main window, built here from its own config (`create: false`
+            // in tauri.conf.json) so a portable copy can give its webview a
+            // folder in `Data/` too. ⛔ Found 2026-11-16 (Build 4, the app
+            // leg): WebView2 kept its profile in the host's
+            // %LOCALAPPDATA%\com.freallyproducts.sourcerer, on any machine a
+            // stick was plugged into.
+            let config = app
+                .config()
+                .app
+                .windows
+                .first()
+                .cloned()
+                .ok_or("tauri.conf.json has no window")?;
+            let mut window = tauri::WebviewWindowBuilder::from_config(handle, &config)?;
+            if let Some(data) = freally_rpc::portable::data_dir() {
+                window = window.data_directory(data.join("webview"));
+            }
+            window.build()?; // Free signed auto-updater (ed25519/minisign). Desktop-only —
             // the updater plugin has no mobile target, so guard the
             // registration. Endpoints + pubkey live in tauri.conf.json;
             // CI signs the artifacts via TAURI_SIGNING_PRIVATE_KEY.
@@ -170,6 +310,9 @@ pub fn run() {
             // A boot that fails leaves every command saying that for good,
             // so the failure is kept as a reportable fault under those
             // words: the next error the person sees offers the report.
+            // Before the boot thread: it reads the saved settings the moment
+            // the indexer is up.
+            app.manage(SettingsStore::new(handle));
             let boot_handle = handle.clone();
             std::thread::Builder::new()
                 .name("freally-daemon-boot".into())
@@ -178,6 +321,21 @@ pub fn run() {
                         Ok(Ok(d)) => {
                             daemon::install(Arc::new(d));
                             tracing::info!("freally daemon ready");
+                            // The indexer keeps none of these across its own
+                            // restart, and the page's send at startup comes
+                            // before it listens after an app restart (found
+                            // 2026-11-17 by the app leg: an image group
+                            // switched off answered again). Told here, the
+                            // moment it can hear them.
+                            let saved = boot_handle
+                                .state::<SettingsStore>()
+                                .state
+                                .lock()
+                                .unwrap_or_else(|p| p.into_inner())
+                                .clone();
+                            if let Err(e) = commands::settings::settings_apply_to_daemon(saved) {
+                                tracing::warn!("the saved settings did not reach the indexer: {e}");
+                            }
                         }
                         Ok(Err(e)) => {
                             tracing::error!(error = %e, "daemon boot failed");
@@ -192,7 +350,6 @@ pub fn run() {
                 .expect("failed to spawn daemon-boot thread");
 
             app.manage(BookmarksStore::new(handle));
-            app.manage(SettingsStore::new(handle));
             app.manage(KnownPaths::new());
 
             #[cfg(target_os = "macos")]
@@ -202,8 +359,17 @@ pub fn run() {
             }
             native_menu::register_menu_event_relay(handle);
 
-            if let Err(e) = hotkey::register_default(handle) {
-                tracing::warn!("global hotkey registration failed: {e}");
+            // The setting's chord, never the built-in one: the Keyboard panel
+            // is where a person chooses it, and reads whether it worked.
+            let chord = app
+                .state::<SettingsStore>()
+                .state
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .hotkey
+                .clone();
+            if let Err(e) = hotkey::register(handle, &chord) {
+                tracing::warn!("global hotkey `{chord}` registration failed: {e}");
             }
             if let Err(e) = url_protocol::register(handle) {
                 tracing::warn!("freally:// registration failed: {e}");
@@ -211,7 +377,7 @@ pub fn run() {
 
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(handled(tauri::generate_handler![
             app_exit,
             // Version + portable-mode status, read from the process.
             commands::app_env::app_environment,
@@ -258,6 +424,7 @@ pub fn run() {
             commands::settings::settings_set,
             commands::settings::settings_reset,
             commands::settings::settings_apply_to_daemon,
+            hotkey::hotkey_status,
             // File operations (mostly UI-side, preview/thumbnail dispatch to host).
             commands::files::files_open,
             commands::files::files_reveal,
@@ -324,7 +491,54 @@ pub fn run() {
             commands::history::history_clear,
             // Real shell-extracted icons for result rows.
             commands::icons::icon_for_ext,
-        ])
+        ]))
         .run(tauri::generate_context!())
         .expect("error while running Freally");
+}
+
+/// Whether the app leg keeps `what` from leaving the window: in the build the
+/// leg drives (feature `e2e`), a file, folder or page the app would open
+/// outside its window is noted and never opened on the owner's screen
+/// (`e2e.rs`). Never, in a shipped build.
+#[cfg(feature = "e2e")]
+pub(crate) fn kept_by_the_leg(what: &str) -> bool {
+    e2e::opened(what);
+    true
+}
+
+#[cfg(not(feature = "e2e"))]
+pub(crate) fn kept_by_the_leg(_what: &str) -> bool {
+    false
+}
+/// The app's commands, as Tauri calls them: in every shipped build, the
+/// handler itself. In the app leg's build (feature `e2e`) every command
+/// handled is noted for the leg, and the leg's own doors answer first.
+#[cfg(not(feature = "e2e"))]
+fn handled<R: tauri::Runtime>(
+    commands: impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static,
+) -> impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static {
+    commands
+}
+
+#[cfg(feature = "e2e")]
+fn handled<R: tauri::Runtime>(
+    commands: impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static,
+) -> impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static {
+    fn typed<R: tauri::Runtime, F: Fn(tauri::ipc::Invoke<R>) -> bool>(f: F) -> F {
+        f
+    }
+    let doors = typed::<R, _>(tauri::generate_handler![
+        e2e::e2e_commands,
+        e2e::e2e_faults,
+        e2e::e2e_mark,
+        e2e::e2e_opened
+    ]);
+    move |invoke| {
+        let name = invoke.message.command().to_owned();
+        if name.starts_with("e2e_") {
+            return doors(invoke);
+        }
+        e2e::handled(&name);
+        commands(invoke)
+    }
 }

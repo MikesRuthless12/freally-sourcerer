@@ -217,6 +217,7 @@ settings-fc-theme-inherit = Balik otomatis warna kustom saat ganti tema
 
 # §8.9 General → Keyboard.
 settings-keyboard-global-hotkey = Tombol Pintas Global
+settings-keyboard-hotkey-unavailable = { $chord } tidak dapat digunakan: program lain atau sistem sudah memakainya.
 settings-keyboard-new-window = Tombol Pintas jendela baru
 settings-keyboard-show-window = Tombol Pintas tampilkan jendela
 settings-keyboard-toggle-window = Tombol Pintas alihkan jendela

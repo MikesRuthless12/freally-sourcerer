@@ -217,6 +217,7 @@ settings-fc-theme-inherit = Автоматично інвертувати вла
 
 # §8.9 General → Keyboard.
 settings-keyboard-global-hotkey = Глобальна гаряча клавіша
+settings-keyboard-hotkey-unavailable = { $chord } недоступне: його вже використовує інша програма або система.
 settings-keyboard-new-window = Гаряча клавіша нового вікна
 settings-keyboard-show-window = Гаряча клавіша показу вікна
 settings-keyboard-toggle-window = Гаряча клавіша перемикання вікна
