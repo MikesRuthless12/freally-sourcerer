@@ -35,6 +35,10 @@ const APP_ID = "com.freallyproducts.sourcerer";
 const LEGACY_APP_ID = "io.mikeweaver.freally";
 const PRODUCT = "Freally Sourcerer";
 const PUBLISHER = "Mike Weaver";
+// The fleet's one contact (owner, 2026-10-06): every manifest field that
+// takes an address carries this one, never a personal one
+// (`scripts/check-contact.mjs` holds it).
+const CONTACT = "freallyproducts@gmail.com";
 const HOMEPAGE = `https://github.com/${REPO}`;
 const DOCS = "https://mikesruthless12.github.io/freally-sourcerer/";
 const SHORT = "One search. Every source. Every OS.";
@@ -366,6 +370,7 @@ write(
   <developer id="com.freallyproducts">
     <name>${PUBLISHER}</name>
   </developer>
+  <update_contact>${CONTACT}</update_contact>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>LicenseRef-proprietary</project_license>
   <description>
@@ -411,7 +416,7 @@ description: |
   ${LONG}
 license: LicenseRef-proprietary
 website: ${HOMEPAGE}
-contact: ${HOMEPAGE}/issues
+contact: ${CONTACT}
 grade: stable
 base: core22
 
