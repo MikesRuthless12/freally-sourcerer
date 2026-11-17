@@ -49,3 +49,7 @@
 # The Freally plot kit: a copy of `Freally Bugs/plot-kit/kit/`, held byte for
 # byte by `apps/freally-ui/scripts/check-plot-kit.mjs`. Never normalized.
 apps/freally-ui/src/plot-kit/** -text
+
+# The Freally cursor kit: a copy of `Freally Bugs/cursor-kit/kit/`, held byte for
+# byte by `apps/freally-ui/scripts/check-cursor-kit.mjs`. Never normalized.
+apps/freally-ui/src/cursor-kit/** -text

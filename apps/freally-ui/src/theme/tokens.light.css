@@ -7,6 +7,8 @@
   --text-primary: #1f2328;
   --text-secondary: #57606a;
   --border: #d0d7de;
+  /* Freally green as a line or a mark: the fleet cursor's ink (the icon's shadow green). */
+  --color-primary-ink: #2d6a06;
   --accent-orange: #d85700;
   --accent-cyan: #0696a0;
   --accent-violet: #6e50b8;
@@ -24,7 +26,9 @@
     --text-primary: #1f2328;
     --text-secondary: #57606a;
     --border: #d0d7de;
-    --accent-orange: #d85700;
+    /* Freally green as a line or a mark: the fleet cursor's ink (the icon's shadow green). */
+  --color-primary-ink: #2d6a06;
+  --accent-orange: #d85700;
     --accent-cyan: #0696a0;
     --accent-violet: #6e50b8;
     --success: #1a7f37;

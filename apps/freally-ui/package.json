@@ -9,6 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json",
+    "check:cursor-kit": "node scripts/check-cursor-kit.mjs",
     "tauri": "tauri",
     "sidecars": "node ../../scripts/sidecars.mjs",
     "test:unit": "vitest run",

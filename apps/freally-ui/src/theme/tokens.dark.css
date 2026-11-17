@@ -7,6 +7,8 @@
   --text-primary: #e6edf3;
   --text-secondary: #8b949e;
   --border: #30363d;
+  /* Freally green as a line or a mark: the fleet cursor's ink (the lime). */
+  --color-primary-ink: #79d920;
   --accent-orange: #ff6a00;
   --accent-cyan: #39c5cf;
   --accent-violet: #8e6bd9;
@@ -25,7 +27,9 @@
     --text-primary: #e6edf3;
     --text-secondary: #8b949e;
     --border: #30363d;
-    --accent-orange: #ff6a00;
+    /* Freally green as a line or a mark: the fleet cursor's ink (the lime). */
+  --color-primary-ink: #79d920;
+  --accent-orange: #ff6a00;
     --accent-cyan: #39c5cf;
     --accent-violet: #8e6bd9;
     --success: #3fb950;

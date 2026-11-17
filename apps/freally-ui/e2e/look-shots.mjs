@@ -223,6 +223,9 @@ async function shoot(browser, base, theme) {
   await context.addInitScript(fixtures);
   const page = await context.newPage();
   await page.goto(base);
+  // The pictures are of the app, not of where the pointer was: the fleet
+  // cursor's ring and dot stay out of them.
+  await page.addStyleTag({ content: ".freally-cursor { display: none !important; }" });
   await page.getByTestId("search-input").waitFor();
   await page.getByText("quarterly-report.pdf").first().waitFor({ timeout: 15_000 });
   await page.evaluate((name) => document.documentElement.setAttribute("data-theme", name), theme);

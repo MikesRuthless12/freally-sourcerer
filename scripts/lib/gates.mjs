@@ -70,6 +70,9 @@ export const GATES = [
   // fleet's one pen. `src/plot-kit/` is a copy of `Freally Bugs/plot-kit`,
   // synced, sealed by its manifest, never edited here.
   { name: 'ui: Freally plot kit', cmd: 'node scripts/check-plot-kit.mjs', in: 'ui', lane: 'ui' },
+  // The fleet cursor (Build 4, TASK-031A): `src/cursor-kit/` is a copy of
+  // `Freally Bugs/cursor-kit`, synced, sealed by its manifest, never edited here.
+  { name: 'ui: Freally cursor kit', cmd: 'node scripts/check-cursor-kit.mjs', in: 'ui', lane: 'ui' },
   { name: 'ui: svelte-check', cmd: 'pnpm run check', in: 'ui', lane: 'ui' },
   { name: 'ui: vitest unit', cmd: 'pnpm run test:unit', in: 'ui', lane: 'ui' },
   // Last in its lane on purpose: it compiles Rust, so on Windows it would
