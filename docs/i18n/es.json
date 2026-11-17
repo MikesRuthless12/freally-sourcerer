@@ -29,7 +29,7 @@
   "ladder.rung.v0.19.84": "La primera compilación pública: búsqueda por nombre de archivo actualizada mediante el propio diario de cambios de cada sistema, el lenguaje de consultas, la app y su configuración, en dieciocho idiomas en Windows, macOS y Linux.",
   "ladder.rung.v0.21.0": "Funciones imprescindibles, parte 1 de 3: duplicados, carpetas vacías, las listas de archivos de Everything y todas las acciones sobre un resultado desde su menú contextual.",
   "ladder.rung.v0.22.0": "Funciones imprescindibles, parte 2 de 3: el índice sigue al disco en vivo, Estado del índice, renombrado masivo con deshacer, unidades desconectadas que siguen pudiendo buscarse y una línea de comandos para scripts.",
-  "ladder.rung.v0.23.0": "Funciones imprescindibles, parte 3 de 3, y la versión estable: modo portátil, audio y vídeo en la vista previa, Vista rápida, un constructor de expresiones regulares y un informe de las carpetas que la búsqueda no puede ver. Su versión de corrección, la 0.23.2, es la versión actual.",
+  "ladder.rung.v0.23.0": "Funciones imprescindibles, parte 3 de 3, y la versión estable: modo portátil, audio y vídeo en la vista previa, Vista rápida, un constructor de expresiones regulares y un informe de las carpetas que la búsqueda no puede ver.",
   "ladder.rung.v0.24.0": "La lente de propiedades para imágenes y vídeo: dimensiones, datos de cámara, códecs y duración, que se pueden buscar y mostrar como columnas.",
   "ladder.rung.v0.25.0": "La lente de propiedades para documentos, programas y paquetes: autores y número de páginas, arquitecturas y firmas, instaladores, accesos directos, archivos comprimidos, fuentes, correo y bases de datos.",
   "ladder.rung.v0.26.0": "Etiquetas de música, y más para quienes trabajan con audio.",

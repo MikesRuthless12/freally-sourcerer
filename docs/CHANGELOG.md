@@ -6,6 +6,33 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+
+- **[all platforms]** **Help › About › Third-party notices** credits every
+  library and package Sourcerer is built on, each with its licence, its
+  authors and its home, written from what actually ships and checked at
+  every build.
+
+### Changed
+
+- **[all platforms]** **Property names now read in the app's language.** The
+  columns, the column menu and the statistics name each of the 73 properties
+  in all 18 languages; they read in English everywhere until now.
+
+### Fixed
+
+- **[all platforms]** **A password-protected PDF no longer says it has 0
+  pages.** Without its password its pages and its details cannot be read, so
+  the property lens now says nothing about it at all.
+- **[Windows]** **A program with no signature is now `signature:unsigned`,
+  never `invalid`.** Windows' own check refused some unsigned programs
+  outright, and the refusal was read as a signature that had failed.
+- **[all platforms]** **Privacy Mode now always turns the property lens
+  off.** With settings saved before the property lens existed, switching
+  Privacy Mode on left the lens reading inside files.
+
+## [0.24.0] — 2026-11-17 — Build 4 · Property lens: images and video
+
 ### Changed
 
 - **The app's identifier is now `com.freallyproducts.sourcerer`,** the company's
@@ -218,6 +245,12 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 - **[all platforms]** `freally index pause` and `resume` now actually pause and
   resume, by setting `monitor_changes` on every detected volume. Each previously
   sent one unrelated settings key and printed success.
+- **[all platforms]** **The audio preview's waveform is drawn in depth on a
+  glass screen:** the band of each moment's samples, the loudness inside it
+  and a lit edge; the part already played lit up to the playhead; a ruler in
+  minutes and seconds; the codec, the sample rate and the loudness at its
+  head. **The statistics popover** draws each breakdown as lit bars on the
+  same screen, each with its exact count beside it.
 
 ### Fixed
 
@@ -268,8 +301,8 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
   restart. Nothing on the daemon side is persisted, and only a settings *save*
   ever pushed them, so a lens the user switched off — or that privacy mode
   switched off — came back on at the next daemon start with the UI still
-  showing it off. The loaded settings are now replayed to the daemon at
-  startup.
+  showing it off. The saved settings are now told to the daemon each time the
+  app starts it, before the first search.
 - **[all platforms]** The add-column menu opened off-screen. The `+` that opens
   it is pinned to the right edge of the window, so an unclamped `left:
   clientX` put all but a sliver of it past the edge with nothing to scroll.
@@ -289,6 +322,122 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 - **[all platforms]** `length:` rewriting walked and deep-copied the entire
   query AST on every keystroke of every search, including searches with no
   `length:` in them, because the daemon always wires a property provider.
+- **[all platforms]** A search that found files could show "No matches": on a
+  small index, or a search narrowed as you type, the indexer answered before
+  the window knew which search the answer was for, and the answer was thrown
+  away. Every answer is now kept for its search.
+- **[all platforms]** The kinds (the Filters toolbar, the sidebar and the
+  Search menu) narrowed nothing while Folder was among them, and Folder found
+  every file; leaving a single kind could show the results of the kinds before
+  the press; a kind pressed in the sidebar did not search again; and the
+  statistics popover counted files the kinds had left out. Each now narrows to
+  exactly what is pressed, and the statistics count what is on screen.
+- **[all platforms]** **Search › Enable Regex did nothing.** With it on, the
+  whole search is now one regular expression over the name, narrowed by the
+  selected kinds without joining the pattern. A pattern (and `regex:`) now
+  follows Match Case like any search: one with a capital letter found nothing
+  while Match Case was off, and `regex:^draft|final` could miss its second
+  half.
+- **[all platforms]** Switching a Search option (Match Case, Match Path and the
+  rest) now searches again at once, instead of at the next keystroke.
+- **[all platforms]** A search found a name only when its accents matched
+  exactly: `cafe` did not find `café.txt`, though Match Diacritics is off by
+  default. Accents are now ignored, as that setting says, unless Match
+  Diacritics is on.
+- **[all platforms]** Choices made from the menus, the status bar, the sidebar
+  and the column headers (theme, zoom, window size, On Top, panes, match
+  options, columns and their widths) were forgotten when the app closed, and
+  so were the first-run wizard's answers: it came back at every start. Recent
+  searches were never kept either. They are all kept now, and a cleared list
+  of recent searches stays cleared.
+- **[all platforms]** **Options › Keyboard › Global Hotkey** now sets the
+  hotkey (it was saved and never used), and says when a chord can't be had
+  because Windows or another program holds it. **Restore Defaults** now
+  reaches the indexer and the hotkey too.
+- **[all platforms]** One file the audio analyser could not read (a video with
+  no sound track, say) made every `length:`, `lufs:` or other audio search
+  find nothing at all. Such a file is now left out, every other file is still
+  answered, and the unreadable one is tried once rather than at every
+  keystroke.
+- **[all platforms]** The audio and video preview could not play a file in the
+  installed app. The waveform showed only the first fifth of a track (800 bars
+  in a box 334 px wide), while the played part and a press to seek measured
+  the whole box; it now shows the whole track at any width.
+- **[all platforms]** A picture's properties say only what its bytes say. A
+  file cut short no longer guesses at what it lost; a GIF or animated WebP too
+  long to read whole no longer gives a short frame count; AVIF and HEIC no
+  longer all claim an ICC profile; a 32-bit BMP claims alpha only when its
+  header masks it; a photo whose EXIF has no location answers `has-gps:no`,
+  and one whose location cannot be read is no longer said to have none; a
+  TIFF's size and turn are its picture's, never its thumbnail's.
+- **[all platforms]** A phone's HEIC photo now gives its camera, the date it
+  was taken and whether it knows where, its whole size (not one tile's, nor
+  the original's when it was made from a bigger photo) and its turn
+  (`orientation:portrait` finds a portrait). A TIFF whose directory follows
+  its image data gives its properties.
+- **[all platforms]** A phone's or a camera's MP4 (with its index at the end of
+  the file) now has its duration, codec and tracks, so `length:` finds it; a
+  WebM says `container:webm`; a Matroska file's frame rate is its video's; a
+  video's track counts are given only when every track was read.
+- **[all platforms]** A property column added from the header, shown again, or
+  brought by another column profile is filled at once, instead of staying
+  blank until the next keystroke.
+- **[all platforms]** The Help menu opens its pages: each topic its section of
+  the documentation on freallyproducts.com (they had pointed at a private
+  wiki, and were refused before they could open). **Tools › File List
+  Editor…** and **Search › Advanced Search…** open Options at their own panel,
+  never wherever Options was left.
+- **[all platforms]** With the theme set to System, the page carried no theme
+  attribute; it now always says which theme is shown, and follows the system
+  when it changes. A failed HTTPS token rotation now says so.
+- **[all platforms]** **The menu on a result (right-click) did nothing, or the
+  wrong thing:** Open, Reveal, View hits in context, Open with, Copy contents,
+  Open terminal here and custom commands failed, and Copy as file and Copy
+  path list copied nothing. Every item now acts on the result it was opened
+  on. On Windows, Copy path list › Quoted gives the path between quotes, as
+  Explorer's Copy as path does (it doubled every backslash).
+- **[all platforms]** **Edit › Advanced › Copy Full Name** copies the whole
+  path and name, and **Copy Path** the folder the file is in, as in
+  Everything (Full Name copied the name alone, and Path the whole name).
+- **[all platforms]** A file renamed in Sourcerer (Rename, and its Undo and
+  Redo) is found by its new name at once. Where the drive's change journal is
+  closed to Sourcerer (a portable copy, or without the installed service), it
+  was found by its old name until its folder was scanned again.
+- **[all platforms]** **Options › Backup now acts on its answers:** declining
+  "Reset all settings to defaults" reset every setting anyway, and declining
+  the custom commands a settings file brought imported them anyway. A
+  declined question now changes nothing.
+- **[all platforms]** A settings text field without a name of its own (Options
+  › Custom Commands' Name, Program, Arguments and extensions) is now named
+  by its label for a screen reader.
+- **[all platforms]** **Options › History › Clear Now** clears the Recent
+  searches list, the search history Sourcerer keeps; it cleared nothing a
+  person could see.
+- **[Windows]** Starting Sourcerer closed every other program named
+  `freally-ui.exe`, Freally File Manager among them. It now ends only its own
+  earlier copy and its own indexer, found by their full path.
+- **[Windows]** A portable copy kept its window's browser data on the host
+  computer; it now keeps it in its own `Data` folder, like everything else.
+- **[all platforms]** **Options › Cancel, and Escape, now undo exactly what
+  changed since the last Apply or Reset.** After Apply, Cancel put the running
+  app back to the settings Options opened with, while the applied ones stayed
+  saved; after **Backup › Reset all**, it brought the old settings back, and
+  the next Apply saved them over the defaults. Escape kept changes that were
+  never applied, for the next Apply to save, and a theme chosen and then
+  cancelled stayed on screen. An edit made while Apply was still saving was
+  lost; Options now holds still while it saves.
+- **[Windows]** **Options › Fonts & Colors no longer pops up a browser
+  prompt** ("http://tauri.localhost wants to use the fonts on your computer")
+  when it opens. Sourcerer now lists the installed fonts itself, all of them.
+- **[Windows]** **The indexer no longer opens a console window** beside the
+  app. Without the installed service, Sourcerer's indexer ran in a window of
+  its own, and closing that window stopped every search.
+- **[all platforms]** **Sourcerer no longer stops responding when its indexer
+  is busy or stops.** Every request to the indexer waited on the window's
+  own thread, so a rescan, a rebuild or a slow Apply froze the window, and
+  the first request after the indexer had gone was never answered at all.
+  Requests are answered off the window's thread now, and a gone indexer is
+  said so.
 
 ### Security
 
@@ -299,9 +448,11 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
   forced-authentication primitive, and indexing alone would have triggered it,
   one handshake per file, with nothing clicked. Dropping a folder of `.lnk`
   files pointing at `\attacker\share\x` into any watched directory was enough.
-  Targets are now checked for UNC and URL forms before they are resolved, and a
-  remote one leaves `broken-link` unset rather than probed. The same guard
-  covers symlink targets, which arrive the same way inside any archive.
+  A target Windows would read as another computer's, in any spelling it
+  accepts (any two leading slashes or backslashes, `\/attacker\share` included),
+  or with a URL scheme, is now refused before it is resolved, and leaves
+  `broken-link` unset rather than probed. The same guard covers symlink
+  targets, which arrive the same way inside any archive.
 - **[Windows]** Authenticode verification ran with `dwProvFlags: 0`.
   `WTD_REVOKE_NONE` suppresses CRL and OCSP but not the chain engine's AIA
   fetch, so a self-signed binary whose certificate named
