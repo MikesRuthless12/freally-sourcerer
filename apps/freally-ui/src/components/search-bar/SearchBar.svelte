@@ -61,7 +61,6 @@
       <button
         type="button"
         class="tool"
-        class:on={regexOn}
         aria-pressed={regexOn}
         title={t("menu-search-enable-regex")}
         aria-label={t("menu-search-enable-regex")}
@@ -71,7 +70,6 @@
       <button
         type="button"
         class="tool"
-        class:on={builderOpen}
         aria-expanded={builderOpen}
         title={t("regex-builder-title")}
         aria-label={t("regex-builder-title")}
@@ -126,13 +124,19 @@
     font: 12px/1 var(--font-mono);
     cursor: pointer;
   }
-  .tool:hover {
+  .tool:hover:not(:disabled) {
     background: var(--color-menu-hover);
+    color: var(--color-text);
   }
-  .tool.on {
-    border-color: var(--accent-violet);
-    color: var(--accent-violet);
-    background: color-mix(in srgb, var(--accent-violet) 18%, transparent);
+  /* ⛔ The toggles' four looks (TASK-031B): on (and the builder open) is green, under the
+     pointer too. */
+  .tool[aria-pressed="true"],
+  .tool[aria-pressed="true"]:hover:not(:disabled),
+  .tool[aria-expanded="true"],
+  .tool[aria-expanded="true"]:hover:not(:disabled) {
+    border-color: var(--color-primary-ink);
+    color: var(--color-primary-ink);
+    background: color-mix(in srgb, var(--color-primary) 18%, transparent);
   }
 
   .input-wrap {

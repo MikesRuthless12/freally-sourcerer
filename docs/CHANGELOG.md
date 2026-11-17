@@ -49,6 +49,10 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ### Changed
 
+- **[all platforms]** **Toggles read at a glance.** Every toggle (the quick
+  filters, the sidebar's kinds, the search bar's regex switch, Exclude's file
+  kinds) is gray when off, white under the pointer, and Freally green when
+  on, under the pointer too.
 - **[all platforms]** **Freally's on/off switch and sliders.** Every setting
   that is on or off is now the Freally switch, with its knob, its lit track
   and the word On or Off pressed into it. The preview player's position and

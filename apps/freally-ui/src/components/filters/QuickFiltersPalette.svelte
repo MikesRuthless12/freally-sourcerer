@@ -33,7 +33,6 @@
     <button
       type="button"
       class="chip"
-      class:active={typeFilterStore.has(chip.id)}
       aria-pressed={typeFilterStore.has(chip.id)}
       onclick={() => toggle(chip)}
     >
@@ -60,18 +59,20 @@
     background: var(--bg-surface-2);
     border: 1px solid var(--border);
     border-radius: 999px;
-    color: var(--text-secondary);
+    color: var(--color-text-2);
     font-size: 12px;
     cursor: pointer;
     white-space: nowrap;
   }
-  .chip:hover {
-    color: var(--text-primary);
+  .chip:hover:not(:disabled) {
+    color: var(--color-text);
   }
-  .chip.active {
-    background: color-mix(in srgb, var(--accent-cyan) 25%, transparent);
-    border-color: var(--accent-cyan);
-    color: var(--text-primary);
+  /* ⛔ The toggles' four looks (TASK-031B): on is green, under the pointer too. */
+  .chip[aria-pressed="true"],
+  .chip[aria-pressed="true"]:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-primary) 18%, transparent);
+    border-color: var(--color-primary-ink);
+    color: var(--color-primary-ink);
   }
   .icon {
     font-size: 11px;

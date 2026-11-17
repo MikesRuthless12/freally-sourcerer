@@ -129,7 +129,6 @@
         <li>
           <button
             type="button"
-            class:active={typeFilterStore.has(id)}
             aria-pressed={typeFilterStore.has(id)}
             onclick={() => toggleKind(id)}>{t(TYPE_LABEL[id])}</button
           >
@@ -222,8 +221,16 @@
     white-space: nowrap;
   }
 
-  li button.active {
-    color: var(--accent-cyan);
+  /* ⛔ The kinds are toggles: the four looks (TASK-031B), on green under the pointer too. */
+  li button[aria-pressed] {
+    color: var(--color-text-2);
+  }
+  li button[aria-pressed]:hover:not(:disabled) {
+    color: var(--color-text);
+  }
+  li button[aria-pressed="true"],
+  li button[aria-pressed="true"]:hover:not(:disabled) {
+    color: var(--color-primary-ink);
     font-weight: 600;
   }
   .pip {

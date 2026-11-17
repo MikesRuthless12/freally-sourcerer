@@ -5,8 +5,8 @@
 // - a link action (`freally-link`): a tertiary action inside a sentence;
 // - a cap (`IconButton`, `IconToggle`), a segmented switch, a dropdown: the kit's own components.
 // What is left is a row, never a control to a person (a menu item, a tree or list row, a column's
-// heading, a disclosure, a status segment), each named below with its reason; and the pressed
-// toggles TASK-031B turns into the kit's, named with it. A button no list names fails here.
+// heading, a disclosure, a status segment), each named below with its reason; and the toggles with
+// words, whose four looks `toggles.test.ts` holds (TASK-031B). A button no list names fails here.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
@@ -57,15 +57,14 @@ const ROWS: Record<string, { classes: string[]; why: string }> = {
   "settings/panels/FoldersPanel.svelte": { classes: ["-"], why: "the folders' rows (one chosen at a time)" },
   "settings/panels/VolumesPanel.svelte": { classes: ["-"], why: "the volumes' rows (one chosen at a time)" },
   "sidebar/Sidebar.svelte": { classes: ["-"], why: "the sidebar's rows: a bookmark, a filter, a folder" },
-  "statusbar/StatusBar.svelte": { classes: ["seg count", "seg denied"], why: "the status bar's segments, each opening its readout" }
+  "statusbar/StatusBar.svelte": { classes: ["seg count", "seg denied", "theme-pip"], why: "the status bar's segments: each opens its readout, the pip cycles the theme" }
 };
 
-/** The pressed toggles TASK-031B makes the kit's (`IconToggle`), with their four looks. */
-const TOGGLES_FOR_031B: Record<string, string[]> = {
+/** The toggles with words (a chip, a kind, a match switch): gray, white under the pointer, green on, held by `toggles.test.ts` (TASK-031B). */
+const TOGGLES: Record<string, string[]> = {
   "filters/QuickFiltersPalette.svelte": ["chip"],
   "search-bar/SearchBar.svelte": ["tool"],
   "settings/panels/ExcludePanel.svelte": ["{pressed}"],
-  "statusbar/StatusBar.svelte": ["theme-pip"],
   "sidebar/Sidebar.svelte": ["{pressed}"]
 };
 
@@ -90,7 +89,7 @@ describe("no flat button: every button is the kit's, or a row with its reason", 
         const sig = signature(tag);
         if (sig.split(/\s+/).some((c) => KIT_CLASSES.includes(c))) continue;
         if (ROWS[at]?.classes.includes(sig)) continue;
-        if (TOGGLES_FOR_031B[at]?.includes(sig)) continue;
+        if (TOGGLES[at]?.includes(sig)) continue;
         strays.push(`${at}: <button class="${sig}">`);
       }
     }
