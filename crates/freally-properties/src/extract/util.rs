@@ -14,26 +14,56 @@ use std::path::Path;
 use crate::error::PropertyError;
 
 /// A byte slice with checked, endian-explicit accessors.
+///
+/// It may carry a second window of the same file: `far` holds the bytes
+/// read at `far_at`, so a structure whose offsets point past the head (a
+/// TIFF's directory after its image data) reads through both at their
+/// true positions. A read that fits neither window is `None`, like any
+/// read past the end.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Bytes<'a> {
     buf: &'a [u8],
+    far: &'a [u8],
+    far_at: usize,
 }
 
 impl<'a> Bytes<'a> {
     pub(crate) fn new(buf: &'a [u8]) -> Self {
-        Self { buf }
+        Self {
+            buf,
+            far: &[],
+            far_at: 0,
+        }
     }
 
+    /// The head, and `far` read at `far_at`. [`Bytes::starts_with`] and
+    /// [`Bytes::find`] look at the head only.
+    pub(crate) fn windowed(head: &'a [u8], far_at: usize, far: &'a [u8]) -> Self {
+        Self {
+            buf: head,
+            far,
+            far_at,
+        }
+    }
+
+    /// Where what was read ends.
     pub(crate) fn len(&self) -> usize {
-        self.buf.len()
+        self.buf
+            .len()
+            .max(self.far_at.saturating_add(self.far.len()))
     }
 
     pub(crate) fn slice(&self, at: usize, len: usize) -> Option<&'a [u8]> {
-        self.buf.get(at..at.checked_add(len)?)
+        let end = at.checked_add(len)?;
+        if let Some(near) = self.buf.get(at..end) {
+            return Some(near);
+        }
+        let from = at.checked_sub(self.far_at)?;
+        self.far.get(from..from.checked_add(len)?)
     }
 
     pub(crate) fn u8(&self, at: usize) -> Option<u8> {
-        self.buf.get(at).copied()
+        self.slice(at, 1).map(|b| b[0])
     }
 
     pub(crate) fn be_u16(&self, at: usize) -> Option<u16> {

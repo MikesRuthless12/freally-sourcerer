@@ -84,8 +84,17 @@ pub(crate) fn parse_tiff(
     props: &mut PropertyMap,
     image_tags: bool,
 ) -> Option<TiffInfo> {
+    parse_tiff_bytes(Bytes::new(buf), props, image_tags)
+}
+
+/// [`parse_tiff`] over bytes that may be two windows of a file: a TIFF
+/// whose directory lies past the head.
+pub(crate) fn parse_tiff_bytes(
+    b: Bytes<'_>,
+    props: &mut PropertyMap,
+    image_tags: bool,
+) -> Option<TiffInfo> {
     let mut info = TiffInfo::default();
-    let b = Bytes::new(buf);
     let little = match b.slice(0, 2)? {
         b"II" => true,
         b"MM" => false,

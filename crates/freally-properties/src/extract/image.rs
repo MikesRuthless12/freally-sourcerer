@@ -18,13 +18,22 @@ use crate::map::PropertyMap;
 use crate::registry::PropertyId;
 use crate::value::PropertyValue;
 
-use super::util::{Bytes, read_head};
+use super::util::{Bytes, read_at, read_head};
 use super::{ExtractOpts, Format, exif};
 
 /// How much of the file the header parsers may read. Generous enough
 /// for a JPEG whose EXIF block carries a full-size thumbnail, and small
 /// enough that it is one read of one page-aligned buffer.
 const HEAD_BYTES: usize = 128 * 1024;
+
+/// A TIFF directory past the head is read with this much around it: the
+/// strings and arrays its tags point at sit beside it, before or after.
+const TIFF_FAR_BEFORE: usize = 64 * 1024;
+const TIFF_FAR_AFTER: usize = 192 * 1024;
+
+/// The largest EXIF item read from a HEIF file. A camera's EXIF is tens
+/// of kilobytes; a thumbnail inside it can make it a few hundred.
+const HEIF_EXIF_CAP: usize = 1024 * 1024;
 
 /// Chunk walks stop here. A corrupt length field can make every chunk
 /// zero bytes long; a bounded walk is the difference between "gives up"
@@ -47,12 +56,8 @@ pub(crate) fn extract(
         Format::Gif => gif(&b, &mut props, opts),
         Format::Webp => webp(&b, &mut props, opts),
         Format::Bmp => bmp(&b, &mut props),
-        Format::Tiff => {
-            rotated = exif::parse_tiff(&head, &mut props, true)
-                .map(|i| i.rotated)
-                .unwrap_or(false)
-        }
-        Format::Heif => heif(&b, &mut props, opts),
+        Format::Tiff => rotated = tiff(path, &head, &mut props),
+        Format::Heif => rotated = heif(path, &b, &mut props, opts),
         _ => {
             return Err(PropertyError::malformed(
                 "image",
@@ -582,69 +587,329 @@ fn bmp_alpha(b: &Bytes<'_>, dib_size: u32, bpp: u16) -> Option<bool> {
     Some(b.le_u32(14 + 52)? != 0)
 }
 
+// --------------------------------------------------------------- TIFF
+
+/// A TIFF's tags, from IFD0 wherever the header says it is. libtiff
+/// writes it after the image data by default, past the head: then it is
+/// read where it sits, with the bytes around it its tags point into.
+/// Returns whether its orientation turns the picture a quarter.
+fn tiff(path: &Path, head: &[u8], props: &mut PropertyMap) -> bool {
+    if let Some(info) = exif::parse_tiff(head, props, true) {
+        return info.rotated;
+    }
+    let b = Bytes::new(head);
+    let little = match b.slice(0, 2) {
+        Some(b"II") => true,
+        Some(b"MM") => false,
+        _ => return false,
+    };
+    let Some(ifd0) = b.u32_at(4, little).map(|v| v as usize) else {
+        return false;
+    };
+    let from = ifd0.saturating_sub(TIFF_FAR_BEFORE);
+    let Ok(far) = read_at(path, from as u64, TIFF_FAR_BEFORE + TIFF_FAR_AFTER) else {
+        return false;
+    };
+    exif::parse_tiff_bytes(Bytes::windowed(head, from, &far), props, true)
+        .is_some_and(|info| info.rotated)
+}
+
 // -------------------------------------------------------- AVIF / HEIC
 
-fn heif(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
+/// One ISOBMFF box: its type, where its body starts and ends, and
+/// whether every byte of it was read.
+#[derive(Debug, Clone, Copy)]
+struct IsoBox<'a> {
+    kind: &'a [u8],
+    body: usize,
+    end: usize,
+    whole: bool,
+}
+
+/// The boxes laid end to end in `[from, to)`, as far as the bytes go.
+fn iso_boxes<'a>(b: &Bytes<'a>, from: usize, to: usize) -> Vec<IsoBox<'a>> {
+    let mut out = Vec::new();
+    let mut at = from;
+    while out.len() < MAX_CHUNKS && at.saturating_add(8) <= to {
+        let (Some(size32), Some(kind)) = (b.be_u32(at), b.slice(at + 4, 4)) else {
+            break;
+        };
+        let (body, size) = match size32 {
+            // 0 means "to the end of its parent".
+            0 => (at + 8, to - at),
+            // 1 means the real size is a 64-bit field after the type.
+            1 => match b.be_u64(at + 8) {
+                Some(n) => (at + 16, usize::try_from(n).unwrap_or(usize::MAX)),
+                None => break,
+            },
+            n => (at + 8, n as usize),
+        };
+        if size < body - at {
+            break;
+        }
+        let end = at.saturating_add(size);
+        out.push(IsoBox {
+            kind,
+            body,
+            end: end.min(to),
+            whole: end <= to,
+        });
+        at = end;
+    }
+    out
+}
+
+/// An item id where a full box keeps one: 16 bits in version 0, 32 after.
+fn item_id(b: &Bytes<'_>, at: usize, wide: bool) -> Option<(u32, usize)> {
+    if wide {
+        Some((b.be_u32(at)?, at + 4))
+    } else {
+        Some((u32::from(b.be_u16(at)?), at + 2))
+    }
+}
+
+/// HEIF (HEIC and AVIF): an image is an item, and its size, its turn and
+/// its colour are properties the `ipma` box ties to it. A phone's photo is
+/// a grid of 512 × 512 tiles, each with a size of its own, so the size is
+/// the primary item's (`pitm`), never the first in the file. Its EXIF is
+/// an item too, found through `iinf` and read where `iloc` says.
+///
+/// Returns whether the primary image is shown turned a quarter (`irot`).
+fn heif(path: &Path, b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) -> bool {
     if b.slice(4, 4) != Some(b"ftyp") {
-        return;
+        return false;
     }
     let Some(brand) = b.slice(8, 4) else {
-        return;
+        return false;
     };
     props.insert(PropertyId::ColorSpace, "yuv");
     props.insert(PropertyId::Progressive, false);
     // `avis` is the image-sequence brand — the animated one.
     props.insert(PropertyId::Animated, brand == b"avis");
 
-    // `ispe` (image spatial extents) lives several boxes deep, inside
-    // meta > iprp > ipco. Walking that chain properly costs four levels
-    // of box parsing to reach a box that occurs once; searching the
-    // header for its four-byte name costs one pass and is exact enough,
-    // because `ispe` is a full box whose next eight bytes are the size.
-    if let Some(at) = b.find(b"ispe", 0) {
-        if let (Some(w), Some(h)) = (b.be_u32(at + 8), b.be_u32(at + 12)) {
+    let top = iso_boxes(b, 0, b.len());
+    let Some(meta) = top.iter().find(|x| x.kind == b"meta").copied() else {
+        return false;
+    };
+    // `meta` is a full box: four bytes of version and flags, then boxes.
+    let children = iso_boxes(b, meta.body + 4, meta.end);
+    let child = |kind: &[u8]| children.iter().find(|x| x.kind == kind).copied();
+    let iprp = child(b"iprp")
+        .map(|x| iso_boxes(b, x.body, x.end))
+        .unwrap_or_default();
+    let ipco_box = iprp.iter().find(|x| x.kind == b"ipco").copied();
+    let ipco = ipco_box
+        .map(|x| iso_boxes(b, x.body, x.end))
+        .unwrap_or_default();
+    let ipma = iprp.iter().find(|x| x.kind == b"ipma").copied();
+    let primary = child(b"pitm").and_then(|x| Some(item_id(b, x.body + 4, b.u8(x.body)? != 0)?.0));
+
+    // The primary image's properties, when they can be known: the ones
+    // `ipma` ties to it; or, in a file with no `ipma` at all (read whole
+    // to know it), every property there is.
+    let pool: Option<Vec<IsoBox<'_>>> = match (primary, ipma) {
+        (Some(id), Some(ipma)) if ipco_box.is_some_and(|x| x.whole) => associations(b, ipma, id)
+            .map(|indices| {
+                indices
+                    .iter()
+                    .filter_map(|&i| ipco.get(i.checked_sub(1)?).copied())
+                    .collect()
+            }),
+        (_, None) if meta.whole => Some(ipco.clone()),
+        _ => None,
+    };
+    let one = |kind: &[u8]| -> Option<IsoBox<'_>> {
+        let mut of_kind = pool.as_ref()?.iter().filter(|x| x.kind == kind);
+        let first = *of_kind.next()?;
+        of_kind.next().is_none().then_some(first)
+    };
+
+    // `ispe` (image spatial extents) is a full box: width, then height.
+    if let Some(ispe) = one(b"ispe") {
+        if let (Some(w), Some(h)) = (b.be_u32(ispe.body + 4), b.be_u32(ispe.body + 8)) {
             props.insert(PropertyId::Width, w as i64);
             props.insert(PropertyId::Height, h as i64);
         }
     }
+    // `irot`: anticlockwise quarter-turns, in its low two bits.
+    let rotated = one(b"irot")
+        .and_then(|irot| b.u8(irot.body))
+        .is_some_and(|angle| angle & 1 == 1);
     // `pixi` carries one byte per channel, each a bit depth.
-    if let Some(at) = b.find(b"pixi", 0) {
-        let channels = b.u8(at + 8).unwrap_or(0) as usize;
-        let total: i64 = (0..channels.min(4))
-            .filter_map(|i| b.u8(at + 9 + i).map(i64::from))
+    if let Some(pixi) = one(b"pixi") {
+        let channels = b.u8(pixi.body + 4).unwrap_or(0) as usize;
+        let total: Option<i64> = (0..channels.min(4))
+            .map(|i| b.u8(pixi.body + 5 + i).map(i64::from))
             .sum();
-        if total > 0 {
+        if let Some(total @ 1..) = total {
             props.insert(PropertyId::BitDepth, total);
         }
     }
     // A `colr` box holds an ICC profile only when its kind says so:
     // `prof` or `rICC`. The `nclx` kind every encoder writes is four
     // colour numbers, not a profile.
-    let mut from = 0;
-    let mut icc = false;
-    while let Some(at) = b.find(b"colr", from) {
-        icc |= matches!(b.slice(at + 4, 4), Some(b"prof" | b"rICC"));
-        from = at + 4;
+    if let Some(pool) = &pool {
+        let icc = pool
+            .iter()
+            .filter(|x| x.kind == b"colr")
+            .any(|x| matches!(b.slice(x.body, 4), Some(b"prof" | b"rICC")));
+        props.insert(PropertyId::IccProfile, icc);
     }
-    // An alpha plane is an auxiliary image tagged with this URN.
+    // An alpha plane is an auxiliary image tagged with this URN. Found,
+    // it is an answer; not found, only once all of `meta` was read.
     let alpha = b
         .find(b"urn:mpeg:mpegB:cicp:systems:auxiliary:alpha", 0)
         .is_some();
-    // Both live among the item properties in `meta`. Found, they are
-    // answers; not found, they are answers only if all of `meta` was
-    // read, not cut off by the end of the file or of the head.
-    let meta_whole = b
-        .find(b"meta", 0)
-        .and_then(|at| at.checked_sub(4))
-        .and_then(|start| Some(start + b.be_u32(start)? as usize))
-        .is_some_and(|end| end <= b.len());
-    if icc || meta_whole {
-        props.insert(PropertyId::IccProfile, icc);
-    }
-    if alpha || meta_whole {
+    if alpha || meta.whole {
         props.insert(PropertyId::HasAlpha, alpha);
     }
+
+    // EXIF, for the camera, the date and the GPS flag. Its orientation is
+    // not read: in HEIF the turn is `irot`'s.
+    if let Some(tiff) = heif_exif(path, b, &children) {
+        let _ = exif::parse_tiff(&tiff, props, false);
+    }
     let _ = opts;
+    rotated
+}
+
+/// The property indices `ipma` ties to item `id`, one-based.
+fn associations(b: &Bytes<'_>, ipma: IsoBox<'_>, id: u32) -> Option<Vec<usize>> {
+    let version = b.u8(ipma.body)?;
+    let wide_index = b.u8(ipma.body + 3)? & 1 == 1;
+    let count = b.be_u32(ipma.body + 4)?;
+    let mut at = ipma.body + 8;
+    for _ in 0..count.min(MAX_CHUNKS as u32) {
+        let (item, next) = item_id(b, at, version >= 1)?;
+        let n = b.u8(next)?;
+        at = next + 1;
+        let mut indices = Vec::with_capacity(usize::from(n));
+        for _ in 0..n {
+            // The top bit says "essential"; the rest is the index.
+            if wide_index {
+                indices.push(usize::from(b.be_u16(at)? & 0x7FFF));
+                at += 2;
+            } else {
+                indices.push(usize::from(b.u8(at)? & 0x7F));
+                at += 1;
+            }
+        }
+        if item == id {
+            return Some(indices);
+        }
+    }
+    None
+}
+
+/// The TIFF inside a HEIF file's EXIF item, read whole or not at all.
+fn heif_exif(path: &Path, b: &Bytes<'_>, children: &[IsoBox<'_>]) -> Option<Vec<u8>> {
+    let iinf = children.iter().find(|x| x.kind == b"iinf")?;
+    let wide = b.u8(iinf.body)? != 0;
+    let first = iinf.body + 4 + if wide { 4 } else { 2 };
+    let id = iso_boxes(b, first, iinf.end)
+        .iter()
+        .filter(|x| x.kind == b"infe")
+        .find_map(|infe| {
+            // infe version 2 or 3: the item id, its protection index, its type.
+            let version = b.u8(infe.body)?;
+            if !(2..=3).contains(&version) {
+                return None;
+            }
+            let (id, at) = item_id(b, infe.body + 4, version == 3)?;
+            (b.slice(at + 2, 4)? == b"Exif").then_some(id)
+        })?;
+    let iloc = children.iter().find(|x| x.kind == b"iloc")?;
+    let (method, offset, length) = iloc_extent(b, iloc, id)?;
+    let length = usize::try_from(length).ok()?;
+    if length > HEIF_EXIF_CAP {
+        return None;
+    }
+    let payload = match method {
+        // In the file, where `iloc` says.
+        0 => match b.slice(usize::try_from(offset).ok()?, length) {
+            Some(near) => near.to_vec(),
+            None => {
+                let far = read_at(path, offset, length).ok()?;
+                (far.len() == length).then_some(far)?
+            }
+        },
+        // In `meta`'s own `idat`.
+        1 => {
+            let idat = children.iter().find(|x| x.kind == b"idat")?;
+            let at = idat.body.checked_add(usize::try_from(offset).ok()?)?;
+            if at.checked_add(length)? > idat.end {
+                return None;
+            }
+            b.slice(at, length)?.to_vec()
+        }
+        _ => return None,
+    };
+    // The item starts with the offset of the TIFF header in what follows
+    // (past `Exif\0\0`, as a camera writes it).
+    let skip = Bytes::new(&payload).be_u32(0)? as usize;
+    payload.get(4usize.checked_add(skip)?..).map(<[u8]>::to_vec)
+}
+
+/// Where item `id`'s bytes are: its construction method, its offset and
+/// its length (the first extent: an EXIF item has one).
+fn iloc_extent(b: &Bytes<'_>, iloc: &IsoBox<'_>, id: u32) -> Option<(u8, u64, u64)> {
+    let version = b.u8(iloc.body)?;
+    let sizes = b.u8(iloc.body + 4)?;
+    let more = b.u8(iloc.body + 5)?;
+    let (offset_size, length_size, base_size) = (sizes >> 4, sizes & 0xF, more >> 4);
+    let index_size = if version == 1 || version == 2 {
+        more & 0xF
+    } else {
+        0
+    };
+    let read = |at: &mut usize, size: u8| -> Option<u64> {
+        let v = match size {
+            0 => 0,
+            4 => u64::from(b.be_u32(*at)?),
+            8 => b.be_u64(*at)?,
+            _ => return None,
+        };
+        *at += usize::from(size);
+        Some(v)
+    };
+    let mut at = iloc.body + 6;
+    let count = if version < 2 {
+        read_u16(b, &mut at)?
+    } else {
+        let n = b.be_u32(at)?;
+        at += 4;
+        n
+    };
+    for _ in 0..count.min(MAX_CHUNKS as u32) {
+        let (item, next) = item_id(b, at, version >= 2)?;
+        at = next;
+        let method = if version == 1 || version == 2 {
+            (read_u16(b, &mut at)? & 0xF) as u8
+        } else {
+            0
+        };
+        at += 2; // data reference index: this file
+        let base = read(&mut at, base_size)?;
+        let extents = read_u16(b, &mut at)?;
+        let mut first = None;
+        for _ in 0..extents {
+            read(&mut at, index_size)?;
+            let offset = read(&mut at, offset_size)?;
+            let length = read(&mut at, length_size)?;
+            first.get_or_insert((offset, length));
+        }
+        if item == id {
+            let (offset, length) = first?;
+            return Some((method, base.checked_add(offset)?, length));
+        }
+    }
+    None
+}
+
+fn read_u16(b: &Bytes<'_>, at: &mut usize) -> Option<u32> {
+    let v = b.be_u16(*at)?;
+    *at += 2;
+    Some(u32::from(v))
 }
 
 #[cfg(test)]
@@ -968,11 +1233,13 @@ mod tests {
         v.extend_from_slice(b"ftyp");
         v.extend_from_slice(b"avif");
         v.extend_from_slice(&[0; 12]);
-        v.extend_from_slice(&20u32.to_be_bytes());
-        v.extend_from_slice(b"ispe");
-        v.extend_from_slice(&0u32.to_be_bytes()); // version + flags
-        v.extend_from_slice(&2000u32.to_be_bytes());
-        v.extend_from_slice(&3000u32.to_be_bytes());
+        // A HEIF file keeps an image's size among its item properties:
+        // `meta` (a full box) › `iprp` › `ipco` › `ispe`.
+        let mut ispe = 0u32.to_be_bytes().to_vec(); // version + flags
+        ispe.extend_from_slice(&2000u32.to_be_bytes());
+        ispe.extend_from_slice(&3000u32.to_be_bytes());
+        let ipco = bx(b"ipco", &bx(b"ispe", &ispe));
+        v.extend(bx(b"meta", &[&[0u8; 4][..], &bx(b"iprp", &ipco)].concat()));
         let p = write(&dir, "still.avif", &v);
         let props = extract_path(&p).unwrap();
         assert_eq!(
@@ -1414,6 +1681,7 @@ mod tests {
             ),
             ("cut.avif", heif_bytes(b"avis", 640, 360)),
             ("cut.tif", tif_bytes()),
+            ("cut.heic", phone_heic_bytes(0)),
         ];
         for (name, whole) in fixtures {
             let full = read(&dir, name, &whole);
@@ -1432,5 +1700,200 @@ mod tests {
                 }
             }
         }
+    }
+
+    // ------------------------------------------- Build 4, TASK-008A
+
+    /// A full box's payload: version, three bytes of flags, then `rest`.
+    fn full(version: u8, flags: u32, rest: &[u8]) -> Vec<u8> {
+        let mut v = vec![version];
+        v.extend_from_slice(&flags.to_be_bytes()[1..]);
+        v.extend_from_slice(rest);
+        v
+    }
+
+    /// One big-endian TIFF entry, as Apple writes EXIF.
+    fn tiff_entry_be(v: &mut Vec<u8>, tag: u16, typ: u16, count: u32, value: [u8; 4]) {
+        v.extend_from_slice(&tag.to_be_bytes());
+        v.extend_from_slice(&typ.to_be_bytes());
+        v.extend_from_slice(&count.to_be_bytes());
+        v.extend_from_slice(&value);
+    }
+
+    /// A phone's HEIC: a 4032 × 3024 grid of 512 × 512 tiles, shown a
+    /// quarter-turn round (`irot`), its EXIF an item in the media after
+    /// `meta` (the camera's model, a GPS fix), `pad` bytes of tiles before
+    /// it. The tiles' size box comes before the grid's, as a phone writes
+    /// them.
+    fn phone_heic_bytes(pad: usize) -> Vec<u8> {
+        let gps_at: u32 = 8 + 2 + 2 * 12 + 4;
+        let model_at: u32 = gps_at + 2 + 2 * 12 + 4;
+        let mut tiff = b"MM\0\x2A\0\0\0\x08".to_vec();
+        tiff.extend_from_slice(&2u16.to_be_bytes());
+        tiff_entry_be(&mut tiff, 0x0110, 2, 7, model_at.to_be_bytes()); // Model
+        tiff_entry_be(&mut tiff, 0x8825, 4, 1, gps_at.to_be_bytes()); // the GPS directory
+        tiff.extend_from_slice(&0u32.to_be_bytes());
+        tiff.extend_from_slice(&2u16.to_be_bytes());
+        tiff_entry_be(&mut tiff, 0x0000, 1, 4, [2, 3, 0, 0]); // GPSVersionID
+        tiff_entry_be(&mut tiff, 0x0001, 2, 2, *b"N\0\0\0"); // GPSLatitudeRef
+        tiff.extend_from_slice(&0u32.to_be_bytes());
+        tiff.extend_from_slice(b"iPhone\0");
+        // The item: the offset of its TIFF header, `Exif\0\0`, the TIFF.
+        let exif = [&6u32.to_be_bytes()[..], b"Exif\0\0", &tiff].concat();
+        let exif_len = exif.len() as u32;
+
+        let infe = |id: u16, kind: &[u8; 4]| {
+            bx(
+                b"infe",
+                &full(
+                    2,
+                    0,
+                    &[&id.to_be_bytes()[..], &[0, 0], kind, b"\0"].concat(),
+                ),
+            )
+        };
+        let items = [infe(1, b"grid"), infe(2, b"hvc1"), infe(3, b"Exif")].concat();
+        let iinf = bx(
+            b"iinf",
+            &full(0, 0, &[&3u16.to_be_bytes()[..], &items].concat()),
+        );
+        let ispe = |w: u32, h: u32| {
+            bx(
+                b"ispe",
+                &full(0, 0, &[w.to_be_bytes(), h.to_be_bytes()].concat()),
+            )
+        };
+        let ipco = bx(
+            b"ipco",
+            &[
+                ispe(512, 512),
+                ispe(4032, 3024),
+                bx(b"irot", &[1]),
+                bx(b"colr", b"nclx\0\x01\0\x0d\0\x06\x80"),
+            ]
+            .concat(),
+        );
+        // Item 1, the grid, has properties 2, 3 and 4; item 2, a tile, 1
+        // and 4. Each index carries the "essential" bit.
+        let ipma = bx(
+            b"ipma",
+            &full(
+                0,
+                0,
+                &[
+                    &2u32.to_be_bytes()[..],
+                    &[0, 1, 3, 0x82, 0x03, 0x84],
+                    &[0, 2, 2, 0x81, 0x84],
+                ]
+                .concat(),
+            ),
+        );
+        let iloc = |at: u32| {
+            let rest = [
+                &[0x44u8, 0x00][..], // 4-byte offsets and lengths, no base offset
+                &1u16.to_be_bytes(),
+                &3u16.to_be_bytes(), // the Exif item
+                &0u16.to_be_bytes(), // in this file
+                &1u16.to_be_bytes(), // one extent
+                &at.to_be_bytes(),
+                &exif_len.to_be_bytes(),
+            ]
+            .concat();
+            bx(b"iloc", &full(0, 0, &rest))
+        };
+        let meta = |at: u32| {
+            let hdlr = bx(
+                b"hdlr",
+                &full(0, 0, &[&[0u8; 4][..], b"pict", &[0; 13]].concat()),
+            );
+            let pitm = bx(b"pitm", &full(0, 0, &1u16.to_be_bytes()));
+            let iprp = bx(b"iprp", &[ipco.clone(), ipma.clone()].concat());
+            bx(
+                b"meta",
+                &full(0, 0, &[hdlr, pitm, iinf.clone(), iloc(at), iprp].concat()),
+            )
+        };
+        let ftyp = bx(b"ftyp", &[&b"heic"[..], &[0u8; 4], b"mif1heic"].concat());
+        let exif_at = (ftyp.len() + meta(0).len() + 8 + pad) as u32;
+        let media = [vec![0u8; pad], exif].concat();
+        [ftyp, meta(exif_at), bx(b"mdat", &media)].concat()
+    }
+
+    /// A phone's HEIC (Build 4, TASK-008A; the owner: fix it now). Found
+    /// 2026-11-16: its EXIF was never read (no camera, no date, no GPS
+    /// flag), its size could be a tile's (the first size box in the file),
+    /// and its turn was ignored. Each item's properties are now its own,
+    /// by the file's associations.
+    #[test]
+    fn a_phone_heic_gives_its_camera_its_whole_size_and_its_turn() {
+        let dir = TempDir::new().unwrap();
+        for pad in [0, 200 * 1024] {
+            let props = read(&dir, "IMG_0002.HEIC", &phone_heic_bytes(pad));
+            // The grid is 4032 × 3024, shown a quarter-turn round.
+            assert_eq!(
+                props.get(PropertyId::Width),
+                Some(&PropertyValue::Int(3024)),
+                "pad {pad}"
+            );
+            assert_eq!(
+                props.get(PropertyId::Height),
+                Some(&PropertyValue::Int(4032))
+            );
+            assert_eq!(
+                props.get(PropertyId::Orientation).cloned(),
+                text("portrait")
+            );
+            // The EXIF item, in the head or past it.
+            assert_eq!(
+                props.get(PropertyId::CameraModel).cloned(),
+                text("iPhone"),
+                "pad {pad}"
+            );
+            assert_eq!(
+                props.get(PropertyId::HasGps),
+                Some(&PropertyValue::Bool(true))
+            );
+            assert_eq!(
+                props.get(PropertyId::IccProfile),
+                Some(&PropertyValue::Bool(false))
+            );
+        }
+    }
+
+    /// A TIFF as libtiff writes it: the header, the image data, then the
+    /// camera's name and IFD0, all past the 128 KB head. Found 2026-11-16
+    /// (Build 4, TASK-008A): such a TIFF answered nothing at all.
+    #[test]
+    fn a_tif_whose_directory_follows_its_image_data_is_read_where_it_is() {
+        let data = 300 * 1024;
+        let make_at = (8 + data) as u32;
+        let ifd_at = make_at + 8;
+        let mut v = b"II".to_vec();
+        v.extend_from_slice(&42u16.to_le_bytes());
+        v.extend_from_slice(&ifd_at.to_le_bytes());
+        v.resize(8 + data, 0);
+        v.extend_from_slice(b"Scanner\0");
+        v.extend_from_slice(&3u16.to_le_bytes());
+        tiff_entry(&mut v, 0x0100, 4, 1, 2000u32.to_le_bytes()); // ImageWidth
+        tiff_entry(&mut v, 0x0101, 4, 1, 1000u32.to_le_bytes()); // ImageLength
+        tiff_entry(&mut v, 0x010F, 2, 8, make_at.to_le_bytes()); // Make
+        v.extend_from_slice(&0u32.to_le_bytes());
+        assert!(v.len() > HEAD_BYTES);
+
+        let dir = TempDir::new().unwrap();
+        let props = read(&dir, "scan.tif", &v);
+        assert_eq!(
+            props.get(PropertyId::Width),
+            Some(&PropertyValue::Int(2000))
+        );
+        assert_eq!(
+            props.get(PropertyId::Height),
+            Some(&PropertyValue::Int(1000))
+        );
+        assert_eq!(props.get(PropertyId::CameraMake).cloned(), text("Scanner"));
+        assert_eq!(
+            props.get(PropertyId::Orientation).cloned(),
+            text("landscape")
+        );
     }
 }
