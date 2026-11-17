@@ -12,9 +12,12 @@ use freally_rpc::{ClientHandle, RpcError};
 use serde_json::Value;
 
 async fn answered(client: &ClientHandle) -> Result<Value, RpcError> {
-    tokio::time::timeout(Duration::from_secs(5), client.call_raw("index.state", Value::Null))
-        .await
-        .expect("the request was left waiting for an answer that never comes")
+    tokio::time::timeout(
+        Duration::from_secs(5),
+        client.call_raw("index.state", Value::Null),
+    )
+    .await
+    .expect("the request was left waiting for an answer that never comes")
 }
 
 #[tokio::test]

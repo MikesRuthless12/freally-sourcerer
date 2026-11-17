@@ -216,11 +216,20 @@ mod tests {
         make_db(&p);
         let switch = Arc::new(AtomicBool::new(false));
         let extractor = SqlitePeekExtractor::with_shared_row_peek(switch.clone());
-        assert!(!run(&extractor, &p).contains("hello world"), "read rows while off");
+        assert!(
+            !run(&extractor, &p).contains("hello world"),
+            "read rows while off"
+        );
         switch.store(true, Ordering::Relaxed);
-        assert!(run(&extractor, &p).contains("hello world"), "read no rows while on");
+        assert!(
+            run(&extractor, &p).contains("hello world"),
+            "read no rows while on"
+        );
         switch.store(false, Ordering::Relaxed);
-        assert!(!run(&extractor, &p).contains("hello world"), "kept reading rows once off again");
+        assert!(
+            !run(&extractor, &p).contains("hello world"),
+            "kept reading rows once off again"
+        );
     }
 
     #[test]

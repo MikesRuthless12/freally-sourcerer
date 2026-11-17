@@ -437,7 +437,9 @@ mod tests {
             .collect();
         doc.objects.insert(
             pages_id,
-            Object::Dictionary(dictionary! { "Type" => "Pages", "Kids" => kids, "Count" => pages as i64 }),
+            Object::Dictionary(
+                dictionary! { "Type" => "Pages", "Kids" => kids, "Count" => pages as i64 },
+            ),
         );
         let catalog = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
         doc.trailer.set("Root", catalog);
@@ -471,7 +473,11 @@ mod tests {
         use lopdf::{Object, StringFormat, dictionary};
         let utf16: Vec<u8> = [0xFE, 0xFF]
             .into_iter()
-            .chain("Analytical Engine".encode_utf16().flat_map(u16::to_be_bytes))
+            .chain(
+                "Analytical Engine"
+                    .encode_utf16()
+                    .flat_map(u16::to_be_bytes),
+            )
             .collect();
         dictionary! {
             "Title" => Object::String(utf16, StringFormat::Literal),
@@ -495,13 +501,31 @@ mod tests {
         let dir = TempDir::new().unwrap();
         let p = pdf_file(&dir, "notes.pdf", 3, Some((info(), false)), None);
         let props = extract_path(&p).unwrap();
-        assert_eq!(text(&props, PropertyId::Title).as_deref(), Some("Analytical Engine"));
-        assert_eq!(text(&props, PropertyId::Author).as_deref(), Some("Ada Lovelace"));
-        assert_eq!(text(&props, PropertyId::Subject).as_deref(), Some("Notes on the engine"));
-        assert_eq!(text(&props, PropertyId::Keywords).as_deref(), Some("bernoulli; numbers"));
+        assert_eq!(
+            text(&props, PropertyId::Title).as_deref(),
+            Some("Analytical Engine")
+        );
+        assert_eq!(
+            text(&props, PropertyId::Author).as_deref(),
+            Some("Ada Lovelace")
+        );
+        assert_eq!(
+            text(&props, PropertyId::Subject).as_deref(),
+            Some("Notes on the engine")
+        );
+        assert_eq!(
+            text(&props, PropertyId::Keywords).as_deref(),
+            Some("bernoulli; numbers")
+        );
         // The application the person used, not the library under it.
-        assert_eq!(text(&props, PropertyId::CreatedWith).as_deref(), Some("Engine Writer 2"));
-        assert_eq!(props.get(PropertyId::PageCount), Some(&PropertyValue::Int(3)));
+        assert_eq!(
+            text(&props, PropertyId::CreatedWith).as_deref(),
+            Some("Engine Writer 2")
+        );
+        assert_eq!(
+            props.get(PropertyId::PageCount),
+            Some(&PropertyValue::Int(3))
+        );
     }
 
     #[test]
@@ -511,8 +535,14 @@ mod tests {
         dict.set("Creator", lopdf::Object::string_literal("  "));
         let p = pdf_file(&dir, "inline.pdf", 1, Some((dict, true)), None);
         let props = extract_path(&p).unwrap();
-        assert_eq!(text(&props, PropertyId::CreatedWith).as_deref(), Some("srcfx-pdf-lib 1.0"));
-        assert_eq!(text(&props, PropertyId::Author).as_deref(), Some("Ada Lovelace"));
+        assert_eq!(
+            text(&props, PropertyId::CreatedWith).as_deref(),
+            Some("srcfx-pdf-lib 1.0")
+        );
+        assert_eq!(
+            text(&props, PropertyId::Author).as_deref(),
+            Some("Ada Lovelace")
+        );
     }
 
     #[test]
@@ -520,7 +550,10 @@ mod tests {
         let dir = TempDir::new().unwrap();
         let p = pdf_file(&dir, "plain.pdf", 2, None, None);
         let props = extract_path(&p).unwrap();
-        assert_eq!(props.get(PropertyId::PageCount), Some(&PropertyValue::Int(2)));
+        assert_eq!(
+            props.get(PropertyId::PageCount),
+            Some(&PropertyValue::Int(2))
+        );
         assert!(!props.contains(PropertyId::Author));
     }
 
@@ -529,7 +562,13 @@ mod tests {
         // Unopened, its pages and its `/Info` are ciphertext: it must say
         // nothing, never "0 pages" or a title of noise.
         let dir = TempDir::new().unwrap();
-        let p = pdf_file(&dir, "locked.pdf", 4, Some((info(), false)), Some("srcfx-secret"));
+        let p = pdf_file(
+            &dir,
+            "locked.pdf",
+            4,
+            Some((info(), false)),
+            Some("srcfx-secret"),
+        );
         let props = extract_path(&p).expect("never an error");
         assert!(props.is_empty(), "a locked PDF said {props:?}");
     }
@@ -541,8 +580,14 @@ mod tests {
         let dir = TempDir::new().unwrap();
         let p = pdf_file(&dir, "owner-only.pdf", 2, Some((info(), false)), Some(""));
         let props = extract_path(&p).unwrap();
-        assert_eq!(text(&props, PropertyId::Author).as_deref(), Some("Ada Lovelace"));
-        assert_eq!(props.get(PropertyId::PageCount), Some(&PropertyValue::Int(2)));
+        assert_eq!(
+            text(&props, PropertyId::Author).as_deref(),
+            Some("Ada Lovelace")
+        );
+        assert_eq!(
+            props.get(PropertyId::PageCount),
+            Some(&PropertyValue::Int(2))
+        );
     }
 
     #[test]

@@ -422,7 +422,9 @@ mod tests {
         let mut package = msi::Package::create(msi::PackageType::Installer, file).unwrap();
         package.summary_info_mut().set_author("Summary Vendor");
         package.summary_info_mut().set_arch("x64");
-        package.summary_info_mut().set_creating_application("srcfx builder");
+        package
+            .summary_info_mut()
+            .set_creating_application("srcfx builder");
         package
             .create_table(
                 "Property",
@@ -435,9 +437,18 @@ mod tests {
         package
             .insert_rows(
                 msi::Insert::into("Property")
-                    .row(vec![msi::Value::from("ProductName"), msi::Value::from("Engine Tools")])
-                    .row(vec![msi::Value::from("ProductVersion"), msi::Value::from("2.4.1")])
-                    .row(vec![msi::Value::from("Manufacturer"), msi::Value::from("Lovelace Works")])
+                    .row(vec![
+                        msi::Value::from("ProductName"),
+                        msi::Value::from("Engine Tools"),
+                    ])
+                    .row(vec![
+                        msi::Value::from("ProductVersion"),
+                        msi::Value::from("2.4.1"),
+                    ])
+                    .row(vec![
+                        msi::Value::from("Manufacturer"),
+                        msi::Value::from("Lovelace Works"),
+                    ])
                     .row(vec![
                         msi::Value::from("ProductCode"),
                         msi::Value::from("{8E5A3C1B-0F2D-4E6A-9B7C-1D2E3F4A5B6C}"),
@@ -448,14 +459,28 @@ mod tests {
         drop(package);
 
         let props = extract_path(&p).unwrap();
-        let text = |id| props.get(id).and_then(PropertyValue::as_str).map(str::to_string);
+        let text = |id| {
+            props
+                .get(id)
+                .and_then(PropertyValue::as_str)
+                .map(str::to_string)
+        };
         assert_eq!(text(PropertyId::PackageFormat).as_deref(), Some("msi"));
-        assert_eq!(text(PropertyId::PackageName).as_deref(), Some("Engine Tools"));
+        assert_eq!(
+            text(PropertyId::PackageName).as_deref(),
+            Some("Engine Tools")
+        );
         assert_eq!(text(PropertyId::PackageVersion).as_deref(), Some("2.4.1"));
         // The table outranks the summary stream.
-        assert_eq!(text(PropertyId::PackageVendor).as_deref(), Some("Lovelace Works"));
+        assert_eq!(
+            text(PropertyId::PackageVendor).as_deref(),
+            Some("Lovelace Works")
+        );
         assert_eq!(text(PropertyId::PackageArch).as_deref(), Some("x64"));
-        assert_eq!(text(PropertyId::CreatedWith).as_deref(), Some("srcfx builder"));
+        assert_eq!(
+            text(PropertyId::CreatedWith).as_deref(),
+            Some("srcfx builder")
+        );
         assert_eq!(
             text(PropertyId::BundleId).as_deref(),
             Some("{8E5A3C1B-0F2D-4E6A-9B7C-1D2E3F4A5B6C}")

@@ -341,12 +341,19 @@ mod tests {
         };
         let policy = trust_policy();
         assert_eq!(policy.ui, WTD_UI_NONE, "no window may open while indexing");
-        assert_eq!(policy.revocation, WTD_REVOKE_NONE, "revocation is a network check");
+        assert_eq!(
+            policy.revocation, WTD_REVOKE_NONE,
+            "revocation is a network check"
+        );
         assert_ne!(
             policy.provider & WTD_CACHE_ONLY_URL_RETRIEVAL,
             0,
             "chain building may fetch a certificate URL the file names"
         );
-        assert_ne!(policy.provider & WTD_REVOCATION_CHECK_NONE, 0, "the chain may check revocation");
+        assert_ne!(
+            policy.provider & WTD_REVOCATION_CHECK_NONE,
+            0,
+            "the chain may check revocation"
+        );
     }
 }

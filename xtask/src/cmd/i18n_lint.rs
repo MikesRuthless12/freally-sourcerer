@@ -107,26 +107,6 @@ fn extract_keys(body: &str) -> BTreeSet<String> {
     keys
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_property_with_no_name_is_named() {
-        // Build 5, TASK-017: the registry is the list, read from its own
-        // source (two readers must agree), and English holds the names
-        // every other locale must match.
-        let registry = r#"
-            Width            => "width",             Int,   Image;
-            // A comment => "not-a-property",
-            Duration         => "duration",          Float, Video, shadowed;
-        "#;
-        let en: BTreeSet<String> = ["property-width".to_string()].into();
-        assert_eq!(registry_keys(registry), vec!["width", "duration"]);
-        assert_eq!(missing_property_names(registry, &en), vec!["property-duration"]);
-    }
-}
-
 /// Every property in the registry (`crates/freally-properties/src/
 /// registry.rs`), read from its rows: `Width => "width", Int, Image;`.
 fn registry_keys(registry: &str) -> Vec<String> {
@@ -161,4 +141,27 @@ fn is_valid_ident(s: &str) -> bool {
         return false;
     }
     chars.all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_property_with_no_name_is_named() {
+        // Build 5, TASK-017: the registry is the list, read from its own
+        // source (two readers must agree), and English holds the names
+        // every other locale must match.
+        let registry = r#"
+            Width            => "width",             Int,   Image;
+            // A comment => "not-a-property",
+            Duration         => "duration",          Float, Video, shadowed;
+        "#;
+        let en: BTreeSet<String> = ["property-width".to_string()].into();
+        assert_eq!(registry_keys(registry), vec!["width", "duration"]);
+        assert_eq!(
+            missing_property_names(registry, &en),
+            vec!["property-duration"]
+        );
+    }
 }

@@ -425,7 +425,10 @@ fn broken_link_and_unsigned_answer_over_the_wire() {
     let gone = files.path().join("srcfx-gone").join("tool.exe");
     std::fs::write(
         files.path().join("srcfx-old-launcher.desktop"),
-        format!("[Desktop Entry]\nType=Application\nName=Old tool\nExec={}\n", gone.display()),
+        format!(
+            "[Desktop Entry]\nType=Application\nName=Old tool\nExec={}\n",
+            gone.display()
+        ),
     )
     .unwrap();
     // A program's headers, no certificate table.
@@ -442,7 +445,11 @@ fn broken_link_and_unsigned_answer_over_the_wire() {
         files.path(),
         2,
         false,
-        &["srcfx broken-link:", "srcfx signature:unsigned", "srcfx binary-type:arm64"],
+        &[
+            "srcfx broken-link:",
+            "srcfx signature:unsigned",
+            "srcfx binary-type:arm64",
+        ],
     );
     assert_eq!(
         found,
