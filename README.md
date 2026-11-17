@@ -4,41 +4,42 @@
 >
 > One search bar that conjures any file from any source on any OS — instant filename, full-text, audio attributes, and fuzzy-name matches, all from the same realtime journal-fed index.
 
-[![ci](https://github.com/MikesRuthless12/freally-sourcerer/actions/workflows/ci.yml/badge.svg)](https://github.com/MikesRuthless12/freally-sourcerer/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-All%20Rights%20Reserved-d33)](LICENSE.md)
-[![version](https://img.shields.io/badge/version-0.23.1-blue)](#status)
+[![version](https://img.shields.io/badge/version-0.23.2-79d920)](#status)
 [![platforms](https://img.shields.io/badge/platforms-Win%20%7C%20macOS%20%7C%20Linux-success)](#)
 [![rust](https://img.shields.io/badge/rust-2024%20edition-orange)](https://www.rust-lang.org)
 
 ---
 
-**Freally is the next *Everything*** — but for Windows, macOS, *and* Linux, with full-text content search, audio-attribute search, and fuzzy-name matching all riding on the same realtime journal-fed index. It's what voidtools' *Everything* would be if it had been written for the world that exists today.
+**Freally Sourcerer is the next *Everything*** — but for Windows, macOS, *and* Linux, with full-text content search, audio-attribute search, file properties and fuzzy-name matching all riding on the same realtime journal-fed index. It's what voidtools' *Everything* would be if it had been written for the world that exists today.
+
+**Free today; future versions may be sold.** There are no downloads before version 1.0.0, and the source is private. Where it stands, version by version: [the road to 1.0](https://freallyproducts.com/freally-sourcerer/).
 
 ---
 
-## What Freally does
+## What Freally Sourcerer does
 
 Every operating system ships a search box, and they're all variously broken. Spotlight indexes content but not technical attributes. Windows Search is slow and uneven. Linux ships nothing in particular. *Everything* (voidtools) solved instant filename search on Windows fifteen years ago and has remained Windows-locked ever since.
 
-Freally is the cross-platform answer. A single Rust core subscribes to the OS filesystem journal — **NTFS USN on Windows, FSEvents on macOS, inotify+fanotify on Linux** — and maintains a unified on-disk index. Five query lenses read from the same index:
+Freally Sourcerer is the cross-platform answer. A single Rust core subscribes to the OS filesystem journal — **NTFS USN on Windows, FSEvents on macOS, inotify+fanotify on Linux** — and maintains a unified on-disk index. Five query lenses read from the same index:
 
 1. **Filename lens** — instant filename / glob / regex search on multi-million-file disks. Sub-16 ms results.
-2. **Content lens** — full-text search across documents, code, archives (peeks inside without extracting), JSON / CSV / YAML.
+2. **Content lens** — full-text search across documents, code, archives (peeks inside without extracting), JSON / CSV / YAML. *Built; not yet connected to the search bar (on the road to 1.0).*
 3. **Audio lens** — query by length, LUFS, codec, sample rate, channels, silence ratio, peak alignment. The first general-purpose audio-attribute searcher.
 4. **Property lens** — query what the file's own header says: `width:>1920`, `camera-model:R5`, `author:lovelace`, `binary-type:arm64`, `broken-link:`. Seventy-two properties, read lazily and cached until the file changes.
-5. **Similarity lens** — find near-duplicate filenames via bigram MinHash. *"I named it something like…"* actually works.
+5. **Similarity lens** — find near-duplicate filenames via bigram MinHash. *"I named it something like…"* actually works. *Built; not yet connected to the search bar: until it is, a search that finds nothing offers the closest real name.*
 
-You type, and Freally streams matches across all five lenses in parallel.
+You type, and Freally Sourcerer streams matches from every lens in parallel: today the file-name, audio and property lenses, and the content and similarity lenses as they are connected.
 
 ### The magic moment
 
-Open Freally on a fresh install. It crawls in the background. A few minutes later, the index is hot. You type **one character** in the search bar — and within 16 ms the result panel fills with filename matches, content snippets from PDFs and code, audio files matching by attribute, and fuzzy-name suggestions for things you might have meant.
+*As version 1.0 shows it, every lens connected.* Open Freally Sourcerer on a fresh install. It crawls in the background. A few minutes later, the index is hot. You type **one character** in the search bar — and within 16 ms the result panel fills with filename matches, content snippets from PDFs and code, audio files matching by attribute, and fuzzy-name suggestions for things you might have meant.
 
 A second character narrows it instantly. *That* is the moment.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ Freally                                                       ⚙  ⤴    │
+│ Freally Sourcerer                                             ⚙  ⤴    │
 ├──────────────────────────────────────────────────────────────────────────┤
 │ 🔍  proj_                                                                │
 ├──────────────────────────────────────────────────────────────────────────┤
@@ -67,26 +68,26 @@ A second character narrows it instantly. *That* is the moment.
 
 ## Why "the next *Everything*"
 
-*Everything* by voidtools is a cult-favorite Windows utility for instant filename search. Mac and Linux users have envied it for fifteen years. Multiple half-attempts have shipped — `mdfind`, `fsearch`, `recoll`, Albert — and none has captured both the speed *and* the cross-platform reach. Freally's framing is direct: **the next *Everything*, but cross-platform, and with content / audio / fuzzy lenses on top.**
+*Everything* by voidtools is a cult-favorite Windows utility for instant filename search. Mac and Linux users have envied it for fifteen years. Multiple half-attempts have shipped — `mdfind`, `fsearch`, `recoll`, Albert — and none has captured both the speed *and* the cross-platform reach. Freally Sourcerer's framing is direct: **the next *Everything*, but cross-platform, and with content / audio / fuzzy lenses on top.**
 
-The "Freally" name plays on three threads simultaneously:
+The "Sourcerer" name plays on three threads simultaneously:
 
 - **Sorcerer** — wizardry, summoning. You wave a wand (your keyboard) and files appear.
-- **Source** — *source* of data. Freally fans out across every source on disk.
+- **Source** — *source* of data. Sourcerer fans out across every source on disk.
 - **Source code** — directly relevant to the developer audience that loves *Everything*.
 
 ---
 
 ## Feature parity with *Everything* — and then some
 
-Freally ships **every** feature voidtools' *Everything* offers, on **all three** operating systems, plus the lenses *Everything* lacks. The bar is parity-or-better on day one, not over time.
+The aim is **every** feature voidtools' *Everything* offers, on **all three** operating systems, plus the lenses *Everything* lacks. Each row says what ships today; a row marked *planned* is on the road to 1.0, not in the app yet.
 
 ### Filename search parity (matches *Everything* 1:1)
 
-| Capability | *Everything* (Win) | **Freally (Win + macOS + Linux)** |
+| Capability | *Everything* (Win) | **Freally Sourcerer (Win + macOS + Linux)** |
 |---|---|---|
 | Real-time journal-fed index | ✅ NTFS USN | ✅ NTFS USN + macOS FSEvents + Linux inotify+fanotify |
-| Sub-second results on multi-million-file disks | ✅ | ✅ — sub-16 ms gate |
+| Sub-second results on multi-million-file disks | ✅ | ✅ — the target is 16 ms; [measured below](#search-performance), including where it is missed |
 | Literal substring match | ✅ | ✅ |
 | Wildcard (`*`, `?`) | ✅ | ✅ |
 | Regex | ✅ | ✅ (Rust `regex` crate, PCRE-style flavor) |
@@ -102,47 +103,37 @@ Freally ships **every** feature voidtools' *Everything* offers, on **all three**
 | Result preview pane | ✅ (Win) | ✅ (cross-platform; uses native preview APIs) |
 | Optional thumbnails | ✅ | ✅ |
 | Global hotkey | ✅ | ✅ — per-OS configurable |
-| Multiple languages | ✅ (~40) | ✅ — 18 ship (see [Languages](#languages)), others by community |
+| Multiple languages | ✅ (~40) | ✅ — 18 ship (see [Languages](#languages)) |
 | Highlighting in results | ✅ | ✅ |
 | Service mode (background daemon) | ✅ (Win Service) | ✅ — Win Service / launchd agent / systemd user unit |
-| HTTP server for browser search | ✅ | ✅ |
-| ETP/FTP server for remote search | ✅ | ✅ — modern variant: HTTPS API with token auth |
+| HTTP server for browser search | ✅ | *Planned* (v0.33.0): a placeholder today |
+| ETP/FTP server for remote search | ✅ | *Planned* (v0.33.0): an HTTPS API, off by default; a placeholder today |
 | CLI | ✅ (`es.exe`) | ✅ — `freally` CLI on every OS |
 | URL protocol handler (`everything://`) | ✅ | ✅ — `freally://` |
-| Database file format | ✅ | ✅ — open-spec, documented |
+| Database file format | ✅ | ✅ — its own index, on your own disk |
 | Volume / path / extension excludes | ✅ | ✅ |
-| Network folder indexing | ✅ (limited) | ✅ — first-class on all three OSes |
+| Network folder indexing | ✅ (limited) | *Planned* (v0.33.0) |
 
-### Freally's additions (the *"and then some"*)
+### Freally Sourcerer's additions (the *"and then some"*)
 
 | Lens | Capability |
 |---|---|
-| **Content** | Full-text search across documents (PDF, Office, txt, md), code, archive contents (peeks inside without extraction), structured data (JSON, CSV, YAML). |
+| **Content** | Full-text search across documents (PDF, Office, txt, md), code, archive contents (peeks inside without extraction), structured data (JSON, CSV, YAML). *Built; not yet connected to the search bar.* |
 | **Audio** | Search audio files by length, sample rate, codec, channels, average LUFS, peak amplitude, silence ratio, dynamic range — the first general-purpose audio-attribute searcher. |
 | **Properties** | Search what a file's own header says: image dimensions and EXIF, video codec and duration, document author and page count, binary architecture and signature, installer version, shortcut target, archive entry count, font scripts, mail headers, SQLite schema. Seventy-two properties, read lazily on the first query that asks and cached until the file changes. |
-| **Similarity** | Find near-duplicate filenames via bigram MinHash. *"I named it something like…"* actually works. |
+| **Similarity** | Find near-duplicate filenames via bigram MinHash. *"I named it something like…"* actually works. *Built; not yet connected to the search bar: a search that finds nothing offers the closest real name.* |
 | **Cross-platform** | Feature parity — Win, macOS, Linux. Same query DSL, same UI, same on-disk index format. |
-| **Privacy** | Zero outbound calls. The index never leaves the machine. No telemetry, no AI services, no account. |
+| **Privacy** | No telemetry, no AI services, no account. The index never leaves the machine; on its own the app goes online only to ask whether there is a newer version, and that can be switched off. |
 | **Light + dark themes** | System (default) / Light / Dark, live-switching, both pre-built into the token set. |
 | **Full settings dialog** | Modeled on *Everything*'s Options panel — left-tree nav, right detail pane, OK / Cancel / Apply — with cross-OS volume detection (NTFS / ReFS / APFS / HFS+ / ext4 / Btrfs / ZFS / XFS / F2FS), per-volume journal settings, lens controls, network panel, theme picker. |
 
-The combination is the moat. *Everything* solves filename search for one OS. Freally solves filename + content + audio + fuzzy across three.
+The combination is the moat. *Everything* solves filename search for one OS. Freally Sourcerer solves filename + content + audio + properties + fuzzy across three.
 
 ---
 
 ## Brand mark — the icon
 
-The *Everything* icon is an instantly-recognizable cyan magnifying-glass on a dark square. Freally's icon is intentionally a **sibling** of that mark — same magnifying-glass silhouette, same centered composition — but in **soft baby blue (`#89CFF0`)** instead of *Everything*'s deeper cyan. That's the entire delta: same icon family, lighter / friendlier shade, signals *"this is the Everything family, and it's for every operating system."*
-
-| Spec | Value |
-|---|---|
-| Silhouette | Same magnifying-glass as *Everything* — circular lens, diagonal handle going down-right, centered composition |
-| Lens / handle | `#89CFF0` baby blue · highlight `#C8E8F8` · bevel shadow `#5FA8CD` |
-| Canvas | `#0E1116` dark, rounded square (~22% corner radius) |
-| Detail | Subtle white reflection arc on the upper-left of the lens (no other embellishments) |
-| Delivery | `.icns` (macOS), `.ico` (Windows), Hicolor PNG-set (Linux), SVG master |
-
-The icon is *not* a parody of *Everything* — it is a respectful sibling. Launch communications credit voidtools generously and explicitly position Freally as *"the next Everything, for every OS,"* not as a replacement or competitor.
+A magnifying glass in **Freally green** (`#79d920`, the family's one accent) on a near-black rounded square, a white reflection arc on its lens. The masters are `images/freally-main.png` and `.jpg`; every size the app and its installers carry (`.ico` on Windows, `.icns` on macOS, the hicolor PNG set on Linux) is cut from them.
 
 ---
 
@@ -156,7 +147,7 @@ The icon is *not* a parody of *Everything* — it is a respectful sibling. Launc
 └──────────────────────────┘    └──────────────────────────────────────────┘
 ```
 
-A single `freally-indexd` daemon owns the on-disk index, subscribes to the OS journal, and runs the extractor pipeline. The Tauri 2 + Svelte 5 UI, the `freally` CLI, and the optional HTTPS API server are thin clients over the same query engine.
+A single `freally-indexd` daemon owns the on-disk index, subscribes to the OS journal, and runs the extractor pipeline. The Tauri 2 + Svelte 5 UI and the `freally` CLI are thin clients over the same query engine, and so will be the HTTPS API server (planned, off by default). The installer carries all three programs.
 
 The full crate boundary map lives in `docs/ARCHITECTURE.md`, which is not
 tracked in this repository.
@@ -165,30 +156,9 @@ tracked in this repository.
 
 ## Status
 
-Freally is in active phased development. The Must-Have feature gate closed at
-**v0.23.0** (Aug 3, 2026), and the current release is **v0.23.1** (Aug 19, 2026) —
-a patch that repairs four faults that shipped silently in it. Installers for
-Windows, macOS and Linux are on the
-[releases page](https://github.com/MikesRuthless12/freally-sourcerer/releases/latest);
-what changed in each is in [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
+The current release is **v0.23.2** (19 August 2026), built and tagged; the next, **v0.24.0** (the property lens for pictures and videos, landed and proven), is being finished. A version that is done is built and tagged, never a download: **there are no downloads before version 1.0.0**, and none is offered anywhere.
 
-- [x] Phase 0 — Cross-platform scaffold
-- [x] Phase 1 — NTFS USN journal subscriber (Windows)
-- [x] Phase 2 — FSEvents journal subscriber (macOS)
-- [x] Phase 3 — inotify + fanotify journal subscriber (Linux)
-- [x] Phase 4 — Index core (Tantivy + custom name index + SQLite WAL)
-- [x] Phase 5 — Filename lens
-- [x] Phase 6 — Filename similarity lens
-- [x] Phase 7 — Format extractor framework
-- [x] Phase 8 — Document extractors (plain-text + Markdown, PDF, Office docx/xlsx/pptx, source code in 32 languages, archive peek, JSON/CSV/YAML)
-- [x] Phase 9 — Audio extractor (symphonia decode + EBU R128 LUFS / true peak / silence / dynamic range; `lufs:` / `codec:` / `length:` / `rate:` / `silence:` / `dr:` query modifiers)
-- [x] Phase 10 — Query language + parser (hardened recursive-descent parser; `--strict-everything` mode; `name:` / `audio:` / `content:` / `similar:` lens prefixes; AND-children selectivity reorder + lens-routing optimizer; `parse_to_report` IPC with per-token spans + multi-error reporting; 300+ voidtools regression queries + 200+ Freally-DSL queries)
-- [x] Phase 11 — Search UI / the magic moment (Tauri 2 + Svelte 5 desktop app: search bar with live tokenization + parse-error pill; lens-grouped results with drag-resize columns + saved profiles; quick-filter palette; bookmarks dropdown + organize dialog; first-run wizard; light/dark/system theme system; PRD §8.28 menu bar — full Everything-equivalent — both as macOS native menu and in-window menu on Win/Linux; PRD §8.29 status bar with all 7 segments + theme pip; preview pane + thumbnail column; global hotkey; `freally://` URL protocol; mock IPC layer that Phase 12 swaps for real `freally-indexd` RPC)
-- [x] Phase 12 — Settings + real daemon IPC + custom-extractor framework + 18-locale i18n (`freally-rpc` length-prefixed JSON-RPC over UDS / named pipe with peer-uid / SDDL-DACL auth; `freally-indexd` library + binary refactor with `IndexdService` dispatching every PRD §8.30 method; `apps/freally-ui/src-tauri` rewired as RPC client — `commands/canned.rs` deleted; 26-panel Settings dialog wires every (E) and (+) control through `SettingsDialogModel`; `crates/freally-extractor-host` wasmtime sandbox + crash-counter trust state; `freally` CLI as second client of the same transport; full i18n pass — 18 locales translated into native languages, English-first combobox, live RTL flip for Arabic)
-- [ ] Phase 13 — Performance + cross-platform packaging + auto-update
-- [ ] Phase 14 — public launch
-
-See [`docs/CHANGELOG.md`](docs/CHANGELOG.md) for per-phase notes.
+Where every version stands, done and still to come, is on the site: [the road to 1.0](https://freallyproducts.com/freally-sourcerer/). What changed in each is in [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 
 ---
 
@@ -309,7 +279,7 @@ measure the cap.
 
 ## Building from source
 
-> Freally's source is licensed for viewing only. See [`LICENSE.md`](LICENSE.md) before building or running. No redistribution rights are granted.
+> Freally Sourcerer's source is private, and licensed for viewing only. See [`LICENSE.md`](LICENSE.md) before building or running. No redistribution rights are granted.
 
 **Prerequisites**
 
@@ -336,13 +306,13 @@ pnpm install
 pnpm tauri build --debug
 ```
 
-CI runs the same flow on `windows-latest`, `macos-14`, and `ubuntu-22.04` for every push and PR.
+CI runs on the owner's machine, never on a push: `npm run ci:local` (every gate on Windows) and `npm run ci:linux` (the same gates in a Linux container, Docker Desktop). macOS is checked on a Mac.
 
 ---
 
 ## Privacy
 
-Zero outbound network calls by default. Freally never sends your filesystem layout — the index never leaves your machine. The HTTPS API server is opt-in. Auto-update is the single, opt-out exception.
+There is no telemetry, and nothing about your files or your searches is sent anywhere: the index never leaves your machine. On its own the app goes online for one thing, to ask whether there is a newer version (once a day unless you change it, and you can switch it off). The HTTPS API server, when it comes, is opt-in and off by default.
 
 Bug reports are offered only when the app fails or crashes: a **Report** button opens Freally Sourcerer's report page in your browser, showing exactly what the report carries (where in the app it failed, the version and your OS, with your home folder written `~`). The app sends nothing itself, and nothing is sent unless you send it from that page.
 
@@ -353,7 +323,7 @@ is not tracked in this repository.
 
 ## Languages
 
-Freally ships in 18 languages. The entire UI — menu bar, status bar, settings dialog (every panel), first-run wizard, preview pane, bookmarks — switches live when the locale is changed in **Settings → Locale**. Arabic automatically flips the layout to right-to-left.
+Freally Sourcerer ships in 18 languages. The entire UI — menu bar, status bar, settings dialog (every panel), first-run wizard, preview pane, bookmarks — switches live when the locale is changed in **Settings → Locale**. Arabic automatically flips the layout to right-to-left.
 
 | Locale | Language | Native name |
 |---|---|---|
@@ -376,14 +346,13 @@ Freally ships in 18 languages. The entire UI — menu bar, status bar, settings 
 | `ko` | Korean | 한국어 |
 | `zh-CN` | Chinese (Simplified) | 简体中文 |
 
-All 18 locale files live at `locales/<code>/freally.ftl` and stay in lockstep on key set — a CI test (`tests/unit/i18n.test.ts`) fails the build if any locale drifts. Community translations for additional locales are welcome via PR; per-locale status is tracked in `docs/I18N_TODO.md`, which is not part of this
-repository.
+All 18 locale files live at `locales/<code>/freally.ftl` and stay in lockstep on key set — a CI test (`tests/unit/i18n.test.ts`) fails the build if any locale drifts. Per-locale status is tracked in `docs/I18N_TODO.md`, which is not part of this repository.
 
 ---
 
 ## License
 
-**All Rights Reserved — Mike Weaver.** Freally is proprietary software. You may not copy, distribute, modify, or re-host this work without prior written permission. See [`LICENSE.md`](LICENSE.md) for the full notice. Contributions are not actively solicited; any submission is governed by the assignment clause in `LICENSE.md`.
+**All Rights Reserved — Mike Weaver.** Freally Sourcerer is proprietary software, free to use today; future versions may be sold. You may not copy, distribute, modify, or re-host this work without prior written permission. See [`LICENSE.md`](LICENSE.md) for the full notice. Contributions are not actively solicited; any submission is governed by the assignment clause in `LICENSE.md`. Permission requests and licensing questions: freallyproducts@gmail.com.
 
 Compiled binaries include third-party libraries under their original permissive licences (MIT / Apache-2.0 / BSD / ISC / CC0 / Unlicense / Unicode / Zlib / MPL-2.0). AGPL, GPL, SSPL, BUSL, CC-BY-NC, and CC-BY-SA dependencies are hard-banned by the project's `cargo-deny` policy. See [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
 
@@ -396,7 +365,7 @@ Compiled binaries include third-party libraries under their original permissive 
 | [`LICENSE.md`](LICENSE.md) | All Rights Reserved — Mike Weaver proprietary licence (DRAFT) |
 | [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) | Third-party dependency attributions |
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Keep-a-Changelog release notes |
-| [`docs/documentation.html`](https://mikesruthless12.github.io/freally-sourcerer/documentation.html) | Full user documentation |
+| [Documentation](https://freallyproducts.com/freally-sourcerer/documentation.html) | Full user documentation, on the site |
 | [`docs/EVERYTHING_MIGRATION_GUIDE.md`](docs/EVERYTHING_MIGRATION_GUIDE.md) | Coming from voidtools' Everything — what transfers, what is new, what will surprise you |
 | [`docs/MENU_REFERENCE.md`](docs/MENU_REFERENCE.md) | Every menu item and its shortcut — generated from the menu spec |
 
@@ -407,4 +376,4 @@ links resolved for nobody.
 
 ---
 
-*Freally is © 2026 Mike Weaver. "Freally" and the Freally magnifying-glass mark are trade-marks of Mike Weaver. *Everything* is a trade-mark of voidtools, used here only as a comparator.*
+*Freally Sourcerer is © 2026 Mike Weaver. "Freally" and the Freally magnifying-glass mark are trade-marks of Mike Weaver. *Everything* is a trade-mark of voidtools, used here only as a comparator.*
