@@ -450,9 +450,12 @@ fn cases() -> Vec<Case> {
             q: "name:report",
             shape: Child("report"),
         },
+        // One path with a space in it, as voidtools reads it (Build 6:
+        // until then the lexer split it at the space, `path:"Program` and
+        // `Files"`, which matched nothing).
         Case {
             q: "path:\"Program Files\"",
-            shape: AndOf(2),
+            shape: Path("Program Files"),
         },
         Case {
             q: "parent:Music child:song",

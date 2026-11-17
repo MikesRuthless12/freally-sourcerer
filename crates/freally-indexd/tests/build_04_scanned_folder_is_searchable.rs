@@ -549,3 +549,73 @@ fn the_kinds_narrow_a_regex_search_without_joining_its_pattern() {
         ]
     );
 }
+
+/// Build 6, TASK-034 (SRC-N16): a song's tags answer `artist:`, `album:`,
+/// `title:`, `genre:`, `year:` and `track:` over the wire, from an MP3's
+/// ID3v2 tag, as the app's search sends them.
+#[test]
+fn music_tags_answer_over_the_wire() {
+    fn frame(id: &[u8; 4], text: &str) -> Vec<u8> {
+        let mut body = vec![0u8];
+        body.extend_from_slice(text.as_bytes());
+        let mut f = id.to_vec();
+        f.extend_from_slice(&(body.len() as u32).to_be_bytes());
+        f.extend_from_slice(&[0, 0]);
+        f.extend(body);
+        f
+    }
+    let tag: Vec<u8> = [
+        frame(b"TPE1", "Ada Lovelace"),
+        frame(b"TALB", "Analytical"),
+        frame(b"TIT2", "Note G"),
+        frame(b"TCON", "Electronic"),
+        frame(b"TYER", "1843"),
+        frame(b"TRCK", "7/12"),
+    ]
+    .concat();
+    let n = tag.len() as u32;
+    let mut mp3 = b"ID3\x03\x00\x00".to_vec();
+    mp3.extend_from_slice(&[
+        (n >> 21) as u8 & 0x7f,
+        (n >> 14) as u8 & 0x7f,
+        (n >> 7) as u8 & 0x7f,
+        n as u8 & 0x7f,
+    ]);
+    mp3.extend(tag);
+    for _ in 0..4 {
+        let mut f = vec![0u8; 417];
+        f[..4].copy_from_slice(&[0xFF, 0xFB, 0x90, 0x00]);
+        mp3.extend(f);
+    }
+    let files = tempdir().unwrap();
+    std::fs::write(files.path().join("srcfx-note-g.mp3"), mp3).unwrap();
+    std::fs::write(files.path().join("srcfx-untagged.txt"), b"no tags here").unwrap();
+    let found = over_the_wire(
+        "music",
+        files.path(),
+        2,
+        false,
+        &[
+            "srcfx artist:lovelace",
+            "srcfx album:analytical",
+            "srcfx title:\"note g\"",
+            "srcfx genre:electronic",
+            "srcfx year:1843",
+            "srcfx track:>5",
+            "srcfx artist:babbage",
+        ],
+    );
+    let song = vec!["srcfx-note-g.mp3".to_string()];
+    assert_eq!(
+        found,
+        vec![
+            song.clone(),
+            song.clone(),
+            song.clone(),
+            song.clone(),
+            song.clone(),
+            song,
+            vec![]
+        ]
+    );
+}

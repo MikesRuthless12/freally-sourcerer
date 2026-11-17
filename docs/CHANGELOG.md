@@ -8,6 +8,17 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 
+- **[all platforms]** **Music tags are searchable.** `artist:`, `album:`,
+  `album-artist:`, `title:`, `genre:`, `year:`, `track:` and `composer:`
+  find songs by their tags: ID3 in MP3, Vorbis comments in FLAC, Ogg and
+  Opus, the tags of M4A, and the INFO list of WAV, read from the file's
+  header without playing it. `artist:lovelace year:1843` works as you
+  would expect, and an MP3's numbered genres, like `(17)`, read as their
+  names. Settings › Lenses › Properties has a new group, music, to turn
+  them off.
+- **[all platforms]** **`length:` answers for a song from its header** when
+  the header states it, so a long recording is found at once instead of
+  after the audio lens has measured all of it.
 - **[all platforms]** **Help › About › Third-party notices** credits every
   library and package Sourcerer is built on, each with its licence, its
   authors and its home, written from what actually ships and checked at
@@ -31,6 +42,9 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- **[all platforms]** **A value in quotes keeps its spaces.**
+  `path:"C:\Program Files"` and `title:"note g"` were split at the space
+  and found nothing; they now read as one value, as in Everything.
 - **[all platforms]** **A password-protected PDF no longer says it has 0
   pages.** Without its password its pages and its details cannot be read, so
   the property lens now says nothing about it at all.

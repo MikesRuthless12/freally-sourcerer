@@ -184,7 +184,7 @@ window.FREALLY_SEARCH_INDEX = [
  {
   "url": "changelog.html#unreleased-added",
   "heading": "Added",
-  "text": "[all platforms] Help › About › Third-party notices credits every library and package Sourcerer is built on, each with its licence, its authors and its home, written from what actually ships and checked at every build."
+  "text": "[all platforms] Music tags are searchable. artist: , album: , album-artist: , title: , genre: , year: , track: and composer: find songs by their tags: ID3 in MP3, Vorbis comments in FLAC, Ogg and Opus, the tags of M4A, and the INFO list of WAV, read from the file's header without playing it. artist:lovelace year:1843 works as you would expect, and an MP3's numbered genres, like (17) , read as their names. Settings › Lenses › Properties has a new group, music, to turn them off. [all platforms] length: answers for a song from its header when the header states it, so a long recording is found at once instead of after the audio lens has measured all of it. [all platforms] Help › About › Third-party notices credits every library and package Sourcerer is built on, each with its licence, its authors and its home, written from what actually ships and checked at every build."
  },
  {
   "url": "changelog.html#unreleased-changed",
@@ -194,7 +194,7 @@ window.FREALLY_SEARCH_INDEX = [
  {
   "url": "changelog.html#unreleased-fixed",
   "heading": "Fixed",
-  "text": "[all platforms] A password-protected PDF no longer says it has 0 pages. Without its password its pages and its details cannot be read, so the property lens now says nothing about it at all. [Windows] A program with no signature is now signature:unsigned , never invalid . Windows' own check refused some unsigned programs outright, and the refusal was read as a signature that had failed. [all platforms] Privacy Mode now always turns the property lens off. With settings saved before the property lens existed, switching Privacy Mode on left the lens reading inside files. v0.24.0 2026-11-17 Build 4 · Property lens: images and video"
+  "text": "[all platforms] A value in quotes keeps its spaces. path:\"C:\\Program Files\" and title:\"note g\" were split at the space and found nothing; they now read as one value, as in Everything. [all platforms] A password-protected PDF no longer says it has 0 pages. Without its password its pages and its details cannot be read, so the property lens now says nothing about it at all. [Windows] A program with no signature is now signature:unsigned , never invalid . Windows' own check refused some unsigned programs outright, and the refusal was read as a signature that had failed. [all platforms] Privacy Mode now always turns the property lens off. With settings saved before the property lens existed, switching Privacy Mode on left the lens reading inside files. v0.24.0 2026-11-17 Build 4 · Property lens: images and video"
  },
  {
   "url": "changelog.html#0-24-0-2026-11-17-build-4-property-lens-images-and-video-changed",

@@ -31,7 +31,8 @@ export type PropertyGroup =
   | "archive"
   | "font"
   | "email"
-  | "sqlite";
+  | "sqlite"
+  | "music";
 
 export interface PropertySpec {
   /** DSL key, column id suffix, and JSON key in `QueryHit.props`. */
@@ -53,7 +54,8 @@ export const PROPERTY_GROUPS: PropertyGroup[] = [
   "archive",
   "font",
   "email",
-  "sqlite"
+  "sqlite",
+  "music"
 ];
 
 export const PROPERTIES: PropertySpec[] = [
@@ -140,7 +142,15 @@ export const PROPERTIES: PropertySpec[] = [
   { key: "table-count", kind: "int", group: "sqlite" },
   { key: "table-names", kind: "text", group: "sqlite" },
   { key: "column-names", kind: "text", group: "sqlite" },
-  { key: "row-count", kind: "int", group: "sqlite" }
+  { key: "row-count", kind: "int", group: "sqlite" },
+  // SRC-N16 — music tags (Build 6). A song's title is `title`, above.
+  { key: "artist", kind: "text", group: "music" },
+  { key: "album-artist", kind: "text", group: "music" },
+  { key: "album", kind: "text", group: "music" },
+  { key: "genre", kind: "text", group: "music" },
+  { key: "year", kind: "int", group: "music" },
+  { key: "track", kind: "int", group: "music" },
+  { key: "composer", kind: "text", group: "music" }
 ];
 
 const BY_KEY = new Map(PROPERTIES.map((p) => [p.key, p]));

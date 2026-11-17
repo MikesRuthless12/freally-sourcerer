@@ -24,6 +24,7 @@ pub(crate) mod exif;
 pub(crate) mod font;
 pub(crate) mod image;
 pub(crate) mod link;
+pub(crate) mod music;
 pub(crate) mod package;
 pub(crate) mod signature;
 pub mod sqlite;
@@ -95,6 +96,8 @@ pub enum Format {
     Eml,
     Mbox,
     Sqlite,
+    /// MP3, FLAC, Ogg, Opus, M4A, WAV, AIFF: the tags (SRC-N16).
+    Audio,
 }
 
 impl Format {
@@ -120,6 +123,7 @@ impl Format {
             Format::Font => PropertyGroup::Font,
             Format::Eml | Format::Mbox => PropertyGroup::Email,
             Format::Sqlite => PropertyGroup::Sqlite,
+            Format::Audio => PropertyGroup::Music,
         }
     }
 }
@@ -156,6 +160,8 @@ pub fn format_for_ext(ext: &str) -> Option<Format> {
         "eml" | "emlx" | "mht" => Format::Eml,
         "mbox" | "mbx" => Format::Mbox,
         "db" | "sqlite" | "sqlite3" | "db3" => Format::Sqlite,
+        "mp3" | "flac" | "ogg" | "oga" | "opus" | "m4a" | "m4b" | "wav" | "wave" | "aif"
+        | "aiff" | "aifc" => Format::Audio,
         _ => return None,
     })
 }
@@ -276,6 +282,7 @@ pub(crate) fn extract_routed(
         Format::Font => font::extract(path, opts),
         Format::Eml | Format::Mbox => email::extract(path, format, opts),
         Format::Sqlite => sqlite::extract(path, opts),
+        Format::Audio => music::extract(path, opts),
     };
 
     match found {
@@ -306,6 +313,10 @@ mod tests {
         assert_eq!(format_for_ext("mkv"), Some(Format::Matroska));
         assert_eq!(format_for_ext("docx"), Some(Format::Ooxml));
         assert_eq!(format_for_ext("txt"), None);
+        // SRC-N16: the tagged audio formats.
+        for ext in ["mp3", "FLAC", "m4a", "opus", "wav", "aiff"] {
+            assert_eq!(format_for_ext(ext), Some(Format::Audio), "{ext}");
+        }
     }
 
     #[test]
@@ -323,11 +334,13 @@ mod tests {
             Format::Font,
             Format::Eml,
             Format::Sqlite,
+            Format::Audio,
         ] {
             let _ = f.budget_group();
         }
         assert_eq!(Format::Heif.budget_group(), PropertyGroup::Image);
         assert_eq!(Format::Sqlite.budget_group(), PropertyGroup::Sqlite);
+        assert_eq!(Format::Audio.budget_group(), PropertyGroup::Music);
     }
 
     #[test]

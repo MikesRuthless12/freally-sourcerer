@@ -1819,6 +1819,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sevenz-rust2",
+ "symphonia",
  "tar",
  "thiserror 2.0.21",
  "tracing",

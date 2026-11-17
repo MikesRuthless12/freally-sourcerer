@@ -35,6 +35,7 @@ pub enum PropertyGroup {
     Font,
     Email,
     Sqlite,
+    Music,
 }
 
 impl PropertyGroup {
@@ -50,6 +51,7 @@ impl PropertyGroup {
         PropertyGroup::Font,
         PropertyGroup::Email,
         PropertyGroup::Sqlite,
+        PropertyGroup::Music,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -65,6 +67,7 @@ impl PropertyGroup {
             PropertyGroup::Font => "font",
             PropertyGroup::Email => "email",
             PropertyGroup::Sqlite => "sqlite",
+            PropertyGroup::Music => "music",
         }
     }
 
@@ -257,6 +260,18 @@ properties! {
     TableNames       => "table-names",       Text,  Sqlite;
     ColumnNames      => "column-names",      Text,  Sqlite;
     RowCount         => "row-count",         Int,   Sqlite;
+
+    // ---- SRC-N16: music tags (Build 6, TASK-034) -----------------
+    // A song's title is `title`, the key documents use: one Title
+    // column for both. It stays in the Document group, so switching
+    // Documents off hides song titles too.
+    Artist           => "artist",            Text,  Music;
+    AlbumArtist      => "album-artist",      Text,  Music;
+    Album            => "album",             Text,  Music;
+    Genre            => "genre",             Text,  Music;
+    Year             => "year",              Int,   Music;
+    Track            => "track",             Int,   Music;
+    Composer         => "composer",          Text,  Music;
 }
 
 impl PropertyId {

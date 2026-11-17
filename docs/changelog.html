@@ -61,6 +61,8 @@
 <h2 class="release__head" data-i18n-html="changelog.69c6a54708de"><span class="release__meta"><span class="release__ver">Unreleased</span></span></h2>
 <h3 id="unreleased-added" data-i18n-html="changelog.6b02e0d363a4">Added</h3>
 <ul>
+<li data-i18n-html="changelog.14fd600a1a74"><strong>[all platforms]</strong> <strong>Music tags are searchable.</strong> <code>artist:</code>, <code>album:</code>, <code>album-artist:</code>, <code>title:</code>, <code>genre:</code>, <code>year:</code>, <code>track:</code> and <code>composer:</code> find songs by their tags: ID3 in MP3, Vorbis comments in FLAC, Ogg and Opus, the tags of M4A, and the INFO list of WAV, read from the file's header without playing it. <code>artist:lovelace year:1843</code> works as you would expect, and an MP3's numbered genres, like <code>(17)</code>, read as their names. Settings › Lenses › Properties has a new group, music, to turn them off.</li>
+<li data-i18n-html="changelog.89a4d33cfb46"><strong>[all platforms]</strong> <strong><code>length:</code> answers for a song from its header</strong> when the header states it, so a long recording is found at once instead of after the audio lens has measured all of it.</li>
 <li data-i18n-html="changelog.76b048429a4b"><strong>[all platforms]</strong> <strong>Help › About › Third-party notices</strong> credits every library and package Sourcerer is built on, each with its licence, its authors and its home, written from what actually ships and checked at every build.</li>
 </ul>
 <h3 id="unreleased-changed" data-i18n-html="changelog.2a6141e43be0">Changed</h3>
@@ -71,6 +73,7 @@
 </ul>
 <h3 id="unreleased-fixed" data-i18n-html="changelog.1246fc93bca0">Fixed</h3>
 <ul>
+<li data-i18n-html="changelog.d24ad201fc36"><strong>[all platforms]</strong> <strong>A value in quotes keeps its spaces.</strong> <code>path:&quot;C:\Program Files&quot;</code> and <code>title:&quot;note g&quot;</code> were split at the space and found nothing; they now read as one value, as in Everything.</li>
 <li data-i18n-html="changelog.5654df724f99"><strong>[all platforms]</strong> <strong>A password-protected PDF no longer says it has 0 pages.</strong> Without its password its pages and its details cannot be read, so the property lens now says nothing about it at all.</li>
 <li data-i18n-html="changelog.9565fafb5575"><strong>[Windows]</strong> <strong>A program with no signature is now <code>signature:unsigned</code>, never <code>invalid</code>.</strong> Windows' own check refused some unsigned programs outright, and the refusal was read as a signature that had failed.</li>
 <li data-i18n-html="changelog.3bcd58b0e1a1"><strong>[all platforms]</strong> <strong>Privacy Mode now always turns the property lens off.</strong> With settings saved before the property lens existed, switching Privacy Mode on left the lens reading inside files.</li>

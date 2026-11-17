@@ -47,6 +47,16 @@ zstd = "0.13"
 sevenz-rust2 = "0.21"
 # SRC-N15 SQLite peek. Same `bundled` build `freally-index` links.
 rusqlite = { version = "0.43", features = ["bundled"] }
+# SRC-N16, music tags: the audio lens's own reader (freally-audio), so no
+# new crate. Its probe reads headers and tags and never decodes here.
+symphonia = { version = "0.5", default-features = false, features = [
+    "flac",
+    "isomp4",
+    "mp3",
+    "ogg",
+    "wav",
+    "aiff",
+] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = [

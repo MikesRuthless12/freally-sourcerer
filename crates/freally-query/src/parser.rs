@@ -268,6 +268,18 @@ pub(crate) fn tokenize(s: &str) -> Result<Vec<Token>, ParseError> {
             && bytes[i] != b'('
             && bytes[i] != b')'
         {
+            // A modifier's value in quotes, `path:"C:\Program Files"`, runs
+            // to its closing quote, spaces and parens included (voidtools'
+            // Everything reads it so); the quotes stay in the lexeme and
+            // `classify_word` takes them off.
+            if bytes[i] == b'"' && i > start && bytes[i - 1] == b':' {
+                let close = bytes[i + 1..]
+                    .iter()
+                    .position(|&c| c == b'"')
+                    .ok_or(ParseError::UnexpectedEof { pos: i })?;
+                i += close + 2;
+                continue;
+            }
             i += 1;
         }
         let lex = std::str::from_utf8(&bytes[start..i])
@@ -490,6 +502,12 @@ fn classify_word(lex: &str, pos: usize, opts: ParseOpts) -> Result<QueryNode, Pa
     if let Some(colon_idx) = lex.find(':') {
         let key = &lex[..colon_idx];
         let val = &lex[colon_idx + 1..];
+        // `key:"a value"`: the lexer kept the quotes so the value's spaces
+        // survived; the value is what is between them.
+        let val = val
+            .strip_prefix('"')
+            .and_then(|v| v.strip_suffix('"'))
+            .unwrap_or(val);
         let plain_key = !key.is_empty() && key.chars().all(|c| c.is_ascii_alphabetic() || c == '_');
         if plain_key || is_hyphenated_modifier(key) || is_anchored_modifier(key) {
             // "regex" is a textual escape into a regex term, not a modifier.
@@ -1568,6 +1586,38 @@ mod tests {
             QueryNode::Text(TextPattern::Literal(l)) => assert_eq!(l, "final draft.docx"),
             n => panic!("unexpected: {n:?}"),
         }
+    }
+
+    /// Build 6 (found by TASK-034's over-the-wire test): a modifier's value
+    /// in quotes keeps its spaces, as voidtools' Everything reads
+    /// `path:"C:\Program Files"`. The lexer split it at the space, so the
+    /// value kept a stray quote and matched nothing.
+    #[test]
+    fn a_quoted_modifier_value_keeps_its_spaces() {
+        match pp(r#"path:"C:\Program Files""#).root() {
+            QueryNode::Modifier(m) => match &m.kind {
+                ModifierKind::Path(p) => assert_eq!(p, r"C:\Program Files"),
+                k => panic!("unexpected: {k:?}"),
+            },
+            n => panic!("unexpected: {n:?}"),
+        }
+        match pp(r#"title:"note g" ext:mp3"#).root() {
+            QueryNode::And(parts) => {
+                assert_eq!(parts.len(), 2, "{parts:?}");
+                match &parts[0] {
+                    QueryNode::Modifier(m) => match &m.kind {
+                        ModifierKind::Property(p) => {
+                            assert!(format!("{p:?}").contains("\"note g\""), "{p:?}")
+                        }
+                        k => panic!("unexpected: {k:?}"),
+                    },
+                    n => panic!("unexpected: {n:?}"),
+                }
+            }
+            n => panic!("unexpected: {n:?}"),
+        }
+        // An unclosed quote is a half-typed query, said as one.
+        assert!(parse(r#"path:"C:\Program"#).is_err());
     }
 
     #[test]

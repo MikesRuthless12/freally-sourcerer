@@ -66,6 +66,23 @@ test("a message's headers answer from: and attachment-count: @property-mail", as
   expect(await found(page, "srcfx attachment-count:1")).toEqual(["srcfx-engine-letter.eml"]);
 });
 
+test("a song's tags answer artist:, album:, title:, genre:, year: and track: @property-music", async ({
+  window: page
+}) => {
+  // Build 6, TASK-034: an MP3's ID3 tag, read from the header, never decoded.
+  const song = ["srcfx-note-g.mp3"];
+  expect(await found(page, "srcfx artist:lovelace")).toEqual(song);
+  expect(await found(page, "srcfx album:analytical")).toEqual(song);
+  // A quoted value keeps its space (found by the task's own test).
+  expect(await found(page, 'srcfx title:"note g"')).toEqual(song);
+  // ID3v1's numbered genre, (17), reads as its name.
+  expect(await found(page, "srcfx genre:rock")).toEqual(song);
+  expect(await found(page, "srcfx year:1843")).toEqual(song);
+  expect(await found(page, "srcfx track:7")).toEqual(song);
+  expect(await found(page, "srcfx composer:babbage")).toEqual(song);
+  expect(await found(page, "srcfx artist:babbage")).toEqual([]);
+});
+
 test("a video's duration answers property:duration @video-duration", async ({ window: page }) => {
   // twelve seconds: under a minute, and not over one
   expect(await found(page, "srcfx ext:mp4 property:duration<60")).toEqual(["srcfx-clip.mp4"]);

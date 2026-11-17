@@ -37,6 +37,8 @@ export const FIXTURE = {
   launcher: 'srcfx-old-launcher.desktop',
   // Mail (Build 5, TASK-016): `from:`, `attachment-count:`.
   mail: 'srcfx-engine-letter.eml',
+  // Music (Build 6, TASK-034): an MP3's ID3 tag, `artist:` and the rest.
+  song: 'srcfx-note-g.mp3',
 };
 
 /** A message with one attachment, its bytes never decoded to answer. */
@@ -200,6 +202,25 @@ function mp4(seconds) {
   return Buffer.concat([box('ftyp', ftyp), box('moov', box('mvhd', mvhd))]);
 }
 
+/** An MP3: an ID3v2.3 tag of text frames, then four silent MPEG-1 Layer III
+ *  frames (128 kb/s, 44.1 kHz, 417 bytes each). Nothing in it plays. */
+function mp3(frames) {
+  const tag = Buffer.concat(
+    Object.entries(frames).map(([id, text]) => {
+      const body = Buffer.concat([Buffer.from([0]), Buffer.from(text, 'latin1')]);
+      const head = Buffer.alloc(10);
+      head.write(id, 0, 'latin1');
+      head.writeUInt32BE(body.length, 4);
+      return Buffer.concat([head, body]);
+    })
+  );
+  const n = tag.length;
+  const size = Buffer.from([(n >> 21) & 0x7f, (n >> 14) & 0x7f, (n >> 7) & 0x7f, n & 0x7f]);
+  const frame = Buffer.alloc(417);
+  frame.set([0xff, 0xfb, 0x90, 0x00]);
+  return Buffer.concat([Buffer.from('ID3\x03\x00\x00', 'latin1'), size, tag, frame, frame, frame, frame]);
+}
+
 /** Writes every fixture under `dir` (made fresh by the caller); answers `dir`. */
 export function writeFixtures(dir) {
   const files = {
@@ -218,6 +239,15 @@ export function writeFixtures(dir) {
     [FIXTURE.x64Exe]: pe(0x8664),
     [FIXTURE.archive]: zip({ 'one.txt': 'alpha\n', 'two.txt': 'bravo\n', 'three.txt': 'charlie\n' }),
     [FIXTURE.mail]: EML,
+    [FIXTURE.song]: mp3({
+      TPE1: 'Ada Lovelace',
+      TALB: 'Analytical',
+      TIT2: 'Note G',
+      TCON: '(17)',
+      TYER: '1843',
+      TRCK: '7/12',
+      TCOM: 'Charles Babbage',
+    }),
     // A launcher whose program is gone: a local path, so it is checked.
     // Quoted, as the format asks of a path with spaces (the leg's folder
     // has them: unquoted, Exec stopped at the first, and a file of that
