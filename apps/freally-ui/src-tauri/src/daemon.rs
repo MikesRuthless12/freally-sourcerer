@@ -226,16 +226,28 @@ impl Daemon {
 
     /// Convenience: clone the client and run a closure that uses it on
     /// the daemon's runtime.
+    ///
+    /// `#[track_caller]`: an error that is the indexer's own failure — not
+    /// a refusal of what was asked — is kept as a reportable fault at the
+    /// line that made this call ([`crate::report::indexer_failed`]). The
+    /// error comes back unchanged, so the words a command shows are the
+    /// words the fault was kept under.
+    #[track_caller]
     pub fn call<P, R>(&self, method: &'static str, params: P) -> Result<R, freally_rpc::RpcError>
     where
         P: serde::Serialize + Send + 'static,
         R: for<'de> serde::Deserialize<'de> + Send + 'static,
     {
+        // Taken here, not inside the closure below: a closure is not
+        // `#[track_caller]`, so its own location would be this file's.
+        let at = std::panic::Location::caller();
         let client = self.client.clone();
         self.runtime
             .block_on(async move { client.call(method, params).await })
+            .inspect_err(|error| crate::report::indexer_failed(error, at))
     }
 
+    #[track_caller]
     pub fn call_void<P>(&self, method: &'static str, params: P) -> Result<(), freally_rpc::RpcError>
     where
         P: serde::Serialize + Send + 'static,
@@ -350,4 +362,18 @@ pub fn install(daemon: Arc<Daemon>) {
 
 pub fn get() -> Option<Arc<Daemon>> {
     DAEMON.get().cloned()
+}
+
+/// What every command answers before the daemon is up — while it boots,
+/// and for good if the boot failed. The TS side retries on it.
+///
+/// One spelling, here: after a failed boot these are the words a
+/// reportable fault is kept under ([`crate::report::indexer_not_started`]),
+/// so a command that wrote them its own way would show an error no page
+/// could find a report for.
+pub const NOT_READY: &str = "daemon not initialized";
+
+/// The daemon, or [`NOT_READY`] as the command's error.
+pub fn require() -> Result<Arc<Daemon>, String> {
+    get().ok_or_else(|| NOT_READY.to_string())
 }

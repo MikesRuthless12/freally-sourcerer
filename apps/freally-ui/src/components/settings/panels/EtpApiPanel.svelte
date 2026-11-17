@@ -4,14 +4,18 @@
   import Checkbox from "../controls/Checkbox.svelte";
   import NumberInput from "../controls/NumberInput.svelte";
   import { t } from "../../../lib/i18n/t";
+  import ReportButton from "../../common/ReportButton.svelte";
 
   let busy = $state(false);
   let toast = $state("");
+  /** The backend's own words behind a failure, for its Report button. */
+  let failure = $state<string | null>(null);
 
   async function startStop() {
     if (busy) return;
     busy = true;
     toast = "";
+    failure = null;
     try {
       if (networkStore.status.api_running) {
         await networkStore.stopApi();
@@ -22,9 +26,11 @@
       }
     } catch (e) {
       toast = `Failed: ${e}`;
+      failure = String(e);
     } finally {
       busy = false;
-      setTimeout(() => (toast = ""), 3000);
+      // A failure stays until the next press: it may carry a Report button.
+      if (!failure) setTimeout(() => !failure && (toast = ""), 3000);
     }
   }
 </script>
@@ -42,7 +48,7 @@
   <Checkbox id="api-legacy-ftp" label={t("settings-net-legacy-ftp")}
     checked={networkStore.legacyFtp}
     onChange={(v) => (networkStore.legacyFtp = v)} />
-  {#if toast}<p class="toast">{toast}</p>{/if}
+  {#if toast}<p class="toast">{toast}<ReportButton message={failure} /></p>{/if}
 </Section>
 
 <style>

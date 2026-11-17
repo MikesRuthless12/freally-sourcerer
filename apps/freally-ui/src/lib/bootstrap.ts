@@ -295,7 +295,7 @@ function registerHandlers() {
       toastStore.show(t("toast-file-list-opened", { name: fileListStore.label, count }));
     } catch (e) {
       console.warn("[cmd] file.open_file_list:", e);
-      toastStore.error(t("toast-file-list-open-failed", { error: String(e) }));
+      toastStore.error(t("toast-file-list-open-failed", { error: String(e) }), e);
     }
   });
   registry.register("file.close_file_list", async () => {
@@ -334,7 +334,7 @@ function registerHandlers() {
       );
     } catch (e) {
       console.warn("[cmd] file.export_results:", e);
-      toastStore.error(t("toast-export-failed", { error: String(e) }));
+      toastStore.error(t("toast-export-failed", { error: String(e) }), e);
     }
   });
   registry.register("file.export_index_bundle", async () => {
@@ -380,7 +380,7 @@ function registerHandlers() {
       toastStore.show(t("ops-toast-undone", { count: moved }));
       await resultsStore.run(queryStore.source);
     } else if (opsStore.error) {
-      toastStore.error(opsStore.error);
+      toastStore.error(opsStore.error, opsStore.error);
     }
   });
   registry.register("edit.redo", async () => {
@@ -389,7 +389,7 @@ function registerHandlers() {
       toastStore.show(t("ops-toast-redone", { count: moved }));
       await resultsStore.run(queryStore.source);
     } else if (opsStore.error) {
-      toastStore.error(opsStore.error);
+      toastStore.error(opsStore.error, opsStore.error);
     }
   });
   registry.register("edit.copy_to_folder", async () => {
@@ -696,7 +696,6 @@ function registerHandlers() {
     });
   }
   registry.register("help.about", async () => dialogsStore.open("about"));
-  registry.register("help.report_bug", async () => dialogsStore.open("bug_report"));
   // TASK-UP1 — this used to open the releases page in a browser, which
   // told the user nothing about the copy they are running. It opens the
   // Updates panel, which asks the updater and can install from there.

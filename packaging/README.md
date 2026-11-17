@@ -79,7 +79,7 @@ Two things a reviewer will raise:
   the copyright holder.
 
 The manifest has not been built. Before submitting, run
-`flatpak-builder --force-clean build packaging/flatpak/io.mikeweaver.freally.yml`
+`flatpak-builder --force-clean build packaging/flatpak/com.freallyproducts.sourcerer.yml`
 on a Linux machine and confirm the app launches.
 
 ### Snap Store → `snapcraft.io`

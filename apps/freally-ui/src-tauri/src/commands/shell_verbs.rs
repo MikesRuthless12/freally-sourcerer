@@ -15,7 +15,33 @@ use super::command_approvals;
 use super::files::MAX_CLIPBOARD_BYTES;
 use super::known_paths::{KnownPaths, Provenance};
 use super::settings::SettingsStore;
-use crate::shell_actions::{self, AppHandler, CustomCommand};
+use crate::report;
+use crate::shell_actions::{self, AppHandler, CustomCommand, ShellError};
+
+/// A shell verb's outcome, as the command answers it.
+///
+/// ⛔ The OS failing at what the app asked of it (`Os`, `Io`) is kept as a
+/// reportable fault ([`report::faults::OS_FAILED`]), at the verb that asked
+/// (`#[track_caller]`). What the OS simply has not got — no handler, no
+/// terminal, no parent folder — or a handler that is not this file's is an
+/// answer, not a fault.
+#[track_caller]
+fn os_result<T>(result: shell_actions::Result<T>) -> Result<T, String> {
+    // Taken here: the closure below is not `#[track_caller]`.
+    let at = std::panic::Location::caller();
+    result.map_err(|error| {
+        let words = error.to_string();
+        match error {
+            ShellError::Os(_) | ShellError::Io(_) => {
+                report::fault_at(report::faults::OS_FAILED, words, at)
+            }
+            ShellError::NoHandlers
+            | ShellError::UnknownHandler(_)
+            | ShellError::NoParent
+            | ShellError::NoTerminal { .. } => words,
+        }
+    })
+}
 
 // ---------- SRC-M04 ----------------------------------------------------
 
@@ -35,7 +61,7 @@ pub async fn open_with(
     known: State<'_, KnownPaths>,
 ) -> Result<(), String> {
     let p = known.verify(&path, Provenance::QueryHit)?;
-    shell_actions::open_with(&p, &handler_id).map_err(|e| e.to_string())
+    os_result(shell_actions::open_with(&p, &handler_id))
 }
 
 // ---------- SRC-M05 ----------------------------------------------------
@@ -63,7 +89,9 @@ pub async fn copy_file_contents(
     let bytes = std::fs::read(&p).map_err(|e| e.to_string())?;
     let text = String::from_utf8(bytes)
         .map_err(|_| "file is not UTF-8 text — use Copy as File instead".to_string())?;
-    app.clipboard().write_text(text).map_err(|e| e.to_string())
+    app.clipboard()
+        .write_text(text)
+        .map_err(|e| report::fault(report::faults::OS_FAILED, e.to_string()))
 }
 
 /// Copy the files themselves, as OS clipboard file objects, so pasting
@@ -74,7 +102,7 @@ pub async fn copy_files_as_objects(
     known: State<'_, KnownPaths>,
 ) -> Result<(), String> {
     let verified = known.verify_all(&paths, Provenance::QueryHit)?;
-    shell_actions::copy_files_to_clipboard(&verified).map_err(|e| e.to_string())
+    os_result(shell_actions::copy_files_to_clipboard(&verified))
 }
 
 /// How a multi-selection path list is written to the clipboard.
@@ -169,7 +197,9 @@ pub async fn copy_path_list(
 ) -> Result<(), String> {
     let verified = known.verify_all(&paths, Provenance::QueryHit)?;
     let text = format_path_list(&verified, style);
-    app.clipboard().write_text(text).map_err(|e| e.to_string())
+    app.clipboard()
+        .write_text(text)
+        .map_err(|e| report::fault(report::faults::OS_FAILED, e.to_string()))
 }
 
 // ---------- SRC-M06 ----------------------------------------------------
@@ -177,7 +207,7 @@ pub async fn copy_path_list(
 #[tauri::command]
 pub async fn open_terminal_here(path: String, known: State<'_, KnownPaths>) -> Result<(), String> {
     let p = known.verify(&path, Provenance::QueryHit)?;
-    shell_actions::open_terminal_here(&p).map_err(|e| e.to_string())
+    os_result(shell_actions::open_terminal_here(&p))
 }
 
 /// Run one of the user's configured commands against a result.
@@ -215,12 +245,15 @@ pub async fn run_custom_command(
     }
     // `spawn_blocking`: the approval both reads a file and parks on a native
     // modal that a user can leave open for minutes. Doing that on the async
-    // runtime holds one of its workers for the whole time.
+    // runtime holds one of its workers for the whole time. A panic in it is
+    // one the app survives: `catching` answers with the words its report was
+    // kept under.
     let for_approval = command.clone();
-    let approved =
-        tauri::async_runtime::spawn_blocking(move || approve_program_blocking(&app, &for_approval))
-            .await
-            .map_err(|e| e.to_string())??;
+    let approved = tauri::async_runtime::spawn_blocking(move || {
+        report::catching(|| approve_program_blocking(&app, &for_approval))
+    })
+    .await
+    .map_err(|e| e.to_string())???;
     if !approved {
         // Not an error the user needs to see twice — they just declined.
         return Ok(());
@@ -282,6 +315,33 @@ fn configured_command(settings: &SettingsStore, id: &str) -> Option<CustomComman
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::report::{global, tests::made};
+
+    /// ⛔ The OS failing at a verb is the app's failure, at the verb that
+    /// asked; what the OS has not got is an answer.
+    #[test]
+    fn the_os_failing_is_a_fault_at_the_verb_and_what_it_lacks_is_not() {
+        let failed = ShellError::Os("the OS refused a report test".into());
+        let line = line!() + 1;
+        let words = os_result::<()>(Err(failed)).unwrap_err();
+        let fault = made(&words);
+        assert_eq!(fault.facts.error_type, report::faults::OS_FAILED);
+        assert!(
+            fault
+                .facts
+                .location
+                .starts_with(&format!("src/commands/shell_verbs.rs:{line}:")),
+            "{}",
+            fault.facts.location
+        );
+
+        let lacking = ShellError::NoTerminal {
+            tried: "a report test's own terminals".into(),
+        };
+        let words = os_result::<()>(Err(lacking)).unwrap_err();
+        assert_eq!(global().find(&words), None, "an answer");
+        assert_eq!(os_result(Ok(7)), Ok(7));
+    }
 
     fn paths() -> Vec<PathBuf> {
         vec![

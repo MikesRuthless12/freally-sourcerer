@@ -4,7 +4,7 @@ use crate::daemon;
 
 #[tauri::command]
 pub fn excludes_get() -> Result<freally_rpc::ExcludeRules, String> {
-    let daemon = daemon::get().ok_or_else(|| "daemon not initialized".to_string())?;
+    let daemon = daemon::require()?;
     daemon
         .call("excludes.get", serde_json::Value::Null)
         .map_err(|e| e.to_string())
@@ -12,7 +12,7 @@ pub fn excludes_get() -> Result<freally_rpc::ExcludeRules, String> {
 
 #[tauri::command]
 pub fn excludes_set(rules: freally_rpc::ExcludeRules) -> Result<(), String> {
-    let daemon = daemon::get().ok_or_else(|| "daemon not initialized".to_string())?;
+    let daemon = daemon::require()?;
     daemon
         .call_void(
             "excludes.set",

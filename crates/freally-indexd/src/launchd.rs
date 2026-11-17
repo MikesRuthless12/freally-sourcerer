@@ -9,7 +9,7 @@
 //!   `freally_indexd::installed` for why that is worth saying out loud.
 //!
 //! The plist lives at
-//! `~/Library/LaunchAgents/io.mikeweaver.freally.indexd.plist` and the
+//! `~/Library/LaunchAgents/com.freallyproducts.sourcerer.indexd.plist` and the
 //! agent runs as the logged-in user, never root. fanotify-style elevation
 //! is a Linux concern (Phase 3); macOS doesn't need it for the
 //! per-user FSEvents stream.
@@ -21,7 +21,12 @@ use std::process::Command;
 
 use anyhow::{Context, Result};
 
-const SERVICE_LABEL: &str = "io.mikeweaver.freally.indexd";
+const SERVICE_LABEL: &str = "com.freallyproducts.sourcerer.indexd";
+
+/// The label releases up to 0.23.2 registered under, before the app's id moved
+/// to com.freallyproducts (owner, 2026-10-02). `install` and `uninstall` both
+/// take it down first, so an upgraded Mac never runs two agents over one index.
+const LEGACY_LABELS: &[&str] = &["io.mikeweaver.freally.indexd"];
 
 /// Installs the launchd user agent. Idempotent: if the plist already
 /// exists it's overwritten and `launchctl load -w` is rerun. The agent
@@ -35,6 +40,7 @@ pub fn install(binary_override: Option<&str>) -> Result<()> {
         .canonicalize()
         .with_context(|| format!("canonicalize binary path `{}`", binary.display()))?;
 
+    remove_legacy_agents();
     let plist_path = plist_path()?;
     let logs_dir = home()?.join("Library").join("Logs").join("Freally");
     std::fs::create_dir_all(&logs_dir)
@@ -74,6 +80,7 @@ pub fn install(binary_override: Option<&str>) -> Result<()> {
 
 /// Removes the launchd registration. Idempotent over a missing plist.
 pub fn uninstall() -> Result<()> {
+    remove_legacy_agents();
     let plist_path = plist_path()?;
     if !plist_path.exists() {
         println!(
@@ -146,10 +153,40 @@ pub fn run_as_service() -> Result<()> {
 }
 
 fn plist_path() -> Result<PathBuf> {
+    plist_path_for(SERVICE_LABEL)
+}
+
+fn plist_path_for(label: &str) -> Result<PathBuf> {
     Ok(home()?
         .join("Library")
         .join("LaunchAgents")
-        .join(format!("{SERVICE_LABEL}.plist")))
+        .join(format!("{label}.plist")))
+}
+
+/// Unloads and deletes any agent registered under a [`LEGACY_LABELS`] label.
+/// Best-effort and quiet when there is none; a failure is printed, never fatal,
+/// because the new agent must still be installable.
+fn remove_legacy_agents() {
+    for label in LEGACY_LABELS {
+        let Ok(path) = plist_path_for(label) else {
+            return;
+        };
+        if !path.exists() {
+            continue;
+        }
+        let _ = Command::new("/bin/launchctl")
+            .arg("unload")
+            .arg("-w")
+            .arg(&path)
+            .status();
+        match std::fs::remove_file(&path) {
+            Ok(()) => println!("Removed the old launchd agent `{label}`."),
+            Err(e) => eprintln!(
+                "warning: could not remove the old launchd agent `{}`: {e}",
+                path.display()
+            ),
+        }
+    }
 }
 
 fn home() -> Result<PathBuf> {
@@ -222,7 +259,7 @@ mod tests {
             Path::new("/usr/local/bin/freally-indexd"),
             Path::new("/Users/me/Library/Logs/Freally"),
         );
-        assert!(plist.contains("<string>io.mikeweaver.freally.indexd</string>"));
+        assert!(plist.contains("<string>com.freallyproducts.sourcerer.indexd</string>"));
         assert!(plist.contains("<key>RunAtLoad</key>"));
         assert!(plist.contains("<key>KeepAlive</key>"));
         assert!(plist.contains("<true/>"));
@@ -253,7 +290,9 @@ mod tests {
         let path = plist_path().unwrap();
         assert_eq!(
             path,
-            PathBuf::from("/tmp/test-home/Library/LaunchAgents/io.mikeweaver.freally.indexd.plist")
+            PathBuf::from(
+                "/tmp/test-home/Library/LaunchAgents/com.freallyproducts.sourcerer.indexd.plist"
+            )
         );
         unsafe {
             match prior {

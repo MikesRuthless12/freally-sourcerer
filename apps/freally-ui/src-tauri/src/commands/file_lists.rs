@@ -18,6 +18,7 @@ use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
 
 use super::known_paths::KnownPaths;
+use crate::report;
 
 /// Refuse to import a file larger than this. An `.efu` of a full 5M-file
 /// volume is roughly 500 MB; anything past this cap is not a file list
@@ -101,9 +102,11 @@ pub async fn file_list_export(
     known.whitelist_user_chosen(&path_str);
 
     let format = FileListFormat::from_path(&path_str);
-    let text = filelist::export(&hits, format).map_err(|e| e.to_string())?;
+    let text = filelist::export(&hits, format)
+        .map_err(|e| report::fault(report::faults::EXPORT_FAILED, e.to_string()))?;
     let written = written_count(&text, format, hits.len());
-    std::fs::write(&target, text.as_bytes()).map_err(|e| e.to_string())?;
+    std::fs::write(&target, text.as_bytes())
+        .map_err(|e| report::fault(report::faults::EXPORT_FAILED, e.to_string()))?;
     Ok(ExportSummary {
         saved: true,
         written,

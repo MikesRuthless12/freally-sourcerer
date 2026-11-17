@@ -9,7 +9,8 @@
   import { invoke } from "@tauri-apps/api/core";
   import type { LogsAndDebugSettings } from "../../../lib/ipc/types";
   import { t } from "../../../lib/i18n/t";
-  import { dialogsStore } from "../../../lib/stores/dialogs.svelte";
+  import { crashStore } from "../../../lib/stores/report.svelte";
+  import { forceCrash as forceTestCrash, simulateCrash as keepTestCrash } from "../../../lib/ipc/report";
 
   function patch(p: Partial<LogsAndDebugSettings>) {
     settingsStore.patch({ logs_and_debug: { ...settingsStore.state.logs_and_debug, ...p } });
@@ -35,18 +36,19 @@
     }
   }
 
-  // TASK-BR1 drills. The crash → relaunch → offer loop is otherwise only
+  // TASK-BR1's drills, kept for the signed report ("Report this", owner
+  // 2026-10-01). The crash → relaunch → offer loop is otherwise only
   // exercised by a real crash, which is a poor moment to discover that
-  // the offer never appears.
+  // the offer never appears. Only in a build that can report: without a
+  // report key nothing is kept, so the buttons would do nothing.
   //
-  // The simulate button keeps the session: it writes a clearly-labelled
-  // fake crash file and returns, so the report dialog can be opened
-  // against it from Help → Report a Bug. The force button drills the
-  // whole loop and therefore really does exit.
+  // The simulate button keeps the session: it keeps a clearly-labelled
+  // test crash and the banner offers it at once. The force button drills
+  // the whole loop and therefore really does exit.
   async function simulateCrash() {
     try {
-      await invoke("bug_report_simulate_crash");
-      dialogsStore.open("bug_report");
+      await keepTestCrash();
+      await crashStore.refresh();
     } catch (e) {
       console.warn("simulate crash report failed", e);
     }
@@ -58,7 +60,7 @@
   // reach a user who has not gone looking for it. No catch either — the
   // command does not return.
   async function forceCrash() {
-    await invoke("bug_report_force_crash");
+    await forceTestCrash();
   }
 </script>
 
@@ -85,10 +87,12 @@
   <button type="button" onclick={exportBundle}>{t("settings-logs-export-bundle")}</button>
 </Section>
 
-<Section title={t("logs-crash-drills")}>
-  <button type="button" onclick={simulateCrash}>{t("logs-simulate-crash")}</button>
-  <button type="button" onclick={forceCrash}>{t("logs-force-crash")}</button>
-</Section>
+{#if crashStore.offered}
+  <Section title={t("logs-crash-drills")}>
+    <button type="button" onclick={simulateCrash}>{t("logs-simulate-crash")}</button>
+    <button type="button" onclick={forceCrash}>{t("logs-force-crash")}</button>
+  </Section>
+{/if}
 
 <style>
   h1 { margin: 0 0 4px; font-size: 18px; color: var(--text-primary); }

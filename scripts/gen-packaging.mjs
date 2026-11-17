@@ -28,7 +28,11 @@ const out = join(repoRoot, "packaging");
 
 const REPO = "MikesRuthless12/freally-sourcerer";
 const IDENT = "MikeWeaver.FreallySourcerer";
-const APP_ID = "io.mikeweaver.freally";
+// The company's domain reversed (owner, 2026-10-02: "move all of them to
+// com.freallyproducts"). LEGACY_APP_ID is what releases up to 0.23.2 used;
+// the cask's uninstall and zap clean both.
+const APP_ID = "com.freallyproducts.sourcerer";
+const LEGACY_APP_ID = "io.mikeweaver.freally";
 const PRODUCT = "Freally Sourcerer";
 const PUBLISHER = "Mike Weaver";
 const HOMEPAGE = `https://github.com/${REPO}`;
@@ -268,15 +272,21 @@ write(
   # The indexer is a separate long-lived process with its own per-user
   # state. Leaving it running after an uninstall keeps a stale index alive
   # and a LaunchAgent pointing at a binary that is gone.
-  uninstall quit:      "${APP_ID}",
-            launchctl: "${APP_ID}.indexd"
+  uninstall quit:      ["${APP_ID}", "${LEGACY_APP_ID}"],
+            launchctl: ["${APP_ID}.indexd", "${LEGACY_APP_ID}.indexd"]
 
   zap trash: [
     "~/Library/Application Support/freally",
+    "~/Library/Application Support/${APP_ID}",
+    "~/Library/Application Support/${LEGACY_APP_ID}",
     "~/Library/Caches/${APP_ID}",
+    "~/Library/Caches/${LEGACY_APP_ID}",
     "~/Library/LaunchAgents/${APP_ID}.indexd.plist",
+    "~/Library/LaunchAgents/${LEGACY_APP_ID}.indexd.plist",
     "~/Library/Preferences/${APP_ID}.plist",
+    "~/Library/Preferences/${LEGACY_APP_ID}.plist",
     "~/Library/Saved Application State/${APP_ID}.savedState",
+    "~/Library/Saved Application State/${LEGACY_APP_ID}.savedState",
   ]
 end
 `,
@@ -353,7 +363,7 @@ write(
   <id>${APP_ID}</id>
   <name>${PRODUCT}</name>
   <summary>${SHORT}</summary>
-  <developer id="io.mikeweaver">
+  <developer id="com.freallyproducts">
     <name>${PUBLISHER}</name>
   </developer>
   <metadata_license>CC0-1.0</metadata_license>

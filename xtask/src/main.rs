@@ -4,7 +4,8 @@
 //!   - i18n-lint: verify every locale file has the same keys as the English source.
 //!   - third-party-notices: (Phase 0 stub) regenerate THIRD-PARTY-NOTICES.md.
 //!   - icon-build: render the SVG master to .ico / .icns / Hicolor PNG set.
-//!   - release: (Phase 0 stub) wire the release pipeline in Phase 13.
+//!   - release: the release build (`pnpm tauri build`), with the bug-report
+//!     key from `~/.freally-bugs/keys.json` (`cmd/release.rs`).
 //!   - gen-fixture: build a synthetic Freally index for the Phase-5
 //!     filename-lens bench / smoke runs.
 
@@ -37,7 +38,7 @@ enum Cmd {
         #[arg(long)]
         assets: Option<PathBuf>,
     },
-    /// (Stub) Phase 0 placeholder; release pipeline lands in Phase 13.
+    /// Build the release installers, with the bug-report key in them.
     Release,
     /// Generate a synthetic Freally index for Phase-5 perf runs.
     GenFixture {

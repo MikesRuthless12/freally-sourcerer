@@ -21,8 +21,8 @@
   import QuickLook from "./components/preview/QuickLook.svelte";
   import { bootstrap } from "./lib/bootstrap";
   import { dialogsStore } from "./lib/stores/dialogs.svelte";
-  import BugReportDialog from "./components/dialogs/BugReportDialog.svelte";
-  import { context as bugReportContext } from "./lib/ipc/bugreport";
+  import CrashBanner from "./components/CrashBanner.svelte";
+  import { crashStore } from "./lib/stores/report.svelte";
   import { checkOnLaunch } from "./lib/stores/updates.svelte";
   import { settingsStore } from "./lib/stores/settings.svelte";
   import { queryStore } from "./lib/stores/query.svelte";
@@ -30,30 +30,23 @@
 
   onMount(() => {
     void bootstrap();
-    // TASK-BR1 — if the last run left a crash report behind, offer it.
-    // An offer, not a send: the dialog shows the exact text and every
-    // submit button opens a draft the user reads first.
+    // "Report this" (owner, 2026-10-01) — if the last run left a crash
+    // behind, the banner offers to report it. An offer, not a send:
+    // Report opens the signed report page, where the person decides.
     //
-    // Runs alongside bootstrap rather than after it: the dialog only
+    // Runs alongside bootstrap rather than after it: the banner only
     // needs the window, which `onMount` already guarantees, and waiting
     // for the daemon to boot would leave a crash unacknowledged for the
-    // ten-odd seconds a canonical-store replay takes. Failure is
-    // swallowed because a bug reporter that breaks the app it reports on
-    // is worse than one that stays quiet.
+    // ten-odd seconds a canonical-store replay takes. `refresh` never
+    // rejects: a reporter that breaks the app it reports on is worse than
+    // one that stays quiet.
     void (async () => {
-      let hasPendingCrash = false;
-      try {
-        const ctx = await bugReportContext();
-        hasPendingCrash = !!ctx.pendingCrash;
-        if (hasPendingCrash) dialogsStore.open("bug_report");
-      } catch (e) {
-        console.warn("[bugreport] pending-crash check failed:", e);
-      }
-      // TASK-UP1 — the launch check, which stands down when a crash
-      // report is already claiming the dialog slot. Being asked to update
-      // by the app that just crashed on you, before it acknowledges the
-      // crash, reads as the app ignoring what happened.
-      await checkOnLaunch(hasPendingCrash);
+      const crash = await crashStore.refresh();
+      // TASK-UP1 — the launch check, which stands down while a crash is
+      // being offered. Being asked to update by the app that just crashed
+      // on you, before it acknowledges the crash, reads as the app
+      // ignoring what happened.
+      await checkOnLaunch(crash !== null);
     })();
   });
 
@@ -87,6 +80,7 @@
 
 <div class="app">
   <MenuBar />
+  <CrashBanner />
   <SearchBar />
   <RefineBar />
   <QuickFiltersPalette />
@@ -121,10 +115,6 @@
 />
 <PermissionHealthDialog
   open={dialogsStore.active === "permission_health"}
-  onClose={() => dialogsStore.close()}
-/>
-<BugReportDialog
-  open={dialogsStore.active === "bug_report"}
   onClose={() => dialogsStore.close()}
 />
 <ResultContextMenu />

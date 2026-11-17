@@ -65,15 +65,19 @@ pub fn network_stop_api() -> Result<(), String> {
     daemon_call_void("network.stop_api", serde_json::Value::Null)
 }
 
+/// `#[track_caller]`: an indexer fault names the command that asked, not this line.
+#[track_caller]
 fn daemon_call<T>(method: &'static str, params: serde_json::Value) -> Result<T, String>
 where
     T: for<'de> serde::Deserialize<'de> + Send + 'static,
 {
-    let daemon = daemon::get().ok_or_else(|| "daemon not initialized".to_string())?;
+    let daemon = daemon::require()?;
     daemon.call(method, params).map_err(|e| e.to_string())
 }
 
+/// `#[track_caller]`: an indexer fault names the command that asked, not this line.
+#[track_caller]
 fn daemon_call_void(method: &'static str, params: serde_json::Value) -> Result<(), String> {
-    let daemon = daemon::get().ok_or_else(|| "daemon not initialized".to_string())?;
+    let daemon = daemon::require()?;
     daemon.call_void(method, params).map_err(|e| e.to_string())
 }

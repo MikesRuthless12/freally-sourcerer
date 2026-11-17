@@ -20,6 +20,11 @@ interface Toast {
   id: number;
   message: string;
   tone: ToastTone;
+  /** The backend's own words behind an error toast, for the Report
+   *  button ("Report this", owner 2026-10-01): Rust is asked whether
+   *  they were the app's failure. The message is a translated sentence
+   *  around them, which Rust never saw. */
+  cause?: string;
 }
 
 class ToastStore {
@@ -27,14 +32,25 @@ class ToastStore {
   private nextId = 1;
   private timer: ReturnType<typeof setTimeout> | null = null;
 
-  show(message: string, tone: ToastTone = "info") {
+  show(message: string, tone: ToastTone = "info", cause?: string) {
     if (this.timer !== null) clearTimeout(this.timer);
-    this.current = { id: this.nextId++, message, tone };
+    this.current = { id: this.nextId++, message, tone, cause };
     this.timer = setTimeout(() => this.dismiss(), AUTO_DISMISS_MS);
   }
 
-  error(message: string) {
-    this.show(message, "error");
+  /** An error toast. `cause` is what was caught — `String(cause)` is
+   *  what the backend said, and what a Report button asks about. */
+  error(message: string, cause?: unknown) {
+    this.show(message, "error", cause === undefined ? undefined : String(cause));
+  }
+
+  /** Keep the current toast until it is dismissed or replaced: one
+   *  offering a Report button must not vanish under the pointer. */
+  keep() {
+    if (this.timer !== null) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
   }
 
   dismiss() {

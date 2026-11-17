@@ -411,7 +411,7 @@ class SettingsStore {
       // console nobody was reading. The dialog went on showing the value
       // the user had just chosen, so there was nothing to notice.
       console.warn("[settings] flush failed:", e);
-      toastStore.error(t("toast-settings-save-failed", { error: String(e) }));
+      toastStore.error(t("toast-settings-save-failed", { error: String(e) }), e);
     }
   }
 
@@ -423,7 +423,7 @@ class SettingsStore {
       // is — rethrowing here would double-toast the common path, and
       // swallowing it silently is what the line above is about.
       console.warn("[settings] settings.apply daemon round-trip failed:", e);
-      toastStore.error(t("toast-settings-save-failed", { error: String(e) }));
+      toastStore.error(t("toast-settings-save-failed", { error: String(e) }), e);
     }
   }
 
@@ -435,7 +435,7 @@ class SettingsStore {
       // values on screen with no message reads as "these *are* the
       // defaults".
       console.warn("[settings] reset failed:", e);
-      toastStore.error(t("toast-settings-reset-failed", { error: String(e) }));
+      toastStore.error(t("toast-settings-reset-failed", { error: String(e) }), e);
     }
   }
 

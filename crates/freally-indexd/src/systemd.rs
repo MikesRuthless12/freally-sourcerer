@@ -15,8 +15,8 @@
 //! The unit lives at `~/.config/systemd/user/freally-indexd.service`
 //! and runs as the logged-in user, never root. The optional fanotify
 //! upgrade is brokered by polkit (action
-//! `io.mikeweaver.freally.elevate`); see `polkit/io.mikeweaver.
-//! freally.policy` for the policy file the installer drops at
+//! `com.freallyproducts.sourcerer.elevate`); see
+//! `polkit/com.freallyproducts.sourcerer.policy` for the policy file the installer drops at
 //! `/usr/share/polkit-1/actions/`.
 
 #![cfg(target_os = "linux")]

@@ -6,13 +6,14 @@
 //! `src/lib/ipc/types.ts` is stable across the swap; `commands/` types
 //! mirror that contract byte-for-byte.
 
-pub mod bugreport;
 pub mod commands;
 pub mod daemon;
 pub mod hotkey;
+mod identity;
 pub mod menu_spec;
 pub mod native_menu;
 pub mod preview;
+pub mod report;
 pub mod shell_actions;
 pub mod updates;
 pub mod url_protocol;
@@ -116,6 +117,13 @@ pub fn run() {
 
     kill_other_freally_instances();
 
+    // The identifier moved to com.freallyproducts.sourcerer (owner,
+    // 2026-10-02: "move all of them to com.freallyproducts"). Its folder holds
+    // settings and the whole index, so it moves to the new name now: after
+    // the old copies are gone, before the builder makes the new folders. See
+    // `identity.rs`.
+    identity::migrate_identifier_folders();
+
     tauri::Builder::default()
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_deep_link::init())
@@ -126,6 +134,15 @@ pub fn run() {
         .plugin(tauri_plugin_os::init())
         .setup(|app| {
             let handle = app.handle();
+            // "Report this" (owner, 2026-10-01) — keep a crash for the next
+            // launch, in a build that can report one. Chained onto the
+            // tracing hook installed before the builder, and installed here
+            // rather than there because the folder comes from
+            // `app_data_root`: a panicking thread cannot ask Tauri for a
+            // path while it is dying. First in setup, so the daemon's boot
+            // thread below is covered — a panic there is one the app
+            // survives, and `report` makes it a fault, not a crash.
+            report::keep_crashes(commands::settings::app_data_root(handle).join("crash-reports"));
             // Free signed auto-updater (ed25519/minisign). Desktop-only —
             // the updater plugin has no mobile target, so guard the
             // registration. Endpoints + pubkey live in tauri.conf.json;
@@ -147,28 +164,32 @@ pub fn run() {
             // canonical-store replay would trip Windows' GUI watchdog and
             // kill the process before any HWND is created.
             // Commands that route through the daemon check
-            // `daemon::get()` and surface a "daemon not ready" error
-            // until the background boot finishes; the TS side retries.
+            // `daemon::require()` and surface `daemon::NOT_READY` until the
+            // background boot finishes; the TS side retries.
+            //
+            // A boot that fails leaves every command saying that for good,
+            // so the failure is kept as a reportable fault under those
+            // words: the next error the person sees offers the report.
             let boot_handle = handle.clone();
             std::thread::Builder::new()
                 .name("freally-daemon-boot".into())
-                .spawn(move || match daemon::Daemon::boot(&boot_handle) {
-                    Ok(d) => {
-                        daemon::install(Arc::new(d));
-                        tracing::info!("freally daemon ready");
-                    }
-                    Err(e) => tracing::error!(error = %e, "daemon boot failed"),
-                })
+                .spawn(
+                    move || match report::catching(|| daemon::Daemon::boot(&boot_handle)) {
+                        Ok(Ok(d)) => {
+                            daemon::install(Arc::new(d));
+                            tracing::info!("freally daemon ready");
+                        }
+                        Ok(Err(e)) => {
+                            tracing::error!(error = %e, "daemon boot failed");
+                            report::indexer_not_started(&format!("{e:#}"));
+                        }
+                        Err(panicked) => {
+                            tracing::error!(error = %panicked, "daemon boot panicked");
+                            report::indexer_not_started(&panicked);
+                        }
+                    },
+                )
                 .expect("failed to spawn daemon-boot thread");
-
-            // TASK-BR1 — chain the crash-capturing hook onto the tracing
-            // one installed before the builder. It has to happen here
-            // rather than there because the crash directory comes from
-            // `app_data_root`, and a panicking thread cannot ask Tauri
-            // for a path while it is dying.
-            bugreport::install_panic_hook(
-                commands::settings::app_data_root(handle).join("crash-reports"),
-            );
 
             app.manage(BookmarksStore::new(handle));
             app.manage(SettingsStore::new(handle));
@@ -194,14 +215,16 @@ pub fn run() {
             app_exit,
             // Version + portable-mode status, read from the process.
             commands::app_env::app_environment,
-            // TASK-BR1 — opt-in anonymous bug reporting. Every one of
-            // these ends at a draft the user submits; nothing sends.
-            bugreport::bug_report_context,
-            bugreport::bug_report_preview,
-            bugreport::bug_report_submit,
-            bugreport::bug_report_clear_crash,
-            bugreport::bug_report_simulate_crash,
-            bugreport::bug_report_force_crash,
+            // "Report this" (owner, 2026-10-01) — a fault the person was
+            // shown, or a crash, opened as a signed report page in their
+            // browser. Nothing here sends anything.
+            report::report_offered,
+            report::report_find,
+            report::report_open,
+            report::report_pending,
+            report::report_kept_crash,
+            report::report_simulate_crash,
+            report::report_force_crash,
             // TASK-UP1 — check reports, install acts. Split so that
             // looking never commits you to installing.
             updates::updates_check,

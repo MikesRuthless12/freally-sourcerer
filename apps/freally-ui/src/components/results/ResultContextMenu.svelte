@@ -67,7 +67,7 @@
     try {
       await fn();
     } catch (e) {
-      toastStore.error(t("verb-failed", { verb: label, error: String(e) }));
+      toastStore.error(t("verb-failed", { verb: label, error: String(e) }), e);
     }
   }
 

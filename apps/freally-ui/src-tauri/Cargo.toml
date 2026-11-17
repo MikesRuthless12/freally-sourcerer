@@ -50,6 +50,17 @@ base64 = "0.22"
 # query executor uses, so "it matches here" means "it will match there".
 regex = "1"
 image = { version = "0.25", default-features = false, features = ["png"] }
+# The signed bug report every Freally app shares (owner, 2026-10-01): the
+# facts, signed, as the product's report-page address, and the panic hook
+# that keeps a crash for the next launch. `src/report.rs` decides when one is
+# offered. It never sends anything — it asks the OS to open a page in the
+# person's browser. Freally MIDI Master's repository is private, so cargo
+# reaches it through the git CLI and the machine's credentials
+# (`.cargo/config.toml`).
+freally-report = { git = "https://github.com/MikesRuthless12/freally-midi-master", tag = "shared-v7", package = "freally-report" }
+# The OS folders the app id names a child of (`src/identity.rs`): the crate
+# Tauri's own path resolver uses, already in this tree through `tauri`.
+dirs = "6"
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.59", features = [

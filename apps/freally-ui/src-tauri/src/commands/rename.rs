@@ -324,7 +324,7 @@ pub struct UndoOutcome {
 }
 
 fn journal_entry(id: &str) -> Result<freally_rpc::OperationEntry, String> {
-    let daemon = daemon::get().ok_or_else(|| "daemon not initialized".to_string())?;
+    let daemon = daemon::require()?;
     let listing: serde_json::Value = daemon
         .call("ops.list", serde_json::Value::Null)
         .map_err(|e| e.to_string())?;
@@ -338,7 +338,7 @@ fn journal_entry(id: &str) -> Result<freally_rpc::OperationEntry, String> {
 }
 
 fn mark_undone(id: &str, undone: bool) -> Result<(), String> {
-    let daemon = daemon::get().ok_or_else(|| "daemon not initialized".to_string())?;
+    let daemon = daemon::require()?;
     daemon
         .call_void(
             "ops.set_undone",
@@ -392,7 +392,7 @@ pub fn ops_redo(id: String, known: State<'_, KnownPaths>) -> Result<UndoOutcome,
 
 #[tauri::command]
 pub fn ops_list() -> Result<serde_json::Value, String> {
-    let daemon = daemon::get().ok_or_else(|| "daemon not initialized".to_string())?;
+    let daemon = daemon::require()?;
     daemon
         .call("ops.list", serde_json::Value::Null)
         .map_err(|e| e.to_string())

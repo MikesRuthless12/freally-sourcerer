@@ -12,6 +12,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use super::known_paths::{KnownPaths, Provenance};
 use crate::preview;
+use crate::report;
 
 /// Every file-ops command goes through this gate. Rejects paths the
 /// daemon never returned — defense-in-depth against a compromised JS
@@ -56,7 +57,7 @@ pub async fn files_open(
     verify_readable(&path, &known)?;
     app.opener()
         .open_path(&path, None::<&str>)
-        .map_err(|e| e.to_string())
+        .map_err(|e| opener_failed(&path, e))
 }
 
 #[tauri::command]
@@ -72,7 +73,23 @@ pub async fn files_reveal(
         .unwrap_or_else(|| path.clone());
     app.opener()
         .open_path(&parent, None::<&str>)
-        .map_err(|e| e.to_string())
+        .map_err(|e| opener_failed(&parent, e))
+}
+
+/// The OS opener's `error` on `path`, as the command answers it.
+///
+/// ⛔ A reportable fault ([`report::faults::OS_FAILED`]) only while the file
+/// is still there: an opener that fails on a file deleted since the search
+/// found it is the file's news, not the app's failure. `#[track_caller]`:
+/// the report names the command that asked.
+#[track_caller]
+fn opener_failed(path: &str, error: impl std::fmt::Display) -> String {
+    let words = error.to_string();
+    if std::path::Path::new(path).exists() {
+        report::fault(report::faults::OS_FAILED, words)
+    } else {
+        words
+    }
 }
 
 /// SRC-M19 — hand the file to macOS's own Quick Look.
@@ -100,7 +117,12 @@ pub fn quick_look_native(path: String, known: State<'_, KnownPaths>) -> Result<(
             .stderr(std::process::Stdio::null())
             .spawn()
             .map(|_| ())
-            .map_err(|e| format!("could not start Quick Look: {e}"))
+            .map_err(|e| {
+                report::fault(
+                    report::faults::OS_FAILED,
+                    format!("could not start Quick Look: {e}"),
+                )
+            })
     }
     #[cfg(not(target_os = "macos"))]
     {
@@ -119,7 +141,7 @@ pub fn files_copy_path(
     }
     app.clipboard()
         .write_text(paths.join("\n"))
-        .map_err(|e| e.to_string())
+        .map_err(|e| report::fault(report::faults::OS_FAILED, e.to_string()))
 }
 
 #[tauri::command]
@@ -142,7 +164,7 @@ pub fn files_copy_name(
         .collect();
     app.clipboard()
         .write_text(names.join("\n"))
-        .map_err(|e| e.to_string())
+        .map_err(|e| report::fault(report::faults::OS_FAILED, e.to_string()))
 }
 
 #[tauri::command]
@@ -323,7 +345,9 @@ pub fn files_copy_text(text: String, app: AppHandle) -> Result<(), String> {
     if text.len() > MAX_CLIPBOARD_BYTES {
         return Err("text too large for clipboard".into());
     }
-    app.clipboard().write_text(text).map_err(|e| e.to_string())
+    app.clipboard()
+        .write_text(text)
+        .map_err(|e| report::fault(report::faults::OS_FAILED, e.to_string()))
 }
 
 /// Records a path the user pointed at *inside the app* — a selected
@@ -339,4 +363,34 @@ pub fn files_copy_text(text: String, app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub fn files_whitelist_user_chosen(path: String, known: State<'_, KnownPaths>) {
     known.add_frontend_asserted(&path);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::report::{global, tests::made};
+
+    /// ⛔ The opener failing on a file that is there is the app's failure,
+    /// at the command that asked; failing on one deleted since the search
+    /// found it is not.
+    #[test]
+    fn an_opener_failure_is_a_fault_only_while_the_file_is_there() {
+        let here = env!("CARGO_MANIFEST_DIR");
+        let line = line!() + 1;
+        let words = opener_failed(here, "the opener refused a report test");
+        let fault = made(&words);
+        assert_eq!(fault.facts.error_type, report::faults::OS_FAILED);
+        assert!(
+            fault
+                .facts
+                .location
+                .starts_with(&format!("src/commands/files.rs:{line}:")),
+            "{}",
+            fault.facts.location
+        );
+
+        let gone = "/no/such/file/for/a/report/test.txt";
+        let words = opener_failed(gone, "the opener refused a report test's ghost");
+        assert_eq!(global().find(&words), None, "the file's news");
+    }
 }

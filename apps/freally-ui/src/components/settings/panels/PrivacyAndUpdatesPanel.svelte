@@ -135,9 +135,7 @@
   <p class="muted">There is <strong>no telemetry and no analytics</strong> in Freally, and no
   toggle for them, per PRD §8.23 — nothing about your searches, files, or usage is collected
   or transmitted, ever.</p>
-  <p class="muted">Bug reports are <strong>opt-in and manual</strong>: Help → Report a Bug shows
-  you the exact anonymous text (app version and OS only) and opens a draft you read and send
-  yourself. Nothing is sent automatically and there is no server we run.</p>
+  <p class="muted">{t("settings-privacy-reports")}</p>
 </Section>
 
 <Section title={t("settings-privacy-network-policy")}>

@@ -62,6 +62,23 @@ pub enum ShellError {
 
 pub type Result<T> = std::result::Result<T, ShellError>;
 
+/// A Windows tool by its full System32 path.
+///
+/// `CreateProcessW` with a null application name searches the launching
+/// image's directory and the **current directory** before System32, and
+/// Rust's `Command` still searches the image's directory first. Portable
+/// mode is a supported shape here and puts this executable in user-writable
+/// places with a CWD the app never chose (a `freally://` launch, for one),
+/// so a planted `rundll32.exe` beside it would run as the user the moment
+/// they pressed Report.
+#[cfg(windows)]
+pub(crate) fn system32(exe: &str) -> PathBuf {
+    let root = std::env::var_os("SystemRoot")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(r"C:\Windows"));
+    root.join("System32").join(exe)
+}
+
 /// Applications registered to open `path`, in the OS's own preference
 /// order. An empty list is not an error — plenty of extensions have no
 /// registered handler at all.

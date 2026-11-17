@@ -23,14 +23,20 @@ cask "freally-sourcerer" do
   # The indexer is a separate long-lived process with its own per-user
   # state. Leaving it running after an uninstall keeps a stale index alive
   # and a LaunchAgent pointing at a binary that is gone.
-  uninstall quit:      "io.mikeweaver.freally",
-            launchctl: "io.mikeweaver.freally.indexd"
+  uninstall quit:      ["com.freallyproducts.sourcerer", "io.mikeweaver.freally"],
+            launchctl: ["com.freallyproducts.sourcerer.indexd", "io.mikeweaver.freally.indexd"]
 
   zap trash: [
     "~/Library/Application Support/freally",
+    "~/Library/Application Support/com.freallyproducts.sourcerer",
+    "~/Library/Application Support/io.mikeweaver.freally",
+    "~/Library/Caches/com.freallyproducts.sourcerer",
     "~/Library/Caches/io.mikeweaver.freally",
+    "~/Library/LaunchAgents/com.freallyproducts.sourcerer.indexd.plist",
     "~/Library/LaunchAgents/io.mikeweaver.freally.indexd.plist",
+    "~/Library/Preferences/com.freallyproducts.sourcerer.plist",
     "~/Library/Preferences/io.mikeweaver.freally.plist",
+    "~/Library/Saved Application State/com.freallyproducts.sourcerer.savedState",
     "~/Library/Saved Application State/io.mikeweaver.freally.savedState",
   ]
 end

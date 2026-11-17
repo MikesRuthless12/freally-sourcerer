@@ -257,7 +257,7 @@ async fn shutdown_daemon() {
 #[cfg(windows)]
 fn kill_stale_daemon() {
     use std::process::{Command, Stdio};
-    let _ = Command::new(crate::bugreport::system32("taskkill.exe"))
+    let _ = Command::new(crate::shell_actions::system32("taskkill.exe"))
         .args(["/F", "/T", "/IM", "freally-indexd.exe"])
         .stdout(Stdio::null())
         .stderr(Stdio::null())
