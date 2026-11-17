@@ -118,3 +118,6 @@ password.txt
 apps/freally-ui/e2e/screenshots/
 # Local scheduler lock.
 .claude/scheduled_tasks.lock
+# The private roadmap and build-prompts guide (the Freally house globs, 2026-10-06).
+*[Rr]oadmap*
+*[Bb]uild-*[Pp]rompts*
