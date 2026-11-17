@@ -123,15 +123,21 @@ fn png(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
     if b.slice(12, 4) != Some(b"IHDR") {
         return;
     }
-    let (Some(w), Some(h)) = (b.be_u32(16), b.be_u32(20)) else {
+    // All thirteen bytes or nothing: a file cut inside IHDR would
+    // otherwise read its missing colour type as zero, grayscale.
+    let Some(ihdr) = b.slice(16, 13) else {
+        return;
+    };
+    let ihdr = Bytes::new(ihdr);
+    let (Some(w), Some(h)) = (ihdr.be_u32(0), ihdr.be_u32(4)) else {
         return;
     };
     props.insert(PropertyId::Width, w as i64);
     props.insert(PropertyId::Height, h as i64);
 
-    let depth = b.u8(24).unwrap_or(0);
-    let color_type = b.u8(25).unwrap_or(0);
-    let interlace = b.u8(28).unwrap_or(0);
+    let depth = ihdr.u8(8).unwrap_or(0);
+    let color_type = ihdr.u8(9).unwrap_or(0);
+    let interlace = ihdr.u8(12).unwrap_or(0);
     let (channels, space) = match color_type {
         0 => (1, "grayscale"),
         2 => (3, "rgb"),
@@ -144,13 +150,17 @@ fn png(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
         props.insert(PropertyId::BitDepth, i64::from(depth) * channels);
     }
     props.insert(PropertyId::ColorSpace, space);
-    props.insert(PropertyId::HasAlpha, matches!(color_type, 4 | 6));
+    if matches!(color_type, 4 | 6) {
+        props.insert(PropertyId::HasAlpha, true);
+    }
     props.insert(PropertyId::Progressive, interlace == 1);
 
     // Ancillary chunks. `acTL` is APNG (animation), `iCCP` an embedded
     // profile, `tRNS` palette transparency — the one way a colour-type-3
-    // PNG carries alpha.
+    // PNG carries alpha. All of them come before the first IDAT, so
+    // "not animated" and "no alpha" are answers only once it is reached.
     let mut at = 8usize;
+    let mut read_to_image = false;
     for _ in 0..MAX_CHUNKS {
         if opts.expired() {
             break;
@@ -160,7 +170,10 @@ fn png(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
             break;
         };
         match kind {
-            b"IDAT" | b"IEND" => break,
+            b"IDAT" | b"IEND" => {
+                read_to_image = true;
+                break;
+            }
             b"acTL" => {
                 props.insert(PropertyId::Animated, true);
                 if let Some(frames) = b.be_u32(at + 8) {
@@ -180,8 +193,9 @@ fn png(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
         };
         at = next;
     }
-    if !props.contains(PropertyId::Animated) {
-        props.insert(PropertyId::Animated, false);
+    if read_to_image {
+        set_if_absent(props, PropertyId::Animated, false);
+        set_if_absent(props, PropertyId::HasAlpha, false);
     }
 }
 
@@ -232,12 +246,19 @@ fn jpeg(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) -> bool {
             // SOF0..SOF15, minus the two that are not frame headers:
             // C4 is a Huffman table and CC an arithmetic-coding one.
             0xC0..=0xCF if marker != 0xC4 && marker != 0xC8 && marker != 0xCC => {
-                let precision = b.u8(payload).unwrap_or(8);
-                if let (Some(h), Some(w)) = (b.be_u16(payload + 1), b.be_u16(payload + 3)) {
+                // Precision, height, width, components: six bytes, read
+                // whole or not at all, so a cut file never guesses at
+                // the components it lost.
+                let Some(sof) = b.slice(payload, 6) else {
+                    break;
+                };
+                let sof = Bytes::new(sof);
+                let precision = sof.u8(0).unwrap_or(8);
+                if let (Some(h), Some(w)) = (sof.be_u16(1), sof.be_u16(3)) {
                     props.insert(PropertyId::Width, i64::from(w));
                     props.insert(PropertyId::Height, i64::from(h));
                 }
-                let components = b.u8(payload + 5).unwrap_or(3);
+                let components = sof.u8(5).unwrap_or(3);
                 props.insert(
                     PropertyId::BitDepth,
                     i64::from(precision) * i64::from(components),
@@ -285,12 +306,18 @@ fn gif(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
     if !(b.starts_with(b"GIF87a") || b.starts_with(b"GIF89a")) {
         return;
     }
-    let (Some(w), Some(h)) = (b.le_u16(6), b.le_u16(8)) else {
+    // The logical screen descriptor, whole: width, height, the packed
+    // byte, background and aspect.
+    let Some(screen) = b.slice(6, 7) else {
+        return;
+    };
+    let screen = Bytes::new(screen);
+    let (Some(w), Some(h), Some(packed)) = (screen.le_u16(0), screen.le_u16(2), screen.u8(4))
+    else {
         return;
     };
     props.insert(PropertyId::Width, i64::from(w));
     props.insert(PropertyId::Height, i64::from(h));
-    let packed = b.u8(10).unwrap_or(0);
     // Bits 0..2 hold (palette size exponent - 1).
     props.insert(PropertyId::BitDepth, i64::from(packed & 0b111) + 1);
     props.insert(PropertyId::ColorSpace, "palette");
@@ -298,7 +325,11 @@ fn gif(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
     props.insert(PropertyId::IccProfile, false);
 
     // Walk the block stream to count image descriptors, and pick up the
-    // Graphic Control Extension's transparency flag on the way.
+    // Graphic Control Extension's transparency flag on the way. A GIF
+    // states neither its frame count nor its transparency up front: both
+    // are answers only when the walk reaches the trailer. A GIF longer
+    // than the head never is, so its count is unknown rather than the
+    // few frames the head held.
     let global_table = packed & 0x80 != 0;
     let table_bytes = if global_table {
         3 * (1usize << ((packed & 0b111) + 1))
@@ -308,12 +339,19 @@ fn gif(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
     let mut at = 13 + table_bytes;
     let mut frames = 0i64;
     let mut transparent = false;
+    let mut looping = false;
+    let mut read_to_end = false;
 
     for _ in 0..MAX_CHUNKS {
         if opts.expired() {
             break;
         }
         match b.u8(at) {
+            // The trailer: every block has been seen.
+            Some(0x3B) => {
+                read_to_end = true;
+                break;
+            }
             // Image descriptor.
             Some(0x2C) => {
                 frames += 1;
@@ -341,18 +379,29 @@ fn gif(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
                         transparent |= packed & 1 == 1;
                     }
                 }
+                // The looping extension, which every animated GIF meant
+                // to play over again carries before its first frame.
+                if label == 0xFF && b.slice(at + 3, 11) == Some(b"NETSCAPE2.0") {
+                    looping = true;
+                }
                 let Some(after) = skip_sub_blocks(b, at + 2) else {
                     break;
                 };
                 at = after;
             }
-            // Trailer, or a byte that is neither.
+            // A byte that is no block, or the end of what was read.
             _ => break,
         }
     }
-    props.insert(PropertyId::HasAlpha, transparent);
-    props.insert(PropertyId::Animated, frames > 1);
-    if frames > 0 {
+    if transparent || read_to_end {
+        props.insert(PropertyId::HasAlpha, transparent);
+    }
+    if frames > 1 || looping {
+        props.insert(PropertyId::Animated, true);
+    } else if read_to_end {
+        props.insert(PropertyId::Animated, false);
+    }
+    if read_to_end && frames > 0 {
         props.insert(PropertyId::FrameCount, frames);
     }
 }
@@ -375,9 +424,11 @@ fn webp(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
     if !(b.starts_with(b"RIFF") && b.slice(8, 4) == Some(b"WEBP")) {
         return;
     }
-    props.insert(PropertyId::ColorSpace, "rgb");
-    props.insert(PropertyId::Progressive, false);
+    // Where the RIFF says the file ends: a walk that gets there has seen
+    // every chunk, and only then is a count of frames an answer.
+    let end = b.le_u32(4).map(|size| 8 + size as usize);
     let mut frames = 0i64;
+    let mut read_image = false;
     let mut at = 12usize;
 
     for _ in 0..MAX_CHUNKS {
@@ -389,14 +440,17 @@ fn webp(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
         let body = at + 8;
         match kind {
             b"VP8X" => {
-                let flags = b.u8(body).unwrap_or(0);
-                props.insert(PropertyId::IccProfile, flags & 0x20 != 0);
-                props.insert(PropertyId::HasAlpha, flags & 0x10 != 0);
-                props.insert(PropertyId::Animated, flags & 0x02 != 0);
-                // Canvas size is stored minus one, in 24-bit LE.
-                if let (Some(w), Some(h)) = (u24_le(b, body + 4), u24_le(b, body + 7)) {
+                // Flags, three reserved bytes, then the canvas size minus
+                // one in 24-bit LE: ten bytes, read whole or not at all.
+                if let (Some(flags), Some(w), Some(h)) =
+                    (b.u8(body), u24_le(b, body + 4), u24_le(b, body + 7))
+                {
+                    props.insert(PropertyId::IccProfile, flags & 0x20 != 0);
+                    props.insert(PropertyId::HasAlpha, flags & 0x10 != 0);
+                    props.insert(PropertyId::Animated, flags & 0x02 != 0);
                     props.insert(PropertyId::Width, i64::from(w) + 1);
                     props.insert(PropertyId::Height, i64::from(h) + 1);
+                    read_image = true;
                 }
             }
             b"VP8 " => {
@@ -406,9 +460,10 @@ fn webp(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
                     if let (Some(w), Some(h)) = (b.le_u16(body + 6), b.le_u16(body + 8)) {
                         set_if_absent(props, PropertyId::Width, i64::from(w & 0x3FFF));
                         set_if_absent(props, PropertyId::Height, i64::from(h & 0x3FFF));
+                        set_if_absent(props, PropertyId::HasAlpha, false);
+                        read_image = true;
                     }
                 }
-                set_if_absent(props, PropertyId::HasAlpha, false);
             }
             b"VP8L" => {
                 // Lossless: signature byte, then 14 bits of width-1,
@@ -420,6 +475,7 @@ fn webp(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
                         set_if_absent(props, PropertyId::Width, i64::from(w));
                         set_if_absent(props, PropertyId::Height, i64::from(h));
                         set_if_absent(props, PropertyId::HasAlpha, (bits >> 28) & 1 == 1);
+                        read_image = true;
                     }
                 }
             }
@@ -434,10 +490,16 @@ fn webp(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
         };
         at = next;
     }
-    if frames > 0 {
+    if !read_image {
+        return;
+    }
+    props.insert(PropertyId::ColorSpace, "rgb");
+    props.insert(PropertyId::Progressive, false);
+    if frames > 0 && end.is_some_and(|end| at >= end) {
         props.insert(PropertyId::FrameCount, frames);
         props.insert(PropertyId::Animated, frames > 1);
     }
+    // A file with no VP8X header cannot animate; a VP8X one has said.
     set_if_absent(props, PropertyId::Animated, false);
 }
 
@@ -480,7 +542,9 @@ fn bmp(b: &Bytes<'_>, props: &mut PropertyMap) {
     props.insert(PropertyId::Height, h.abs());
     if let Some(bpp) = bpp {
         props.insert(PropertyId::BitDepth, i64::from(bpp));
-        props.insert(PropertyId::HasAlpha, bpp == 32);
+        if let Some(alpha) = bmp_alpha(b, dib_size, bpp) {
+            props.insert(PropertyId::HasAlpha, alpha);
+        }
         props.insert(
             PropertyId::ColorSpace,
             if bpp <= 8 { "palette" } else { "rgb" },
@@ -490,20 +554,47 @@ fn bmp(b: &Bytes<'_>, props: &mut PropertyMap) {
     props.insert(PropertyId::Animated, false);
 }
 
+/// Whether a bitmap's pixels carry alpha, when its header says.
+///
+/// Only a 32-bit bitmap can, and only when the header gives the fourth
+/// channel a mask: compression `BI_BITFIELDS` (3) with a V3 header or
+/// later, or `BI_ALPHABITFIELDS` (6). With `BI_RGB` the fourth byte of
+/// each pixel is unused, so a screenshot saved as a 32-bit BMP is
+/// opaque. `None` when the header was cut before it could say.
+fn bmp_alpha(b: &Bytes<'_>, dib_size: u32, bpp: u16) -> Option<bool> {
+    if bpp != 32 {
+        return Some(false);
+    }
+    if dib_size == 12 {
+        return Some(false);
+    }
+    let compression = b.le_u32(30)?;
+    let masked = match compression {
+        3 => dib_size >= 56,
+        6 => true,
+        _ => false,
+    };
+    if !masked {
+        return Some(false);
+    }
+    // The alpha mask follows the red, green and blue ones: inside a V3+
+    // header, or straight after a 40-byte one.
+    Some(b.le_u32(14 + 52)? != 0)
+}
+
 // -------------------------------------------------------- AVIF / HEIC
 
 fn heif(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
     if b.slice(4, 4) != Some(b"ftyp") {
         return;
     }
-    let brand = b
-        .slice(8, 4)
-        .map(String::from_utf8_lossy)
-        .unwrap_or_default();
+    let Some(brand) = b.slice(8, 4) else {
+        return;
+    };
     props.insert(PropertyId::ColorSpace, "yuv");
     props.insert(PropertyId::Progressive, false);
     // `avis` is the image-sequence brand — the animated one.
-    props.insert(PropertyId::Animated, brand.starts_with("avis"));
+    props.insert(PropertyId::Animated, brand == b"avis");
 
     // `ispe` (image spatial extents) lives several boxes deep, inside
     // meta > iprp > ipco. Walking that chain properly costs four levels
@@ -526,13 +617,33 @@ fn heif(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
             props.insert(PropertyId::BitDepth, total);
         }
     }
-    props.insert(PropertyId::IccProfile, b.find(b"colr", 0).is_some());
+    // A `colr` box holds an ICC profile only when its kind says so:
+    // `prof` or `rICC`. The `nclx` kind every encoder writes is four
+    // colour numbers, not a profile.
+    let mut from = 0;
+    let mut icc = false;
+    while let Some(at) = b.find(b"colr", from) {
+        icc |= matches!(b.slice(at + 4, 4), Some(b"prof" | b"rICC"));
+        from = at + 4;
+    }
     // An alpha plane is an auxiliary image tagged with this URN.
-    props.insert(
-        PropertyId::HasAlpha,
-        b.find(b"urn:mpeg:mpegB:cicp:systems:auxiliary:alpha", 0)
-            .is_some(),
-    );
+    let alpha = b
+        .find(b"urn:mpeg:mpegB:cicp:systems:auxiliary:alpha", 0)
+        .is_some();
+    // Both live among the item properties in `meta`. Found, they are
+    // answers; not found, they are answers only if all of `meta` was
+    // read, not cut off by the end of the file or of the head.
+    let meta_whole = b
+        .find(b"meta", 0)
+        .and_then(|at| at.checked_sub(4))
+        .and_then(|start| Some(start + b.be_u32(start)? as usize))
+        .is_some_and(|end| end <= b.len());
+    if icc || meta_whole {
+        props.insert(PropertyId::IccProfile, icc);
+    }
+    if alpha || meta_whole {
+        props.insert(PropertyId::HasAlpha, alpha);
+    }
     let _ = opts;
 }
 
@@ -844,10 +955,9 @@ mod tests {
             props.get(PropertyId::Height),
             Some(&PropertyValue::Int(600))
         );
-        assert_eq!(
-            props.get(PropertyId::HasAlpha),
-            Some(&PropertyValue::Bool(true))
-        );
+        // The header stops before its compression field, the one that
+        // says whether the fourth byte is alpha: unknown, not "yes".
+        assert_eq!(props.get(PropertyId::HasAlpha), None);
     }
 
     #[test]
@@ -899,5 +1009,428 @@ mod tests {
         let p = write(&dir, "hostile.png", &bytes);
         let props = extract_path(&p).unwrap();
         assert_eq!(props.get(PropertyId::Width), Some(&PropertyValue::Int(4)));
+    }
+
+    // ------------------------------------------- Build 4, TASK-008
+
+    fn read(dir: &TempDir, name: &str, bytes: &[u8]) -> PropertyMap {
+        extract_path(&write(dir, name, bytes)).unwrap()
+    }
+
+    fn text(s: &str) -> Option<PropertyValue> {
+        Some(PropertyValue::Text(s.into()))
+    }
+
+    /// An APNG with a palette: `acTL` and `tRNS` before the first `IDAT`,
+    /// as the format requires.
+    fn apng_bytes() -> Vec<u8> {
+        let mut v = png_bytes(640, 480, 8, 3, 0);
+        let mut actl = 12u32.to_be_bytes().to_vec();
+        actl.extend_from_slice(&0u32.to_be_bytes()); // plays forever
+        chunk(&mut v, b"acTL", &actl);
+        chunk(&mut v, b"tRNS", &[0]);
+        chunk(&mut v, b"IDAT", &[0; 4]);
+        v
+    }
+
+    /// A JPEG whose EXIF names the camera and turns the picture.
+    fn camera_jpeg_bytes() -> Vec<u8> {
+        let mut tiff = b"II".to_vec();
+        tiff.extend_from_slice(&42u16.to_le_bytes());
+        tiff.extend_from_slice(&8u32.to_le_bytes());
+        tiff.extend_from_slice(&2u16.to_le_bytes());
+        tiff_entry(&mut tiff, 0x010F, 2, 3, *b"Cn\0\0"); // Make
+        tiff_entry(&mut tiff, 0x0112, 3, 1, [6, 0, 0, 0]); // Orientation
+        tiff.extend_from_slice(&0u32.to_le_bytes());
+        jpeg_bytes(4032, 3024, 0xC0, 3, Some(&tiff))
+    }
+
+    /// Three frames, each marked transparent, behind a 4-colour palette.
+    fn gif_bytes() -> Vec<u8> {
+        let mut v = b"GIF89a".to_vec();
+        v.extend_from_slice(&320u16.to_le_bytes());
+        v.extend_from_slice(&240u16.to_le_bytes());
+        v.push(0b1000_0001);
+        v.extend_from_slice(&[0, 0]);
+        v.extend(std::iter::repeat_n(0u8, 3 * 4));
+        for _ in 0..3 {
+            v.extend_from_slice(&[0x21, 0xF9, 4, 0x01, 0, 0, 0, 0]);
+            v.extend_from_slice(&[0x2C, 0, 0, 0, 0, 1, 0, 1, 0, 0]);
+            v.extend_from_slice(&[2, 0]);
+        }
+        v.push(0x3B);
+        v
+    }
+
+    /// A RIFF/WEBP file of `chunks`, each padded to an even length.
+    fn webp_bytes(chunks: &[(&[u8; 4], &[u8])]) -> Vec<u8> {
+        let mut body = b"WEBP".to_vec();
+        for (kind, payload) in chunks {
+            body.extend_from_slice(*kind);
+            body.extend_from_slice(&(payload.len() as u32).to_le_bytes());
+            body.extend_from_slice(payload);
+            if payload.len() % 2 == 1 {
+                body.push(0);
+            }
+        }
+        let mut v = b"RIFF".to_vec();
+        v.extend_from_slice(&(body.len() as u32).to_le_bytes());
+        v.extend(body);
+        v
+    }
+
+    /// An animated WebP: the extended header (ICC, alpha, animation;
+    /// 64 × 32), then two frames.
+    fn animated_webp_bytes() -> Vec<u8> {
+        let vp8x = [0x20 | 0x10 | 0x02, 0, 0, 0, 0x3F, 0, 0, 0x1F, 0, 0];
+        let anmf = [0u8; 16];
+        webp_bytes(&[(b"VP8X", &vp8x), (b"ANMF", &anmf), (b"ANMF", &anmf)])
+    }
+
+    /// A Windows bitmap: `dib` header bytes, 800 × 600 top-down, `bpp`
+    /// bits, `compression`, and, when given, the four channel masks.
+    fn bmp_bytes(dib: u32, bpp: u16, compression: u32, masks: Option<[u32; 4]>) -> Vec<u8> {
+        let mut v = vec![b'B', b'M'];
+        v.extend_from_slice(&[0; 12]);
+        v.extend_from_slice(&dib.to_le_bytes());
+        v.extend_from_slice(&800i32.to_le_bytes());
+        v.extend_from_slice(&(-600i32).to_le_bytes());
+        v.extend_from_slice(&1u16.to_le_bytes());
+        v.extend_from_slice(&bpp.to_le_bytes());
+        v.extend_from_slice(&compression.to_le_bytes());
+        v.extend_from_slice(&[0; 20]); // image size, resolution, palette counts
+        if let Some(masks) = masks {
+            for m in masks {
+                v.extend_from_slice(&m.to_le_bytes());
+            }
+        }
+        // The rest of a V4/V5 header: colour space, endpoints, gamma.
+        v.resize(v.len().max(14 + dib as usize), 0);
+        v
+    }
+
+    /// One TIFF entry.
+    fn tiff_entry(v: &mut Vec<u8>, tag: u16, typ: u16, count: u32, value: [u8; 4]) {
+        v.extend_from_slice(&tag.to_le_bytes());
+        v.extend_from_slice(&typ.to_le_bytes());
+        v.extend_from_slice(&count.to_le_bytes());
+        v.extend_from_slice(&value);
+    }
+
+    /// A `.tif` as a scanner writes it: IFD0 straight after the header,
+    /// 4000 × 3000 RGB with alpha, eight bits a sample, turned a
+    /// quarter. The four sample depths do not fit their entry, so they
+    /// sit after the IFD.
+    fn tif_bytes() -> Vec<u8> {
+        let entries = 6u16;
+        let data_at = 8 + 2 + 12 * u32::from(entries) + 4;
+        let mut v = b"II".to_vec();
+        v.extend_from_slice(&42u16.to_le_bytes());
+        v.extend_from_slice(&8u32.to_le_bytes());
+        v.extend_from_slice(&entries.to_le_bytes());
+        tiff_entry(&mut v, 0x0100, 4, 1, 4000u32.to_le_bytes()); // ImageWidth
+        tiff_entry(&mut v, 0x0101, 4, 1, 3000u32.to_le_bytes()); // ImageLength
+        tiff_entry(&mut v, 0x0102, 3, 4, data_at.to_le_bytes()); // BitsPerSample
+        tiff_entry(&mut v, 0x0106, 3, 1, [2, 0, 0, 0]); // Photometric: RGB
+        tiff_entry(&mut v, 0x0112, 3, 1, [6, 0, 0, 0]); // Orientation
+        tiff_entry(&mut v, 0x0152, 3, 1, [2, 0, 0, 0]); // ExtraSamples: alpha
+        v.extend_from_slice(&0u32.to_le_bytes()); // no next IFD
+        for _ in 0..4 {
+            v.extend_from_slice(&8u16.to_le_bytes());
+        }
+        v
+    }
+
+    /// An ISOBMFF box.
+    fn bx(kind: &[u8; 4], payload: &[u8]) -> Vec<u8> {
+        let mut v = ((payload.len() + 8) as u32).to_be_bytes().to_vec();
+        v.extend_from_slice(kind);
+        v.extend_from_slice(payload);
+        v
+    }
+
+    /// A still HEIF image: `ftyp`, then a `meta` holding its item
+    /// properties. The `colr` box is the kind every AVIF and HEIC
+    /// encoder writes, `nclx` (colour primaries and matrix numbers),
+    /// which is not an ICC profile.
+    fn heif_bytes(brand: &[u8; 4], w: u32, h: u32) -> Vec<u8> {
+        let mut ftyp = brand.to_vec();
+        ftyp.extend_from_slice(&0u32.to_be_bytes());
+        ftyp.extend_from_slice(b"mif1");
+        ftyp.extend_from_slice(brand);
+        let nclx = [&b"nclx"[..], &[0, 1, 0, 13, 0, 6, 0x80]].concat();
+        let mut ispe = 0u32.to_be_bytes().to_vec(); // version + flags
+        ispe.extend_from_slice(&w.to_be_bytes());
+        ispe.extend_from_slice(&h.to_be_bytes());
+        let ipco = [bx(b"colr", &nclx), bx(b"ispe", &ispe)].concat();
+        let mut meta = 0u32.to_be_bytes().to_vec(); // version + flags
+        meta.extend(bx(b"iprp", &bx(b"ipco", &ipco)));
+        [bx(b"ftyp", &ftyp), bx(b"meta", &meta)].concat()
+    }
+
+    #[test]
+    fn a_tif_file_reads_its_own_tags_and_turns_with_its_orientation() {
+        let dir = TempDir::new().unwrap();
+        let props = read(&dir, "scan.tif", &tif_bytes());
+        // Stored 4000 × 3000, shown a quarter-turn round.
+        assert_eq!(
+            props.get(PropertyId::Width),
+            Some(&PropertyValue::Int(3000))
+        );
+        assert_eq!(
+            props.get(PropertyId::Height),
+            Some(&PropertyValue::Int(4000))
+        );
+        assert_eq!(
+            props.get(PropertyId::Orientation).cloned(),
+            text("portrait")
+        );
+        assert_eq!(
+            props.get(PropertyId::Dimensions).cloned(),
+            text("3000x4000")
+        );
+        assert_eq!(
+            props.get(PropertyId::BitDepth),
+            Some(&PropertyValue::Int(32))
+        );
+        assert_eq!(props.get(PropertyId::ColorSpace).cloned(), text("rgb"));
+        assert_eq!(
+            props.get(PropertyId::HasAlpha),
+            Some(&PropertyValue::Bool(true))
+        );
+    }
+
+    #[test]
+    fn a_heic_photo_reads_like_an_avif_one() {
+        let dir = TempDir::new().unwrap();
+        let props = read(&dir, "IMG_0001.heic", &heif_bytes(b"heic", 4032, 3024));
+        assert_eq!(
+            props.get(PropertyId::Width),
+            Some(&PropertyValue::Int(4032))
+        );
+        assert_eq!(
+            props.get(PropertyId::Height),
+            Some(&PropertyValue::Int(3024))
+        );
+        assert_eq!(
+            props.get(PropertyId::Orientation).cloned(),
+            text("landscape")
+        );
+        assert_eq!(
+            props.get(PropertyId::Animated),
+            Some(&PropertyValue::Bool(false))
+        );
+    }
+
+    /// A `colr` box is an ICC profile only when its kind says so: `prof`
+    /// or `rICC`. Found 2026-11-16: every AVIF and HEIC answered
+    /// `icc-profile:yes`, because every one carries an `nclx` box.
+    #[test]
+    fn an_nclx_colour_box_is_not_an_icc_profile() {
+        let dir = TempDir::new().unwrap();
+        let plain = heif_bytes(b"avif", 64, 64);
+        let props = read(&dir, "plain.avif", &plain);
+        assert_eq!(
+            props.get(PropertyId::IccProfile),
+            Some(&PropertyValue::Bool(false))
+        );
+
+        let mut profiled = plain.clone();
+        let at = profiled.windows(4).position(|w| w == b"nclx").unwrap();
+        profiled[at..at + 4].copy_from_slice(b"prof");
+        let props = read(&dir, "profiled.avif", &profiled);
+        assert_eq!(
+            props.get(PropertyId::IccProfile),
+            Some(&PropertyValue::Bool(true))
+        );
+    }
+
+    #[test]
+    fn webp_lossy_and_lossless_read_their_own_sizes() {
+        let dir = TempDir::new().unwrap();
+        // Lossy: the frame tag, the start code, then 14-bit sizes.
+        let mut vp8 = vec![0x30, 0x01, 0x00, 0x9D, 0x01, 0x2A];
+        vp8.extend_from_slice(&640u16.to_le_bytes());
+        vp8.extend_from_slice(&480u16.to_le_bytes());
+        let lossy = read(&dir, "photo.webp", &webp_bytes(&[(b"VP8 ", &vp8)]));
+        assert_eq!(lossy.get(PropertyId::Width), Some(&PropertyValue::Int(640)));
+        assert_eq!(
+            lossy.get(PropertyId::Height),
+            Some(&PropertyValue::Int(480))
+        );
+        assert_eq!(
+            lossy.get(PropertyId::HasAlpha),
+            Some(&PropertyValue::Bool(false))
+        );
+        assert_eq!(
+            lossy.get(PropertyId::Animated),
+            Some(&PropertyValue::Bool(false))
+        );
+
+        // Lossless: the signature, width-1 and height-1 in 14 bits each,
+        // then the alpha bit.
+        let bits: u32 = (300 - 1) | ((200 - 1) << 14) | (1 << 28);
+        let vp8l = [&[0x2F][..], &bits.to_le_bytes()].concat();
+        let lossless = read(&dir, "icon.webp", &webp_bytes(&[(b"VP8L", &vp8l)]));
+        assert_eq!(
+            lossless.get(PropertyId::Width),
+            Some(&PropertyValue::Int(300))
+        );
+        assert_eq!(
+            lossless.get(PropertyId::Height),
+            Some(&PropertyValue::Int(200))
+        );
+        assert_eq!(
+            lossless.get(PropertyId::HasAlpha),
+            Some(&PropertyValue::Bool(true))
+        );
+        assert_eq!(
+            lossless.get(PropertyId::Animated),
+            Some(&PropertyValue::Bool(false))
+        );
+    }
+
+    /// A 32-bit bitmap carries alpha only when its header gives the
+    /// fourth channel a mask. With `BI_RGB` the fourth byte of every
+    /// pixel is unused (Microsoft's own words), and a screenshot saved
+    /// as a 32-bit BMP is opaque. Found 2026-11-16: every 32-bit BMP
+    /// answered `has-alpha:yes`.
+    #[test]
+    fn a_32_bit_bmp_has_alpha_only_when_its_header_masks_it() {
+        let dir = TempDir::new().unwrap();
+        let alpha = |bytes: Vec<u8>| {
+            read(&dir, "x.bmp", &bytes)
+                .get(PropertyId::HasAlpha)
+                .cloned()
+        };
+        let yes = Some(PropertyValue::Bool(true));
+        let no = Some(PropertyValue::Bool(false));
+        let argb = [0x00FF_0000, 0x0000_FF00, 0x0000_00FF, 0xFF00_0000];
+        let rgb = [0x00FF_0000, 0x0000_FF00, 0x0000_00FF, 0];
+
+        assert_eq!(
+            alpha(bmp_bytes(40, 32, 0, None)),
+            no,
+            "BITMAPINFOHEADER, BI_RGB"
+        );
+        assert_eq!(
+            alpha(bmp_bytes(124, 32, 0, Some(argb))),
+            no,
+            "V5, BI_RGB: masks unused"
+        );
+        assert_eq!(
+            alpha(bmp_bytes(124, 32, 3, Some(argb))),
+            yes,
+            "V5, BI_BITFIELDS, alpha mask"
+        );
+        assert_eq!(
+            alpha(bmp_bytes(124, 32, 3, Some(rgb))),
+            no,
+            "V5, BI_BITFIELDS, no alpha mask"
+        );
+        assert_eq!(
+            alpha(bmp_bytes(40, 32, 6, Some(argb))),
+            yes,
+            "BI_ALPHABITFIELDS"
+        );
+        assert_eq!(alpha(bmp_bytes(40, 24, 0, None)), no, "24-bit");
+    }
+
+    /// A GIF bigger than the head: the frames past it are not read, so
+    /// how many there are is unknown, never the few the head held.
+    /// Found 2026-11-16: a twelve-frame GIF of 600 KB answered
+    /// `frame-count:2`.
+    #[test]
+    fn a_gif_longer_than_the_head_never_undercounts_its_frames() {
+        fn frames(v: &mut Vec<u8>, n: usize, blocks: usize) {
+            for _ in 0..n {
+                v.extend_from_slice(&[0x2C, 0, 0, 0, 0, 0x40, 1, 0xF0, 0, 0, 2]);
+                // Image data, in 255-byte sub-blocks.
+                for _ in 0..blocks {
+                    v.push(255);
+                    v.extend(std::iter::repeat_n(0u8, 255));
+                }
+                v.push(0);
+            }
+            v.push(0x3B);
+        }
+        let screen = |v: &mut Vec<u8>| {
+            v.extend_from_slice(b"GIF89a");
+            v.extend_from_slice(&320u16.to_le_bytes());
+            v.extend_from_slice(&240u16.to_le_bytes());
+            v.extend_from_slice(&[0, 0, 0]);
+        };
+        let dir = TempDir::new().unwrap();
+
+        // Animated, looping, as nearly every animated GIF is.
+        let mut looping = Vec::new();
+        screen(&mut looping);
+        looping.extend_from_slice(&[0x21, 0xFF, 11]);
+        looping.extend_from_slice(b"NETSCAPE2.0");
+        looping.extend_from_slice(&[3, 1, 0, 0, 0]);
+        frames(&mut looping, 12, 200); // 50 KB each
+        assert!(looping.len() > HEAD_BYTES);
+        let props = read(&dir, "long.gif", &looping);
+        assert_eq!(props.get(PropertyId::Width), Some(&PropertyValue::Int(320)));
+        assert_eq!(
+            props.get(PropertyId::Animated),
+            Some(&PropertyValue::Bool(true))
+        );
+        assert_eq!(
+            props.get(PropertyId::FrameCount),
+            None,
+            "the count is unknown"
+        );
+
+        // One big frame: the head cannot see whether another follows.
+        let mut still = Vec::new();
+        screen(&mut still);
+        frames(&mut still, 1, 600); // 150 KB
+        assert!(still.len() > HEAD_BYTES);
+        let props = read(&dir, "big.gif", &still);
+        assert_eq!(props.get(PropertyId::Width), Some(&PropertyValue::Int(320)));
+        assert_eq!(props.get(PropertyId::FrameCount), None);
+        assert_eq!(props.get(PropertyId::Animated), None);
+        assert_eq!(props.get(PropertyId::HasAlpha), None);
+    }
+
+    /// A file cut short (a copy still arriving, a disk that filled) says
+    /// only what its bytes say. Every property a cut reports is the
+    /// whole file's, at every length, and no cut panics. Found
+    /// 2026-11-16: a cut PNG answered `color-space:grayscale`, a cut GIF
+    /// `animated:no` and `bit-depth:1`, a cut WebP `animated:no`, a cut
+    /// TIFF a bit depth summed from the samples it had.
+    #[test]
+    fn a_file_cut_short_never_reports_what_the_whole_file_does_not() {
+        let dir = TempDir::new().unwrap();
+        let fixtures = [
+            ("cut.png", apng_bytes()),
+            ("cut.jpg", camera_jpeg_bytes()),
+            ("cut.gif", gif_bytes()),
+            ("cut.webp", animated_webp_bytes()),
+            (
+                "cut.bmp",
+                bmp_bytes(124, 32, 3, Some([0xFF0000, 0xFF00, 0xFF, 0xFF00_0000])),
+            ),
+            ("cut.avif", heif_bytes(b"avis", 640, 360)),
+            ("cut.tif", tif_bytes()),
+        ];
+        for (name, whole) in fixtures {
+            let full = read(&dir, name, &whole);
+            for len in 0..whole.len() {
+                let Ok(part) = extract_path(&write(&dir, name, &whole[..len])) else {
+                    continue;
+                };
+                for (id, value) in part.iter() {
+                    assert_eq!(
+                        full.get(*id),
+                        Some(value),
+                        "{name} cut to {len} of {} bytes says {} = {value:?}",
+                        whole.len(),
+                        id.key()
+                    );
+                }
+            }
+        }
     }
 }

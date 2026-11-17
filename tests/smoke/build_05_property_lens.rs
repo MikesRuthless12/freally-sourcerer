@@ -50,6 +50,45 @@ fn png(w: u32, h: u32, color_type: u8) -> Vec<u8> {
     v
 }
 
+/// A JPEG header: EXIF naming the camera `model` and, `with_gps`, a GPS
+/// directory holding a fix; then the frame header, 4032 × 3024.
+fn jpeg(model: &[u8; 2], with_gps: bool) -> Vec<u8> {
+    fn entry(v: &mut Vec<u8>, tag: u16, typ: u16, count: u32, value: [u8; 4]) {
+        v.extend_from_slice(&tag.to_le_bytes());
+        v.extend_from_slice(&typ.to_le_bytes());
+        v.extend_from_slice(&count.to_le_bytes());
+        v.extend_from_slice(&value);
+    }
+    let n: u16 = if with_gps { 2 } else { 1 };
+    let gps_at = 8 + 2 + 12 * u32::from(n) + 4;
+    let mut tiff = b"II".to_vec();
+    tiff.extend_from_slice(&42u16.to_le_bytes());
+    tiff.extend_from_slice(&8u32.to_le_bytes());
+    tiff.extend_from_slice(&n.to_le_bytes());
+    entry(&mut tiff, 0x0110, 2, 3, [model[0], model[1], 0, 0]); // Model
+    if with_gps {
+        entry(&mut tiff, 0x8825, 4, 1, gps_at.to_le_bytes()); // the GPS directory
+    }
+    tiff.extend_from_slice(&0u32.to_le_bytes());
+    if with_gps {
+        tiff.extend_from_slice(&2u16.to_le_bytes());
+        entry(&mut tiff, 0x0000, 1, 4, [2, 3, 0, 0]); // GPSVersionID
+        entry(&mut tiff, 0x0001, 2, 2, *b"N\0\0\0"); // GPSLatitudeRef
+        tiff.extend_from_slice(&0u32.to_le_bytes());
+    }
+    let mut v = vec![0xFF, 0xD8, 0xFF, 0xE1];
+    v.extend_from_slice(&((2 + 6 + tiff.len()) as u16).to_be_bytes());
+    v.extend_from_slice(b"Exif\0\0");
+    v.extend(tiff);
+    // SOF0: length, precision, height, width, three components.
+    v.extend_from_slice(&[0xFF, 0xC0, 0, 17, 8]);
+    v.extend_from_slice(&3024u16.to_be_bytes());
+    v.extend_from_slice(&4032u16.to_be_bytes());
+    v.push(3);
+    v.extend_from_slice(&[0; 9]);
+    v
+}
+
 /// An ISOBMFF file with just enough `moov`/`mvhd` for a duration.
 fn mp4(seconds: u32) -> Vec<u8> {
     fn bx(kind: &[u8; 4], payload: &[u8]) -> Vec<u8> {
@@ -318,6 +357,48 @@ fn a_row_with_no_such_property_never_matches_a_comparator() {
     let cache = Arc::new(PropertyCache::new());
 
     assert_eq!(run(&idx, &cache, "width:<10000"), vec!["shot.png"]);
+}
+
+/// SRC-N03 end to end: camera data and the GPS flag find real photos.
+/// A photo whose EXIF has no GPS directory answers `has-gps:no`. Found
+/// 2026-11-16 (Build 4, TASK-008): it answered nothing, so `has-gps:no`
+/// found no photo without a location, the one search the flag is for.
+#[test]
+fn camera_data_and_the_gps_flag_filter_real_rows() {
+    let dir = tempdir().unwrap();
+    let located = write(&dir, "trip-r5.jpg", &jpeg(b"R5", true));
+    let plain = write(&dir, "trip-z6.jpg", &jpeg(b"Z6", false));
+    let (_idx_dir, idx) = index_of(&[&located, &plain]);
+    let cache = Arc::new(PropertyCache::new());
+
+    assert_eq!(run(&idx, &cache, "camera-model:r5"), vec!["trip-r5.jpg"]);
+    assert_eq!(run(&idx, &cache, "has-gps:yes"), vec!["trip-r5.jpg"]);
+    assert_eq!(run(&idx, &cache, "has-gps:no"), vec!["trip-z6.jpg"]);
+    assert_eq!(
+        run(&idx, &cache, "width:4032 orientation:landscape"),
+        vec!["trip-r5.jpg", "trip-z6.jpg"]
+    );
+}
+
+/// "Total" (the changelog's word): a header that lies or stops short is
+/// a row with no properties, never an error and never a wrong answer.
+#[test]
+fn a_lying_or_cut_header_is_no_match_never_an_error() {
+    let dir = tempdir().unwrap();
+    let real = write(&dir, "real.png", &png(800, 600, 2));
+    let text = write(&dir, "notes.png", b"a text file named like a picture");
+    let cut_png = write(&dir, "cut.png", &png(800, 600, 2)[..20]);
+    let cut_jpg = write(&dir, "cut.jpg", &jpeg(b"R5", true)[..30]);
+    let gif = write(&dir, "cut.gif", b"GIF89a");
+    let empty = write(&dir, "empty.webp", b"");
+    let (_idx_dir, idx) = index_of(&[&real, &text, &cut_png, &cut_jpg, &gif, &empty]);
+    let cache = Arc::new(PropertyCache::new());
+
+    // `run` unwraps: an error from any of them fails here.
+    assert_eq!(run(&idx, &cache, "width:<100000"), vec!["real.png"]);
+    assert_eq!(run(&idx, &cache, "has-alpha:no"), vec!["real.png"]);
+    assert!(run(&idx, &cache, "camera-model:r5").is_empty());
+    assert!(run(&idx, &cache, "has-gps:").is_empty());
 }
 
 // ---------- (3) the missing-provider contract ---------------------------

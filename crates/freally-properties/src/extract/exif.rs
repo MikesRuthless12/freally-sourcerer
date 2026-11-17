@@ -110,7 +110,15 @@ pub(crate) fn parse_tiff(
         seen.push(next);
         ifds_read += 1;
 
-        let entries = read_ifd(&b, next, little)?;
+        let Some(entries) = read_ifd(&b, next, little) else {
+            // IFD0 out of reach is no TIFF at all. A later directory (a
+            // thumbnail, a second page) past the bytes read takes
+            // nothing from what IFD0 said.
+            if ifds_read == 1 {
+                return None;
+            }
+            break;
+        };
         for e in &entries {
             match e.tag {
                 TAG_MAKE => props.insert_text(PropertyId::CameraMake, string_value(&b, e, little)),
@@ -141,10 +149,13 @@ pub(crate) fn parse_tiff(
                     }
                 }
                 TAG_BITS_PER_SAMPLE if image_tags => {
-                    // One entry per sample; the sum is the pixel depth.
+                    // One entry per sample; the sum is the pixel depth,
+                    // of every sample or none (a cut file would sum
+                    // the ones it kept).
                     let total: u32 = (0..e.count.min(8))
-                        .filter_map(|i| nth_uint(&b, e, little, i as usize))
-                        .sum();
+                        .map(|i| nth_uint(&b, e, little, i as usize))
+                        .sum::<Option<u32>>()
+                        .unwrap_or(0);
                     if total > 0 {
                         props.insert(PropertyId::BitDepth, total as i64);
                     }
@@ -170,12 +181,19 @@ pub(crate) fn parse_tiff(
     if let Some(off) = exif_ifd {
         read_exif_subifd(&b, off, little, props);
     }
-    if let Some(off) = gps_ifd {
+    match gps_ifd {
         // Presence of the sub-IFD is not enough — cameras write an empty
         // one with location services off. One entry beyond the version
-        // tag is what "this photo knows where it was" means.
-        let has_fix = read_ifd(&b, off, little).is_some_and(|e| e.len() > 1);
-        props.insert(PropertyId::HasGps, has_fix);
+        // tag is what "this photo knows where it was" means. A directory
+        // cut short says neither.
+        Some(off) => {
+            if let Some(entries) = read_ifd(&b, off, little) {
+                props.insert(PropertyId::HasGps, entries.len() > 1);
+            }
+        }
+        // IFD0, read whole, points at no GPS directory: the picture does
+        // not know where it was taken, and `has-gps:no` has to find it.
+        None => props.insert(PropertyId::HasGps, false),
     }
     Some(info)
 }
@@ -402,6 +420,248 @@ mod tests {
         }
         buf.extend_from_slice(&0u32.to_le_bytes()); // next IFD = none
         buf
+    }
+
+    /// An entry's value: inline in the entry, or bytes laid out after the IFDs.
+    enum Val {
+        Inline([u8; 4]),
+        Data(Vec<u8>),
+    }
+
+    type Ent = (u16, u16, u32, Val);
+
+    /// A little-endian TIFF: IFD0's `ifd0`, then each `(pointer tag,
+    /// entries)` as a sub-IFD that IFD0 points at (the Exif IFD, the GPS
+    /// IFD), with every value too big for its entry laid out after the IFDs.
+    fn tiff_with(ifd0: Vec<Ent>, subs: Vec<(u16, Vec<Ent>)>) -> Vec<u8> {
+        let ifd_len = |n: usize| 2 + 12 * n + 4;
+        let pointers: Vec<u16> = subs.iter().map(|(tag, _)| *tag).collect();
+        let mut offsets = vec![8usize];
+        let mut at = 8 + ifd_len(ifd0.len() + pointers.len());
+        let mut ifds = vec![ifd0];
+        for (_, entries) in subs {
+            offsets.push(at);
+            at += ifd_len(entries.len());
+            ifds.push(entries);
+        }
+        let mut data_at = at;
+        let mut data = Vec::new();
+        let mut buf = b"II".to_vec();
+        buf.extend_from_slice(&42u16.to_le_bytes());
+        buf.extend_from_slice(&8u32.to_le_bytes());
+        for (i, entries) in ifds.iter().enumerate() {
+            let extra = if i == 0 { pointers.len() } else { 0 };
+            buf.extend_from_slice(&((entries.len() + extra) as u16).to_le_bytes());
+            for (tag, typ, count, val) in entries {
+                buf.extend_from_slice(&tag.to_le_bytes());
+                buf.extend_from_slice(&typ.to_le_bytes());
+                buf.extend_from_slice(&count.to_le_bytes());
+                match val {
+                    Val::Inline(v) => buf.extend_from_slice(v),
+                    Val::Data(bytes) => {
+                        buf.extend_from_slice(&(data_at as u32).to_le_bytes());
+                        data_at += bytes.len();
+                        data.extend_from_slice(bytes);
+                    }
+                }
+            }
+            if i == 0 {
+                for (k, tag) in pointers.iter().enumerate() {
+                    buf.extend_from_slice(&tag.to_le_bytes());
+                    buf.extend_from_slice(&4u16.to_le_bytes());
+                    buf.extend_from_slice(&1u32.to_le_bytes());
+                    buf.extend_from_slice(&(offsets[k + 1] as u32).to_le_bytes());
+                }
+            }
+            buf.extend_from_slice(&0u32.to_le_bytes()); // next IFD = none
+        }
+        buf.extend_from_slice(&data);
+        buf
+    }
+
+    /// RATIONAL values, as a TIFF writes them: numerator, denominator.
+    fn rationals(values: &[(u32, u32)]) -> Val {
+        let mut bytes = Vec::new();
+        for (num, den) in values {
+            bytes.extend_from_slice(&num.to_le_bytes());
+            bytes.extend_from_slice(&den.to_le_bytes());
+        }
+        Val::Data(bytes)
+    }
+
+    /// ⛔ A privacy promise (the changelog's SRC-N03, and this module's
+    /// head): a photo that knows where it was taken answers `has-gps`, and
+    /// the latitude and longitude it carries are kept nowhere. Found
+    /// 2026-11-16 with no test of its own.
+    #[test]
+    fn a_gps_fix_is_a_flag_and_its_coordinates_are_never_kept() {
+        // 51° 30' 26.50" N, 0° 7' 39.00" W.
+        let gps = vec![
+            (0x0000, 1, 4, Val::Inline([2, 3, 0, 0])), // GPSVersionID
+            (0x0001, 2, 2, Val::Inline(*b"N\0\0\0")),  // GPSLatitudeRef
+            (0x0002, 5, 3, rationals(&[(51, 1), (30, 1), (2650, 100)])),
+            (0x0003, 2, 2, Val::Inline(*b"W\0\0\0")), // GPSLongitudeRef
+            (0x0004, 5, 3, rationals(&[(0, 1), (7, 1), (3900, 100)])),
+        ];
+        let buf = tiff_with(vec![], vec![(TAG_GPS_IFD, gps)]);
+        let mut props = PropertyMap::new();
+        parse_tiff(&buf, &mut props, true).unwrap();
+
+        assert_eq!(
+            props.get(PropertyId::HasGps),
+            Some(&PropertyValue::Bool(true))
+        );
+        // Nothing else is kept from the GPS directory: the flag alone.
+        assert_eq!(props.len(), 1, "{:?}", props.iter().collect::<Vec<_>>());
+        // And no property could hold a coordinate: the registry has none.
+        const PLACE: &[&str] = &[
+            "gps",
+            "geo",
+            "lat",
+            "latitude",
+            "lon",
+            "lng",
+            "longitude",
+            "altitude",
+            "location",
+            "coordinates",
+        ];
+        for spec in crate::registry::PROPERTIES {
+            assert!(
+                spec.key == "has-gps" || !spec.key.split('-').any(|word| PLACE.contains(&word)),
+                "a property named {} could carry a location",
+                spec.key
+            );
+        }
+    }
+
+    /// A camera with its location off still writes a GPS directory: the
+    /// version tag alone. That is no fix.
+    #[test]
+    fn a_gps_directory_with_only_its_version_is_no_fix() {
+        let gps = vec![(0x0000, 1, 4, Val::Inline([2, 3, 0, 0]))];
+        let buf = tiff_with(vec![], vec![(TAG_GPS_IFD, gps)]);
+        let mut props = PropertyMap::new();
+        parse_tiff(&buf, &mut props, true).unwrap();
+        assert_eq!(
+            props.get(PropertyId::HasGps),
+            Some(&PropertyValue::Bool(false))
+        );
+    }
+
+    /// A second directory (a thumbnail, a second page) beyond the bytes
+    /// read takes nothing from the first. Found 2026-11-16: it made the
+    /// parse fail, so a turned TIFF kept its first directory's
+    /// dimensions and lost the turn, and its Exif and GPS directories
+    /// went unread.
+    #[test]
+    fn a_second_directory_out_of_reach_keeps_what_the_first_said() {
+        let mut buf = tiff(&[(TAG_ORIENTATION, 3, 1, [6, 0, 0, 0])]);
+        let next = buf.len() - 4;
+        buf[next..].copy_from_slice(&1_000_000u32.to_le_bytes());
+        let mut props = PropertyMap::new();
+        let info = parse_tiff(&buf, &mut props, true).expect("IFD0 was whole");
+        assert!(info.rotated);
+        assert_eq!(
+            props.get(PropertyId::HasGps),
+            Some(&PropertyValue::Bool(false))
+        );
+    }
+
+    /// A GPS directory cut short (a copy still arriving) says nothing
+    /// either way. Found 2026-11-16: it answered `has-gps:no`.
+    #[test]
+    fn a_gps_directory_cut_short_says_nothing() {
+        let gps = vec![
+            (0x0000, 1, 4, Val::Inline([2, 3, 0, 0])),
+            (0x0001, 2, 2, Val::Inline(*b"N\0\0\0")),
+        ];
+        let buf = tiff_with(vec![], vec![(TAG_GPS_IFD, gps)]);
+        // IFD0 whole, the GPS directory's second entry cut in half.
+        let cut = &buf[..buf.len() - 4 - 6];
+        let mut props = PropertyMap::new();
+        parse_tiff(cut, &mut props, true).unwrap();
+        assert_eq!(props.get(PropertyId::HasGps), None);
+    }
+
+    /// SRC-N03's capture data, from the Exif directory: aperture, ISO, focal
+    /// length, whether the flash fired, and when it was taken.
+    #[test]
+    fn the_exif_directory_gives_aperture_iso_focal_length_flash_and_the_date() {
+        let exif = vec![
+            (TAG_FNUMBER, 5, 1, rationals(&[(28, 10)])),
+            (TAG_ISO, 3, 1, Val::Inline([0x90, 0x01, 0, 0])), // 400
+            (
+                TAG_DATE_TIME_ORIGINAL,
+                2,
+                20,
+                Val::Data(b"2024:03:04 17:22:31\0".to_vec()),
+            ),
+            (TAG_FLASH, 3, 1, Val::Inline([0x19, 0, 0, 0])), // fired, auto mode
+            (TAG_FOCAL_LENGTH, 5, 1, rationals(&[(50, 1)])),
+        ];
+        let buf = tiff_with(
+            vec![(TAG_MODEL, 2, 3, Val::Inline(*b"R5\0\0"))],
+            vec![(TAG_EXIF_IFD, exif)],
+        );
+        let mut props = PropertyMap::new();
+        parse_tiff(&buf, &mut props, false).unwrap();
+        assert_eq!(
+            props.get(PropertyId::CameraModel),
+            Some(&PropertyValue::Text("R5".into()))
+        );
+        assert_eq!(
+            props.get(PropertyId::Aperture),
+            Some(&PropertyValue::Float(2.8))
+        );
+        assert_eq!(props.get(PropertyId::Iso), Some(&PropertyValue::Int(400)));
+        assert_eq!(
+            props.get(PropertyId::FocalLength),
+            Some(&PropertyValue::Float(50.0))
+        );
+        assert_eq!(
+            props.get(PropertyId::Flash),
+            Some(&PropertyValue::Bool(true))
+        );
+        assert_eq!(
+            props.get(PropertyId::DateTaken),
+            Some(&PropertyValue::from(
+                parse_exif_datetime("2024:03:04 17:22:31").unwrap()
+            ))
+        );
+    }
+
+    /// The APEX aperture is the fallback only: it never overwrites FNumber.
+    #[test]
+    fn the_apex_aperture_answers_only_when_fnumber_is_absent() {
+        // Av = 3 → f/2.83.
+        let alone = vec![(TAG_APERTURE_VALUE, 5, 1, rationals(&[(3, 1)]))];
+        let mut props = PropertyMap::new();
+        parse_tiff(
+            &tiff_with(vec![], vec![(TAG_EXIF_IFD, alone)]),
+            &mut props,
+            false,
+        )
+        .unwrap();
+        match props.get(PropertyId::Aperture) {
+            Some(PropertyValue::Float(f)) => assert!((f - 2f64.sqrt().powi(3)).abs() < 1e-9, "{f}"),
+            other => panic!("{other:?}"),
+        }
+        let both = vec![
+            (TAG_FNUMBER, 5, 1, rationals(&[(4, 1)])),
+            (TAG_APERTURE_VALUE, 5, 1, rationals(&[(3, 1)])),
+        ];
+        let mut props = PropertyMap::new();
+        parse_tiff(
+            &tiff_with(vec![], vec![(TAG_EXIF_IFD, both)]),
+            &mut props,
+            false,
+        )
+        .unwrap();
+        assert_eq!(
+            props.get(PropertyId::Aperture),
+            Some(&PropertyValue::Float(4.0))
+        );
     }
 
     #[test]
