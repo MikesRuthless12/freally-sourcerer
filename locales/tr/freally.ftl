@@ -1128,3 +1128,13 @@ property-loop = Döngü
 property-root-note = Kök nota
 property-tempo = Tempo
 property-beats = Vuruşlar
+
+## EULA: the fleet's one form (the eula-kit), File Manager's words
+eula-title = Son Kullanıcı Lisans Sözleşmesi
+eula-version = Sürüm { $version }
+eula-intro = Lütfen aşağıdaki sözleşmeyi inceleyin. Freally Sourcerer'ı kullanmadan önce kabul etmeniz gerekir.
+eula-scroll-hint = "Kabul Ediyorum" seçeneğini etkinleştirmek için sona kadar kaydırın.
+eula-thanks = Okuduğunuz için teşekkürler.
+eula-agree = Kabul Ediyorum
+eula-decline = Reddet ve Çık
+eula-error = Kabul kaydedilemedi: { $error }

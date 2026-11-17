@@ -1128,3 +1128,13 @@ property-loop = Loop
 property-root-note = Nota fondamentale
 property-tempo = Tempo
 property-beats = Battiti
+
+## EULA: the fleet's one form (the eula-kit), File Manager's words
+eula-title = Contratto di licenza con l'utente finale
+eula-version = Versione { $version }
+eula-intro = Leggi il contratto qui sotto. Devi accettarlo prima di usare Freally Sourcerer.
+eula-scroll-hint = Scorri fino alla fine per abilitare "Accetto".
+eula-thanks = Grazie per la lettura.
+eula-agree = Accetto
+eula-decline = Rifiuta ed esci
+eula-error = Impossibile registrare l'accettazione: { $error }

@@ -1,6 +1,7 @@
 {
   "about": "The app leg's coverage list (scripts/check-app-coverage.mjs): every feature of the app, tagged @<id> by a spec of e2e/app, or in byHand with why no machine can prove it. Build 4, TASK-005 lays it; TASK-031C brings every feature in.",
   "features": [
+    {"id":"eula","what":"The EULA first, in the fleet's one form (the eula-kit): nothing behind it, I Agree held until the end, the acceptance kept (owner, 2026-11-17)"},
     {"id":"first-run","what":"The first-run wizard: a folder to index, the language, the theme; the folder indexed when it closes"},
     {"id":"search-name","what":"A file found by part of its name, and the result count in the status bar"},
     {"id":"search-modifier","what":"A modifier narrows the results (ext:)"},
@@ -22,7 +23,7 @@
     {"id":"view-details","what":"View â€º Details lays the results out in rows"},
     {"id":"view-refresh","what":"View â€º Refresh runs the search again"},
     {"id":"help-topics","what":"Help: each topic opens its own page of the public documentation (Sponsor: Open decision 18)"},
-    {"id":"help-about","what":"Help › About says the version that is running, and shows the third-party notices written from what ships (Build 5, TASK-018)"},
+    {"id":"help-about","what":"Help › About says the version that is running, shows the third-party notices written from what ships (Build 5, TASK-018), and reads the EULA again in its own frame"},
     {"id":"help-updates","what":"Help › Check for Updates opens the updates settings"},
     {"id":"search-match-case","what":"Search › Match Case tells capitals apart"},
     {"id":"search-whole-word","what":"Search › Match Whole Word finds only whole words"},
@@ -106,6 +107,7 @@
     "settings.file_lists.panel": "Options › File Lists keeps nothing: its list of file lists, each list's Monitor changes, the format and Auto-export live in the panel alone and are gone when Options closes (no setting, no indexer side: an index that reads file lists is not built). File › Open File List… and Export Results… work (file-lists). Live-To-Do record 61, open decision 30."
   },
   "commandsNotDriven": {
+    "eula_decline_quit": "ends the app the leg drives, recording nothing; the unit test (eula_gate.test.ts) presses Decline & Quit and sees the command sent, and quitting is a Live-To-Do row (by hand)",
     "app_exit": "ends the app the leg drives: the leg reads what the app handled from the app itself, and the app is gone after it; File › Exit is a Live-To-Do row (by hand) until the leg can watch the process end from outside",
     "catalogs_list": "no control calls it: the interface has a wrapper and no caller (found 2026-11-17, Live-To-Do record 43); wired or removed with the catalogs' own panel (Build 13, LAN, catalogs and index pro)",
     "custom_extractors_set_trusted": "needs an installed community extractor (a TOML manifest and its .wasm), and the leg's fixtures have none yet: a fixture extractor is the next step of TASK-031C",

@@ -1,6 +1,7 @@
 {
   "changelog.69c6a54708de": "[미출시]",
   "changelog.6b02e0d363a4": "추가됨",
+  "changelog.e8fbb0608b08": "**[모든 플랫폼]** **라이선스 계약이 먼저.** 처음 시작할 때 Sourcerer는 모든 Freally 앱과 같은 양식으로 최종 사용자 라이선스 계약을 보여 줍니다. **동의함**은 끝까지 읽어야 누를 수 있고, **거부 후 종료**는 아무것도 바꾸지 않고 앱을 닫습니다. 도움말 › 정보에서 계약을 다시 볼 수 있습니다.",
   "changelog.14fd600a1a74": "**[모든 플랫폼]** **음악 태그로 검색할 수 있습니다.** `artist:`, `album:`, `album-artist:`, `title:`, `genre:`, `year:`, `track:`, `composer:`로 태그를 통해 곡을 찾습니다. MP3의 ID3, FLAC·Ogg·Opus의 Vorbis 주석, M4A의 태그, WAV의 INFO 목록을 파일을 재생하지 않고 헤더에서 읽습니다. `artist:lovelace year:1843`은 예상대로 동작하며, `(17)` 같은 MP3의 번호 장르는 이름으로 표시됩니다. 설정 › 렌즈 › 속성에 이를 끌 수 있는 새 그룹 music이 있습니다.",
   "changelog.6433c051577f": "**[모든 플랫폼]** **샘플 팩: `loop:`, `root-note:`, `tempo:`, `beats:`.** WAV의 sampler와 ACID 청크로 루프인지 원샷인지, 루트 음, 템포, 비트 수를 알 수 있습니다. `loop:yes tempo:120`은 팩의 120 BPM 루프를, `root-note:a3`은 A3가 루트인 샘플을 찾습니다. 파일 헤더에서 읽으며 재생하지 않습니다.",
   "changelog.2aba697b1694": "**[모든 플랫폼]** **오디오용 `peak:`, `channels:`, `bit-depth:`.** `peak:>-1`은 클리핑에 가까운 파일을, `channels:2`는 스테레오 파일을, `bit-depth:24`는 24비트 파일을 찾습니다. 앞의 둘은 오디오 렌즈가 측정한 값에서, 세 번째는 파일 헤더에서 옵니다.",

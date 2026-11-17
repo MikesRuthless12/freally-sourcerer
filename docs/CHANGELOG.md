@@ -8,6 +8,11 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 
+- **[all platforms]** **The license agreement, first.** The first time it
+  starts, Sourcerer shows its End User License Agreement in the same form
+  as every Freally app: **I Agree** waits until you have reached the end,
+  and **Decline & Quit** closes it without changing anything. Help › About
+  shows the agreement again.
 - **[all platforms]** **Music tags are searchable.** `artist:`, `album:`,
   `album-artist:`, `title:`, `genre:`, `year:`, `track:` and `composer:`
   find songs by their tags: ID3 in MP3, Vorbis comments in FLAC, Ogg and

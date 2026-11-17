@@ -10,6 +10,7 @@ pub mod commands;
 pub mod daemon;
 #[cfg(feature = "e2e")]
 pub mod e2e;
+pub mod eula;
 pub mod hotkey;
 mod identity;
 pub mod menu_spec;
@@ -416,6 +417,10 @@ pub fn run() {
             // Options › Fonts & Colors: the installed families, from the
             // system, so the page never asks the webview (a browser prompt).
             commands::fonts::fonts_installed,
+            // The first-run EULA gate (the fleet's one form, the eula-kit).
+            eula::eula_status,
+            eula::eula_accept,
+            eula::eula_decline_quit,
             // Daemon-routed query lifecycle.
             commands::query::query_run,
             commands::query::query_cancel,

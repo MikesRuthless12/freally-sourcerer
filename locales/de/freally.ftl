@@ -1128,3 +1128,13 @@ property-loop = Loop
 property-root-note = Grundton
 property-tempo = Tempo
 property-beats = Schläge
+
+## EULA: the fleet's one form (the eula-kit), File Manager's words
+eula-title = Endbenutzer-Lizenzvereinbarung
+eula-version = Version { $version }
+eula-intro = Bitte lesen Sie die folgende Vereinbarung. Sie müssen ihr zustimmen, bevor Sie Freally Sourcerer verwenden können.
+eula-scroll-hint = Zum Ende scrollen, um „Ich stimme zu" zu aktivieren.
+eula-thanks = Danke fürs Lesen.
+eula-agree = Ich stimme zu
+eula-decline = Ablehnen & Beenden
+eula-error = Zustimmung konnte nicht gespeichert werden: { $error }

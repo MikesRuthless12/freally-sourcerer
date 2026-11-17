@@ -39,6 +39,13 @@ test("Help › About says the version that is running @help-about", async ({ win
   // Build 5, TASK-018: the third-party notices, written from what ships.
   await about.getByRole("button", { name: "Third-party notices", exact: true }).click();
   await expect(about.getByRole("region", { name: "Third-party notices" })).toContainText("| tauri | 2.");
+  // The agreement read again, in the EULA's own frame: the text and one Close.
+  await about.getByRole("button", { name: "End User License Agreement", exact: true }).click();
+  const review = page.getByTestId("eula");
+  await expect(review).toContainText("Freally Sourcerer");
+  await expect(review.getByTestId("eula-agree")).toHaveCount(0);
+  await review.getByTestId("eula-close").click();
+  await expect(review).toBeHidden();
   await about.getByRole("button", { name: "Close", exact: true }).click();
   await expect(about).toBeHidden();
 });

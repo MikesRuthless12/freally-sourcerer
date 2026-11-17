@@ -1128,3 +1128,13 @@ property-loop = ループ
 property-root-note = ルート音
 property-tempo = テンポ
 property-beats = 拍数
+
+## EULA: the fleet's one form (the eula-kit), File Manager's words
+eula-title = エンドユーザーライセンス契約
+eula-version = バージョン { $version }
+eula-intro = 以下の契約をご確認ください。Freally Sourcerer を使用する前に同意が必要です。
+eula-scroll-hint = 最後までスクロールすると「同意する」が有効になります。
+eula-thanks = お読みいただきありがとうございます。
+eula-agree = 同意する
+eula-decline = 同意せず終了
+eula-error = 同意を保存できませんでした: { $error }

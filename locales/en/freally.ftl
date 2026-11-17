@@ -1134,3 +1134,13 @@ property-loop = Loop
 property-root-note = Root note
 property-tempo = Tempo
 property-beats = Beats
+
+## EULA: the fleet's one form (the eula-kit), File Manager's words
+eula-title = End User License Agreement
+eula-version = Version { $version }
+eula-intro = Please review the agreement below. You must accept it before using Freally Sourcerer.
+eula-scroll-hint = Scroll to the end to enable "I Agree".
+eula-thanks = Thanks for reading.
+eula-agree = I Agree
+eula-decline = Decline & Quit
+eula-error = Could not record acceptance: { $error }

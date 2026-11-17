@@ -79,8 +79,11 @@ describe("where it is mounted", () => {
     const mounted = main.indexOf("mountCursor()");
     expect(mounted).toBeGreaterThan(-1);
     expect(main.indexOf("./cursor-kit/cursor.css")).toBeGreaterThan(-1);
-    // before Svelte draws anything
-    expect(mounted).toBeLessThan(main.indexOf("mount(App"));
+    // before Svelte draws anything (the root is the EULA gate since the
+    // fleet's one form came in; whichever component it is, it comes after)
+    const firstRender = main.search(/\bmount\(\w+/);
+    expect(firstRender).toBeGreaterThan(-1);
+    expect(mounted).toBeLessThan(firstRender);
     const elsewhere = own(/\.(ts|svelte)$/).filter(
       (f) => !f.endsWith("main.ts") && readFileSync(f, "utf8").includes("mountCursor(")
     );

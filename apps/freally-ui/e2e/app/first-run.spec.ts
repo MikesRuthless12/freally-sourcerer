@@ -1,6 +1,35 @@
 import { expect, FIXTURES, invoke, test } from "./window";
 
 /**
+ * Before anything else, the EULA (the owner, 2026-11-17: every app's form is
+ * Freally File Manager's, from the eula-kit). Nothing of the app is there
+ * until it is accepted; I Agree waits for the end of the agreement; the
+ * acceptance is kept, read back from the app itself.
+ */
+test("the EULA first, in the fleet's one form: I Agree waits for the end @eula", async ({ window: page }) => {
+  const form = page.getByTestId("eula");
+  await expect(form).toBeVisible({ timeout: 60_000 });
+  await expect(form.getByRole("heading", { name: "End User License Agreement" })).toBeVisible();
+  await expect(form.getByTestId("eula-version")).toHaveText(/\d{4}-\d{2}-\d{2}/);
+  // Nothing behind it: not the wizard, not the search bar.
+  await expect(page.getByRole("dialog", { name: "First-run wizard" })).toHaveCount(0);
+  await expect(page.getByTestId("search-input")).toHaveCount(0);
+
+  const agree = form.getByTestId("eula-agree");
+  await expect(agree).toBeDisabled();
+  const box = form.getByTestId("eula-text");
+  await box.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+    el.dispatchEvent(new Event("scroll"));
+  });
+  await expect(form.getByTestId("eula-hint")).toHaveText("Thanks for reading.");
+  await expect(agree).toBeEnabled();
+  await agree.click();
+  await expect(form).toBeHidden();
+  expect((await invoke<{ accepted: boolean }>(page, "eula_status")).accepted).toBe(true);
+});
+
+/**
  * The first run, answered once, first: the wizard is given the leg's own
  * folder (`scripts/lib/e2e-fixtures.mjs`) to index — the one folder this app
  * ever walks in the leg — then English and the dark theme. When it closes,

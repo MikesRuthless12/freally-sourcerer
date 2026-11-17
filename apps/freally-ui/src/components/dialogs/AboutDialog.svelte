@@ -5,8 +5,18 @@
   // Build 5, TASK-018: the notices `xtask third-party-notices` writes from
   // what ships, built into the window, so a portable copy shows them too.
   import notices from "../../../../../THIRD-PARTY-NOTICES.md?raw";
+  // The agreement read again, in the fleet's one frame (the eula-kit's
+  // `review`: the text and one Close, nothing to accept).
+  import { EulaForm } from "../../eula-kit/svelte/index.js";
+  import * as eula from "../../lib/ipc/eula";
+  import { eulaWords } from "../../lib/eula_words";
 
   let showNotices = $state(false);
+  let agreement = $state<eula.EulaStatus | null>(null);
+
+  async function readAgreement() {
+    agreement = await eula.status();
+  }
 
   interface Props {
     open: boolean;
@@ -46,9 +56,19 @@
     <button type="button" class="link" aria-expanded={showNotices} onclick={() => (showNotices = !showNotices)}
       >{t("about-notices")}</button
     >
+    <button type="button" class="link" onclick={readAgreement}>{t("eula-title")}</button>
     <button type="button" class="primary" onclick={onClose}>{t("about-close")}</button>
   </footer>
 </Modal>
+
+{#if agreement}
+  <EulaForm
+    review
+    words={eulaWords(agreement.version)}
+    text={agreement.text}
+    onClose={() => (agreement = null)}
+  />
+{/if}
 
 <style>
   h1 {

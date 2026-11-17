@@ -1,6 +1,8 @@
 import { mount } from "svelte";
-import App from "./App.svelte";
+import Root from "./Root.svelte";
 import "./app.css";
+// The fleet's one EULA form (owner, 2026-11-17), after the app's own tokens.
+import "./eula-kit/css/eula.css";
 import { mountCursor } from "./cursor-kit/cursor.js";
 import "./cursor-kit/cursor.css";
 
@@ -13,6 +15,6 @@ mountCursor();
 const target = document.getElementById("app");
 if (!target) throw new Error("missing #app root");
 
-const app = mount(App, { target });
+const app = mount(Root, { target });
 
 export default app;
