@@ -38,7 +38,7 @@ const TOOL = 'check-contact';
 /** The fleet's one contact address. */
 export const CONTACT = 'freallyproducts@gmail.com';
 
-/** Something@host.tld: the last label letters only, so a version is not one. */
+/** A name, an at sign, a host whose last label is letters only (so a package at a version is not one). */
 const ADDRESS = /[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}/g;
 /** A reserved example domain (RFC 2606), or a host under one. */
 const EXAMPLE = /@(?:[A-Za-z0-9-]+\.)*example\.(?:com|org|net)$/i;
