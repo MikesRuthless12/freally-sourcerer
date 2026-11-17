@@ -19,7 +19,7 @@
 
   /** How long the intro plays, ms: its scene's own length. `splash_window.test.ts` holds it to
    *  the scene, to the stylesheet and to Rust's `SPLASH_MS`. */
-  const PLAY_MS = 7916;
+  const PLAY_MS = 8127;
   /** The fade on the way out. ⛔ Must match `--leave-duration` in `window.css`. */
   const LEAVE_MS = 420;
   /** Reduced motion: the still, this long. */
@@ -28,6 +28,10 @@
   const FACE_WAIT_MS = 4000;
   /** The window's square, CSS px. */
   const STAGE = 560;
+  /** How long a suspended sound is given to resume before the intro plays without waiting for it
+   *  (Oscillate's): a context with no output device never does, and the kit then runs the picture
+   *  on the page's clock (intro-kit 55afac61ccbe). `splash_resume.test.ts` pins it. */
+  const RESUME_WAIT_MS = 400;
 
   const reduced =
     typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -79,7 +83,11 @@
         hold = setTimeout(() => finish(false), STILL_MS);
         return;
       }
-      if (context !== null && context.state === "suspended") await context.resume().catch(() => {});
+      if (context !== null && context.state === "suspended")
+        await Promise.race([
+          context.resume().catch(() => {}),
+          new Promise((resolve) => setTimeout(resolve, RESUME_WAIT_MS))
+        ]);
       await intro.play({ audio: await audio, context });
       finish(true);
     })();

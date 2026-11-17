@@ -6,7 +6,7 @@
 :root {
   /* ⛔ Plain values: this document loads no design system. `splash_window.test.ts` holds them
    * to `Splash.svelte`, the scene and Rust's `SPLASH_MS`. */
-  --play-duration: 7916ms;
+  --play-duration: 8127ms;
   --leave-duration: 420ms;
 }
 

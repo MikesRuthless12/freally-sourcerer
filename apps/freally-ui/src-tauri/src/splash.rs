@@ -27,9 +27,9 @@ pub const MAIN_WINDOW: &str = "main";
 pub const SPLASH_WINDOW: &str = "splash";
 
 /// The intro, plus its fade. ⛔ Must match `PLAY_MS + LEAVE_MS` in `src/splash/Splash.svelte`
-/// (`splash_window.test.ts` fails the build if they part): 7916 ms is the scene's own length (a
-/// 520 ms lead-in, four bars and the last chord's ring at 144 BPM, `music.json`).
-pub const SPLASH_MS: u64 = 7916 + 420;
+/// (`splash_window.test.ts` fails the build if they part): 8127 ms is the scene's own length (a
+/// 520 ms lead-in, four bars and the last downbeat's ring at 140 BPM, `music.json`).
+pub const SPLASH_MS: u64 = 8127 + 420;
 
 /// How long past the intro the watchdog waits before it hands over itself: a page that threw,
 /// a missing asset or a webview that never started must not leave the app without a window.

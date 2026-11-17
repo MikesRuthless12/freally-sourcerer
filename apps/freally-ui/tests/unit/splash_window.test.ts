@@ -52,11 +52,14 @@ describe("the Freally intro keeps one schedule", () => {
     expect([Number(rust?.[1]), Number(rust?.[2])]).toEqual([play, KIT_LEAVE_MS]);
   });
 
-  it("its sound covers it, the library's own trap beat", () => {
+  // ⛔ The owner's sound (2026-11-17): a dark trap beat on his own 808, every drum from his
+  // kit, every part sampled from his library (the samples file is local; no path in the repo).
+  it("its sound covers it: his 808 and his kit's drums, every part sampled", () => {
     expect(soundMs()).toBeGreaterThanOrEqual(scene.duration - 50);
     expect(soundMs()).toBeLessThan(12_000);
-    const devices = MUSIC.tracks.map((track) => track.device);
-    for (const part of ["factory.hat909", "factory.snare909", "factory.kick808"]) expect(devices).toContain(part);
+    const roles = MUSIC.tracks.map((track) => track.sample);
+    for (const role of ["808", "hat", "snare", "clap"]) expect(roles).toContain(role);
+    expect(MUSIC.tracks.filter((track) => track.sample === undefined)).toEqual([]);
   });
 
   it("starts and ends on the icon as it is: the lens home, nothing lifted, no field", () => {
@@ -68,6 +71,20 @@ describe("the Freally intro keeps one schedule", () => {
       expect(frame.bloom ?? 0).toBe(0);
     }
     expect(scene.still).toBe(0);
+  });
+
+  // ⛔ No close-up (the owner, 2026-11-17, to every app: "i do not want a closeup, only for the
+  // icon to stay the same size"): the icon the same size in the same place, every 25 ms.
+  it("the camera stands still from the first frame to the last: no close-up", () => {
+    for (let ms = 0; ms <= scene.duration; ms += 25) {
+      const { camera } = scene.frame(ms);
+      const at = `${ms} ms`;
+      expect(camera?.scale ?? 1, at).toBe(1);
+      expect(camera?.focus ?? [0.5, 0.5], at).toEqual([0.5, 0.5]);
+      expect(camera?.tilt ?? 0, at).toBe(0);
+      expect(camera?.shift ?? [0, 0], at).toEqual([0, 0]);
+      expect(camera?.edge ?? 0, at).toBe(0);
+    }
   });
 
   it("the lens lands on each find exactly on its beat", () => {
