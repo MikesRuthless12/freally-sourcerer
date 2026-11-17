@@ -16,6 +16,9 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
   would expect, and an MP3's numbered genres, like `(17)`, read as their
   names. Settings › Lenses › Properties has a new group, music, to turn
   them off.
+- **[all platforms]** **The Audio filter shows a song's tags.** Narrowed
+  to Audio, the results show Artist, Title, Album and Duration columns, as
+  Pictures shows dimensions; click one to sort by it.
 - **[all platforms]** **`length:` answers for a song from its header** when
   the header states it, so a long recording is found at once instead of
   after the audio lens has measured all of it.

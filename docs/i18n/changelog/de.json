@@ -2,6 +2,7 @@
   "changelog.69c6a54708de": "[Unveröffentlicht]",
   "changelog.6b02e0d363a4": "Hinzugefügt",
   "changelog.14fd600a1a74": "**[alle Plattformen]** **Musik-Tags sind durchsuchbar.** `artist:`, `album:`, `album-artist:`, `title:`, `genre:`, `year:`, `track:` und `composer:` finden Songs über ihre Tags: ID3 in MP3, Vorbis-Kommentare in FLAC, Ogg und Opus, die Tags von M4A und die INFO-Liste von WAV, aus dem Dateikopf gelesen, ohne die Datei abzuspielen. `artist:lovelace year:1843` tut, was man erwartet, und die nummerierten Genres einer MP3 wie `(17)` erscheinen mit ihrem Namen. Einstellungen › Linsen › Eigenschaften hat eine neue Gruppe, music, um sie abzuschalten.",
+  "changelog.9818732b2bfc": "**[alle Plattformen]** **Der Audio-Filter zeigt die Tags eines Songs.** Auf Audio eingegrenzt zeigen die Ergebnisse die Spalten Interpret, Titel, Album und Dauer, so wie Bilder die Abmessungen zeigt; ein Klick sortiert danach.",
   "changelog.89a4d33cfb46": "**[alle Plattformen]** **`length:` antwortet bei einem Song aus dem Dateikopf**, wenn der Kopf die Länge nennt, sodass eine lange Aufnahme sofort gefunden wird statt erst, nachdem die Audio-Linse sie ganz vermessen hat.",
   "changelog.76b048429a4b": "**[alle Plattformen]** **Hilfe › Über › Hinweise zu Drittanbietern** nennt jede Bibliothek und jedes Paket, auf denen Sourcerer aufbaut, jeweils mit Lizenz, Autoren und Heimat, geschrieben aus dem, was tatsächlich ausgeliefert wird, und bei jedem Build geprüft.",
   "changelog.2a6141e43be0": "Geändert",

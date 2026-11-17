@@ -100,6 +100,36 @@ test("narrowed to Pictures, the columns are a picture's @auto-layout", async ({ 
   await expect(kinds.getByRole("button", { name: "Audio", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
 
+test("narrowed to Audio, the columns are a song's tags, and they sort @auto-layout-audio", async ({
+  window: page
+}) => {
+  // Build 6, TASK-035: as Pictures shows dimensions, Audio shows the tags.
+  await search(page, "srcfx");
+  const kinds = page.getByRole("toolbar", { name: "Filters" });
+  try {
+    for (const kind of ALL_KINDS.filter((k) => k !== "Audio")) {
+      const chip = kinds.getByRole("button", { name: kind, exact: true });
+      await searched(page, () => chip.click());
+      await expect(chip).toHaveAttribute("aria-pressed", "false");
+    }
+    for (const column of ["Artist", "Title", "Album", "Duration"])
+      await expect(filenameLens(page).getByRole("button", { name: sortBy(column) })).toBeVisible();
+    const song = filenameLens(page).getByRole("option", { name: /srcfx-note-g\.mp3/ });
+    await expect(song).toContainText("Ada Lovelace");
+    await expect(song).toContainText("Note G");
+    // Sorted by artist, the tagged song first and the untagged tones after.
+    await filenameLens(page).getByRole("button", { name: sortBy("Artist") }).click();
+    await expect.poll(async () => (await shown(page))[0]).toBe("srcfx-note-g.mp3");
+    expect((await shown(page)).sort()).toEqual(["srcfx-note-g.mp3", "srcfx-tone-3s.wav", "srcfx-tone-long.wav"]);
+  } finally {
+    // Back to every kind, whatever happened (see @auto-layout).
+    for (const kind of ALL_KINDS) {
+      const chip = kinds.getByRole("button", { name: kind, exact: true });
+      if ((await chip.getAttribute("aria-pressed")) !== "true") await searched(page, () => chip.click());
+    }
+  }
+});
+
 test("result statistics open from the status bar's count @statistics", async ({ window: page }) => {
   await search(page, "srcfx ext:png");
   await expect.poll(async () => (await shown(page)).length).toBe(2);

@@ -2,6 +2,7 @@
   "changelog.69c6a54708de": "[Nieopublikowane]",
   "changelog.6b02e0d363a4": "Dodano",
   "changelog.14fd600a1a74": "**[wszystkie platformy]** **Tagi muzyczne można przeszukiwać.** `artist:`, `album:`, `album-artist:`, `title:`, `genre:`, `year:`, `track:` i `composer:` znajdują utwory po tagach: ID3 w MP3, komentarzach Vorbis we FLAC, Ogg i Opus, tagach M4A i liście INFO w WAV, odczytanych z nagłówka pliku bez odtwarzania go. `artist:lovelace year:1843` działa zgodnie z oczekiwaniami, a numerowane gatunki MP3, jak `(17)`, czytają się jako nazwy. Ustawienia › Soczewki › Właściwości mają nową grupę, music, by je wyłączyć.",
+  "changelog.9818732b2bfc": "**[wszystkie platformy]** **Filtr Audio pokazuje tagi utworu.** Po zawężeniu do audio wyniki pokazują kolumny Wykonawca, Tytuł, Album i Czas trwania, tak jak Obrazy pokazują wymiary; kliknięcie kolumny sortuje według niej.",
   "changelog.89a4d33cfb46": "**[wszystkie platformy]** **`length:` odpowiada dla utworu na podstawie nagłówka**, gdy nagłówek podaje długość, więc długie nagranie znajduje się od razu, a nie dopiero wtedy, gdy soczewka audio zmierzy je w całości.",
   "changelog.76b048429a4b": "**[wszystkie platformy]** **Pomoc › Informacje › Informacje o stronach trzecich** wymieniają każdą bibliotekę i każdy pakiet, na których zbudowano Sourcerera, każdy z licencją, autorami i źródłem; spisane z tego, co naprawdę trafia do instalacji, i sprawdzane przy każdej kompilacji.",
   "changelog.2a6141e43be0": "Zmieniono",

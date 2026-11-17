@@ -59,6 +59,11 @@ describe("a quick filter narrowed to one kind", () => {
     expect(columnsStore.propertyKeys).toEqual(["dimensions", "megapixels", "camera-model"]);
   });
 
+  it("shows Audio's artist, title, album and length (Build 6, TASK-035)", async () => {
+    await narrowTo("audio");
+    expect(columnsStore.propertyKeys).toEqual(["artist", "title", "album", "duration"]);
+  });
+
   it("leaves the columns alone when the setting is off", async () => {
     settingsStore.state.lens_property = { ...settingsStore.state.lens_property, auto_layouts: false };
     await narrowTo("video");

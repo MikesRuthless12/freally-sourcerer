@@ -2,6 +2,7 @@
   "changelog.69c6a54708de": "[Belum dirilis]",
   "changelog.6b02e0d363a4": "Ditambahkan",
   "changelog.14fd600a1a74": "**[semua platform]** **Tag musik kini bisa dicari.** `artist:`, `album:`, `album-artist:`, `title:`, `genre:`, `year:`, `track:`, dan `composer:` menemukan lagu dari tag-nya: ID3 di MP3, komentar Vorbis di FLAC, Ogg, dan Opus, tag M4A, dan daftar INFO di WAV, dibaca dari header berkas tanpa memutarnya. `artist:lovelace year:1843` bekerja seperti yang Anda harapkan, dan genre bernomor di MP3, seperti `(17)`, terbaca sebagai namanya. Pengaturan › Lensa › Properti punya grup baru, music, untuk mematikannya.",
+  "changelog.9818732b2bfc": "**[semua platform]** **Filter Audio menampilkan tag lagu.** Saat dipersempit ke Audio, hasil menampilkan kolom Artis, Judul, Album, dan Durasi, seperti Gambar menampilkan dimensi; klik salah satunya untuk mengurutkan.",
   "changelog.89a4d33cfb46": "**[semua platform]** **`length:` menjawab untuk lagu dari header-nya** bila header menyebut panjangnya, sehingga rekaman panjang langsung ditemukan, tanpa menunggu lensa audio selesai mengukur semuanya.",
   "changelog.76b048429a4b": "**[semua platform]** **Bantuan › Tentang › Pemberitahuan pihak ketiga** memberi kredit pada setiap pustaka dan paket yang menjadi dasar Sourcerer, masing-masing dengan lisensi, penulis, dan asalnya, ditulis dari apa yang benar-benar dikirim dan diperiksa di setiap build.",
   "changelog.2a6141e43be0": "Diubah",

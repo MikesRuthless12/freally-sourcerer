@@ -10,6 +10,7 @@
     {"id":"column-add","what":"A property column added from the header's + menu, which opens on screen (SRC-N06)"},
     {"id":"column-sort","what":"Sorted by a property column both ways, the rows without it last (SRC-N06)"},
     {"id":"auto-layout","what":"Narrowed to one kind in the sidebar, that kind's columns (SRC-N06)"},
+    {"id":"auto-layout-audio","what":"Narrowed to Audio, the columns are a song's tags (artist, title, album) and its length, filled from the tag and sortable (Build 6, TASK-035)"},
     {"id":"statistics","what":"Result statistics open from the status bar's count (SRC-N07); the 200,000-row floor note is the popover's unit test (plot_surfaces.test.ts)"},
     {"id":"preview-waveform","what":"The audio preview's waveform: the plot kit's, measured by the indexer, the whole track across its screen (THE FLEET DISPLAY, TASK-011A)"},
     {"id":"settings-survive-restart","what":"A setting the indexer acts on (a property group off) survives the app's restart: told again at startup"},

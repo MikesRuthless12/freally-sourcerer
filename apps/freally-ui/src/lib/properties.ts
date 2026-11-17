@@ -198,7 +198,8 @@ export function propertiesByGroup(): { group: PropertyGroup; items: PropertySpec
 export const AUTO_LAYOUTS: Record<string, string[]> = {
   image: ["dimensions", "megapixels", "camera-model"],
   video: ["duration", "resolution", "video-codec"],
-  audio: ["duration"],
+  // Build 6, TASK-035: a song's tags, then its length.
+  audio: ["artist", "title", "album", "duration"],
   archive: ["entry-count", "compression-ratio"],
   executable: ["binary-type", "file-version", "signature"]
 };

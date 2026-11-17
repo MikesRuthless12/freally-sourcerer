@@ -91,7 +91,7 @@
       <li data-i18n="docs.lenses.filename">File name: names and paths, with wildcards, regular expressions and Everything's modifiers. The fastest of the five.</li>
       <li data-i18n="docs.lenses.content">Content: the text inside PDFs, Word, Excel and PowerPoint files, plain text and Markdown, source code in 32 languages, JSON, CSV and YAML, mail, and zip, 7z and tar archives, without unpacking them. Not yet connected to the search bar.</li>
       <li data-i18n="docs.lenses.audio">Audio: what an audio file measures — loudness in LUFS, silence, dynamic range, length, codec and sample rate — worked out the first time a search asks, and kept until the file changes.</li>
-      <li data-i18n="docs.lenses.properties">Properties: what a file's own header says — seventy-two properties across images, camera data, video, documents, programs, installers, shortcuts, archives, fonts, mail and SQLite databases.</li>
+      <li data-i18n="docs.lenses.properties">Properties: what a file's own header says — seventy-nine properties across images, camera data, video, documents, programs, installers, shortcuts, archives, fonts, mail, SQLite databases and music.</li>
       <li data-i18n="docs.lenses.similar">Similarity: names close to what you typed, for when you remember a file only roughly. Not yet connected to the search bar; until it is, a search that finds nothing offers the closest real name instead.</li>
     </ul>
     <p data-i18n-html="docs.lenses.prefix">Lenses can be switched on and off in <strong>View → Lenses</strong>.</p>
@@ -130,7 +130,8 @@
           <tr><td><code>length:</code></td><td data-i18n="docs.syntax.mod.length">An audio file's length</td><td><code>length:&gt;3:00</code></td></tr>
           <tr><td><code>codec:</code> <code>rate:</code></td><td data-i18n="docs.syntax.mod.codec">Audio codec, and sample rate in Hz</td><td><code>codec:flac rate:48000</code></td></tr>
           <tr><td><code>silence:</code></td><td data-i18n="docs.syntax.mod.silence">How much of an audio file is silent, from 0 to 1</td><td><code>silence:&lt;0.05</code></td></tr>
-          <tr><td><code>width:</code> <code>camera-model:</code> …</td><td data-i18n-html="docs.syntax.mod.property">Any of the seventy-two properties; <code>property:</code> is the long form</td><td><code>width:&gt;1920</code></td></tr>
+          <tr><td><code>artist:</code> <code>album:</code> <code>genre:</code> …</td><td data-i18n="docs.syntax.mod.music">A song's tags: artist, album, album artist, title, genre, year, track and composer, from MP3, FLAC, Ogg, Opus, M4A and WAV</td><td><code>artist:lovelace year:&gt;1990</code></td></tr>
+          <tr><td><code>width:</code> <code>camera-model:</code> …</td><td data-i18n-html="docs.syntax.mod.property">Any of the seventy-nine properties; <code>property:</code> is the long form</td><td><code>width:&gt;1920</code></td></tr>
           <tr><td><code>dupe:</code></td><td data-i18n-html="docs.syntax.mod.dupe">Files that share a name and a size; <code>name-dupe:</code> and <code>size-dupe:</code> match on one of the two</td><td><code>dupe: ext:pdf</code></td></tr>
           <tr><td><code>empty:</code></td><td data-i18n-html="docs.syntax.mod.empty">Empty files and folders; <code>empty:roots</code> finds the top of each chain of folders that holds no files</td><td><code>empty:folder</code></td></tr>
           <tr><td><code>child-count:</code></td><td data-i18n-html="docs.syntax.mod.children">Folders by how many items they hold directly; <code>descendant-count:</code> at any depth</td><td><code>child-count:&gt;500</code></td></tr>
