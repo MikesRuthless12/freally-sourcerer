@@ -44,7 +44,7 @@
     box-shadow: 0 6px 20px rgb(0 0 0 / 35%);
   }
   .toast.error {
-    border-color: var(--accent-red, #e5484d);
+    border-color: var(--danger);
   }
   .msg {
     flex: 1;

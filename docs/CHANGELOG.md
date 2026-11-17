@@ -49,6 +49,11 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ### Changed
 
+- **[all platforms]** **Freally green, in light and dark.** Sourcerer now
+  wears the same two themes as every Freally app: a deep green-black ground or
+  a cool porcelain one, with Freally green where the orange, cyan and violet
+  accents were. Errors read in red and warnings in amber, and each lens keeps
+  a colour of its own for its mark, every one measured to read in both themes.
 - **[all platforms]** **Property names now read in the app's language.** The
   columns, the column menu and the statistics name each of the 73 properties
   in all 18 languages; they read in English everywhere until now.

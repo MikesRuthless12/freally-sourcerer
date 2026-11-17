@@ -130,6 +130,6 @@
 <style>
   h1 { margin: 0 0 4px; font-size: 18px; color: var(--text-primary); }
   button { padding: 5px 12px; background: var(--bg-canvas); color: var(--text-primary); border: 1px solid var(--border); border-radius: 3px; cursor: pointer; font: inherit; margin-right: 8px; }
-  button.danger { background: var(--accent-orange, #c04020); color: #fff; border-color: transparent; }
+  button.danger { background: var(--danger); color: var(--bg-canvas); border-color: transparent; }
   .toast { margin-top: 12px; color: var(--accent-cyan); font-size: 12px; }
 </style>

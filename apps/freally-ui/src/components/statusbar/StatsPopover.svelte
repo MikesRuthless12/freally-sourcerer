@@ -206,7 +206,7 @@
     margin: 6px 0;
   }
   .error {
-    color: var(--accent-red, #e06c75);
+    color: var(--danger);
   }
   .totals {
     display: flex;

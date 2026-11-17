@@ -220,7 +220,7 @@
      and mid-grey on the light theme’s pale canvas is the one that
      disappears — which is the state a user most needs to see. */
   .status-paused { color: var(--text-secondary); }
-  .status-offline, .status-error { color: var(--accent-orange); }
+  .status-offline, .status-error { color: var(--warning); }
   .remove { margin-top: 8px; padding: 4px 10px; background: var(--bg-canvas); border: 1px solid var(--border); color: var(--text-primary); border-radius: 3px; cursor: pointer; }
   .vdetail { flex: 1; }
   .vdetail button { margin-top: 8px; margin-right: 6px; padding: 4px 10px; background: var(--bg-canvas); border: 1px solid var(--border); color: var(--text-primary); border-radius: 3px; cursor: pointer; font: inherit; }

@@ -194,7 +194,7 @@
   .video {
     width: 100%;
     max-height: 240px;
-    background: #000;
+    background: var(--video-ground);
     border-radius: 4px;
   }
   .transport {

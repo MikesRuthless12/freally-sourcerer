@@ -203,7 +203,7 @@
     flex: 1;
   }
   .warn {
-    color: var(--accent-amber, #f5a524);
+    color: var(--warning);
   }
   header button {
     background: var(--bg-surface);
@@ -229,7 +229,7 @@
     font-size: 12px;
   }
   .state.error {
-    color: var(--accent-red, #e5484d);
+    color: var(--danger);
   }
   .lines {
     margin: 0;
@@ -257,12 +257,12 @@
     color: var(--text-primary);
   }
   mark {
-    background: var(--accent-amber, #f5a524);
-    color: #101010;
+    background: var(--warning);
+    color: var(--bg-canvas);
     border-radius: 2px;
   }
   mark.current {
-    background: var(--accent-cyan, #22d3ee);
+    background: var(--accent-cyan);
     outline: 1px solid var(--text-primary);
   }
   .keys {

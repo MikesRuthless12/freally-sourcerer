@@ -40,7 +40,7 @@
     gap: 8px;
     padding: 6px 12px;
     border-bottom: 1px solid var(--border);
-    border-left: 3px solid var(--accent-orange);
+    border-left: 3px solid var(--danger);
     background: var(--bg-surface);
     color: var(--text-primary);
     font-size: 12px;

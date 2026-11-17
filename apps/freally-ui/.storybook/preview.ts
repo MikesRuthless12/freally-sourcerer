@@ -6,8 +6,8 @@ const preview: Preview = {
     backgrounds: {
       default: "dark",
       values: [
-        { name: "dark", value: "#0E1116" },
-        { name: "light", value: "#FAFBFC" }
+        { name: "dark", value: "#090C09" },
+        { name: "light", value: "#EEF1EC" }
       ]
     },
     controls: { matchers: { color: /(background|color)$/i, date: /Date$/ } }

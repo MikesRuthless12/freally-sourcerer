@@ -150,7 +150,7 @@
     font-size: 12px;
   }
   .error {
-    color: var(--danger, #d94040);
+    color: var(--danger);
     font-size: 13px;
   }
   .ok {
@@ -177,10 +177,10 @@
     background: var(--bg-elevated, rgba(127, 127, 127, 0.08));
   }
   .advisories li.critical {
-    border-left-color: var(--danger, #d94040);
+    border-left-color: var(--danger);
   }
   .advisories li.warning {
-    border-left-color: var(--warning, #d9a040);
+    border-left-color: var(--warning);
   }
   .advice {
     flex: 1;
@@ -205,7 +205,7 @@
     border-bottom: 1px solid var(--border);
   }
   td.bad {
-    color: var(--danger, #d94040);
+    color: var(--danger);
     font-weight: 600;
   }
   .sub {

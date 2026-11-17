@@ -219,7 +219,7 @@
     color: var(--text-secondary);
   }
   .error {
-    color: var(--danger, #d94040);
+    color: var(--danger);
     font-size: 13px;
   }
   .table-wrap {
@@ -255,7 +255,7 @@
   tr.invalid,
   tr.collision,
   tr.exists {
-    color: var(--danger, #d94040);
+    color: var(--danger);
   }
   .summary {
     margin: 8px 0 0;
@@ -263,7 +263,7 @@
     color: var(--text-secondary);
   }
   .summary.blocked {
-    color: var(--danger, #d94040);
+    color: var(--danger);
     font-weight: 600;
   }
   footer {

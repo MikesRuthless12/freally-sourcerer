@@ -69,6 +69,9 @@ export const GATES = [
   // ⛔ the owner, 2026-11-16: every drawing made from data is drawn with the
   // fleet's one pen. `src/plot-kit/` is a copy of `Freally Bugs/plot-kit`,
   // synced, sealed by its manifest, never edited here.
+  // The fleet's two themes (Build 5.9, TASK-024): `src/ui-kit/` is a copy of
+  // `Freally Bugs/ui-kit`, light and dark on Freally green, synced, never edited.
+  { name: 'ui: Freally UI kit', cmd: 'node scripts/check-ui-kit.mjs', in: 'ui', lane: 'ui' },
   { name: 'ui: Freally plot kit', cmd: 'node scripts/check-plot-kit.mjs', in: 'ui', lane: 'ui' },
   // The fleet cursor (Build 4, TASK-031A): `src/cursor-kit/` is a copy of
   // `Freally Bugs/cursor-kit`, synced, sealed by its manifest, never edited here.

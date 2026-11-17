@@ -59,17 +59,20 @@ describe("what the ring stands in for", () => {
 });
 
 describe("its ink", () => {
-  it("is Freally green from this app's own tokens, in both themes", () => {
+  it("is Freally green from the Freally UI kit's tokens, in both themes", () => {
     const kit = readFileSync(join(SRC, "cursor-kit", "cursor.css"), "utf8");
     expect(kit).toMatch(/var\(\s*--color-primary-ink\b/);
-    const token = (file: string) => {
-      const path = own(new RegExp(`^${file.replace(".", "\\.")}$`))[0]!;
-      return [...readFileSync(path, "utf8").matchAll(/--color-primary-ink:\s*(#[0-9a-f]{6})/gi)].map((m) => m[1]);
+    // Since Build 5.9 (TASK-024) the palette is the UI kit's (`src/ui-kit/theme.css`), and this
+    // app's own tokens redeclare none of it (`theme.test.ts`).
+    const theme = readFileSync(join(SRC, "ui-kit", "theme.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const token = (selector: string) => {
+      const block = theme.slice(theme.indexOf(`${selector} {`));
+      return /--color-primary-ink:\s*(#[0-9a-f]{6})/i.exec(block.slice(0, block.indexOf("}")))?.[1];
     };
     // the lime on the dark ground; the icon's shadow green on the light,
     // where the lime would be too faint to see (Flipcopy's two values)
-    expect(new Set(token("tokens.dark.css"))).toEqual(new Set(["#79d920"]));
-    expect(new Set(token("tokens.light.css"))).toEqual(new Set(["#2d6a06"]));
+    expect(token(":root[data-theme='dark']")).toBe("#79d920");
+    expect(token(":root[data-theme='light']")).toBe("#2d6a06");
   });
 });
 

@@ -161,7 +161,7 @@
   .checkrow .label { color: var(--text-secondary); }
   .checkrow .value { color: var(--text-primary); font-family: var(--font-mono); font-size: 11px; }
   .status { margin: 10px 0 0; font-size: 12px; color: var(--text-primary); }
-  .status.error { color: var(--accent-orange); }
+  .status.error { color: var(--danger); }
   .notes-heading { margin: 12px 0 4px; font-size: 12px; color: var(--text-secondary); }
   .notes { margin: 0; font-size: 12px; line-height: 1.6; color: var(--text-primary); white-space: pre-wrap; overflow-wrap: anywhere; }
   .notes a { color: var(--accent-cyan); }
