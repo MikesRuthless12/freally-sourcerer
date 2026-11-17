@@ -109,9 +109,29 @@ function fixtures() {
     return buf;
   }
 
+  // What the analysis measures beside each slice's loudest sample: its
+  // highest and its lowest sample (a band that is not the same above and
+  // below) and its loudness inside the band. From the same peaks, so the
+  // BEFORE picture (peaks alone) and the AFTER are of one track.
+  function envelope(count) {
+    const loudest = peaks(count);
+    const rand = seeded(1116);
+    const highs = [];
+    const lows = [];
+    const body = [];
+    for (const peak of loudest) {
+      const above = rand() < 0.5;
+      const other = peak * (0.72 + 0.26 * rand());
+      highs.push(above ? peak : other);
+      lows.push(above ? -other : -peak);
+      body.push(peak * (0.34 + 0.2 * rand()));
+    }
+    return { peaks: loudest, highs, lows, body };
+  }
+
   const answers = {
     media_waveform: () => ({
-      peaks: peaks(800),
+      ...envelope(800),
       duration_ms: SECONDS * 1000,
       codec: "flac",
       sample_rate: 44100,
@@ -225,11 +245,21 @@ async function shoot(browser, base, theme) {
     const audio = document.querySelector("aside.preview audio");
     return audio && audio.duration > 0;
   });
-  await page.evaluate(() => {
-    const audio = document.querySelector("aside.preview audio");
-    audio.currentTime = audio.duration * 0.38;
-  });
-  await page.waitForTimeout(600);
+  // ⚠ Until the transport's own clock shows it. The first window is cold, and
+  // a seek made the instant the track has a length was once undone by the
+  // player settling (the dark picture stood at 0:00 while the light one was
+  // right): the picture is taken of a player that shows where it is.
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await page.evaluate(() => {
+      const audio = document.querySelector("aside.preview audio");
+      if (audio && audio.duration > 0) audio.currentTime = audio.duration * 0.38;
+    });
+    await page.waitForTimeout(300);
+    const shown = await page.evaluate(() => document.querySelector("aside.preview .time")?.textContent);
+    if (shown === "1:20") break;
+    if (attempt === 19) throw new Error(`the player never showed 1:20 (it shows ${shown})`);
+  }
+  await page.waitForTimeout(300);
   // The pane runs the window's whole height and the player sits at its
   // top: frame the pane's header and the player, not the empty rest.
   const paneBox = await pane.boundingBox();

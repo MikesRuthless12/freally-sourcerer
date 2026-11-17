@@ -174,14 +174,23 @@
 
     // SRC-M18 — a short synthetic envelope; enough for the pane to draw
     // bars and badges without shipping a fixture audio file.
-    media_waveform: () => ({
-      peaks: Array.from({ length: 64 }, (_, i) => Math.abs(Math.sin(i / 4)) * 0.9),
-      duration_ms: 213_000,
-      codec: "flac",
-      sample_rate: 44_100,
-      channels: 2,
-      lufs_integrated: -14.2,
-    }),
+    // THE FLEET DISPLAY — and what the analysis measures beside each
+    // slice's loudest sample: its highest, its lowest (signed) and its
+    // loudness, as `commands/media.rs` sends them.
+    media_waveform: () => {
+      const peaks = Array.from({ length: 64 }, (_, i) => Math.abs(Math.sin(i / 4)) * 0.9);
+      return {
+        peaks,
+        highs: peaks.map((p, i) => (i % 2 ? p : p * 0.8)),
+        lows: peaks.map((p, i) => (i % 2 ? -p * 0.8 : -p)),
+        body: peaks.map((p) => p * 0.45),
+        duration_ms: 213_000,
+        codec: "flac",
+        sample_rate: 44_100,
+        channels: 2,
+        lufs_integrated: -14.2,
+      };
+    },
     media_bytes: () => new Uint8Array(0).buffer,
 
     bookmarks_list: () => [

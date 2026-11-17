@@ -10,6 +10,7 @@
   import type { Waveform } from "../../lib/ipc/media";
   import { formatBytes, formatClock as clock } from "../../lib/util/format";
   import { t } from "../../lib/i18n/t";
+  import WaveScreen from "../plot/WaveScreen.svelte";
 
   interface Props {
     path: string;
@@ -19,7 +20,11 @@
   let { path, name, kind }: Props = $props();
 
   let src = $state<string | null>(null);
-  let waveform = $state<Waveform | null>(null);
+  // THE FLEET DISPLAY — three states, and the screen draws each as it is:
+  // `undefined` while the analysis is being made (the screen says it is
+  // waiting, and draws nothing), the analysis once it answers, and `null`
+  // when there is none to be had (no screen at all: a waveform is a nicety).
+  let waveform = $state<Waveform | null | undefined>(undefined);
   let error = $state<string | null>(null);
   // `bind:paused` / `bind:currentTime` / `bind:duration` / `bind:volume`
   // keep these in step with the element in both directions, so the
@@ -39,7 +44,7 @@
 
     error = null;
     src = null;
-    waveform = null;
+    waveform = kind === "audio" ? undefined : null;
     paused = true;
     position = 0;
     duration = 0;
@@ -68,7 +73,7 @@
         return;
       }
       const w = await wavePromise;
-      if (!cancelled && w) waveform = w;
+      if (!cancelled) waveform = w;
     })();
 
     return () => {
@@ -79,15 +84,6 @@
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   });
-
-  function seekFromWaveform(ev: MouseEvent) {
-    if (!duration) return;
-    const box = (ev.currentTarget as HTMLElement).getBoundingClientRect();
-    const ratio = Math.min(1, Math.max(0, (ev.clientX - box.left) / box.width));
-    position = ratio * duration;
-  }
-
-  const progress = $derived(duration > 0 ? position / duration : 0);
 </script>
 
 <div class="player">
@@ -122,33 +118,13 @@
         aria-label={name}
       ></audio>
 
-      {#if waveform}
-        <!-- Peaks are drawn as flex-sized bars rather than on a canvas:
-             the shape is the same, it scales with the pane for free, and
-             it stays legible when the OS is in a high-contrast mode. -->
-        <div
-          class="wave"
-          role="presentation"
-          onclick={seekFromWaveform}
-          style="--progress: {progress}"
-        >
-          {#each waveform.peaks as p}
-            <span class="bar" style="height: {Math.max(2, p * 100)}%"></span>
-          {/each}
-          <!-- Played portion as one overlay driven by `--progress`.
-               A `class:played` on each bar would make all 800 of them
-               depend on `progress`, so every tick would re-evaluate 800
-               expressions and diff 800 class attributes; this is a
-               single style write per tick.
-
-               Ticks are ~60/s, not the ~4/s `timeupdate` fires at:
-               Svelte drives `bind:currentTime` from a rAF loop while
-               the element is playing, because `timeupdate` is too
-               coarse to animate against. That is the trade this
-               binding makes — a smooth playhead for a 15x busier
-               tick — and it is only paid while something is playing. -->
-          <span class="played" aria-hidden="true"></span>
-        </div>
+      {#if waveform !== null}
+        <!-- The waveform, on the plot kit: the whole track in the screen's
+             own width, the played part lit up to the playhead, a press to
+             seek. `bind:currentTime` moves `position` about sixty times a
+             second while the track plays; the screen moves one attribute
+             for it (its played part is cut, not drawn again). -->
+        <WaveScreen {name} {waveform} {position} {duration} onSeek={(seconds) => (position = seconds)} />
       {/if}
     {/if}
 
@@ -191,20 +167,6 @@
         aria-label={t("media-volume")}
       />
     </div>
-
-    {#if waveform}
-      <!-- The existing badges, overlaid on the player rather than made
-           into a separate panel: they answer "is this the take I want?",
-           which is the same question the transport is there for. -->
-      <div class="badges">
-        <span class="badge">{waveform.codec}</span>
-        <span class="badge">{waveform.sample_rate} Hz</span>
-        <span class="badge">{waveform.channels === 1 ? "mono" : `${waveform.channels}ch`}</span>
-        {#if waveform.lufs_integrated !== null}
-          <span class="badge lufs">{waveform.lufs_integrated.toFixed(1)} LUFS</span>
-        {/if}
-      </div>
-    {/if}
   {/if}
 </div>
 
@@ -234,32 +196,6 @@
     max-height: 240px;
     background: #000;
     border-radius: 4px;
-  }
-  .wave {
-    position: relative;
-    display: flex;
-    align-items: flex-end;
-    gap: 1px;
-    height: 64px;
-    padding: 2px;
-    background: var(--bg-canvas);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    cursor: pointer;
-    overflow: hidden;
-  }
-  .bar {
-    flex: 1 1 0;
-    min-width: 1px;
-    background: var(--text-secondary);
-    opacity: 0.5;
-  }
-  .wave .played {
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: calc(var(--progress, 0) * 100%);
-    background: color-mix(in srgb, var(--accent-cyan) 30%, transparent);
-    pointer-events: none;
   }
   .transport {
     display: flex;
@@ -292,21 +228,5 @@
   }
   .volume {
     width: 64px;
-  }
-  .badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-  .badge {
-    padding: 1px 6px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    color: var(--text-secondary);
-    font-size: 11px;
-  }
-  .badge.lufs {
-    color: var(--lens-audio);
-    border-color: var(--lens-audio);
   }
 </style>

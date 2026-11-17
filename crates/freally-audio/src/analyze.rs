@@ -43,7 +43,7 @@ pub struct AnalysisOpts {
     /// during the same decode.
     ///
     /// Private on purpose: peaks come back through
-    /// [`analyze_with_peaks`], and a `pub` field here would let a caller
+    /// [`analyze_with_envelope`], and a `pub` field here would let a caller
     /// set it on `analyze_with_opts`, which has nowhere to return them
     /// and would silently throw them away.
     peak_buckets: Option<usize>,
@@ -129,10 +129,14 @@ pub fn analyze_with_opts(path: &Path, opts: AnalysisOpts) -> Result<AudioAttribu
 /// The preview pane needs both, and decoding a track twice to get them
 /// separately is the obvious wrong answer for a pane that opens on every
 /// selection change.
-pub fn analyze_with_peaks(
+///
+/// The envelope is every slice's loudest sample, its highest, its lowest
+/// and its loudness ([`crate::peaks::WaveEnvelope`]): what the preview's
+/// waveform is drawn from, in depth rather than as an outline.
+pub fn analyze_with_envelope(
     path: &Path,
     buckets: usize,
-) -> Result<(AudioAttributes, Vec<f32>), AudioError> {
+) -> Result<(AudioAttributes, crate::peaks::WaveEnvelope), AudioError> {
     let mut peaks = None;
     let attrs = analyze_inner(
         path,
@@ -148,7 +152,7 @@ pub fn analyze_with_peaks(
 fn analyze_inner(
     path: &Path,
     opts: AnalysisOpts,
-    peaks_out: &mut Option<Vec<f32>>,
+    peaks_out: &mut Option<crate::peaks::WaveEnvelope>,
 ) -> Result<AudioAttributes, AudioError> {
     // Resolve the cancel flag early so the time-budget supervisor (if
     // any) can flip it. If the caller did not supply one, allocate a
@@ -172,7 +176,7 @@ fn analyze_inner(
 fn do_analyze(
     path: &Path,
     opts: AnalysisOpts,
-    peaks_out: &mut Option<Vec<f32>>,
+    peaks_out: &mut Option<crate::peaks::WaveEnvelope>,
 ) -> Result<AudioAttributes, AudioError> {
     // Extension gate — keeps the analyzer from probing arbitrary
     // binaries on a Phase-9 lazy lookup. Ext is checked case-insensitively.
@@ -355,7 +359,7 @@ fn do_analyze(
         0.0
     };
 
-    *peaks_out = peaks.map(|p| p.finish());
+    *peaks_out = peaks.map(|p| p.finish_envelope());
 
     Ok(AudioAttributes {
         codec,

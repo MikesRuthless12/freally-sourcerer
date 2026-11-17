@@ -12,6 +12,7 @@
   import { propertyLabel } from "../../lib/properties";
   import { t } from "../../lib/i18n/t";
   import ReportButton from "../common/ReportButton.svelte";
+  import BarsScreen from "../plot/BarsScreen.svelte";
   import type { ResultStats } from "../../lib/ipc/types";
 
   interface Props {
@@ -55,10 +56,16 @@
     if (ev.key === "Escape") onClose();
   }
 
-  /** Bar width as a percentage of the biggest count in a series. */
-  function pct(count: number, max: number): number {
-    return max > 0 ? Math.max(2, Math.round((count / max) * 100)) : 0;
-  }
+  // THE FLEET DISPLAY — each breakdown is a screen of lying bars on the
+  // plot kit: a bar as long as its count's share of the longest, and the
+  // exact figure beside it (the count, and for kinds and extensions the
+  // bytes those files hold).
+  const breakdown = (rows: { key: string; count: number; bytes: number }[]) =>
+    rows.map((r) => ({
+      label: r.key,
+      value: r.count,
+      figure: `${formatCount(r.count)} · ${bytes(r.bytes)}`
+    }));
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -117,51 +124,27 @@
     {/if}
 
     {#if stats.by_kind.length > 0}
-      <section>
-        <h3>{t("stats-by-kind")}</h3>
-        {@render breakdown(stats.by_kind)}
+      <section class="drawn">
+        <BarsScreen title={t("stats-by-kind")} rows={breakdown(stats.by_kind)} />
       </section>
     {/if}
 
     {#if stats.by_extension.length > 0}
-      <section>
-        <h3>{t("stats-by-extension")}</h3>
-        {@render breakdown(stats.by_extension)}
+      <section class="drawn">
+        <BarsScreen title={t("stats-by-extension")} rows={breakdown(stats.by_extension)} />
       </section>
     {/if}
 
-    {#each stats.histograms ?? [] as h (h.key)}
-      <section>
-        <h3>{propertyLabel(h.key)}</h3>
-        <ul class="bars">
-          {#each h.buckets as b (b.label)}
-            <li>
-              <span class="bar-label">{b.label}</span>
-              <span
-                class="bar"
-                style="width: {pct(b.count, Math.max(...h.buckets.map((x) => x.count)))}%"
-              ></span>
-              <span class="bar-count">{formatCount(b.count)}</span>
-            </li>
-          {/each}
-        </ul>
+    {#each (stats.histograms ?? []).filter((h) => h.buckets.length > 0) as h (h.key)}
+      <section class="drawn">
+        <BarsScreen
+          title={propertyLabel(h.key)}
+          rows={h.buckets.map((b) => ({ label: b.label, value: b.count, figure: formatCount(b.count) }))}
+        />
       </section>
     {/each}
   {/if}
 </div>
-
-{#snippet breakdown(rows: { key: string; count: number; bytes: number }[])}
-  <ul class="bars">
-    {#each rows as r (r.key)}
-      <li>
-        <span class="bar-label">{r.key}</span>
-        <span class="bar" style="width: {pct(r.count, Math.max(...rows.map((x) => x.count)))}%"
-        ></span>
-        <span class="bar-count">{formatCount(r.count)} · {bytes(r.bytes)}</span>
-      </li>
-    {/each}
-  </ul>
-{/snippet}
 
 <style>
   .scrim {
@@ -259,29 +242,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .bars li {
-    display: grid;
-    grid-template-columns: 90px 1fr auto;
-    gap: 8px;
-    align-items: center;
-    font-size: 12px;
-    padding: 1px 0;
-  }
-  .bar-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--text-secondary);
-  }
-  .bar {
-    display: block;
-    height: 8px;
-    background: var(--accent-cyan);
-    border-radius: 2px;
-    min-width: 2px;
-  }
-  .bar-count {
-    color: var(--text-secondary);
-    white-space: nowrap;
-  }
-</style>
+  /* A drawn breakdown: the plot kit's screen, with room above it. */
+  .drawn {
+    margin-top: 12px;
+  }</style>

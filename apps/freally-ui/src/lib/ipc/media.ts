@@ -5,6 +5,16 @@ import { call } from "./client";
 export interface Waveform {
   /** Peak amplitude per bucket, each 0..1. */
   peaks: number[];
+  /**
+   * THE FLEET DISPLAY — the wave in depth. Each bucket's highest sample and
+   * its lowest, -1..1 (signed: a slow wave's bucket lies wholly on one side
+   * of the centre), and its loudness (RMS), 0..1. The same length as
+   * `peaks`. Absent from an analysis made before they were measured, which
+   * is then drawn from its peaks alone.
+   */
+  highs?: number[];
+  lows?: number[];
+  body?: number[];
   duration_ms: number;
   codec: string;
   sample_rate: number;

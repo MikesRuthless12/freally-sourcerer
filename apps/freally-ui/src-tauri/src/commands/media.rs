@@ -42,6 +42,14 @@ const WAVEFORM_BUCKETS: usize = 800;
 pub struct Waveform {
     /// Peak amplitude per bucket, each `0.0..=1.0`.
     pub peaks: Vec<f32>,
+    /// THE FLEET DISPLAY — the waveform drawn in depth, not as an outline.
+    /// Each bucket's highest sample and its lowest, `-1.0..=1.0` (signed:
+    /// a slow wave's bucket lies wholly on one side of the centre), and
+    /// its loudness, the RMS of every sample in it, `0.0..=1.0`. The same
+    /// length as `peaks`, from the same single decode.
+    pub highs: Vec<f32>,
+    pub lows: Vec<f32>,
+    pub body: Vec<f32>,
     pub duration_ms: u64,
     pub codec: String,
     pub sample_rate: u32,
@@ -69,15 +77,18 @@ pub async fn media_waveform(
     // Decoding is CPU-bound and can run for seconds on a long file;
     // holding the async runtime's worker for that would stall every
     // other command.
-    let (attrs, peaks) = tokio::task::spawn_blocking(move || {
-        freally_audio::analyze_with_peaks(&p, WAVEFORM_BUCKETS)
+    let (attrs, envelope) = tokio::task::spawn_blocking(move || {
+        freally_audio::analyze_with_envelope(&p, WAVEFORM_BUCKETS)
     })
     .await
     .map_err(|e| format!("waveform task failed: {e}"))?
     .map_err(|e| e.to_string())?;
 
     Ok(Waveform {
-        peaks,
+        peaks: envelope.peaks,
+        highs: envelope.highs,
+        lows: envelope.lows,
+        body: envelope.body,
         duration_ms: attrs.duration_ns / 1_000_000,
         codec: attrs.codec.to_string(),
         sample_rate: attrs.sample_rate,
@@ -139,6 +150,33 @@ mod tests {
         // waiting for someone to run the tests.
         const { assert!(MAX_INLINE_BYTES >= 64 * 1024 * 1024) };
         const { assert!(MAX_INLINE_BYTES <= 512 * 1024 * 1024) };
+    }
+
+    /// The page's `Waveform` (`src/lib/ipc/media.ts`) reads these names:
+    /// the band's two lists and the loudness, beside the peaks.
+    #[test]
+    fn the_waveform_carries_the_band_and_the_loudness_by_name() {
+        let wire = serde_json::to_value(Waveform {
+            peaks: vec![0.7],
+            highs: vec![0.5],
+            lows: vec![-0.7],
+            body: vec![0.4],
+            duration_ms: 1_000,
+            codec: "flac".into(),
+            sample_rate: 44_100,
+            channels: 2,
+            lufs_integrated: None,
+        })
+        .unwrap();
+        for (name, value) in [
+            ("peaks", 0.7),
+            ("highs", 0.5),
+            ("lows", -0.7),
+            ("body", 0.4),
+        ] {
+            let got = wire[name][0].as_f64().unwrap_or(f64::NAN);
+            assert!((got - value).abs() < 1e-6, "{name}: {got}");
+        }
     }
 
     #[test]
