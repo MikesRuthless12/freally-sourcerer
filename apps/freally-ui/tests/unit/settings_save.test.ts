@@ -6,10 +6,11 @@
 // option, a column, even the wizard's own "done", lasted until the app closed.
 // Pinned here: those choices reach `settings_set`, with only what changed.
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { setIpcMock } from "../../src/lib/ipc/client";
 import { columnsStore } from "../../src/lib/stores/columns.svelte";
+import { recentSearchesStore } from "../../src/lib/stores/recent_searches.svelte";
 import { searchOptsStore } from "../../src/lib/stores/search_opts.svelte";
 import { settingsStore } from "../../src/lib/stores/settings.svelte";
 
@@ -45,6 +46,33 @@ describe("a choice made outside the Options dialog", () => {
     await columnsStore.addProperty("width");
     expect(saved).toHaveLength(1);
     expect(Object.keys(saved[0]!)).toEqual(["column_profiles"]);
+  });
+
+  it("a column dragged wider is kept once, when the drag ends", async () => {
+    // Found 2026-11-17 by /simplify: every pointer move wrote the whole
+    // settings file, sixty and more times a second.
+    for (const w of [180, 190, 200, 210]) await columnsStore.setWidth("name", w, { keep: false });
+    expect(saved).toEqual([]);
+    expect(columnsStore.visible.find((c) => c.id === "name")?.width_px).toBe(210);
+    await columnsStore.keepWidths();
+    expect(saved).toHaveLength(1);
+    expect(Object.keys(saved[0]!)).toEqual(["column_profiles"]);
+  });
+
+  it("recent searches are kept once typing pauses, not per keystroke", async () => {
+    // Found 2026-11-17 by /simplify: the list reached the settings file
+    // only when the Options dialog's OK happened to save everything.
+    vi.useFakeTimers();
+    try {
+      for (const q of ["srcfx-a", "srcfx-al", "srcfx-alp"]) await recentSearchesStore.record(q);
+      expect(saved).toEqual([]);
+      await vi.runAllTimersAsync();
+      expect(saved).toHaveLength(1);
+      expect(Object.keys(saved[0]!)).toEqual(["recent_searches"]);
+      expect((saved[0]!.recent_searches as string[])[0]).toBe("srcfx-alp");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("the dialog's own edit stays local until its OK", async () => {

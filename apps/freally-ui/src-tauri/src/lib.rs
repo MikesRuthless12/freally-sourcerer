@@ -71,7 +71,6 @@ fn init_tracing() {
 /// too, whatever it was in the middle of.
 #[cfg(windows)]
 fn kill_other_freally_instances() {
-    use std::process::{Command, Stdio};
     // SRC-M17 — never in portable mode. A stick plugged into a machine
     // that already runs Freally would take down the installed app the
     // user was in the middle of using. A portable instance binds its own
@@ -79,14 +78,30 @@ fn kill_other_freally_instances() {
     if freally_rpc::portable::is_active() {
         return;
     }
+    // Give Windows a beat to release the tantivy writer lock + named pipe
+    // before the new daemon tries to claim them.
+    if end_own_processes(single_instance::is_this_apps) {
+        std::thread::sleep(std::time::Duration::from_millis(300));
+    }
+}
+
+/// Ends this app's own running processes that `pick(path, me)` chooses, by
+/// pid, never this one. Whether any was ended.
+///
+/// Through System32's `taskkill`, never a bare name (found 2026-11-17 by
+/// /simplify): Windows looks for a bare name in the app's own folder first,
+/// so a `taskkill.exe` planted beside the app would have run instead.
+#[cfg(windows)]
+pub(crate) fn end_own_processes(pick: impl Fn(&std::path::Path, &std::path::Path) -> bool) -> bool {
+    use std::process::{Command, Stdio};
     let Ok(me) = std::env::current_exe() else {
-        return;
+        return false;
     };
     let mine = std::process::id();
     let mut ended = false;
     for (pid, path) in single_instance::running() {
-        if pid != mine && single_instance::is_this_apps(&path, &me) {
-            let _ = Command::new("taskkill")
+        if pid != mine && pick(&path, &me) {
+            let _ = Command::new(shell_actions::system32("taskkill.exe"))
                 .args(["/F", "/T", "/PID", &pid.to_string()])
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
@@ -94,11 +109,7 @@ fn kill_other_freally_instances() {
             ended = true;
         }
     }
-    // Give Windows a beat to release the tantivy writer lock + named pipe
-    // before the new daemon tries to claim them.
-    if ended {
-        std::thread::sleep(std::time::Duration::from_millis(300));
-    }
+    ended
 }
 
 /// Which running processes are this app's own (Windows).

@@ -6,7 +6,7 @@
   // half-million files that matched, not the twenty-five rendered.
   import { onMount } from "svelte";
   import * as ipcQuery from "../../lib/ipc/query";
-  import { resultsStore } from "../../lib/stores/results.svelte";
+  import { resultsStore, searchRequest } from "../../lib/stores/results.svelte";
   import { settingsStore } from "../../lib/stores/settings.svelte";
   import { formatBytes, formatCount, formatDateMs } from "../../lib/util/format";
   import { propertyLabel } from "../../lib/properties";
@@ -34,12 +34,12 @@
     let cancelled = false;
     void (async () => {
       try {
-        const s = await ipcQuery.stats(source, {
-          strict_everything: settingsStore.state.strict_everything_mode,
-          search_opts: settingsStore.state.search_opts,
-          natural_sort: settingsStore.state.natural_sort
-        });
-        if (!cancelled) stats = s;
+        // What the search on screen asked, kinds included (found
+        // 2026-11-17: without them, the summary counted files the
+        // Filters toolbar had left out).
+        const request = searchRequest(source);
+        const s = request ? await ipcQuery.stats(request.source, request.opts) : null;
+        if (!cancelled && s) stats = s;
       } catch (e) {
         // Saying nothing would read as "this result set has no
         // statistics", which is a different claim from "the daemon did

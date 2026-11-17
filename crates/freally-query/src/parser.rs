@@ -111,6 +111,30 @@ pub fn parse_with(s: &str, opts: ParseOpts) -> Result<Query, ParseError> {
     Ok(Query::new(s.to_string(), root))
 }
 
+/// A search and the kinds it is narrowed to (the Filters toolbar, the
+/// sidebar, the Search menu's kinds): each read on its own, then both must
+/// hold. The search is read under `opts`; the kinds never as a regex, so
+/// Search › Enable Regex reads the person's own term and nothing the app
+/// added to it. Either may be empty; both empty is [`ParseError::Empty`].
+pub fn parse_with_filter(source: &str, filter: &str, opts: ParseOpts) -> Result<Query, ParseError> {
+    let kinds_opts = ParseOpts {
+        regex: false,
+        ..opts
+    };
+    match (source.trim().is_empty(), filter.trim().is_empty()) {
+        (_, true) => parse_with(source, opts),
+        (true, false) => parse_with(filter, kinds_opts),
+        (false, false) => {
+            let kinds = parse_with(filter, kinds_opts)?;
+            let search = parse_with(source, opts)?;
+            Ok(Query::new(
+                format!("{} {}", filter.trim(), source.trim()),
+                QueryNode::And(vec![kinds.root().clone(), search.root().clone()]),
+            ))
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum TokKind {
     /// Bare word, modifier-key, or modifier-key:value chunk. The
@@ -1490,6 +1514,42 @@ mod tests {
         ));
         // Off, the same text is the literal it always was.
         assert_eq!(raw_of(&pp("srcfx-no.es-alpha")), None);
+    }
+
+    /// The kinds (Filters toolbar, sidebar, Search menu) are read on their
+    /// own and ANDed onto the search (found 2026-11-17: glued into the
+    /// source, Enable Regex read `(picture: OR attrib:D) term` as one
+    /// pattern, and the empty search's `*` failed to compile, a silent "no
+    /// matches").
+    #[test]
+    fn the_kinds_are_read_apart_from_the_search() {
+        let on = ParseOpts {
+            regex: true,
+            ..ParseOpts::default()
+        };
+        // Regex reads the term alone; the kinds stay a quick filter.
+        let q = parse_with_filter("srcfx-.*-photo", "picture:", on).expect("parse");
+        match q.root() {
+            QueryNode::And(parts) => {
+                assert!(matches!(parts[0], QueryNode::QuickFilter(_)));
+                assert!(matches!(
+                    parts[1],
+                    QueryNode::Text(TextPattern::Regex { .. })
+                ));
+            }
+            other => panic!("expected kinds AND search, got {other:?}"),
+        }
+        // No term: the kinds alone.
+        let q = parse_with_filter("  ", "picture:", on).expect("parse");
+        assert!(matches!(q.root(), QueryNode::QuickFilter(_)));
+        // No kinds: the search alone, as `parse_with` reads it.
+        let q = parse_with_filter("srcfx", "", ParseOpts::default()).expect("parse");
+        assert!(matches!(q.root(), QueryNode::Text(TextPattern::Literal(_))));
+        // Neither is the empty query it always was.
+        assert!(matches!(
+            parse_with_filter("", "", on),
+            Err(ParseError::Empty)
+        ));
     }
 
     #[test]

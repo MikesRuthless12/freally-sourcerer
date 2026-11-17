@@ -1,6 +1,4 @@
-import type { Page } from "@playwright/test";
-
-import { expect, search, test } from "./window";
+import { expect, found, test } from "./window";
 
 /**
  * The search bar over the leg's own folder: what a query finds, by name, by
@@ -8,15 +6,6 @@ import { expect, search, test } from "./window";
  * engine, the real extractors. Every query here names `srcfx-` so it answers
  * only from the leg's files.
  */
-
-/** The names a query shows, once the results settle. */
-async function found(page: Page, query: string): Promise<string[]> {
-  await search(page, query);
-  const rows = page.getByRole("option");
-  // Each lens has its own list, and a file can be in more than one: each name once.
-  const names = (await rows.allTextContents()).map((text) => /srcfx-[\w.-]+/.exec(text)?.[0] ?? text);
-  return [...new Set(names)].sort();
-}
 
 test("a file is found by part of its name @search-name", async ({ window: page }) => {
   expect(await found(page, "srcfx-notes")).toEqual(["srcfx-notes-alpha.txt"]);

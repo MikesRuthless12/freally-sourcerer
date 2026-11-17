@@ -14,6 +14,10 @@ export function parse(source: string, opts: ParseOpts): Promise<ParseReport> {
 }
 
 export interface RunOpts {
+  /** The kinds the search is narrowed to (`(picture: OR attrib:D)`), read
+   *  by the daemon apart from the source and ANDed onto it, so Enable
+   *  Regex never reads them as part of its pattern. */
+  filter?: string;
   strict_everything?: boolean;
   per_lens_limits?: { filename: number; content: number; audio: number; similarity: number };
   /** SRC-M23 — the whole `Search →` toggle set now reaches the
@@ -66,6 +70,7 @@ export function run(source: string, opts: RunOpts = {}): Promise<QueryRunHandle>
   // the per-lens limits had never reached the daemon either.
   return call<QueryRunHandle>("query_run", {
     source,
+    filter: opts.filter ?? "",
     strictEverything: opts.strict_everything ?? false,
     perLensLimits: opts.per_lens_limits ?? null,
     // Nested under one key, not seven flat ones, because Tauri drops
@@ -87,6 +92,7 @@ export function run(source: string, opts: RunOpts = {}): Promise<QueryRunHandle>
 export function stats(source: string, opts: RunOpts = {}): Promise<ResultStats> {
   return call<ResultStats>("query_stats", {
     source,
+    filter: opts.filter ?? "",
     strictEverything: opts.strict_everything ?? false,
     searchOpts: searchOptsWire(opts.search_opts),
     naturalSort: opts.natural_sort ?? true

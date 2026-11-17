@@ -38,6 +38,41 @@ import { typeFilterStore } from "./type_filter.svelte";
  *  an export should come out in reading order. */
 export const LENS_ORDER: LensId[] = ["filename", "content", "audio", "similarity"];
 
+/**
+ * What a search asks the daemon, the same for the search and for its
+ * statistics: the person's own term, and the kinds it is narrowed to (the
+ * Filters toolbar, the sidebar, the Search menu) apart from it.
+ *
+ *   - No kind selected: nothing can match; `null`, nothing is asked.
+ *   - Every kind and nothing typed: "Everything" mode, a bare `*`
+ *     (voidtools-Everything parity).
+ *   - Otherwise the term as typed, and the kinds as their own filter.
+ *
+ * Apart, because the daemon reads Search › Enable Regex into the term
+ * alone (found 2026-11-17: glued into the source, the kinds became part
+ * of the pattern, and the empty search's `*` failed to compile). Regex is
+ * on only when there is a term to read as one.
+ */
+export function searchRequest(source: string): { source: string; opts: ipcQuery.RunOpts } | null {
+  if (typeFilterStore.isNoneSelected()) return null;
+  const term = source.trim();
+  const filter = typeFilterStore.toQueryFragment();
+  const opts = settingsStore.state.search_opts;
+  return {
+    source: term.length === 0 && filter.length === 0 ? "*" : term,
+    opts: {
+      filter,
+      strict_everything: settingsStore.state.strict_everything_mode,
+      // SRC-M23 — the whole toggle set, not just the phonetic one.
+      search_opts: { ...opts, enable_regex: (opts?.enable_regex ?? false) && term.length > 0 },
+      // SRC-M24 — the daemon sorts too, and `freally search` reads it
+      // straight from there, so the toggle has to cross the wire and
+      // not just reach the client-side comparator.
+      natural_sort: settingsStore.state.natural_sort
+    }
+  };
+}
+
 interface RunningQuery {
   handle: string;
   source: string;
@@ -167,24 +202,8 @@ class ResultsStore {
     // Cancel + drop the previous in-flight handle so the daemon doesn't
     // grow per-keystroke memory.
     await this.cancelRunning();
-    // Compose the actual query sent to the daemon based on the
-    // multi-select type-filter set + the user's typed source:
-    //   - No types selected → user explicitly disabled everything; show 0.
-    //   - All types selected + empty source → "Everything" mode; match every
-    //     file/folder with a bare `*` wildcard (voidtools-Everything parity).
-    //   - Partial types selected → `(audio: OR video: …)` group prepended
-    //     to whatever the user typed.
-    const trimmedSource = source.trim();
-    let composed: string;
-    if (typeFilterStore.isNoneSelected()) {
-      composed = "";
-    } else if (typeFilterStore.isAllSelected() && trimmedSource.length === 0) {
-      composed = "*";
-    } else {
-      const fragment = typeFilterStore.toQueryFragment();
-      composed = [fragment, trimmedSource].filter((s) => s.length > 0).join(" ");
-    }
-    if (!composed.trim()) {
+    const request = searchRequest(source);
+    if (!request) {
       if (my !== this.seq) return;
       this.batches = [];
       this.timings = null;
@@ -196,15 +215,9 @@ class ResultsStore {
     let handle: string;
     this.awaitingHandle += 1;
     try {
-      ({ handle } = await ipcQuery.run(composed, {
-        strict_everything: settingsStore.state.strict_everything_mode,
+      ({ handle } = await ipcQuery.run(request.source, {
+        ...request.opts,
         per_lens_limits: settingsStore.state.default_lens_result_limits,
-        // SRC-M23 — the whole toggle set, not just the phonetic one.
-        search_opts: settingsStore.state.search_opts,
-        // SRC-M24 — the daemon sorts too, and `freally search` reads it
-        // straight from there, so the toggle has to cross the wire and
-        // not just reach the client-side comparator.
-        natural_sort: settingsStore.state.natural_sort,
         // SRC-N06 — only the property columns actually on screen. The
         // daemon reads its property cache for these and nothing else,
         // so the default profile costs exactly what it did before.

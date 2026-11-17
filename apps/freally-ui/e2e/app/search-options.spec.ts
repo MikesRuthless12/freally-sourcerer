@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, pick, search, searched, test } from "./window";
+import { expect, found, pick, searched, test } from "./window";
 
 /**
  * The Search menu's match options on the real app (TASK-031C): each one,
@@ -8,13 +8,6 @@ import { expect, pick, search, searched, test } from "./window";
  * switched off again, changes it back. Every query names `srcfx` so it
  * answers only from the leg's own files.
  */
-
-async function found(page: Page, query: string): Promise<string[]> {
-  await search(page, query);
-  const rows = page.getByRole("option");
-  const names = (await rows.allTextContents()).map((text) => /srcfx-[^\s/\\]+/.exec(text)?.[0] ?? text);
-  return [...new Set(names)].sort();
-}
 
 /** The option switched from the menu, and the search it starts finished. */
 async function flip(page: Page, item: string) {

@@ -210,6 +210,24 @@ export async function search(page: Page, query: string): Promise<void> {
   await searched(page, () => page.getByTestId("search-input").fill(query));
 }
 
+/** The leg's own file names a search shows, each once (a file can be in more than one lens), sorted. */
+export async function found(page: Page, query: string): Promise<string[]> {
+  await search(page, query);
+  const rows = page.getByRole("option");
+  const names = (await rows.allTextContents()).map((text) => /srcfx-[^\s/\\]+/.exec(text)?.[0] ?? text);
+  return [...new Set(names)].sort();
+}
+
+/** Options, opened with Ctrl+Comma from the search box, at `panel` if one is named. */
+export async function openOptions(page: Page, panel?: string): Promise<Locator> {
+  await page.getByTestId("search-input").focus();
+  await page.keyboard.press("Control+Comma");
+  const options = page.getByRole("dialog", { name: "Options" });
+  await expect(options).toBeVisible();
+  if (panel) await options.getByRole("navigation").getByRole("button", { name: panel, exact: true }).click();
+  return options;
+}
+
 /** Does `act` (a chip pressed, an option switched) and waits for the search it starts to finish. */
 export async function searched(page: Page, act: () => Promise<unknown>): Promise<void> {
   const results = page.getByTestId("results");
@@ -303,9 +321,15 @@ async function door(page: Page): Promise<void> {
   if (!noted) throw new Error("the leg's door to the opener and the dialogs does not hold: no test may run");
 }
 
-/** What the app asked the opener plugin to open, and the dialogs it asked for, since the leg began: noted, never opened. */
-export async function openedSoFar(_page: Page): Promise<{ cmd: string; args: Record<string, unknown> }[]> {
-  return opened.slice();
+/**
+ * What the app asked to open since the leg began, noted and never opened:
+ * the opener plugin's and the dialogs' calls the door answered, and what the
+ * shell itself kept back in the e2e build (`kept_by_the_leg`: a file opened,
+ * a folder revealed, a shell verb), read from its own ledger.
+ */
+export async function openedSoFar(page: Page): Promise<{ cmd: string; args: Record<string, unknown> }[]> {
+  const shell = await invoke<string[]>(page, "e2e_opened").catch(() => [] as string[]);
+  return [...opened, ...shell.map((what) => ({ cmd: "shell", args: { what } }))];
 }
 /** The answers the next native dialogs give, in order (a path, a list of paths, `null` for Cancel, `true`/`false`). */
 export async function answerDialogs(_page: Page, ...answers: unknown[]): Promise<void> {

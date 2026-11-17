@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, invoke, pick, test } from "./window";
+import { expect, invoke, pick, search, searched, test } from "./window";
 
 /**
  * The View menu on the real app (TASK-031C): each item does what it says on
@@ -91,8 +91,8 @@ test("View › Details lays the results out in rows @view-details", async ({ win
 });
 
 test("View › Refresh runs the search again @view-refresh", async ({ window: page }) => {
-  await page.getByTestId("search-input").fill("srcfx-notes");
-  await expect(page.getByRole("option", { name: /srcfx-notes-alpha\.txt/ }).first()).toBeVisible();
-  await pick(page, "View", "Refresh");
+  await search(page, "srcfx-notes");
+  // The search runs again: a finished search is counted, and it finds the same file.
+  await searched(page, () => pick(page, "View", "Refresh"));
   await expect(page.getByRole("option", { name: /srcfx-notes-alpha\.txt/ }).first()).toBeVisible();
 });

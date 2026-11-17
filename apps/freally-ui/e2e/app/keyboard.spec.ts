@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 
 import type { Page } from "@playwright/test";
 
-import { expect, invoke, test } from "./window";
+import { expect, invoke, openOptions, test } from "./window";
 
 /**
  * Options › Keyboard › Global Hotkey on the real app (TASK-031C; a fixed bug,
@@ -16,14 +16,7 @@ interface HotkeyStatus {
   error: string | null;
 }
 
-async function keyboardPanel(page: Page) {
-  await page.getByTestId("search-input").focus();
-  await page.keyboard.press("Control+Comma");
-  const options = page.getByRole("dialog", { name: "Options" });
-  await expect(options).toBeVisible();
-  await options.getByRole("navigation").getByRole("button", { name: "Keyboard", exact: true }).click();
-  return options;
-}
+const keyboardPanel = (page: Page) => openOptions(page, "Keyboard");
 
 async function setChord(page: Page, chord: string) {
   const options = await keyboardPanel(page);

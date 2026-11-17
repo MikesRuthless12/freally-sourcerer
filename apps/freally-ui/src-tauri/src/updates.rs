@@ -254,12 +254,14 @@ async fn shutdown_daemon() {
 /// replaced, and the installer's failure at that point is a half-applied
 /// update. Only reached after the graceful ask above has had its five
 /// seconds.
+///
+/// This install's indexer only, by its full path: by image name it also
+/// ended a portable copy's indexer, or another install's (found 2026-11-17
+/// by /simplify; the start-up kill had the same bug, Live-To-Do record 10).
 #[cfg(windows)]
 fn kill_stale_daemon() {
-    use std::process::{Command, Stdio};
-    let _ = Command::new(crate::shell_actions::system32("taskkill.exe"))
-        .args(["/F", "/T", "/IM", "freally-indexd.exe"])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status();
+    crate::end_own_processes(|path, me| {
+        path.to_string_lossy()
+            .eq_ignore_ascii_case(&me.with_file_name("freally-indexd.exe").to_string_lossy())
+    });
 }

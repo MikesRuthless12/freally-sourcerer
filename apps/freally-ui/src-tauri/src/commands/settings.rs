@@ -954,10 +954,24 @@ pub fn settings_apply_to_daemon(state: SettingsState) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn settings_reset(store: State<'_, SettingsStore>) -> SettingsState {
+pub fn settings_reset(app: tauri::AppHandle, store: State<'_, SettingsStore>) -> SettingsState {
     let next = SettingsState::defaults();
-    *store.state.lock().unwrap() = next.clone();
+    let chord_changed = {
+        let mut guard = store.state.lock().unwrap();
+        let changed = guard.hotkey != next.hotkey;
+        *guard = next.clone();
+        changed
+    };
     write_to_disk(&store.path, &next);
+    // Restore Defaults reaches what acts on the settings, as an edit does
+    // (found 2026-11-17 by /simplify: the indexer kept the old property
+    // groups, and the old global hotkey stayed registered).
+    if chord_changed && let Err(e) = crate::hotkey::register(&app, &next.hotkey) {
+        tracing::warn!("global hotkey `{}` registration failed: {e}", next.hotkey);
+    }
+    if let Err(e) = settings_apply_to_daemon(next.clone()) {
+        tracing::warn!("the default settings did not reach the indexer: {e}");
+    }
     next
 }
 

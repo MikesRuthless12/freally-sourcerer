@@ -2,6 +2,7 @@
   import { queryStore } from "../../lib/stores/query.svelte";
   import { resultsStore } from "../../lib/stores/results.svelte";
   import { searchOptsStore } from "../../lib/stores/search_opts.svelte";
+  import { registry } from "../../lib/commands/registry.svelte";
   import { highlight, firstError } from "../../lib/tokenizer/highlight";
   import RegexBuilder from "./RegexBuilder.svelte";
   import { t } from "../../lib/i18n/t";
@@ -20,12 +21,10 @@
     await resultsStore.run(v);
   }
 
-  // The search is read again under the new mode, as the Search menu's
-  // Enable Regex does: the list on screen was for the old one.
+  // The Search menu's own Enable Regex, which reads and searches again
+  // under the new mode: the list on screen was for the old one.
   async function toggleRegex() {
-    await searchOptsStore.toggle("enable_regex");
-    await queryStore.setSource(queryStore.source);
-    await resultsStore.run(queryStore.source);
+    await registry.run("search.enable_regex");
   }
 
   function onKey(ev: KeyboardEvent) {

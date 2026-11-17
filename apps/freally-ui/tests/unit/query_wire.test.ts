@@ -86,6 +86,8 @@ describe("query.run wire shape", () => {
     // rather than binding to nothing at the Rust boundary.
     await query.run("alpha");
     expect(Object.keys(last?.args ?? {}).sort()).toEqual([
+      // The kinds, apart from the source (2026-11-17).
+      "filter",
       "naturalSort",
       "perLensLimits",
       // SRC-N06.
@@ -94,5 +96,14 @@ describe("query.run wire shape", () => {
       "source",
       "strictEverything"
     ]);
+  });
+
+  it("sends the kinds as their own filter, never in the source", async () => {
+    await query.run("srcfx-.*", { filter: "picture:" });
+    expect(last?.args.source).toBe("srcfx-.*");
+    expect(last?.args.filter).toBe("picture:");
+    await query.stats("srcfx-.*", { filter: "picture:" });
+    expect(last?.cmd).toBe("query_stats");
+    expect(last?.args.filter).toBe("picture:");
   });
 });

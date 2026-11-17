@@ -96,25 +96,48 @@ pub struct QuerySearchOpts {
     pub regex: bool,
 }
 
+/// What a search asks the daemon, the same for the search and for its
+/// statistics: a summary computed under other parameters would describe a
+/// different set of files than the one on screen.
+fn search_params(
+    source: &str,
+    filter: Option<&str>,
+    strict_everything: Option<bool>,
+    search_opts: Option<QuerySearchOpts>,
+    natural_sort: Option<bool>,
+) -> Result<serde_json::Value, String> {
+    let mut params =
+        serde_json::to_value(search_opts.unwrap_or_default()).map_err(|e| e.to_string())?;
+    params["source"] = serde_json::json!(bound_source(source));
+    // The kinds (Filters toolbar, sidebar, Search menu), read apart from
+    // the source so Enable Regex never reads them as part of its pattern.
+    params["filter"] = serde_json::json!(bound_source(filter.unwrap_or_default()));
+    params["strict_everything"] = serde_json::json!(strict_everything.unwrap_or(false));
+    // SRC-M24. Absent means on, matching both the setting's default and
+    // `SortSpec::default()`; sending `false` here is what actually turns
+    // the daemon's natural comparator off for `freally search --json`.
+    params["natural_sort"] = serde_json::json!(natural_sort.unwrap_or(true));
+    Ok(params)
+}
+
 #[tauri::command]
 pub fn query_run(
     source: String,
+    filter: Option<String>,
     strict_everything: Option<bool>,
     per_lens_limits: Option<PerLensLimits>,
     search_opts: Option<QuerySearchOpts>,
     natural_sort: Option<bool>,
     property_columns: Option<Vec<String>>,
 ) -> Result<QueryRunHandle, String> {
-    let bounded = bound_source(&source).to_string();
     let daemon = daemon::require()?;
-    let mut params =
-        serde_json::to_value(search_opts.unwrap_or_default()).map_err(|e| e.to_string())?;
-    params["source"] = serde_json::json!(bounded);
-    params["strict_everything"] = serde_json::json!(strict_everything.unwrap_or(false));
-    // SRC-M24. Absent means on, matching both the setting's default and
-    // `SortSpec::default()`; sending `false` here is what actually turns
-    // the daemon's natural comparator off for `freally search --json`.
-    params["natural_sort"] = serde_json::json!(natural_sort.unwrap_or(true));
+    let mut params = search_params(
+        &source,
+        filter.as_deref(),
+        strict_everything,
+        search_opts,
+        natural_sort,
+    )?;
     if let Some(limits) = per_lens_limits {
         params["per_lens_limits"] = serde_json::json!({
             "filename": limits.filename,
@@ -141,17 +164,19 @@ pub fn query_run(
 #[tauri::command]
 pub fn query_stats(
     source: String,
+    filter: Option<String>,
     strict_everything: Option<bool>,
     search_opts: Option<QuerySearchOpts>,
     natural_sort: Option<bool>,
 ) -> Result<freally_rpc::ResultStats, String> {
-    let bounded = bound_source(&source).to_string();
     let daemon = daemon::require()?;
-    let mut params =
-        serde_json::to_value(search_opts.unwrap_or_default()).map_err(|e| e.to_string())?;
-    params["source"] = serde_json::json!(bounded);
-    params["strict_everything"] = serde_json::json!(strict_everything.unwrap_or(false));
-    params["natural_sort"] = serde_json::json!(natural_sort.unwrap_or(true));
+    let params = search_params(
+        &source,
+        filter.as_deref(),
+        strict_everything,
+        search_opts,
+        natural_sort,
+    )?;
     daemon
         .call("query.stats", params)
         .map_err(|e| e.to_string())

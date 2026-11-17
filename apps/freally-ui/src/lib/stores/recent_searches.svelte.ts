@@ -13,11 +13,15 @@
 // The result is that typing "report" then "invoice" leaves exactly
 // ["invoice", "report"].
 
+import * as settingsIpc from "../ipc/settings";
 import { settingsStore } from "./settings.svelte";
 import { historyStore } from "./history.svelte";
 
 /** Enough to be useful in a sidebar section, few enough to scan. */
 const MAX_ITEMS = 12;
+
+/** How long typing has paused before the list is kept. */
+const KEEP_AFTER_MS = 1500;
 
 /** Queries longer than this are not something anyone re-picks. */
 const MAX_LENGTH = 256;
@@ -67,12 +71,24 @@ class RecentSearchesStore {
    * reading any setting. This runs on every forward keystroke, so that
    * was a full settings-wide invalidation per character typed. The
    * state is deeply reactive, so assigning the property reaches exactly
-   * the sidebar section that renders the list, and it stays in
-   * `SettingsState` so `flush()` still persists it.
+   * the sidebar section that renders the list.
+   *
+   * Kept a moment after the last change, the one key alone (found
+   * 2026-11-17: it reached the settings file only when the Options
+   * dialog's OK happened to save everything); not per keystroke, which
+   * would write the whole settings file per character typed.
    */
   private write(next: string[]) {
     settingsStore.state.recent_searches = next;
+    clearTimeout(this.keepTimer);
+    this.keepTimer = setTimeout(() => {
+      settingsIpc.set({ recent_searches: settingsStore.state.recent_searches }).catch((e) => {
+        console.warn("[recent] keeping the list failed:", e);
+      });
+    }, KEEP_AFTER_MS);
   }
+
+  private keepTimer: ReturnType<typeof setTimeout> | undefined;
 }
 
 export const recentSearchesStore = new RecentSearchesStore();

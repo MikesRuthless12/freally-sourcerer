@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { queryStore } from "../../lib/stores/query.svelte";
-  import { resultsStore } from "../../lib/stores/results.svelte";
+  import { registry } from "../../lib/commands/registry.svelte";
+  import type { CommandId } from "../../lib/commands/ids";
   import { typeFilterStore, type TypeFilterId } from "../../lib/stores/type_filter.svelte";
   import { t } from "../../lib/i18n/t";
 
@@ -21,9 +21,10 @@
     { id: "folder", labelKey: "menu-search-filter-folder", icon: "📁" }
   ];
 
+  // The Search menu's own command for the kind: one handler for the chip,
+  // the sidebar and the menu.
   async function toggle(chip: FilterChip) {
-    await typeFilterStore.toggle(chip.id);
-    await resultsStore.run(queryStore.source);
+    await registry.run(`search.filter.${chip.id}` as CommandId);
   }
 </script>
 

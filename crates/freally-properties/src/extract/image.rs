@@ -57,7 +57,7 @@ pub(crate) fn extract(
         Format::Webp => webp(&b, &mut props, opts),
         Format::Bmp => bmp(&b, &mut props),
         Format::Tiff => rotated = tiff(path, &head, &mut props),
-        Format::Heif => rotated = heif(path, &b, &mut props, opts),
+        Format::Heif => rotated = heif(path, &b, &mut props),
         _ => {
             return Err(PropertyError::malformed(
                 "image",
@@ -675,7 +675,7 @@ fn item_id(b: &Bytes<'_>, at: usize, wide: bool) -> Option<(u32, usize)> {
 /// an item too, found through `iinf` and read where `iloc` says.
 ///
 /// Returns whether the primary image is shown turned a quarter (`irot`).
-fn heif(path: &Path, b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) -> bool {
+fn heif(path: &Path, b: &Bytes<'_>, props: &mut PropertyMap) -> bool {
     if b.slice(4, 4) != Some(b"ftyp") {
         return false;
     }
@@ -769,7 +769,6 @@ fn heif(path: &Path, b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts)
     if let Some(tiff) = heif_exif(path, b, &children) {
         let _ = exif::parse_tiff(&tiff, props, false);
     }
-    let _ = opts;
     rotated
 }
 

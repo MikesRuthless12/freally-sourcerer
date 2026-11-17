@@ -62,11 +62,20 @@ class ColumnsStore {
       .filter((k): k is string => k !== null);
   }
 
-  async setWidth(id: ColumnId, width_px: number) {
+  /** `keep: false` while a drag is under way: the width moves on screen
+   *  and is kept once, by `keepWidths`, when the drag ends (found
+   *  2026-11-17: every pointer move wrote the whole settings file). */
+  async setWidth(id: ColumnId, width_px: number, { keep = true }: { keep?: boolean } = {}) {
     const clamped = Math.max(MIN_COL_WIDTH, Math.min(MAX_COL_WIDTH, Math.round(width_px)));
-    await this.patchActive((columns) =>
-      columns.map((c) => (c.id === id ? { ...c, width_px: clamped } : c))
+    await this.patchActive(
+      (columns) => columns.map((c) => (c.id === id ? { ...c, width_px: clamped } : c)),
+      keep
     );
+  }
+
+  /** Keeps the widths a drag left on screen. */
+  async keepWidths() {
+    await settingsStore.save({ column_profiles: settingsStore.state.column_profiles });
   }
 
   async setVisible(id: ColumnId, visible: boolean) {
@@ -121,13 +130,15 @@ class ColumnsStore {
   }
 
   private async patchActive(
-    update: (columns: ColumnProfile["columns"]) => ColumnProfile["columns"]
+    update: (columns: ColumnProfile["columns"]) => ColumnProfile["columns"],
+    keep = true
   ) {
     const active = settingsStore.state.active_column_profile;
     const profiles = settingsStore.state.column_profiles.map((p) =>
       p.id === active ? { ...p, columns: update(p.columns) } : p
     );
-    await settingsStore.save({ column_profiles: profiles });
+    if (keep) await settingsStore.save({ column_profiles: profiles });
+    else await settingsStore.patch({ column_profiles: profiles });
   }
 }
 

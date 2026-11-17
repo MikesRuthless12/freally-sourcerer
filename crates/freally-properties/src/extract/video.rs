@@ -373,7 +373,11 @@ fn matroska(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
     if !b.starts_with(&[0x1A, 0x45, 0xDF, 0xA3]) {
         return;
     }
-    let mut state = MkvState::default();
+    let mut state = MkvState {
+        // The default the spec assigns when the element is absent.
+        timecode_scale: 1_000_000,
+        ..MkvState::default()
+    };
     walk_ebml(b, 0, b.len(), 0, &mut state, props, opts);
 
     // The EBML header's DocType says which: `webm`, or `matroska`, its
@@ -404,7 +408,7 @@ fn matroska(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Default)]
 struct MkvState {
     timecode_scale: u64,
     duration_ticks: Option<f64>,
@@ -423,26 +427,6 @@ struct MkvState {
     header_whole: bool,
     info_whole: bool,
     tracks_whole: bool,
-}
-
-impl Default for MkvState {
-    fn default() -> Self {
-        Self {
-            // The default the spec assigns when the element is absent.
-            timecode_scale: 1_000_000,
-            duration_ticks: None,
-            audio_tracks: 0,
-            subtitle_tracks: 0,
-            default_frame_ns: None,
-            current_track: 0,
-            video_codec: None,
-            track_frame_ns: None,
-            doc_type: None,
-            header_whole: false,
-            info_whole: false,
-            tracks_whole: false,
-        }
-    }
 }
 
 fn walk_ebml(

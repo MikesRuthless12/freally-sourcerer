@@ -1426,7 +1426,7 @@ fn filter_hydrated(
     let hydrator = RowHydrator::new(root, mm, lenses, dirs, volumes);
     let mut out = Vec::with_capacity(rows.len());
     for r in rows {
-        if hydrator.matches(&r, |root, row, ctx| eval_full(root, row, ctx))? {
+        if hydrator.matches(&r, |root, row, ctx| eval_full(root, row, ctx)) {
             out.push(r);
         }
     }
@@ -1473,7 +1473,7 @@ impl<'a> RowHydrator<'a> {
         &self,
         row: &FileRow,
         eval: impl Fn(&Prepared, &FileRow, &EvalCtx<'_>) -> bool,
-    ) -> Result<bool, QueryError> {
+    ) -> bool {
         let path_lower = if self.mm.match_path {
             Some(row.path.to_string_lossy().to_lowercase())
         } else {
@@ -1493,7 +1493,17 @@ impl<'a> RowHydrator<'a> {
             // daemon reports a failed query as no matches (found
             // 2026-11-17 by the app leg). The property lens has promised
             // the same since SRC-N01.
-            provider.get(&row.path, row.mtime_ns).unwrap_or(None)
+            match provider.get(&row.path, row.mtime_ns) {
+                Ok(attrs) => attrs,
+                Err(e) => {
+                    tracing::debug!(
+                        error = %e,
+                        path = %row.path.display(),
+                        "audio analysis failed for one row"
+                    );
+                    None
+                }
+            }
         } else {
             None
         };
@@ -1513,7 +1523,7 @@ impl<'a> RowHydrator<'a> {
             volumes: self.volumes,
             phonetic: phonetic.as_deref(),
         };
-        Ok(eval(self.root, row, &ctx))
+        eval(self.root, row, &ctx)
     }
 }
 
@@ -2730,7 +2740,7 @@ fn execute_similar(
     let hydrator = RowHydrator::new(&per_row_root, &opts.match_mode, lenses, &dirs, volumes);
     let mut filtered = Vec::with_capacity(rows.len());
     for r in rows.drain(..) {
-        if hydrator.matches(&r, similarity_row_matches)? {
+        if hydrator.matches(&r, similarity_row_matches) {
             filtered.push(r);
         }
     }

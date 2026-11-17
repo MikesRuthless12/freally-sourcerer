@@ -57,7 +57,7 @@ pub use keywords::{MODIFIER_KEYS, QUICK_FILTER_KEYS, all_modifier_keys, property
 pub use narrowing::Narrowing;
 pub use optimizer::{is_audio_only_route, is_similarity_route, optimize, selectivity_rank};
 pub use opts::{ExecOpts, MatchMode, SortField, SortOrder, SortSpec};
-pub use parser::{ParseOpts, parse, parse_with};
+pub use parser::{ParseOpts, parse, parse_with, parse_with_filter};
 pub use quick_filters::QuickFilter;
 pub use report::{
     AstNode, ErrorCode, ErrorInfo, ModifierDetail, ParseReport, TokenInfo, TokenKind, TokenSpan,

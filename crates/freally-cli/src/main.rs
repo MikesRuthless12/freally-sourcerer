@@ -210,7 +210,7 @@ async fn run(cli: Cli) -> Result<u8> {
         freally_rpc::portable::activate();
     }
     let socket = match cli.socket {
-        Some(s) => parse_socket_arg(&s),
+        Some(s) => freally_rpc::parse_socket(&s),
         None => freally_rpc::portable::socket_path().unwrap_or_else(default_socket_path),
     };
     match cli.command {
@@ -227,14 +227,6 @@ async fn run(cli: Cli) -> Result<u8> {
             completions::print(shell, &mut std::io::stdout().lock())?;
             Ok(EXIT_HITS)
         }
-    }
-}
-
-fn parse_socket_arg(s: &str) -> SocketPath {
-    if s.starts_with(r"\\.\pipe\") || s.starts_with(r"\\?\pipe\") {
-        SocketPath::Pipe(s.to_string())
-    } else {
-        SocketPath::Path(PathBuf::from(s))
     }
 }
 

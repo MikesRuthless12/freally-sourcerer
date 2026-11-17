@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, pick, test } from "./window";
+import { expect, openOptions, pick, test } from "./window";
 
 /**
  * The menu items that open Options land on their own panel (TASK-031C; a
@@ -11,11 +11,7 @@ import { expect, pick, test } from "./window";
 
 async function landsOn(page: Page, panel: string, ...path: string[]) {
   // Start somewhere else: Options › History, then Cancel.
-  await page.getByTestId("search-input").focus();
-  await page.keyboard.press("Control+Comma");
-  const options = page.getByRole("dialog", { name: "Options" });
-  await expect(options).toBeVisible();
-  await options.getByRole("navigation").getByRole("button", { name: "History", exact: true }).click();
+  const options = await openOptions(page, "History");
   await options.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(options).toBeHidden();
 

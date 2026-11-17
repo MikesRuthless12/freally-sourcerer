@@ -51,6 +51,9 @@ test("a property column added from the header's + menu, which opens on screen @c
   expect(box.x + box.width).toBeLessThanOrEqual(view.width);
   await menu.getByRole("menuitemcheckbox", { name: "Width", exact: true }).click();
   await expect(filenameLens(page).getByRole("button", { name: sortBy("Width") })).toBeVisible();
+  // ⛔ Filled at once, no keystroke needed (found 2026-11-17: the new
+  // column stayed blank until the next search).
+  await expect(filenameLens(page).getByRole("option", { name: /srcfx-wide-photo\.png/ })).toContainText(/1,?920/);
 });
 
 test("sorted by a property both ways, the rows without it last @column-sort", async ({ window: page }) => {

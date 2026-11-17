@@ -364,22 +364,11 @@ class SettingsStore {
       console.warn("[settings] using fallback (IPC unavailable):", e);
     }
     this.loaded = true;
-    // The daemon keeps none of this across a restart. `PropertyCache`
-    // comes back enabled, with no groups disabled and the default
-    // budget, because nothing on its side is persisted: only `flush()`
-    // ever told it. So a lens the user switched off, or that privacy
-    // mode switched off, was quietly back on after the next daemon
-    // start, with the UI still showing it off. Replaying the loaded
-    // state here closes that window.
-    //
-    // Silent, unlike `flush`: at bootstrap the daemon may not be
-    // listening yet, and a toast about that would be the first thing
-    // the user sees. The next flush re-sends the same state anyway.
-    try {
-      await invoke("settings_apply_to_daemon", { state: this.state });
-    } catch (e) {
-      console.warn("[settings] daemon not ready for settings.apply:", e);
-    }
+    // The daemon keeps none of these across its own restart; the shell
+    // tells it the saved settings the moment its boot finishes
+    // (`lib.rs`, the daemon-boot thread). A replay from here came before
+    // the daemon listened after an app restart, and sent them twice
+    // otherwise (found 2026-11-17).
   }
 
   snapshot() {

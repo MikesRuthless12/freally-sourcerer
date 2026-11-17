@@ -359,3 +359,43 @@ fn match_diacritics_off_again_finds_what_it_first_found() {
     let notes = vec!["srcfx-notes-alpha.txt".to_string()];
     assert_eq!(found, vec![notes.clone(), Vec::new(), notes]);
 }
+
+/// The kinds cross apart from the search (found 2026-11-17 by /simplify:
+/// glued into the source, Enable Regex read the kinds as part of the
+/// pattern, and an empty search under a kind failed to parse).
+#[test]
+fn the_kinds_narrow_a_regex_search_without_joining_its_pattern() {
+    let files = tempdir().unwrap();
+    for name in [
+        "srcfx-wide-photo.png",
+        "srcfx-tall-photo.png",
+        "srcfx-notes-alpha.txt",
+    ] {
+        std::fs::write(files.path().join(name), b"x").unwrap();
+    }
+    let photos = vec![
+        "srcfx-tall-photo.png".to_string(),
+        "srcfx-wide-photo.png".to_string(),
+    ];
+    let found = over_the_wire_each(
+        "kinds",
+        files.path(),
+        3,
+        &[
+            (
+                "srcfx-.*-photo",
+                serde_json::json!({ "regex": true, "filter": "picture:" }),
+            ),
+            ("", serde_json::json!({ "filter": "picture:" })),
+            ("srcfx-n.*", serde_json::json!({ "regex": true })),
+        ],
+    );
+    assert_eq!(
+        found,
+        vec![
+            photos.clone(),
+            photos,
+            vec!["srcfx-notes-alpha.txt".to_string()]
+        ]
+    );
+}

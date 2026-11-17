@@ -225,6 +225,11 @@ struct QueryRunParams {
     /// toggle never left the page.
     #[serde(default)]
     regex: bool,
+    /// The kinds the search is narrowed to (the Filters toolbar, the
+    /// sidebar, the Search menu), read apart from `source` and ANDed onto
+    /// it, never as part of a regex (`freally_query::parse_with_filter`).
+    #[serde(default)]
+    filter: String,
     /// SRC-M24 — Settings → Results → *Natural sort*.
     ///
     /// Defaults to `true` rather than to `bool`'s `false`, so a client
@@ -247,13 +252,15 @@ fn natural_sort_default() -> bool {
 }
 
 impl QueryRunParams {
-    /// How the source is read: Strict Everything and Enable Regex. One
-    /// place, because the search and its statistics must read it alike.
-    fn parse_opts(&self) -> freally_query::ParseOpts {
-        freally_query::ParseOpts {
+    /// The query the search asks: its own text under Strict Everything and
+    /// Enable Regex, ANDed with the kinds it is narrowed to. One place,
+    /// because the search and its statistics must read it alike.
+    fn parse(&self) -> Result<freally_query::Query, freally_query::ParseError> {
+        let opts = freally_query::ParseOpts {
             strict_everything: self.strict_everything,
             regex: self.regex,
-        }
+        };
+        freally_query::parse_with_filter(&self.source, &self.filter, opts)
     }
 
     fn match_mode(&self) -> freally_query::MatchMode {
@@ -341,12 +348,11 @@ async fn query_lens_timings(svc: &IndexdService, params: Value) -> Result<Value,
 /// take longer than the search did.
 async fn query_stats(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
     let p: QueryRunParams = serde_json::from_value(params)?;
-    let query =
-        freally_query::parse_with(&p.source, p.parse_opts()).map_err(|e| RpcError::Remote {
-            code: codes::INVALID_PARAMS,
-            message: format!("query did not parse: {e}"),
-            data: None,
-        })?;
+    let query = p.parse().map_err(|e| RpcError::Remote {
+        code: codes::INVALID_PARAMS,
+        message: format!("query did not parse: {e}"),
+        data: None,
+    })?;
 
     let catalogs = svc.state.catalogs.read().await.clone();
     let property_provider = property_lens(&svc.state);
@@ -436,9 +442,8 @@ async fn run_query_streaming(
 ) -> LensTimings {
     let match_mode = p.match_mode();
     let sort = p.sort_spec();
-    let parse_opts = p.parse_opts();
+    let parsed = p.parse();
     let QueryRunParams {
-        source,
         per_lens_limits,
         property_columns,
         ..
@@ -452,7 +457,6 @@ async fn run_query_streaming(
         LensId::Similarity,
     ];
 
-    let parsed = freally_query::parse_with(&source, parse_opts);
     let mut total_hits = 0usize;
     // Per-lens match counts for the status bar. Distinct from total_hits,
     // which counts the rows actually shipped.

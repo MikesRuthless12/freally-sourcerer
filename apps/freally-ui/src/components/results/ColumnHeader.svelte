@@ -32,13 +32,15 @@
   function onPointerMove(ev: PointerEvent) {
     if (!dragging) return;
     const next = Math.max(MIN_COL_WIDTH, Math.min(MAX_COL_WIDTH, startW + (ev.clientX - startX)));
-    void columnsStore.setWidth(id, next);
+    // On screen only while the drag lasts; kept once, when it ends.
+    void columnsStore.setWidth(id, next, { keep: false });
   }
 
   function onPointerUp(ev: PointerEvent) {
     if (!dragging) return;
     dragging = false;
     (ev.target as HTMLElement).releasePointerCapture(ev.pointerId);
+    void columnsStore.keepWidths();
   }
 
   // The grip was focusable but had no keyboard route at all, so tabbing to it

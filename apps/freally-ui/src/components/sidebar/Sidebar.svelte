@@ -14,17 +14,19 @@
   import { settingsStore } from "../../lib/stores/settings.svelte";
   import { queryStore } from "../../lib/stores/query.svelte";
   import { resultsStore } from "../../lib/stores/results.svelte";
+  import { registry } from "../../lib/commands/registry.svelte";
+  import type { CommandId } from "../../lib/commands/ids";
   import { t } from "../../lib/i18n/t";
   import type { Bookmark } from "../../lib/ipc/types";
 
   // Reuses the chip row's existing labels rather than minting parallel
   // keys for the same seven words. `folder` has no `quick-filter-` key
   // because the chip row does not offer it, so it borrows the menu's.
-  // A kind pressed here searches again, as the chip row and the Search menu
-  // do: the press used to change the chip and leave the results as they were.
+  // The Search menu's own command for the kind, so a press here does what
+  // the menu does, searching again included (found 2026-11-17: this press
+  // changed the chip and left the results as they were).
   async function toggleKind(id: TypeFilterId) {
-    await typeFilterStore.toggle(id);
-    await resultsStore.run(queryStore.source);
+    await registry.run(`search.filter.${id}` as CommandId);
   }
 
   const TYPE_LABEL: Record<TypeFilterId, string> = {

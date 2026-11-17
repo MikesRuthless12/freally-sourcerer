@@ -1,5 +1,7 @@
 <script lang="ts">
   import { columnsStore } from "../../lib/stores/columns.svelte";
+  import { queryStore } from "../../lib/stores/query.svelte";
+  import { resultsStore } from "../../lib/stores/results.svelte";
   import { propertiesByGroup, propertyLabel } from "../../lib/properties";
   import { t } from "../../lib/i18n/t";
   import ColumnHeader from "./ColumnHeader.svelte";
@@ -36,8 +38,15 @@
   // often past it. The menu is the route that always works.
   async function pick(key: string) {
     menu = null;
-    if (shown.has(key)) await columnsStore.removeProperty(key);
-    else await columnsStore.addProperty(key);
+    if (shown.has(key)) {
+      await columnsStore.removeProperty(key);
+      return;
+    }
+    await columnsStore.addProperty(key);
+    // The rows on screen were asked for without this property: searched
+    // again, so the new column is filled (found 2026-11-17 by /simplify:
+    // it stayed blank until the next keystroke).
+    await resultsStore.run(queryStore.source);
   }
 
   function onWindowKey(ev: KeyboardEvent) {
