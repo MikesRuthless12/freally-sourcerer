@@ -154,7 +154,7 @@
       </ul>
     {/if}
     {#if selected}
-      <button type="button" class="remove"
+      <button type="button" class="freally-textbutton remove"
         onclick={() => selected && volumesStore.remove(selected.id)}>{t("settings-vol-remove")}</button>
     {/if}
   </div>
@@ -186,13 +186,13 @@
         onChange={(v) => selected && setMonitor(selected, v)} />
 
       {#if selected.fs_kind.toLowerCase() === "ntfs"}
-        <button type="button" onclick={() => selected && volumesStore.recreateJournal(selected.id)}>{t("settings-vol-recreate-journal")}</button>
+        <button class="freally-textbutton" type="button" onclick={() => selected && volumesStore.recreateJournal(selected.id)}>{t("settings-vol-recreate-journal")}</button>
       {/if}
       {#if isMacFs(selected.fs_kind)}
-        <button type="button" onclick={() => selected && volumesStore.resetStream(selected.id)}>{t("settings-vol-reset-stream")}</button>
+        <button class="freally-textbutton" type="button" onclick={() => selected && volumesStore.resetStream(selected.id)}>{t("settings-vol-reset-stream")}</button>
       {/if}
       {#if isLinuxFs(selected.fs_kind)}
-        <button type="button" onclick={() => volumesStore.upgradeFanotify()}>{t("settings-vol-upgrade-fanotify")}</button>
+        <button class="freally-textbutton" type="button" onclick={() => volumesStore.upgradeFanotify()}>{t("settings-vol-upgrade-fanotify")}</button>
       {/if}
     {:else}
       <p class="muted">{t("volumes-select-prompt")}</p>
@@ -221,8 +221,13 @@
      disappears — which is the state a user most needs to see. */
   .status-paused { color: var(--text-secondary); }
   .status-offline, .status-error { color: var(--warning); }
-  .remove { margin-top: 8px; padding: 4px 10px; background: var(--bg-canvas); border: 1px solid var(--border); color: var(--text-primary); border-radius: 3px; cursor: pointer; }
+  .remove {
+    margin-top: 8px;
+  }
   .vdetail { flex: 1; }
-  .vdetail button { margin-top: 8px; margin-right: 6px; padding: 4px 10px; background: var(--bg-canvas); border: 1px solid var(--border); color: var(--text-primary); border-radius: 3px; cursor: pointer; font: inherit; }
+  .vdetail button {
+    margin-top: 8px;
+    margin-right: 6px;
+  }
   .muted { color: var(--text-secondary); }
 </style>

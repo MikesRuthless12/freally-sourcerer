@@ -8,6 +8,7 @@
   import { indexHealthStore } from "../../lib/stores/index_health.svelte";
   import { t } from "../../lib/i18n/t";
   import type { HealthAdvisory, VolumeHealth } from "../../lib/ipc/types";
+  import HardButton from "../hardware/HardButton.svelte";
 
   interface Props {
     open: boolean;
@@ -71,7 +72,7 @@
             {#if a.fix === "rebuild_index"}
               <button
                 type="button"
-                class="fix"
+                class="freally-textbutton fix"
                 disabled={indexHealthStore.fixing}
                 onclick={() => void indexHealthStore.applyFix(a.fix)}
               >
@@ -135,7 +136,7 @@
   {/if}
 
   <footer>
-    <button type="button" onclick={onClose}>{t("close")}</button>
+    <HardButton primary onclick={onClose}>{t("close")}</HardButton>
   </footer>
 </Modal>
 
@@ -232,25 +233,5 @@
     display: flex;
     justify-content: flex-end;
     margin-top: 16px;
-  }
-  /* Matches the other dialogs' footer buttons. */
-  footer button,
-  .fix {
-    padding: 6px 18px;
-    background: var(--bg-surface-2);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    color: var(--text-primary);
-    cursor: pointer;
-    font-size: 13px;
-  }
-  .fix {
-    padding: 4px 12px;
-    font-size: 12px;
-  }
-  footer button:disabled,
-  .fix:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
   }
 </style>

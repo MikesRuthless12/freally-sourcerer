@@ -73,13 +73,13 @@
 <Section title={t("about-section-credits")}>
   <p>
     <em>{t("about-credits-inspired")}</em>
-    <button type="button" class="link" onclick={openVoidtools}>{t("about-credits-voidtools")}</button>
+    <button type="button" class="freally-link" onclick={openVoidtools}>{t("about-credits-voidtools")}</button>
   </p>
-  <button type="button" class="link" onclick={openVendor}>{t("about-credits-repo")}</button>
+  <button type="button" class="freally-link" onclick={openVendor}>{t("about-credits-repo")}</button>
   ·
-  <button type="button" class="link" onclick={openNotices}>{t("settings-about-notices")}</button>
+  <button type="button" class="freally-link" onclick={openNotices}>{t("settings-about-notices")}</button>
   ·
-  <button type="button" class="link" onclick={() => openUrl("https://www.voidtools.com/")}>{t("about-credits-voidtools")}</button>
+  <button type="button" class="freally-link" onclick={() => openUrl("https://www.voidtools.com/")}>{t("about-credits-voidtools")}</button>
 </Section>
 
 <style>
@@ -87,5 +87,5 @@
   p { color: var(--text-primary); font-size: 13px; line-height: 1.5; margin: 4px 0; }
   p.muted { color: var(--text-secondary); font-size: 12px; }
   p.path { font-family: var(--font-mono, monospace); font-size: 12px; word-break: break-all; }
-  button.link { background: none; border: 0; color: var(--accent-cyan); cursor: pointer; padding: 0; font: inherit; text-decoration: underline; }
+
 </style>

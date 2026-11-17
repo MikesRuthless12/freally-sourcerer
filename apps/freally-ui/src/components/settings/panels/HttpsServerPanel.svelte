@@ -76,14 +76,16 @@
   {#if networkStore.status.https_token_fingerprint}
     <p class="muted">Token fingerprint: <code>{networkStore.status.https_token_fingerprint}</code></p>
   {/if}
-  <button type="button" onclick={regen} disabled={busy}>{t("settings-net-token-regen")}</button>
+  <button class="freally-textbutton" type="button" onclick={regen} disabled={busy}>{t("settings-net-token-regen")}</button>
   {#if toast}<p class="toast">{toast}<ReportButton message={failure} /></p>{/if}
 </Section>
 
 <style>
   h1 { margin: 0 0 4px; font-size: 18px; color: var(--text-primary); }
-  button { padding: 5px 12px; background: var(--accent-cyan); color: var(--bg-canvas); border: 0; border-radius: 4px; cursor: pointer; font: inherit; margin-top: 6px; }
-  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  button {
+    margin-top: 6px;
+  }
+
   .toast { margin-top: 8px; color: var(--accent-cyan); font-size: 12px; }
   .muted { color: var(--text-secondary); font-size: 12px; }
   code { font-family: var(--font-mono); }

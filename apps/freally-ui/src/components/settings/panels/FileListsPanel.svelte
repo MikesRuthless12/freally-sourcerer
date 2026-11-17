@@ -61,8 +61,8 @@
     {/each}
   </ul>
   <div class="actions">
-    <button type="button" onclick={addList}>{t("settings-flists-add")}</button>
-    <button type="button" onclick={removeSelected} disabled={!selected}>{t("settings-vol-remove")}</button>
+    <button class="freally-textbutton" type="button" onclick={addList}>{t("settings-flists-add")}</button>
+    <button class="freally-textbutton" type="button" onclick={removeSelected} disabled={!selected}>{t("settings-vol-remove")}</button>
   </div>
 </Section>
 
@@ -78,7 +78,7 @@
 {/if}
 
 <Section title={t("section-editor-format")}>
-  <button type="button" onclick={openEditor}>{t("settings-flists-editor")}</button>
+  <button class="freally-textbutton" type="button" onclick={openEditor}>{t("settings-flists-editor")}</button>
   <Dropdown id="fl-format" label={t("settings-flists-format")}
     value={format}
     options={[ { value: "text", label: t("settings-flists-format-text") }, { value: "json", label: t("settings-flists-format-json") }, { value: "srcb", label: t("settings-flists-format-srcb") } ]}
@@ -95,6 +95,5 @@
   li button:hover { background: var(--bg-surface); }
   li button.selected { background: var(--accent-cyan); color: var(--bg-canvas); }
   .actions { margin-top: 8px; display: flex; gap: 6px; }
-  .actions button, button { padding: 4px 10px; background: var(--bg-canvas); border: 1px solid var(--border); color: var(--text-primary); border-radius: 3px; cursor: pointer; font: inherit; }
-  .actions button:disabled { opacity: 0.55; cursor: not-allowed; }
+
 </style>

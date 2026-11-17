@@ -11,6 +11,7 @@
   import { formatBytes, formatClock as clock } from "../../lib/util/format";
   import { t } from "../../lib/i18n/t";
   import WaveScreen from "../plot/WaveScreen.svelte";
+  import IconButton from "../kit/IconButton.svelte";
 
   interface Props {
     path: string;
@@ -89,7 +90,7 @@
 <div class="player">
   {#if error}
     <p class="hint">{error}</p>
-    <button type="button" class="link" onclick={() => void files.open(path)}>
+    <button type="button" class="freally-link" onclick={() => void files.open(path)}>
       {t("media-open-externally")}
     </button>
   {:else if !src}
@@ -129,14 +130,7 @@
     {/if}
 
     <div class="transport">
-      <button
-        type="button"
-        class="play"
-        onclick={() => (paused = !paused)}
-        aria-label={t("media-play-pause")}
-      >
-        {paused ? "▶" : "⏸"}
-      </button>
+      <IconButton label={t("media-play-pause")} onclick={() => (paused = !paused)} size="sm">{#snippet icon()}<span aria-hidden="true">{paused ? "▶" : "⏸"}</span>{/snippet}</IconButton>
       <span class="time">{clock(position)}</span>
       <input
         type="range"
@@ -181,16 +175,7 @@
     color: var(--text-secondary);
     font-size: 12px;
   }
-  .link {
-    background: none;
-    border: 0;
-    padding: 0;
-    color: var(--accent-cyan);
-    cursor: pointer;
-    font: inherit;
-    text-decoration: underline;
-    text-align: left;
-  }
+
   .video {
     width: 100%;
     max-height: 240px;
@@ -202,7 +187,6 @@
     align-items: center;
     gap: 6px;
   }
-  .play,
   .toggle {
     min-width: 26px;
     height: 24px;

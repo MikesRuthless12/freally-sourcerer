@@ -106,13 +106,13 @@
 </Section>
 
 <Section title={t("section-maintenance")}>
-  <button type="button" onclick={() => fire("index_rebuild", "rebuild")} disabled={busy.rebuild}>
+  <button class="freally-textbutton" type="button" onclick={() => fire("index_rebuild", "rebuild")} disabled={busy.rebuild}>
     {busy.rebuild ? "Rebuilding…" : t("settings-ix-force-rebuild")}
   </button>
-  <button type="button" onclick={() => fire("index_compact", "compact")} disabled={busy.compact}>
+  <button class="freally-textbutton" type="button" onclick={() => fire("index_compact", "compact")} disabled={busy.compact}>
     {busy.compact ? "Compacting…" : t("settings-ix-compact")}
   </button>
-  <button type="button" onclick={() => fire("index_verify", "verify")} disabled={busy.verify}>
+  <button class="freally-textbutton" type="button" onclick={() => fire("index_verify", "verify")} disabled={busy.verify}>
     {busy.verify ? "Verifying…" : t("settings-ix-verify")}
   </button>
   {#if toast}<p class="toast">{toast}<ReportButton message={failure} /></p>{/if}
@@ -134,7 +134,9 @@
 
 <style>
   h1 { margin: 0 0 4px; font-size: 18px; color: var(--text-primary); }
-  button { padding: 6px 14px; background: var(--accent-cyan); color: var(--bg-canvas); border: 0; border-radius: 4px; cursor: pointer; font: inherit; margin-right: 8px; }
-  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  button {
+    margin-right: 8px;
+  }
+
   .toast { margin-top: 8px; color: var(--accent-cyan); font-size: 12px; }
 </style>

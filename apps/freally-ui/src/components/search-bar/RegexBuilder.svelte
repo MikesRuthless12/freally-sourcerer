@@ -14,6 +14,8 @@
   import * as regexIpc from "../../lib/ipc/regex_test";
   import type { RegexTestResult, MatchSpan } from "../../lib/ipc/regex_test";
   import { t } from "../../lib/i18n/t";
+  import IconButton from "../kit/IconButton.svelte";
+  import HardButton from "../hardware/HardButton.svelte";
 
   interface Props {
     onclose: () => void;
@@ -128,7 +130,7 @@
 >
   <div class="head">
     <strong>{t("regex-builder-title")}</strong>
-    <button type="button" class="close" onclick={onclose} aria-label={t("about-close")}>×</button>
+    <IconButton label={t("about-close")} onclick={onclose}>{#snippet icon()}<span aria-hidden="true">×</span>{/snippet}</IconButton>
   </div>
 
   <input
@@ -180,13 +182,7 @@
   </details>
 
   <div class="foot">
-    <button
-      type="button"
-      class="primary"
-      disabled={!result?.valid}
-      onclick={usePattern}
-      data-testid="regex-use">{t("regex-builder-use")}</button
-    >
+    <HardButton primary disabled={!result?.valid} onclick={usePattern} data-testid="regex-use">{t("regex-builder-use")}</HardButton>
   </div>
 </div>
 
@@ -214,15 +210,7 @@
     color: var(--text-primary);
     font-size: 13px;
   }
-  .close {
-    background: none;
-    border: 0;
-    color: var(--text-secondary);
-    cursor: pointer;
-    font-size: 18px;
-    line-height: 1;
-    padding: 0 4px;
-  }
+
   .pattern {
     padding: 6px 8px;
     border: 1px solid var(--color-ctl-line);
@@ -310,17 +298,5 @@
     display: flex;
     justify-content: flex-end;
   }
-  .primary {
-    padding: 5px 12px;
-    border: 1px solid var(--accent-cyan);
-    border-radius: 4px;
-    background: color-mix(in srgb, var(--accent-cyan) 20%, transparent);
-    color: var(--text-primary);
-    font-size: 12px;
-    cursor: pointer;
-  }
-  .primary:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
+
 </style>

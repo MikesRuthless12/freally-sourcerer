@@ -112,24 +112,26 @@
 <h1>{t("settings-group-backup")}</h1>
 
 <Section title={t("backup-section-settings")}>
-  <button type="button" onclick={exportSettings}>{t("settings-backup-export")}</button>
-  <button type="button" onclick={importSettings}>{t("settings-backup-import")}</button>
+  <button class="freally-textbutton" type="button" onclick={exportSettings}>{t("settings-backup-export")}</button>
+  <button class="freally-textbutton" type="button" onclick={importSettings}>{t("settings-backup-import")}</button>
 </Section>
 
 <Section title={t("backup-section-bookmarks")}>
-  <button type="button" onclick={exportBookmarks}>{t("settings-backup-export-bookmarks")}</button>
-  <button type="button" onclick={importBookmarks}>{t("settings-backup-import-bookmarks")}</button>
+  <button class="freally-textbutton" type="button" onclick={exportBookmarks}>{t("settings-backup-export-bookmarks")}</button>
+  <button class="freally-textbutton" type="button" onclick={importBookmarks}>{t("settings-backup-import-bookmarks")}</button>
 </Section>
 
 <Section title={t("backup-section-reset")}>
-  <button type="button" class="danger" onclick={resetAll}>{t("settings-backup-reset-all")}</button>
+  <button type="button" class="freally-textbutton" onclick={resetAll}>{t("settings-backup-reset-all")}</button>
 </Section>
 
 {#if toast}<p class="toast">{toast}</p>{/if}
 
 <style>
   h1 { margin: 0 0 4px; font-size: 18px; color: var(--text-primary); }
-  button { padding: 5px 12px; background: var(--bg-canvas); color: var(--text-primary); border: 1px solid var(--border); border-radius: 3px; cursor: pointer; font: inherit; margin-right: 8px; }
-  button.danger { background: var(--danger); color: var(--bg-canvas); border-color: transparent; }
+  button {
+    margin-right: 8px;
+  }
+
   .toast { margin-top: 12px; color: var(--accent-cyan); font-size: 12px; }
 </style>

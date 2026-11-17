@@ -2,6 +2,7 @@
   import Modal from "../common/Modal.svelte";
   import { settingsStore } from "../../lib/stores/settings.svelte";
   import { t } from "../../lib/i18n/t";
+  import HardButton from "../hardware/HardButton.svelte";
 
   interface Props {
     open: boolean;
@@ -84,8 +85,8 @@
       </select>
     </label>
     <footer>
-      <button type="submit" class="primary" disabled={!canSubmit}>{t("settings-ok")}</button>
-      <button type="button" onclick={close}>{t("settings-cancel")}</button>
+      <button type="button" class="freally-textbutton" onclick={close}>{t("settings-cancel")}</button>
+      <HardButton primary type="submit" disabled={!canSubmit}>{t("settings-ok")}</HardButton>
     </footer>
   </form>
 </Modal>
@@ -132,24 +133,7 @@
     margin-top: 12px;
     display: flex;
     justify-content: flex-end;
+    align-items: center;
     gap: 8px;
-  }
-  footer button {
-    padding: 6px 18px;
-    background: var(--bg-surface-2);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    color: var(--text-primary);
-    cursor: pointer;
-    font-size: 13px;
-  }
-  footer button.primary {
-    background: var(--accent-cyan);
-    border-color: var(--accent-cyan);
-    color: var(--bg-canvas);
-  }
-  footer button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
   }
 </style>

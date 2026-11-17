@@ -1,6 +1,7 @@
 <script lang="ts">
   import { settingsDialog } from "../../lib/stores/settings_dialog.svelte";
   import { t } from "../../lib/i18n/t";
+  import HardButton from "../hardware/HardButton.svelte";
 
   interface Props {
     onClose: () => void;
@@ -47,18 +48,15 @@
   }
 </script>
 
+<!-- ⛔ One main key per panel (Oscillate's MASTER §3, Build 5.9, TASK-028): OK is the rendered key;
+     Restore Defaults, Cancel and Apply are text buttons. ⚠ Each stays a `<button>` straight in the
+     bar, in this order: the app leg's sweep finds Apply and Cancel by their place. -->
 <div class="bar">
-  <button type="button" onclick={restoreDefaults} disabled={busy}>{t("settings-restore-defaults")}</button>
+  <button type="button" class="freally-textbutton" onclick={restoreDefaults} disabled={busy}>{t("settings-restore-defaults")}</button>
   <span class="spacer"></span>
-  <button type="button" onclick={ok} disabled={busy} class="primary">{t("settings-ok")}</button>
-  <button type="button" onclick={cancel} disabled={busy}>{t("settings-cancel")}</button>
-  <button
-    type="button"
-    onclick={apply}
-    disabled={busy || !settingsDialog.dirty}
-    class="primary"
-    class:enabled={settingsDialog.dirty}>{t("settings-apply")}</button
-  >
+  <HardButton primary onclick={ok} disabled={busy}>{t("settings-ok")}</HardButton>
+  <button type="button" class="freally-textbutton" onclick={cancel} disabled={busy}>{t("settings-cancel")}</button>
+  <button type="button" class="freally-textbutton" onclick={apply} disabled={busy || !settingsDialog.dirty}>{t("settings-apply")}</button>
 </div>
 
 <style>
@@ -73,31 +71,5 @@
   }
   .spacer {
     flex: 1;
-  }
-  button {
-    padding: 6px 14px;
-    background: var(--bg-canvas);
-    color: var(--text-primary);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    cursor: pointer;
-    font: inherit;
-    min-width: 80px;
-  }
-  button:hover:not(:disabled) {
-    background: var(--bg-surface);
-  }
-  button.primary {
-    background: var(--accent-cyan);
-    border-color: var(--accent-cyan);
-    color: var(--bg-canvas);
-  }
-  button.primary:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-  button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
   }
 </style>

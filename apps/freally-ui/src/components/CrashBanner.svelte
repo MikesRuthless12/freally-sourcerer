@@ -16,7 +16,7 @@
     </p>
     <button
       type="button"
-      class="report"
+      class="freally-textbutton"
       data-testid="crash-report"
       onclick={() => void crashStore.report()}
     >
@@ -24,7 +24,7 @@
     </button>
     <button
       type="button"
-      class="dismiss"
+      class="freally-textbutton"
       data-testid="crash-dismiss"
       onclick={() => crashStore.dismiss()}
     >
@@ -49,16 +49,5 @@
     flex: 1;
     margin: 0;
   }
-  button {
-    padding: 3px 12px;
-    background: var(--bg-canvas);
-    color: var(--text-primary);
-    border: 1px solid var(--border);
-    border-radius: 3px;
-    font: inherit;
-    cursor: pointer;
-  }
-  .dismiss {
-    color: var(--text-secondary);
-  }
+
 </style>

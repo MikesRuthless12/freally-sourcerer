@@ -2,6 +2,7 @@
   import { toastStore } from "../lib/stores/toast.svelte";
   import { t } from "../lib/i18n/t";
   import ReportButton from "./common/ReportButton.svelte";
+  import IconButton from "./kit/IconButton.svelte";
 </script>
 
 {#if toastStore.current}
@@ -13,14 +14,7 @@
              toast with a button to press stays until it is dismissed. -->
         <ReportButton message={toastStore.current.cause} onFound={() => toastStore.keep()} />
       {/if}
-      <button
-        type="button"
-        class="close"
-        aria-label={t("toast-dismiss")}
-        onclick={() => toastStore.dismiss()}
-      >
-        ×
-      </button>
+      <IconButton label={t("toast-dismiss")} onclick={() => toastStore.dismiss()} size="sm">{#snippet icon()}<span aria-hidden="true">×</span>{/snippet}</IconButton>
     </div>
   {/key}
 {/if}
@@ -51,16 +45,5 @@
     flex: 1;
     overflow-wrap: anywhere;
   }
-  .close {
-    background: transparent;
-    border: 0;
-    color: var(--text-secondary);
-    cursor: pointer;
-    font-size: 16px;
-    line-height: 1;
-    padding: 0 2px;
-  }
-  .close:hover {
-    color: var(--text-primary);
-  }
+
 </style>

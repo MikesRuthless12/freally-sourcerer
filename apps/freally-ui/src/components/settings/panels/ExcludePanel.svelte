@@ -90,12 +90,12 @@
     {#each excludesStore.rules.folders as f, i (f + i)}
       <li>
         <span>{f}</span>
-        <button type="button" onclick={() => removeFolder(i)}>{t("settings-vol-remove")}</button>
+        <button class="freally-textbutton" type="button" onclick={() => removeFolder(i)}>{t("settings-vol-remove")}</button>
       </li>
     {/each}
   </ul>
   <div class="actions">
-    <button type="button" onclick={addFolder}>Add Folder…</button>
+    <button class="freally-textbutton" type="button" onclick={addFolder}>Add Folder…</button>
   </div>
 </Section>
 
@@ -109,7 +109,7 @@
 </Section>
 
 <Section title={t("folders-section-extras")}>
-  <button type="button" onclick={applyOsRecommended}>{t("settings-exclude-os-recommended")}</button>
+  <button class="freally-textbutton" type="button" onclick={applyOsRecommended}>{t("settings-exclude-os-recommended")}</button>
   <div class="cls-row">
     <span>{t("settings-exclude-by-class")}:</span>
     <button type="button" class:active={isClassActive("video")}
@@ -130,7 +130,7 @@
   ul { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; border: 1px solid var(--border); border-radius: 4px; }
   li { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; border-bottom: 1px solid var(--border); color: var(--text-primary); font-size: 13px; }
   li:last-child { border-bottom: 0; }
-  button { padding: 3px 10px; background: var(--bg-canvas); border: 1px solid var(--border); color: var(--text-primary); border-radius: 3px; cursor: pointer; font: inherit; }
+  button[aria-pressed] { padding: 3px 10px; background: var(--bg-canvas); border: 1px solid var(--border); color: var(--text-primary); border-radius: 3px; cursor: pointer; font: inherit; }
   button.active {
     background: color-mix(in srgb, var(--accent-cyan) 30%, transparent);
     border-color: var(--accent-cyan);

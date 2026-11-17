@@ -16,6 +16,7 @@
   import ConnectEndpointDialog from "./components/dialogs/ConnectEndpointDialog.svelte";
   import SettingsDialog from "./components/settings/SettingsDialog.svelte";
   import ToastHost from "./components/ToastHost.svelte";
+  import TooltipLayer from "./components/kit/TooltipLayer.svelte";
   import ResultContextMenu from "./components/results/ResultContextMenu.svelte";
   import HitViewer from "./components/preview/HitViewer.svelte";
   import QuickLook from "./components/preview/QuickLook.svelte";
@@ -123,6 +124,9 @@
   <QuickLook />
 {/if}
 <ToastHost />
+<!-- The kit's one tooltip layer: every cap says its name (and its shortcut) on hover and on
+     keyboard focus (Oscillate's MASTER §2; Build 5.9, TASK-028). -->
+<TooltipLayer />
 
 <style>
   .app {

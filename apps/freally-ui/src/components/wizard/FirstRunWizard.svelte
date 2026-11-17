@@ -6,6 +6,8 @@
   import { LOCALES } from "../../lib/i18n/bundle";
   import { t } from "../../lib/i18n/t";
   import { toastStore } from "../../lib/stores/toast.svelte";
+  import HardButton from "../hardware/HardButton.svelte";
+  import Segmented from "../kit/Segmented.svelte";
 
   // Wizard steps: 0=folders, 1=language, 2=theme. Hotkey configuration
   // intentionally lives only in the Settings → Keyboard panel, not here.
@@ -96,20 +98,20 @@
       <h3>{t("wizard-step-roots")}</h3>
       <p class="hint">{t("wizard-roots-hint")}</p>
       <div class="root-add">
-        <button type="button" class="primary" onclick={browseRoot}>{t("wizard-browse")}</button>
+        <button type="button" class="freally-textbutton" onclick={browseRoot}>{t("wizard-browse")}</button>
         <input
           type="text"
           placeholder={t("wizard-roots-placeholder")}
           bind:value={newRoot}
           onkeydown={(e) => e.key === "Enter" && addRoot()}
         />
-        <button type="button" onclick={addRoot}>{t("wizard-roots-add")}</button>
+        <button type="button" class="freally-textbutton" onclick={addRoot}>{t("wizard-roots-add")}</button>
       </div>
       <ul class="roots">
         {#each roots as r (r)}
           <li>
             <span class="path">{r}</span>
-            <button type="button" class="remove" onclick={() => removeRoot(r)}>{t("wizard-roots-remove")}</button>
+            <button type="button" class="freally-textbutton" onclick={() => removeRoot(r)}>{t("wizard-roots-remove")}</button>
           </li>
         {/each}
         {#if roots.length === 0}
@@ -127,28 +129,25 @@
     {:else if step === 2}
       <h3>{t("wizard-step-theme")}</h3>
       <p class="hint">{t("wizard-theme-hint")}</p>
-      <div class="themes">
-        {#each ["system", "light", "dark"] as id (id)}
-          <button
-            type="button"
-            class="theme-card"
-            class:active={themeChoice === id}
-            onclick={() => (themeChoice = id as "system" | "light" | "dark")}
-          >
-            {t(`theme-${id}`)}
-          </button>
-        {/each}
-      </div>
+      <!-- One of three short choices: the kit's segmented switch (Oscillate's MASTER §3). -->
+      <Segmented
+        label={t("wizard-step-theme")}
+        value={themeChoice}
+        options={(["system", "light", "dark"] as const).map((id) => ({ value: id, label: t(`theme-${id}`) }))}
+        onChange={(id) => (themeChoice = id)}
+        testId="wizard-theme"
+      />
     {/if}
   </div>
 
   <footer>
-    <button type="button" onclick={back} disabled={step === 0}>{t("wizard-back")}</button>
+    <button type="button" class="freally-textbutton" onclick={back} disabled={step === 0}>{t("wizard-back")}</button>
     <span class="grow"></span>
+    <!-- ⛔ One main key: the step forward. -->
     {#if step < TOTAL_STEPS - 1}
-      <button type="button" class="primary" onclick={next}>{t("wizard-next")}</button>
+      <HardButton primary onclick={next}>{t("wizard-next")}</HardButton>
     {:else}
-      <button type="button" class="primary" onclick={finish}>{t("wizard-finish")}</button>
+      <HardButton primary onclick={finish}>{t("wizard-finish")}</HardButton>
     {/if}
   </footer>
 </Modal>
@@ -189,33 +188,18 @@
     gap: 6px;
     margin-bottom: 8px;
   }
+  .root-add {
+    align-items: center;
+  }
   .root-add input {
     flex: 1;
-    background: var(--bg-canvas);
-    border: 1px solid var(--border);
-    border-radius: 4px;
+    background: var(--color-well);
+    border: 1px solid var(--color-ctl-line);
+    box-shadow: var(--kit-well-shadow), 0 1px 0 var(--kit-lit-edge);
+    border-radius: var(--kit-r-sm);
     color: var(--text-primary);
     padding: 4px 8px;
     font-size: 13px;
-  }
-  .root-add button,
-  footer button {
-    padding: 4px 12px;
-    background: var(--bg-surface-2);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    color: var(--text-primary);
-    font-size: 13px;
-    cursor: pointer;
-  }
-  footer button.primary {
-    background: var(--accent-cyan);
-    border-color: var(--accent-cyan);
-    color: var(--bg-canvas);
-  }
-  footer button:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
   }
   .roots {
     list-style: none;
@@ -238,42 +222,15 @@
     font-family: var(--font-mono);
     font-size: 12px;
   }
-  .remove {
-    background: transparent;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    color: var(--danger);
-    padding: 2px 8px;
-    cursor: pointer;
-    font-size: 11px;
-  }
   select {
     width: 100%;
-    background: var(--bg-canvas);
-    border: 1px solid var(--border);
-    border-radius: 4px;
+    background: var(--color-well);
+    border: 1px solid var(--color-ctl-line);
+    box-shadow: var(--kit-well-shadow), 0 1px 0 var(--kit-lit-edge);
+    border-radius: var(--kit-r-sm);
     color: var(--text-primary);
     padding: 6px 10px;
     font-size: 13px;
-  }
-  .themes {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
-  .theme-card {
-    padding: 24px 12px;
-    background: var(--bg-surface-2);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    color: var(--text-primary);
-    text-transform: capitalize;
-    cursor: pointer;
-    font-size: 13px;
-  }
-  .theme-card.active {
-    border-color: var(--accent-cyan);
-    background: color-mix(in srgb, var(--accent-cyan) 20%, transparent);
   }
   footer {
     display: flex;

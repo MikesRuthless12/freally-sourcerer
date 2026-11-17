@@ -102,7 +102,7 @@
     <span class="value">{formatChecked(lastChecked)}</span>
   </div>
 
-  <button type="button" onclick={checkNow} disabled={checking || installing}>
+  <button class="freally-textbutton" type="button" onclick={checkNow} disabled={checking || installing}>
     {checking ? t("updates-checking") : t("updates-check-now")}
   </button>
 
@@ -116,7 +116,7 @@
     <p class="status">
       {t("updates-available", { version: result.availableVersion, current: result.currentVersion })}
     </p>
-    <button type="button" onclick={offerInstall}>{t("updates-confirm-title")}</button>
+    <button class="freally-textbutton" type="button" onclick={offerInstall}>{t("updates-confirm-title")}</button>
   {/if}
 
   {#if notes.length > 0}
@@ -155,8 +155,11 @@
   .muted { color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
   code { font-family: var(--font-mono); background: var(--bg-canvas); border: 1px solid var(--border); border-radius: 2px; padding: 0 4px; font-size: 11px; }
   strong { color: var(--text-primary); }
-  button { padding: 5px 12px; background: var(--bg-canvas); color: var(--text-primary); border: 1px solid var(--border); border-radius: 3px; cursor: pointer; font: inherit; margin-top: 8px; margin-right: 8px; }
-  button:disabled { opacity: 0.55; cursor: default; }
+  button {
+    margin-top: 8px;
+    margin-right: 8px;
+  }
+
   .checkrow { display: flex; gap: 12px; align-items: baseline; margin-top: 10px; font-size: 12px; }
   .checkrow .label { color: var(--text-secondary); }
   .checkrow .value { color: var(--text-primary); font-family: var(--font-mono); font-size: 11px; }

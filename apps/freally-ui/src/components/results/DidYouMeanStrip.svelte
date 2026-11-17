@@ -27,7 +27,7 @@
 {#if suggestion}
   <div class="dym" role="status">
     <span class="label">{t("did-you-mean-label")}</span>
-    <button type="button" class="suggest" onclick={accept}>
+    <button type="button" class="freally-link" onclick={accept}>
       {suggestion.suggested}
     </button>
   </div>
@@ -48,18 +48,5 @@
   .label {
     color: var(--text-secondary);
   }
-  .suggest {
-    background: none;
-    border: none;
-    padding: 0;
-    font: inherit;
-    font-weight: 600;
-    color: var(--color-primary-ink);
-    cursor: pointer;
-    text-decoration: underline;
-  }
-  .suggest:hover,
-  .suggest:focus-visible {
-    text-decoration: none;
-  }
+
 </style>

@@ -3,6 +3,7 @@
   // match highlighted, line numbers, F3 / Shift+F3 between matches.
   import { contentViewStore } from "../../lib/stores/content_view.svelte";
   import { t } from "../../lib/i18n/t";
+  import IconButton from "../kit/IconButton.svelte";
 
   let scroller = $state<HTMLDivElement | null>(null);
   let dialog = $state<HTMLDivElement | null>(null);
@@ -91,7 +92,7 @@
             })}
       </span>
       <span class="grow"></span>
-      <button
+      <button class="freally-textbutton"
         type="button"
         onclick={() => contentViewStore.step(-1)}
         disabled={contentViewStore.hitCount === 0}
@@ -99,7 +100,7 @@
       >
         {t("hitviewer-prev")}
       </button>
-      <button
+      <button class="freally-textbutton"
         type="button"
         onclick={() => contentViewStore.step(1)}
         disabled={contentViewStore.hitCount === 0}
@@ -107,9 +108,7 @@
       >
         {t("hitviewer-next")}
       </button>
-      <button type="button" onclick={() => contentViewStore.close()} aria-label={t("close")}>
-        ×
-      </button>
+      <IconButton label={t("close")} onclick={() => contentViewStore.close()}>{#snippet icon()}<span aria-hidden="true">×</span>{/snippet}</IconButton>
     </header>
 
     <div bind:this={scroller} class="body">
@@ -208,19 +207,7 @@
   .warn {
     color: var(--warning);
   }
-  header button {
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    color: var(--text-primary);
-    font-size: 12px;
-    padding: 3px 8px;
-    cursor: pointer;
-  }
-  header button:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
+
   .body {
     flex: 1;
     overflow: auto;

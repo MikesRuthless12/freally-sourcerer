@@ -6,6 +6,7 @@
   import { resultsStore } from "../../lib/stores/results.svelte";
   import { formatCount } from "../../lib/util/format";
   import { t } from "../../lib/i18n/t";
+  import IconButton from "../kit/IconButton.svelte";
 
   let input = $state<HTMLInputElement | null>(null);
 
@@ -76,21 +77,11 @@
     </span>
 
     {#if refineStore.active}
-      <button type="button" class="clear" onclick={() => refineStore.clear()}>
+      <button type="button" class="freally-textbutton" onclick={() => refineStore.clear()}>
         {t("refine-clear")}
       </button>
     {/if}
-    <button
-      type="button"
-      class="clear"
-      aria-label={t("refine-close")}
-      onclick={() => {
-        refineStore.clear();
-        refineStore.hide();
-      }}
-    >
-      ×
-    </button>
+    <IconButton label={t("refine-close")} onclick={() => { refineStore.clear(); refineStore.hide(); }} size="sm">{#snippet icon()}<span aria-hidden="true">×</span>{/snippet}</IconButton>
   </div>
 {/if}
 
@@ -133,19 +124,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .chip-remove,
-  .clear {
-    background: transparent;
-    border: 0;
-    color: var(--text-secondary);
-    cursor: pointer;
-    padding: 0 3px;
-    line-height: 1;
-  }
-  .chip-remove:hover,
-  .clear:hover {
-    color: var(--text-primary);
-  }
+
   input {
     flex: 1;
     min-width: 120px;
@@ -165,5 +144,16 @@
     color: var(--text-secondary);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+  }
+  .chip-remove {
+    background: transparent;
+    border: 0;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 0 3px;
+    line-height: 1;
+  }
+  .chip-remove:hover {
+    color: var(--text-primary);
   }
 </style>

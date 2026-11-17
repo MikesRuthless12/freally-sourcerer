@@ -49,6 +49,12 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ### Changed
 
+- **[all platforms]** **Freally's keys, text buttons and caps.** Each dialog's
+  one main action is now the rendered Freally key (OK, Rename, Next, Finish,
+  Close), the same width everywhere; every lesser action is a text button in
+  green, and every icon (close, add, play) a flush cap that says its name when
+  the pointer rests on it or the keyboard reaches it. The first-run wizard's
+  theme is a switch of three.
 - **[all platforms]** **Freally's hardware finish.** Panels are a matte
   chassis (brushed aluminium in the light theme), fields sit in recessed wells
   with a lit lower edge, dialogs stand on glass and menus float above the

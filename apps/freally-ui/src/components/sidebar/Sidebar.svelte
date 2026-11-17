@@ -166,7 +166,7 @@
           <li><button type="button" onclick={() => applyQuery(q)} title={q}>{q}</button></li>
         {/each}
       </ul>
-      <button type="button" class="clear" onclick={() => recentSearchesStore.clear()}>
+      <button type="button" class="freally-textbutton" onclick={() => recentSearchesStore.clear()}>
         {t("sidebar-clear-recent")}
       </button>
     {/if}
@@ -205,8 +205,7 @@
   li.dragging {
     opacity: 0.4;
   }
-  li button,
-  .clear {
+  li button {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -222,10 +221,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  li button:hover,
-  .clear:hover {
-    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
-  }
+
   li button.active {
     color: var(--accent-cyan);
     font-weight: 600;
@@ -246,8 +242,8 @@
     color: var(--text-secondary);
     font-size: 11px;
   }
-  .clear {
-    color: var(--text-secondary);
-    font-size: 11px;
+
+  li button:hover {
+    background: var(--color-menu-hover);
   }
 </style>

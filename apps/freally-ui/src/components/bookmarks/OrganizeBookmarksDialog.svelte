@@ -2,6 +2,7 @@
   import Modal from "../common/Modal.svelte";
   import { bookmarksStore } from "../../lib/stores/bookmarks.svelte";
   import { t } from "../../lib/i18n/t";
+  import IconButton from "../kit/IconButton.svelte";
 
   interface Props {
     open: boolean;
@@ -38,7 +39,7 @@
 >
   <header>
     <h2>{t("bookmarks-organize-title")}</h2>
-    <button type="button" class="close" aria-label={t("bookmarks-close")} onclick={onClose}>×</button>
+    <IconButton label={t("bookmarks-close")} onclick={onClose}>{#snippet icon()}<span aria-hidden="true">×</span>{/snippet}</IconButton>
   </header>
   <div class="list">
     {#if bookmarksStore.items.length === 0}
@@ -69,8 +70,8 @@
             <span class="query">{bm.query}</span>
           </div>
           <div class="actions">
-            <button type="button" onclick={() => startRename(bm.id, bm.name)}>{t("bookmarks-rename")}</button>
-            <button type="button" class="danger" onclick={() => remove(bm.id)}>{t("action-delete")}</button>
+            <button class="freally-textbutton" type="button" onclick={() => startRename(bm.id, bm.name)}>{t("bookmarks-rename")}</button>
+            <button type="button" class="freally-textbutton" onclick={() => remove(bm.id)}>{t("action-delete")}</button>
           </div>
         </div>
       {/each}
@@ -91,14 +92,7 @@
     font-size: 14px;
     color: var(--text-primary);
   }
-  .close {
-    background: transparent;
-    border: 0;
-    color: var(--text-secondary);
-    font-size: 20px;
-    cursor: pointer;
-    padding: 0 4px;
-  }
+
   .list {
     flex: 1;
     overflow-y: auto;
@@ -149,19 +143,5 @@
     display: flex;
     gap: 6px;
   }
-  .actions button {
-    padding: 3px 10px;
-    background: var(--bg-surface-2);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    color: var(--text-primary);
-    font-size: 12px;
-    cursor: pointer;
-  }
-  .actions button:hover {
-    background: var(--bg-surface);
-  }
-  .actions .danger {
-    color: var(--danger);
-  }
+
 </style>

@@ -59,7 +59,7 @@
   {@const report = found.report}
   <button
     type="button"
-    class="report-button"
+    class="freally-textbutton report-button"
     data-testid="report"
     onclick={() => void open(report)}
   >
@@ -74,18 +74,8 @@
   .report-button {
     flex: none;
     margin-left: 8px;
-    padding: 2px 10px;
-    background: var(--bg-canvas);
-    color: var(--text-primary);
-    border: 1px solid var(--border);
-    border-radius: 3px;
-    font: inherit;
-    font-size: 11px;
-    cursor: pointer;
   }
-  .report-button:hover {
-    border-color: var(--text-secondary);
-  }
+
   .report-unavailable {
     margin-left: 8px;
     font-size: 11px;

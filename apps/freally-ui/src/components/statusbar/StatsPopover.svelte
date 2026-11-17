@@ -14,6 +14,7 @@
   import ReportButton from "../common/ReportButton.svelte";
   import BarsScreen from "../plot/BarsScreen.svelte";
   import type { ResultStats } from "../../lib/ipc/types";
+  import IconButton from "../kit/IconButton.svelte";
 
   interface Props {
     source: string;
@@ -80,7 +81,7 @@
 <div class="popover" role="dialog" aria-label={t("stats-title")} aria-modal="false">
   <header>
     <h2>{t("stats-title")}</h2>
-    <button type="button" class="close" onclick={onClose} aria-label={t("close")}>×</button>
+    <IconButton label={t("close")} onclick={onClose} size="sm">{#snippet icon()}<span aria-hidden="true">×</span>{/snippet}</IconButton>
   </header>
 
   {#if error}
@@ -188,17 +189,7 @@
     letter-spacing: 0.04em;
     color: var(--text-secondary);
   }
-  .close {
-    background: transparent;
-    border: 0;
-    color: var(--text-secondary);
-    cursor: pointer;
-    font-size: 16px;
-    line-height: 1;
-  }
-  .close:hover {
-    color: var(--accent-cyan);
-  }
+
   .hint,
   .loading,
   .error {

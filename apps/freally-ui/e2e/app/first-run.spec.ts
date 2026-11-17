@@ -76,7 +76,8 @@ test("the first run: the leg's own folder, English, dark; then its files are fou
   await wizard.getByRole("button", { name: "Next" }).click();
 
   // Step 3: the theme.
-  await wizard.getByRole("button", { name: "Dark", exact: true }).click();
+  // the kit's segmented switch (Build 5.9, TASK-028): one of three, a radio
+  await wizard.getByRole("radio", { name: "Dark", exact: true }).click();
   await wizard.getByRole("button", { name: "Finish" }).click();
   await expect(wizard).toBeHidden();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");

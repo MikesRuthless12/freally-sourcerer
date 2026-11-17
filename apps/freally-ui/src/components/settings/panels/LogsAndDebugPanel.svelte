@@ -83,18 +83,20 @@
 </Section>
 
 <Section title={t("section-tools")}>
-  <button type="button" onclick={openFolder}>{t("settings-logs-open-folder")}</button>
-  <button type="button" onclick={exportBundle}>{t("settings-logs-export-bundle")}</button>
+  <button class="freally-textbutton" type="button" onclick={openFolder}>{t("settings-logs-open-folder")}</button>
+  <button class="freally-textbutton" type="button" onclick={exportBundle}>{t("settings-logs-export-bundle")}</button>
 </Section>
 
 {#if crashStore.offered}
   <Section title={t("logs-crash-drills")}>
-    <button type="button" onclick={simulateCrash}>{t("logs-simulate-crash")}</button>
-    <button type="button" onclick={forceCrash}>{t("logs-force-crash")}</button>
+    <button class="freally-textbutton" type="button" onclick={simulateCrash}>{t("logs-simulate-crash")}</button>
+    <button class="freally-textbutton" type="button" onclick={forceCrash}>{t("logs-force-crash")}</button>
   </Section>
 {/if}
 
 <style>
   h1 { margin: 0 0 4px; font-size: 18px; color: var(--text-primary); }
-  button { padding: 5px 12px; background: var(--bg-canvas); color: var(--text-primary); border: 1px solid var(--border); border-radius: 3px; cursor: pointer; font: inherit; margin-right: 8px; }
+  button {
+    margin-right: 8px;
+  }
 </style>

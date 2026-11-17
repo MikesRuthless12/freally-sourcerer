@@ -25,7 +25,7 @@
 toggle on each row before the host loads the sidecar.</p>
 
 <Section title={t("settings-custom-registry")}>
-  <button type="button" onclick={refreshHashes}>{t("settings-custom-refresh-hashes")}</button>
+  <button class="freally-textbutton" type="button" onclick={refreshHashes}>{t("settings-custom-refresh-hashes")}</button>
   {#if customExtractorsStore.list.length === 0}
     <p class="muted">No custom extractors installed. Drop a TOML manifest + .wasm sidecar into
       the index root's <code>extractors/</code> directory and re-open this panel.</p>
@@ -65,7 +65,7 @@ toggle on each row before the host loads the sidecar.</p>
   .hash { font-family: var(--font-mono); color: var(--text-secondary); font-size: 10px; }
   .meta { color: var(--text-secondary); font-size: 12px; }
   .sandbox { font-family: var(--font-mono); }
-  button { padding: 4px 10px; background: var(--bg-canvas); border: 1px solid var(--border); color: var(--text-primary); border-radius: 3px; cursor: pointer; font: inherit; margin-bottom: 8px; }
+
   .muted { color: var(--text-secondary); }
   code { background: var(--bg-canvas); border: 1px solid var(--border); border-radius: 2px; padding: 0 4px; font-family: var(--font-mono); font-size: 11px; }
 </style>

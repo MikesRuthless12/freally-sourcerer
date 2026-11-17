@@ -39,7 +39,7 @@
     min={1} max={3650} suffix={t("unit-days")}
     value={historyStore.cfg.search_history_keep_days}
     onChange={(n) => patch({ search_history_keep_days: n })} />
-  <button type="button" onclick={clearNow} disabled={busy}>{t("settings-history-clear-now")}</button>
+  <button class="freally-textbutton" type="button" onclick={clearNow} disabled={busy}>{t("settings-history-clear-now")}</button>
 </Section>
 
 <Section title={t("history-section-run")}>
@@ -72,6 +72,8 @@
 
 <style>
   h1 { margin: 0 0 4px; font-size: 18px; color: var(--text-primary); }
-  button { padding: 5px 12px; background: var(--accent-cyan); color: var(--bg-canvas); border: 0; border-radius: 4px; cursor: pointer; font: inherit; margin-top: 6px; }
-  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  button {
+    margin-top: 6px;
+  }
+
 </style>

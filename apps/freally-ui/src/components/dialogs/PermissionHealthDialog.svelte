@@ -13,6 +13,7 @@
   import * as indexApi from "../../lib/ipc/index_api";
   import type { PermissionReport } from "../../lib/ipc/index_api";
   import { t } from "../../lib/i18n/t";
+  import IconButton from "../kit/IconButton.svelte";
 
   interface Props {
     open: boolean;
@@ -75,8 +76,7 @@
 >
   <header>
     <strong>{t("permissions-title")}</strong>
-    <button type="button" class="close" onclick={onClose} aria-label={t("about-close")}>×</button
-    >
+    <IconButton label={t("about-close")} onclick={onClose}>{#snippet icon()}<span aria-hidden="true">×</span>{/snippet}</IconButton>
   </header>
 
   <div class="body">
@@ -102,9 +102,8 @@
             <p class="ok">{t("permissions-macos-granted")}</p>
           {:else}
             <p>{t("permissions-macos-steps")}</p>
-            <button type="button" class="primary" onclick={openFullDiskAccess}>
-              {t("permissions-macos-open-settings")}
-            </button>
+            <!-- A text button, not the key: its words run past the key's one width in most languages. -->
+          <button type="button" class="freally-textbutton" onclick={openFullDiskAccess}>{t("permissions-macos-open-settings")}</button>
             {#if report.full_disk_access === null}
               <p class="hint">{t("permissions-macos-undetermined")}</p>
             {/if}
@@ -157,14 +156,7 @@
     color: var(--text-primary);
     font-size: 13px;
   }
-  .close {
-    background: none;
-    border: 0;
-    color: var(--text-secondary);
-    font-size: 20px;
-    line-height: 1;
-    cursor: pointer;
-  }
+
   .body {
     overflow: auto;
     padding: 14px;
@@ -192,15 +184,7 @@
     text-transform: uppercase;
     letter-spacing: 0.06em;
   }
-  .primary {
-    padding: 5px 12px;
-    border: 1px solid var(--accent-cyan);
-    border-radius: 4px;
-    background: color-mix(in srgb, var(--accent-cyan) 20%, transparent);
-    color: var(--text-primary);
-    font-size: 12px;
-    cursor: pointer;
-  }
+
   .group {
     border: 1px solid var(--border);
     border-radius: 4px;

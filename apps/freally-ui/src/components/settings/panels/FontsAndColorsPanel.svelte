@@ -149,14 +149,14 @@
       <input type="color" aria-label={`${s.label} foreground`}
         value={rgbToHex(settingsStore.state.fonts_and_colors.states[s.key].fg)}
         onchange={(e) => updateState(s.key, { fg: hexToRgb((e.currentTarget as HTMLInputElement).value) })} />
-      <button type="button" onclick={() => updateState(s.key, { fg: null })}>{t("settings-fc-default")}</button>
+      <button class="freally-textbutton" type="button" onclick={() => updateState(s.key, { fg: null })}>{t("settings-fc-default")}</button>
     </div>
     <div class="row">
       <span class="lbl">{t("settings-fc-background")}</span>
       <input type="color" aria-label={`${s.label} background`}
         value={rgbToHex(settingsStore.state.fonts_and_colors.states[s.key].bg)}
         onchange={(e) => updateState(s.key, { bg: hexToRgb((e.currentTarget as HTMLInputElement).value) })} />
-      <button type="button" onclick={() => updateState(s.key, { bg: null })}>{t("settings-fc-default")}</button>
+      <button class="freally-textbutton" type="button" onclick={() => updateState(s.key, { bg: null })}>{t("settings-fc-default")}</button>
     </div>
     <Checkbox id={`fc-${String(s.key)}-bold`} label={t("settings-fc-bold")}
       checked={settingsStore.state.fonts_and_colors.states[s.key].bold}
@@ -173,28 +173,28 @@
     <input type="color" aria-label="Filename accent"
       value={rgbToHex(settingsStore.state.fonts_and_colors.per_lens_accent.filename)}
       onchange={(e) => updateLensAccent("filename", (e.currentTarget as HTMLInputElement).value)} />
-    <button type="button" onclick={() => updateLensAccent("filename", null)}>{t("settings-fc-default")}</button>
+    <button class="freally-textbutton" type="button" onclick={() => updateLensAccent("filename", null)}>{t("settings-fc-default")}</button>
   </div>
   <div class="row">
     <span class="lbl">{t("lens-content")}</span>
     <input type="color" aria-label="Content accent"
       value={rgbToHex(settingsStore.state.fonts_and_colors.per_lens_accent.content)}
       onchange={(e) => updateLensAccent("content", (e.currentTarget as HTMLInputElement).value)} />
-    <button type="button" onclick={() => updateLensAccent("content", null)}>{t("settings-fc-default")}</button>
+    <button class="freally-textbutton" type="button" onclick={() => updateLensAccent("content", null)}>{t("settings-fc-default")}</button>
   </div>
   <div class="row">
     <span class="lbl">{t("lens-audio")}</span>
     <input type="color" aria-label="Audio accent"
       value={rgbToHex(settingsStore.state.fonts_and_colors.per_lens_accent.audio)}
       onchange={(e) => updateLensAccent("audio", (e.currentTarget as HTMLInputElement).value)} />
-    <button type="button" onclick={() => updateLensAccent("audio", null)}>{t("settings-fc-default")}</button>
+    <button class="freally-textbutton" type="button" onclick={() => updateLensAccent("audio", null)}>{t("settings-fc-default")}</button>
   </div>
   <div class="row">
     <span class="lbl">{t("lens-similarity")}</span>
     <input type="color" aria-label="Similarity accent"
       value={rgbToHex(settingsStore.state.fonts_and_colors.per_lens_accent.similarity)}
       onchange={(e) => updateLensAccent("similarity", (e.currentTarget as HTMLInputElement).value)} />
-    <button type="button" onclick={() => updateLensAccent("similarity", null)}>{t("settings-fc-default")}</button>
+    <button class="freally-textbutton" type="button" onclick={() => updateLensAccent("similarity", null)}>{t("settings-fc-default")}</button>
   </div>
   <Checkbox id="fc-theme-inherit" label={t("settings-fc-theme-inherit")}
     checked={settingsStore.state.fonts_and_colors.theme_inheritance_toggle}
@@ -205,7 +205,7 @@
   h1 { margin: 0 0 4px; font-size: 18px; color: var(--text-primary); }
   .row { display: flex; align-items: center; gap: 12px; padding: 4px 0; color: var(--text-primary); font-size: 13px; }
   .lbl { flex: 1; }
-  button { padding: 3px 8px; background: var(--bg-canvas); color: var(--text-primary); border: 1px solid var(--border); border-radius: 3px; cursor: pointer; font: inherit; }
+
   input[type="color"] { width: 40px; height: 24px; border: 1px solid var(--border); }
   .font-select {
     flex: 2;

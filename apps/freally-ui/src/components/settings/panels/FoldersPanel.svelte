@@ -74,10 +74,10 @@
       </ul>
     {/if}
     <div class="actions">
-      <button type="button" onclick={pickAndAdd}>{t("settings-folders-add")}</button>
-      <button type="button" onclick={removeSelected} disabled={!selected}>{t("folders-remove")}</button>
-      <button type="button" disabled={!selected} onclick={() => selected && foldersStore.rescan(selected.id)}>{t("settings-folders-rescan-now")}</button>
-      <button type="button" onclick={() => foldersStore.rescanAll()}>{t("settings-folders-rescan-all")}</button>
+      <button class="freally-textbutton" type="button" onclick={pickAndAdd}>{t("settings-folders-add")}</button>
+      <button class="freally-textbutton" type="button" onclick={removeSelected} disabled={!selected}>{t("folders-remove")}</button>
+      <button class="freally-textbutton" type="button" disabled={!selected} onclick={() => selected && foldersStore.rescan(selected.id)}>{t("settings-folders-rescan-now")}</button>
+      <button class="freally-textbutton" type="button" onclick={() => foldersStore.rescanAll()}>{t("settings-folders-rescan-all")}</button>
     </div>
   </div>
 
@@ -129,8 +129,7 @@
   .flist li button:hover { background: var(--bg-surface); }
   .flist li button.selected { background: var(--accent-cyan); color: var(--bg-canvas); }
   .actions { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
-  .actions button { padding: 4px 10px; background: var(--bg-canvas); border: 1px solid var(--border); color: var(--text-primary); border-radius: 3px; cursor: pointer; font: inherit; }
-  .actions button:disabled { opacity: 0.55; cursor: not-allowed; }
+
   .fdetail { flex: 1; }
   .muted { color: var(--text-secondary); }
 </style>

@@ -6,6 +6,7 @@
   import { propertiesByGroup, propertyLabel } from "../../lib/properties";
   import { t } from "../../lib/i18n/t";
   import ColumnHeader from "./ColumnHeader.svelte";
+  import IconButton from "../kit/IconButton.svelte";
 
   // SRC-N06 — "add column from the header context menu". A right-click
   // anywhere on the header row opens the registry, grouped the way the
@@ -69,13 +70,7 @@
   {#each columnsStore.visible as col (col.id)}
     <ColumnHeader id={col.id} width={col.width_px} />
   {/each}
-  <button
-    type="button"
-    class="add-column"
-    onclick={(ev) => openMenu(ev as unknown as MouseEvent)}
-    aria-label={t("column-add")}
-    title={t("column-add")}>+</button
-  >
+  <span class="add-column"><IconButton label={t("column-add")} onclick={(ev) => openMenu(ev as unknown as MouseEvent)} size="sm">{#snippet icon()}<span aria-hidden="true">+</span>{/snippet}</IconButton></span>
 </div>
 
 {#if menu}
@@ -125,20 +120,11 @@
     position: absolute;
     right: 0;
     top: 0;
-    background: transparent;
-    border: 0;
     border-left: 1px solid var(--border);
-    color: var(--text-secondary);
-    cursor: pointer;
-    font-size: 14px;
     height: 100%;
     padding: 0 10px;
   }
-  .add-column:hover,
-  .add-column:focus-visible {
-    color: var(--accent-cyan);
-    background: var(--bg-surface);
-  }
+
   .scrim {
     position: fixed;
     inset: 0;

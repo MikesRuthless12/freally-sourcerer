@@ -2,6 +2,7 @@
   "about": "The app leg's coverage list (scripts/check-app-coverage.mjs): every feature of the app, tagged @<id> by a spec of e2e/app, or in byHand with why no machine can prove it. Build 4, TASK-005 lays it; TASK-031C brings every feature in.",
   "features": [
     {"id":"intro","what":"The Freally intro: its own transparent window plays Sourcerer's scene and trap beat (the lens searching a field of samples), records that it played through, and hands over to the app's window (owner, 2026-11-17)"},
+    {"id":"keys","what":"Every rendered key one width (the kit's --hard-key-w), and every key's words, read from the app's own sources, fitting in it in all 18 languages, measured on the real window (Build 5.9, TASK-028)"},
     {"id":"eula","what":"The EULA first, in the fleet's one form (the eula-kit): nothing behind it, I Agree held until the end, the acceptance kept (owner, 2026-11-17)"},
     {"id":"first-run","what":"The first-run wizard: a folder to index, the language, the theme; the folder indexed when it closes"},
     {"id":"search-name","what":"A file found by part of its name, and the result count in the status bar"},

@@ -93,14 +93,14 @@
         value={c.extensions.join(", ")}
         onChange={(v: string) => update(c.id, { extensions: parseExtensions(v) })}
       />
-      <button type="button" class="remove" onclick={() => remove(c.id)}>
+      <button type="button" class="freally-textbutton remove" onclick={() => remove(c.id)}>
         {t("settings-vol-remove")}
       </button>
     </fieldset>
   {/each}
 
   <div class="actions">
-    <button type="button" onclick={add} disabled={commands.length >= MAX_CUSTOM_COMMANDS}>
+    <button class="freally-textbutton" type="button" onclick={add} disabled={commands.length >= MAX_CUSTOM_COMMANDS}>
       {t("settings-custom-commands-add")}
     </button>
   </div>

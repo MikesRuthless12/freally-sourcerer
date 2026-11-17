@@ -54,6 +54,29 @@ body {
   }
 }
 
+/* ⛔ The link action (Oscillate's MASTER §2; Build 5.9, TASK-028): a tertiary action inside a
+   sentence (Did you mean, the credits, Open externally). Green ink, underlined 1 px, 2 px under
+   the pointer; disabled means disabled. */
+.freally-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary-ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.freally-link:hover:not(:disabled) {
+  text-decoration-thickness: 2px;
+}
+.freally-link:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
 /* Said to a screen reader, never shown: a cap's description (Oscillate's `modal.css` rule). */
 .freally-visually-hidden {
   position: absolute;

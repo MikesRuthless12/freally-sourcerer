@@ -11,6 +11,7 @@
   import * as files from "../../lib/ipc/files";
   import { t } from "../../lib/i18n/t";
   import type { PreviewPayload } from "../../lib/ipc/types";
+  import IconButton from "../kit/IconButton.svelte";
 
   let payload = $state<PreviewPayload | null>(null);
   let loading = $state(false);
@@ -92,16 +93,11 @@
           <span class="pos">{t("quicklook-position", position)}</span>
         {/if}
         {#if isMac}
-          <button type="button" class="native" onclick={openNative}>
+          <button type="button" class="freally-textbutton" onclick={openNative}>
             {t("quicklook-open-native")}
           </button>
         {/if}
-        <button
-          type="button"
-          class="close"
-          onclick={() => quickLookStore.close()}
-          aria-label={t("about-close")}>×</button
-        >
+        <IconButton label={t("about-close")} onclick={() => quickLookStore.close()}>{#snippet icon()}<span aria-hidden="true">×</span>{/snippet}</IconButton>
       </div>
     </header>
 
@@ -176,24 +172,7 @@
     color: var(--text-secondary);
     font-size: 12px;
   }
-  .native {
-    padding: 3px 8px;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    background: none;
-    color: var(--text-secondary);
-    font-size: 11px;
-    cursor: pointer;
-  }
-  .close {
-    background: none;
-    border: 0;
-    color: var(--text-secondary);
-    font-size: 20px;
-    line-height: 1;
-    cursor: pointer;
-    padding: 0 2px;
-  }
+
   .body {
     flex: 1;
     overflow: auto;

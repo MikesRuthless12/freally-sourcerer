@@ -76,7 +76,7 @@
 <Section title={t("keyboard-section-commands")}>
   <TextInput id="kb-filter" label={t("settings-keyboard-show-commands")} value={filter}
     onChange={(v) => (filter = v)} />
-  <button type="button" class="add" onclick={addChord}>{t("settings-keyboard-add-chord")}</button>
+  <button type="button" class="freally-textbutton add" onclick={addChord}>{t("settings-keyboard-add-chord")}</button>
   <ul>
     {#each visible as chord, i (i)}
       <li>
@@ -86,7 +86,7 @@
         <input class="bind" placeholder={t("keyboard-placeholder-binding")}
           value={chord.binding}
           oninput={(e) => setChord(i, { binding: (e.currentTarget as HTMLInputElement).value })} />
-        <button type="button" onclick={() => removeChord(i)}>{t("settings-keyboard-remove-chord")}</button>
+        <button class="freally-textbutton" type="button" onclick={() => removeChord(i)}>{t("settings-keyboard-remove-chord")}</button>
       </li>
     {/each}
   </ul>
@@ -98,7 +98,7 @@
   li { display: flex; gap: 6px; align-items: center; padding: 3px 0; }
   .cmd { flex: 1; padding: 4px 6px; background: var(--bg-canvas); color: var(--text-primary); border: 1px solid var(--border); border-radius: 3px; font: inherit; }
   .bind { width: 200px; padding: 4px 6px; background: var(--bg-canvas); color: var(--text-primary); border: 1px solid var(--border); border-radius: 3px; font: inherit; }
-  button { padding: 3px 8px; background: var(--bg-canvas); color: var(--text-primary); border: 1px solid var(--border); border-radius: 3px; cursor: pointer; font: inherit; }
+
   .add { margin: 8px 0; }
   .unavailable { margin: 2px 0 8px; font-size: 12px; color: var(--danger); }
 </style>

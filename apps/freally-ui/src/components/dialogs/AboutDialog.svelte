@@ -10,6 +10,7 @@
   import { EulaForm } from "../../eula-kit/svelte/index.js";
   import * as eula from "../../lib/ipc/eula";
   import { eulaWords } from "../../lib/eula_words";
+  import HardButton from "../hardware/HardButton.svelte";
 
   let showNotices = $state(false);
   let agreement = $state<eula.EulaStatus | null>(null);
@@ -53,11 +54,11 @@
     </section>
   {/if}
   <footer>
-    <button type="button" class="link" aria-expanded={showNotices} onclick={() => (showNotices = !showNotices)}
+    <button type="button" class="freally-textbutton" aria-expanded={showNotices} onclick={() => (showNotices = !showNotices)}
       >{t("about-notices")}</button
     >
-    <button type="button" class="link" onclick={readAgreement}>{t("eula-title")}</button>
-    <button type="button" class="primary" onclick={onClose}>{t("about-close")}</button>
+    <button type="button" class="freally-textbutton" onclick={readAgreement}>{t("eula-title")}</button>
+    <HardButton primary onclick={onClose}>{t("about-close")}</HardButton>
   </footer>
 </Modal>
 
@@ -110,19 +111,5 @@
     font-size: 10px;
     white-space: pre;
     color: var(--text-secondary);
-  }
-  footer button.link {
-    background: transparent;
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-  }
-  footer button {
-    padding: 6px 18px;
-    background: var(--accent-cyan);
-    border: 0;
-    border-radius: 4px;
-    color: var(--bg-canvas);
-    cursor: pointer;
-    font-size: 13px;
   }
 </style>
