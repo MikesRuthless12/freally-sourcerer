@@ -45,6 +45,18 @@
   /* A video's own black, behind its letterbox, in both themes. */
   --video-ground: #000;
 
+  /* ── The finish's motion and radii (Oscillate's MASTER §1, Build 5.9, TASK-025): mechanical,
+     exits faster than entries; `animations.css` makes each 0 under reduced motion. ──────── */
+  --kit-t-press: 90ms;
+  --kit-t-hover: 120ms;
+  --kit-t-open: 160ms;
+  --kit-t-close: 100ms;
+  --kit-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --kit-r-xs: 3px; /* option rows */
+  --kit-r-sm: 5px; /* caps, selector windows, tabs */
+  --kit-r-md: 7px; /* wells, displays, menus */
+  --kit-r-lg: 10px; /* a window's corners */
+
   --row-height-compact: 32px;
   --row-height-comfortable: 44px;
   --lens-section-gap: 16px;

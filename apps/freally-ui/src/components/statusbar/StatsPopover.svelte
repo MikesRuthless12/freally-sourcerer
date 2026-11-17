@@ -164,12 +164,13 @@
     width: 380px;
     max-height: 70vh;
     overflow-y: auto;
-    background: var(--bg-surface-2);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    box-shadow: 0 10px 30px rgb(0 0 0 / 40%);
+    background: var(--color-menu-bg);
+    border: 1px solid var(--color-ctl-line);
+    border-radius: var(--kit-r-md);
+    box-shadow: var(--kit-raise);
     padding: 10px 12px 14px;
     color: var(--text-primary);
+    animation: kit-open var(--kit-t-open) var(--kit-ease);
   }
   header {
     display: flex;

@@ -151,7 +151,7 @@
   .backdrop {
     position: fixed;
     inset: 0;
-    background: rgb(0 0 0 / 45%);
+    background: var(--scrim);
     z-index: 80;
   }
   .viewer {
@@ -160,11 +160,14 @@
     z-index: 81;
     display: flex;
     flex-direction: column;
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--kit-r-lg);
     overflow: hidden;
-    box-shadow: 0 12px 40px rgb(0 0 0 / 45%);
+    box-shadow: var(--kit-raise);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    animation: kit-open var(--kit-t-open) var(--kit-ease);
   }
   .viewer:focus-visible {
     outline: 2px solid var(--accent-cyan);
@@ -176,7 +179,7 @@
     align-items: center;
     gap: 10px;
     padding: 8px 12px;
-    background: var(--bg-surface-2);
+    background: var(--kit-chassis-2);
     font-size: 12px;
     color: var(--text-secondary);
   }

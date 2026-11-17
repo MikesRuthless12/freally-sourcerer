@@ -50,10 +50,11 @@
   select {
     min-width: 180px;
     padding: 4px 6px;
-    background: var(--bg-canvas);
+    background: var(--color-well);
     color: var(--text-primary);
-    border: 1px solid var(--border);
-    border-radius: 4px;
+    border: 1px solid var(--color-ctl-line);
+    border-radius: var(--kit-r-sm);
     font: inherit;
+    box-shadow: var(--kit-well-shadow), 0 1px 0 var(--kit-lit-edge);
   }
 </style>

@@ -161,17 +161,20 @@
   .backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.45);
+    background: var(--scrim);
     display: grid;
     place-items: center;
     z-index: 100;
   }
   .panel {
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.4);
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--kit-r-lg);
+    box-shadow: var(--kit-raise);
     color: var(--text-primary);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    animation: kit-open var(--kit-t-open) var(--kit-ease);
   }
   /* The panel is focused on open so Escape and screen readers land in
      the right place — but it is a container, not a control, so it must

@@ -67,7 +67,7 @@
     cursor: pointer;
   }
   .bm-trigger:hover {
-    background: var(--bg-surface-2);
+    background: var(--color-menu-hover);
   }
   .bm-list {
     position: absolute;
@@ -76,12 +76,13 @@
     min-width: 280px;
     max-height: 360px;
     overflow-y: auto;
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+    background: var(--color-menu-bg);
+    border: 1px solid var(--color-ctl-line);
+    border-radius: var(--kit-r-md);
+    box-shadow: var(--kit-raise);
     padding: 4px 0;
     z-index: 50;
+    animation: kit-open var(--kit-t-open) var(--kit-ease);
   }
   .empty {
     padding: 12px;
@@ -100,7 +101,7 @@
     cursor: pointer;
   }
   .bm-item:hover {
-    background: var(--bg-surface-2);
+    background: var(--color-menu-hover);
   }
   .name {
     color: var(--text-primary);

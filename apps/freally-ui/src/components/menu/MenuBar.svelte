@@ -305,10 +305,11 @@
   .menubar {
     display: flex;
     align-items: stretch;
-    background: var(--bg-surface);
+    background: var(--kit-chassis-2);
     border-bottom: 1px solid var(--border);
     height: 32px;
     user-select: none;
+    box-shadow: 0 1px 0 var(--kit-lit-edge);
   }
   .grow {
     flex: 1;
@@ -335,12 +336,13 @@
     top: 100%;
     left: 0;
     min-width: 240px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+    background: var(--color-menu-bg);
+    border: 1px solid var(--color-ctl-line);
+    border-radius: var(--kit-r-md);
+    box-shadow: var(--kit-raise);
     padding: 4px 0;
     z-index: 50;
+    animation: kit-open var(--kit-t-open) var(--kit-ease);
   }
   .item,
   .submenu-trigger {
@@ -394,11 +396,12 @@
     left: 100%;
     top: 0;
     min-width: 240px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+    background: var(--color-menu-bg);
+    border: 1px solid var(--color-ctl-line);
+    border-radius: var(--kit-r-md);
+    box-shadow: var(--kit-raise);
     padding: 4px 0;
+    animation: kit-open var(--kit-t-open) var(--kit-ease);
   }
   .sep {
     height: 1px;

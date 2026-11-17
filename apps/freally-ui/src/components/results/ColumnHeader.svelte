@@ -139,7 +139,7 @@
     align-items: center;
     height: 28px;
     border-right: 1px solid var(--border);
-    background: var(--bg-surface-2);
+    background: transparent;
     color: var(--text-secondary);
     font-size: 12px;
     user-select: none;
@@ -161,7 +161,7 @@
     gap: 4px;
   }
   .title:hover {
-    background: var(--bg-surface);
+    background: var(--color-menu-hover);
   }
   .arrow {
     color: var(--accent-cyan);

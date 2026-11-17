@@ -95,7 +95,7 @@
   .preview {
     width: 360px;
     flex-shrink: 0;
-    background: var(--bg-surface);
+    background: var(--kit-brush), var(--kit-chassis);
     border-left: 1px solid var(--border);
     display: flex;
     flex-direction: column;
@@ -103,7 +103,7 @@
   }
   header {
     padding: 8px 12px;
-    background: var(--bg-surface-2);
+    background: var(--kit-chassis-2);
     border-bottom: 1px solid var(--border);
     color: var(--text-secondary);
     font-size: 12px;

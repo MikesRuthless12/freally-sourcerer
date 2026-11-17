@@ -201,10 +201,11 @@
     flex-direction: column;
     gap: 8px;
     padding: 12px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+    background: var(--color-menu-bg);
+    border: 1px solid var(--color-ctl-line);
+    border-radius: var(--kit-r-md);
+    box-shadow: var(--kit-raise);
+    animation: kit-open var(--kit-t-open) var(--kit-ease);
   }
   .head {
     display: flex;
@@ -224,11 +225,12 @@
   }
   .pattern {
     padding: 6px 8px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--color-ctl-line);
     border-radius: 4px;
-    background: var(--bg-canvas);
+    background: var(--color-well);
     color: var(--accent-violet);
     font: 13px/1.4 var(--font-mono);
+    box-shadow: var(--kit-well-shadow), 0 1px 0 var(--kit-lit-edge);
   }
   .pattern:focus {
     outline: none;
@@ -253,10 +255,11 @@
   .sample {
     max-height: 200px;
     overflow: auto;
-    border: 1px solid var(--border);
+    border: 1px solid var(--color-ctl-line);
     border-radius: 4px;
-    background: var(--bg-canvas);
+    background: var(--color-well);
     padding: 4px 6px;
+    box-shadow: var(--kit-well-shadow), 0 1px 0 var(--kit-lit-edge);
   }
   .row {
     font: 12px/1.6 var(--font-mono);

@@ -126,7 +126,8 @@
   header {
     padding: 12px 18px;
     border-bottom: 1px solid var(--border);
-    background: var(--bg-canvas);
+    background: var(--kit-chassis-2);
+    box-shadow: 0 1px 0 var(--kit-lit-edge);
   }
   h2 {
     margin: 0;

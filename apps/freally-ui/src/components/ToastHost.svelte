@@ -36,12 +36,13 @@
     gap: 12px;
     max-width: 480px;
     padding: 10px 12px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--bg-surface-2);
+    border-radius: var(--kit-r-md);
+    border: 1px solid var(--color-ctl-line);
+    background: var(--color-menu-bg);
     color: var(--text-primary);
     font-size: 12px;
-    box-shadow: 0 6px 20px rgb(0 0 0 / 35%);
+    box-shadow: var(--kit-raise);
+    animation: kit-open var(--kit-t-open) var(--kit-ease);
   }
   .toast.error {
     border-color: var(--danger);

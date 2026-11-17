@@ -68,7 +68,8 @@
     gap: 8px;
     padding: 12px 16px;
     border-top: 1px solid var(--border);
-    background: var(--bg-surface);
+    background: var(--kit-chassis-2);
+    box-shadow: inset 0 1px 0 var(--kit-lit-edge);
   }
   .spacer {
     flex: 1;

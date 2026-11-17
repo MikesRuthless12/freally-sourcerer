@@ -49,6 +49,12 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ### Changed
 
+- **[all platforms]** **Freally's hardware finish.** Panels are a matte
+  chassis (brushed aluminium in the light theme), fields sit in recessed wells
+  with a lit lower edge, dialogs stand on glass and menus float above the
+  window. Settings names each group in engraved capitals, every control
+  shows one green focus ring, and what opens drops gently into place (with
+  reduced motion, it is simply there).
 - **[all platforms]** **Freally green, in light and dark.** Sourcerer now
   wears the same two themes as every Freally app: a deep green-black ground or
   a cool porcelain one, with Freally green where the orange, cyan and violet
@@ -70,6 +76,9 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- **[all platforms]** **The "Did you mean" strip has its frame and its link's
+  colour.** It asked for three colours that did not exist, so its suggestion
+  showed in plain text with no border round it.
 - **[all platforms]** **A value in quotes keeps its spaces.**
   `path:"C:\Program Files"` and `title:"note g"` were split at the space
   and found nothing; they now read as one value, as in Everything.

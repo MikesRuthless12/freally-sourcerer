@@ -179,7 +179,7 @@
     flex-shrink: 0;
     overflow-y: auto;
     padding: 8px 0;
-    background: var(--bg-surface);
+    background: var(--kit-brush), var(--kit-chassis);
     border-right: 1px solid var(--border);
   }
   section {

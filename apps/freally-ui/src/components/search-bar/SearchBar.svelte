@@ -99,8 +99,9 @@
     flex-direction: column;
     gap: 4px;
     padding: 8px 12px;
-    background: var(--bg-surface);
-    border-bottom: 1px solid var(--border);
+    background: var(--chassis-fill);
+    border-bottom: 1px solid var(--chassis-edge);
+    box-shadow: var(--chassis-shadow);
   }
 
   .tools {
@@ -126,7 +127,7 @@
     cursor: pointer;
   }
   .tool:hover {
-    background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+    background: var(--color-menu-hover);
   }
   .tool.on {
     border-color: var(--accent-violet);
@@ -145,18 +146,19 @@
     inset: 0;
     margin: 0;
     padding: 8px 12px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--bg-canvas);
+    border: 1px solid var(--color-ctl-line);
+    border-radius: var(--kit-r-md);
+    background: var(--color-well);
     font: 14px/1.4 var(--font-mono);
     white-space: pre;
     overflow: hidden;
+    box-shadow: var(--kit-well-shadow), 0 1px 0 var(--kit-lit-edge);
   }
 
   .raw {
     color: var(--text-primary);
     caret-color: var(--text-primary);
-    background: var(--bg-canvas);
+    background: var(--color-well);
     z-index: 1;
     outline: none;
     /* Room for the two tool buttons overlaid on the right. */
@@ -169,7 +171,8 @@
     color: var(--text-secondary);
   }
   .raw:focus {
-    border-color: var(--accent-cyan);
+    border-color: var(--color-focus);
+    box-shadow: var(--kit-well-shadow), var(--focus-glow);
   }
 
   .mirror {

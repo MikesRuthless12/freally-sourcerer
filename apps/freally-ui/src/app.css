@@ -33,10 +33,30 @@ body {
   height: 100%;
 }
 
-/* Visible focus rings in both themes (Rule #10 keyboard-reachable). */
+/* Visible focus rings in both themes (Rule #10 keyboard-reachable): one ring, the kit's focus
+   green, 2 px off the control (Oscillate's MASTER §3.7). */
 :focus-visible {
-  outline: 2px solid var(--accent-cyan);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+/* The finish (Build 5.9, TASK-025): what opens (a dialog, a menu, a popover) fades in and drops
+   4 px into place, at the kit's speed; under reduced motion its duration is 0, so it is just
+   there. */
+@keyframes kit-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* Scrollbars in the room's own colours: the thumb a control's edge. */
+* {
+  scrollbar-color: var(--color-ctl-line) transparent;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-primary) 35%, transparent);
 }
 
 /* View → Rendering toggles. Driven by App.svelte's $effect that writes

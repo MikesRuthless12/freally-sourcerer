@@ -181,11 +181,13 @@
     gap: 12px;
     height: 24px;
     padding: 0 8px;
-    background: var(--bg-surface);
+    background: var(--kit-chassis-2);
     border-top: 1px solid var(--border);
     font-size: 12px;
     color: var(--text-secondary);
     user-select: none;
+    box-shadow: inset 0 1px 0 var(--kit-lit-edge);
+    font-variant-numeric: tabular-nums;
   }
   .seg {
     display: inline-flex;

@@ -112,7 +112,7 @@
     display: flex;
     align-items: center;
     height: 28px;
-    background: var(--bg-surface-2);
+    background: var(--kit-chassis-2);
     border-bottom: 1px solid var(--border);
     overflow: hidden;
   }
@@ -125,7 +125,7 @@
     position: absolute;
     right: 0;
     top: 0;
-    background: var(--bg-surface-2);
+    background: transparent;
     border: 0;
     border-left: 1px solid var(--border);
     color: var(--text-secondary);
@@ -150,11 +150,12 @@
     max-height: 60vh;
     overflow-y: auto;
     min-width: 200px;
-    background: var(--bg-surface-2);
-    border: 1px solid var(--border);
-    border-radius: 6px;
+    background: var(--color-menu-bg);
+    border: 1px solid var(--color-ctl-line);
+    border-radius: var(--kit-r-md);
     padding: 4px 0;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+    box-shadow: var(--kit-raise);
+    animation: kit-open var(--kit-t-open) var(--kit-ease);
   }
   .group {
     padding: 6px 10px 2px;

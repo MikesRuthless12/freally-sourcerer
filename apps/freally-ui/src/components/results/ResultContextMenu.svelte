@@ -247,10 +247,11 @@
     max-height: 70vh;
     overflow-y: auto;
     padding: 4px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--bg-surface-2);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
+    border: 1px solid var(--color-ctl-line);
+    border-radius: var(--kit-r-md);
+    background: var(--color-menu-bg);
+    box-shadow: var(--kit-raise);
+    animation: kit-open var(--kit-t-open) var(--kit-ease);
   }
   .menu:focus-visible {
     outline: 2px solid var(--accent-cyan);

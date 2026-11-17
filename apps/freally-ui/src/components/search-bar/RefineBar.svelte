@@ -100,7 +100,7 @@
     align-items: center;
     gap: 8px;
     padding: 6px 12px;
-    background: var(--bg-surface-2);
+    background: var(--kit-chassis-2);
     border-bottom: 1px solid var(--border);
     font-size: 12px;
   }
@@ -149,12 +149,13 @@
   input {
     flex: 1;
     min-width: 120px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
+    background: var(--color-well);
+    border: 1px solid var(--color-ctl-line);
     border-radius: 4px;
     color: var(--text-primary);
     padding: 3px 6px;
     font-size: 12px;
+    box-shadow: var(--kit-well-shadow), 0 1px 0 var(--kit-lit-edge);
   }
   input:focus-visible {
     outline: 2px solid var(--accent-cyan);

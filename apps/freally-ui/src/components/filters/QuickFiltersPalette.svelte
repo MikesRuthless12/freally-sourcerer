@@ -48,7 +48,7 @@
     display: flex;
     gap: 6px;
     padding: 6px 12px;
-    background: var(--bg-surface);
+    background: var(--kit-chassis-2);
     border-bottom: 1px solid var(--border);
     overflow-x: auto;
   }

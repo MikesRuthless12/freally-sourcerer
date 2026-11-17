@@ -9,10 +9,19 @@ body,
     border-color 100ms ease;
 }
 
+/* ⛔ Reduced motion: no transforms and no pulsing; every change of state is instant (Oscillate's
+   MASTER §1, Build 5.9, TASK-025): the finish's durations are 0, so what opens is simply there. */
 @media (prefers-reduced-motion: reduce) {
   html,
   body,
   [data-theme] {
     transition: none !important;
+  }
+
+  :root {
+    --kit-t-press: 0ms;
+    --kit-t-hover: 0ms;
+    --kit-t-open: 0ms;
+    --kit-t-close: 0ms;
   }
 }

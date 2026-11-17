@@ -40,9 +40,9 @@
     gap: 8px;
     padding: 8px 10px;
     margin-bottom: 8px;
-    border: 1px solid var(--border-subtle);
+    border: 1px solid var(--border);
     border-radius: 6px;
-    background: var(--bg-elevated);
+    background: var(--bg-surface-2);
     font-size: 13px;
   }
   .label {
@@ -54,7 +54,7 @@
     padding: 0;
     font: inherit;
     font-weight: 600;
-    color: var(--accent);
+    color: var(--color-primary-ink);
     cursor: pointer;
     text-decoration: underline;
   }

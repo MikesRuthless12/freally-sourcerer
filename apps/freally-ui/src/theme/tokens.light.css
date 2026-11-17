@@ -7,4 +7,36 @@
 :root[data-theme='light'] {
   /* The audio lens's mark: Oscillate's light violet for a category (its `--light-track-midi`). */
   --lens-audio: #7e22ce;
+
+  /* ⛔⛔ THE FINISH, light: brushed aluminium, designed in its own right (Oscillate's
+     `--light-*` values, Build 5.9, TASK-025). The tooltip's two follow the theme on their own. */
+  --color-ctl-line: #7a8479;
+  --color-ctl-line-hover: #3a4339;
+  --color-well: #dfe5da;
+  --color-cap-top: #fdfefc;
+  --color-cap-bot: #e6eae3;
+  --color-cap-latched: #e3e9de;
+  --color-display-bg: #cdd6c1; /* a reflective LCD: no glow */
+  --color-display-ink: #1c4204;
+  --color-display-label: #3c4639;
+  --color-led-off: #d3dacd;
+  --color-led-ring: #6f7a6c;
+  --color-menu-bg: #fbfcfa;
+  --color-menu-hover: #e6ece1;
+  --kit-lit-edge: rgb(255 255 255 / 95%);
+  --kit-well-shadow: inset 0 1px 3px rgb(40 52 38 / 32%), inset 0 0 0 1px rgb(40 52 38 / 6%);
+  --kit-cap-hi: rgb(255 255 255 / 100%);
+  --kit-raise:
+    0 1px 0 rgb(255 255 255 / 100%) inset, 0 10px 28px rgb(40 52 38 / 18%),
+    0 1px 2px rgb(40 52 38 / 22%);
+  --kit-display-glow: none;
+  --kit-led-glow: 0 0 0 1px #2d6a06, 0 0 5px rgb(108 200 26 / 65%);
+  --kit-chassis: linear-gradient(180deg, #fbfcfa 0%, #f2f5ef 100%);
+  --kit-chassis-2: linear-gradient(180deg, #eef1eb 0%, #e5e9e1 100%);
+  --kit-brush: repeating-linear-gradient(
+    0deg,
+    rgb(255 255 255 / 0%) 0 1px,
+    rgb(60 72 58 / 2.2%) 1px 2px,
+    rgb(255 255 255 / 35%) 2px 3px
+  );
 }
