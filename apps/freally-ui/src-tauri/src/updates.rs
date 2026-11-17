@@ -218,10 +218,12 @@ async fn shutdown_daemon() {
         // *different* copy's daemon for no reason.
         return;
     };
+    // Stopped on purpose: not started again behind the installer's back.
+    daemon.stop_restarting();
     let asked = tokio::time::timeout(
         std::time::Duration::from_secs(5),
         daemon
-            .client
+            .client()
             .call::<serde_json::Value, serde_json::Value>("daemon.shutdown", serde_json::json!({})),
     )
     .await;

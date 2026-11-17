@@ -15,6 +15,7 @@
 //!      `\\.\C:` (FILE_FLAG_BACKUP_SEMANTICS — usually admin), or when
 //!      the MFT path errors out.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Instant, UNIX_EPOCH};
@@ -71,6 +72,11 @@ pub fn scan_folder(
     let mut total: u64 = 0;
     let mut batch: Vec<JournalEvent> = Vec::with_capacity(BATCH_SIZE);
     let mut since_progress: u64 = 0;
+    // What this walk found, and what it could not read (still there, only unseen): the rest
+    // of the rows under oot are files gone since the last walk (`forget_gone`).
+    let mut seen: HashSet<i64> = HashSet::new();
+    let mut spared: Vec<PathBuf> = Vec::new();
+    let mut unreadable: Vec<PathBuf> = Vec::new();
 
     for entry in WalkDir::new(&root)
         .follow_links(false)
@@ -83,6 +89,9 @@ pub fn scan_folder(
                 // in a log nobody opens, and a result list that looks
                 // identical whether a subtree was empty or unreadable.
                 warn!(error = %e, "walk entry skipped");
+                if let Some(p) = e.path() {
+                    unreadable.push(p.to_path_buf());
+                }
                 if let (Some(l), Some(p), Some(io)) = (&ledger, e.path(), e.io_error()) {
                     l.lock()
                         .unwrap_or_else(|e| e.into_inner())
@@ -103,6 +112,7 @@ pub fn scan_folder(
             Ok(m) => m,
             Err(e) => {
                 warn!(path = %entry.path().display(), error = %e, "metadata read failed; skipping");
+                spared.push(entry.path().to_owned());
                 continue;
             }
         };
@@ -122,6 +132,7 @@ pub fn scan_folder(
         // can distinguish them. Bit 0x10 matches Win32's
         // FILE_ATTRIBUTE_DIRECTORY for cross-platform consistency.
         let attrs: u32 = if ft.is_dir() { 0x10 } else { 0 };
+        seen.insert(Index::file_id(entry.path()));
         batch.push(JournalEvent::Create {
             path: entry.path().to_owned(),
             size: if ft.is_dir() { 0 } else { metadata.len() },
@@ -167,6 +178,8 @@ pub fn scan_folder(
             return Err(anyhow::anyhow!("index.finalize_bootstrap: {e}"));
         }
     };
+    spared.append(&mut unreadable);
+    forget_gone(&idx, &root, &seen, &spared);
     let finalize_elapsed = finalize_start.elapsed();
     let total_elapsed = started.elapsed();
     info!(
@@ -179,6 +192,17 @@ pub fn scan_folder(
         "scan complete"
     );
     Ok(total)
+}
+
+/// Every row under `root` the walk did not find, forgotten: the files gone since the last walk
+/// (TASK-031C, found 2026-11-17: a rescan never forgot a deleted file). A failure is only
+/// logged: the walk's own rows landed, and the next walk tries again.
+fn forget_gone(idx: &Index, root: &Path, seen: &HashSet<i64>, spared: &[PathBuf]) {
+    match idx.forget_unseen_under(root, seen, spared) {
+        Ok(0) => {}
+        Ok(n) => info!(root = %root.display(), forgotten = n, "scan: forgot what is gone"),
+        Err(e) => warn!(root = %root.display(), error = %e, "scan: forgetting what is gone failed"),
+    }
 }
 
 /// Spawn the scan on a blocking thread so the RPC handler returns
@@ -288,6 +312,9 @@ mod mft {
         );
 
         let finalize_start = Instant::now();
+        // ⚠ No `forget_gone` here: this walk yields no folders, so it would forget every folder
+        // a plain walk found; and the volume this walk reads is one whose journal it follows,
+        // which tells the index of every deletion as it happens.
         let rebuilt = idx.finalize_bootstrap()?;
         let finalize_elapsed = finalize_start.elapsed();
         let total_elapsed = started.elapsed();

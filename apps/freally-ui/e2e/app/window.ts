@@ -36,6 +36,8 @@ export const FIXTURES = process.env.SRC_FIXTURES ?? "";
 export const APP_DATA = process.env.SRC_APP_DATA ?? "";
 /** The app's process: the one the leg started, or the one a restart brought back. */
 let appPid = Number(process.env.SRC_APP_PID ?? 0);
+/** The pid of the app the leg drives now. */
+export const appProcessId = (): number => appPid;
 export const RESULTS = process.env.SRC_APP_LEG_RESULTS ?? "test-results-app";
 export const TOUCHED = `${RESULTS}/touched.jsonl`;
 export const HANDLED = `${RESULTS}/commands.json`;
@@ -246,9 +248,13 @@ export async function found(page: Page, query: string): Promise<string[]> {
 
 /** Options, opened with Ctrl+Comma from the search box, at `panel` if one is named. */
 export async function openOptions(page: Page, panel?: string): Promise<Locator> {
+  const options = page.getByRole("dialog", { name: "Options" });
+  // ⚠ The last OK first: it saves through the indexer before it closes, and a busy one (a
+  // rescan) keeps it open a moment; Ctrl+Comma then reaches the closing dialog, not a new one
+  // (found 2026-11-17: the next panel was waited for 30 s on a dialog that then closed).
+  await expect(options).toBeHidden({ timeout: 30_000 });
   await page.getByTestId("search-input").focus();
   await page.keyboard.press("Control+Comma");
-  const options = page.getByRole("dialog", { name: "Options" });
   await expect(options).toBeVisible();
   if (panel) await options.getByRole("navigation").getByRole("button", { name: panel, exact: true }).click();
   return options;
@@ -275,6 +281,18 @@ export function menuItem(page: Page, label: string): Locator {
     .getByRole("menuitem", { name: named })
     .or(page.getByRole("menuitemcheckbox", { name: named }))
     .or(page.getByRole("menuitemradio", { name: named }));
+}
+
+/**
+ * A switch the indexer answers for (Options › Folders, Volumes, Network), pressed and turned to
+ * `on`. It shows the indexer's state, never a guess, so it turns a moment after the press, when
+ * the answer is back; Playwright's `check()` reads it at once and calls that a click that did
+ * nothing (found 2026-11-17, when Build 5.9 made these the kit's switch).
+ */
+export async function switchTo(control: Locator, on: boolean): Promise<void> {
+  if ((await control.getAttribute("aria-checked")) === String(on)) return;
+  await control.click();
+  await expect(control).toHaveAttribute("aria-checked", String(on));
 }
 
 /** A menu command, as a person picks it: the menu, any submenus, then the item. */
@@ -420,6 +438,14 @@ const kill = (pid: number) =>
  * first — the indexer with it, so the new app cannot find the old one still
  * answering on its pipe.
  */
+let lastStartMs = Number.NaN;
+/**
+ * How long the last `restartApp` took from the app's launch to its search bar on screen, in ms:
+ * the start-up benchmark. ⚠ An upper bound: it holds the leg's own work too (the DevTools port
+ * polled every 250 ms, the connection, the door's probe).
+ */
+export const startedInMs = (): number => lastStartMs;
+
 export async function restartApp(): Promise<Page> {
   const exe = process.env.SRC_APP_EXE;
   const temp = process.env.SRC_APP_TEMP;
@@ -435,6 +461,7 @@ export async function restartApp(): Promise<Page> {
   let last = "never started";
   for (let attempt = 1; attempt <= 4; attempt++) {
     const port = await freePort();
+    const spawnedAt = performance.now();
     const child = spawn(exe, ["--portable"], {
       cwd: dirname(exe),
       detached: true,
@@ -466,6 +493,7 @@ export async function restartApp(): Promise<Page> {
       // A new process: a new ledger of faults.
       faultsSeen = 0;
       await expect(page.getByTestId("search-input")).toBeVisible({ timeout: 60_000 });
+      lastStartMs = performance.now() - spawnedAt;
       return page;
     }
     last = child.exitCode === null ? `no DevTools endpoint on port ${port}` : "it exited";

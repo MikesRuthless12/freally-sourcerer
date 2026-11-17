@@ -65,10 +65,15 @@ test("View › Window Size resizes the window and keeps the size @view-window-si
     ["Medium", 1100, 720]
   ] as const) {
     await pick(page, "View", "Window Size", item);
-    // The inner size is the outer one less the frame and the title bar.
-    await expect.poll(async () => (await size()).w, item).toBeGreaterThan(w - 40);
-    expect((await size()).w, item).toBeLessThanOrEqual(w);
-    expect((await size()).h, item).toBeLessThanOrEqual(h);
+    // The inner size is the outer one less the frame and the title bar. ⚠ Polled as a whole:
+    // the last item's size can pass "over w - 40" before this one lands (found 2026-11-17,
+    // Auto Fit's 1200 read as Medium's).
+    await expect
+      .poll(async () => {
+        const now = await size();
+        return now.w > w - 40 && now.w <= w && now.h <= h;
+      }, item)
+      .toBe(true);
     await expect.poll(() => setting(page, "window_size"), item).toEqual({ w, h });
   }
 });

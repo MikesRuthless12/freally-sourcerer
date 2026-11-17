@@ -30,10 +30,11 @@ test("the Freally intro plays through and hands over to the app @intro", async (
  * until it is accepted; I Agree waits for the end of the agreement; the
  * acceptance is kept, read back from the app itself.
  */
-test("the EULA first, in the fleet's one form: I Agree waits for the end @eula", async ({ window: page }) => {
+test("the EULA first, in the fleet's one form: I Agree waits for the end @eula", async ({ window: page }, info) => {
   const form = page.getByTestId("eula");
   await expect(form).toBeVisible({ timeout: 60_000 });
-  await expect(form.getByRole("heading", { name: "End User License Agreement" })).toBeVisible();
+  // exact: the agreement's own Markdown has a heading that holds these words too
+  await expect(form.getByRole("heading", { name: "End User License Agreement", exact: true })).toBeVisible();
   await expect(form.getByTestId("eula-version")).toHaveText(/\d{4}-\d{2}-\d{2}/);
   // Nothing behind it: not the wizard, not the search bar.
   await expect(page.getByRole("dialog", { name: "First-run wizard" })).toHaveCount(0);
@@ -48,6 +49,8 @@ test("the EULA first, in the fleet's one form: I Agree waits for the end @eula",
   });
   await expect(form.getByTestId("eula-hint")).toHaveText("Thanks for reading.");
   await expect(agree).toBeEnabled();
+  // the form as a person sees it, read to the end (shown to the owner beside the old one)
+  await info.attach("eula", { body: await page.screenshot(), contentType: "image/png" });
   await agree.click();
   await expect(form).toBeHidden();
   expect((await invoke<{ accepted: boolean }>(page, "eula_status")).accepted).toBe(true);

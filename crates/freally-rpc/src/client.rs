@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use serde::Serialize;
 use serde_json::Value;
 use tokio::io::{AsyncRead, AsyncWrite, split};
-use tokio::sync::{Mutex, broadcast, mpsc, oneshot};
+use tokio::sync::{Mutex, broadcast, mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
 
 use crate::error::{RpcError, RpcResult};
@@ -45,12 +45,13 @@ struct Waiting {
 type Pending = Arc<Mutex<Waiting>>;
 
 /// The connection is over, its reading or its writing: every request still
-/// waiting is answered with the transport's end (its sender dropped), and
-/// every later one is refused.
-async fn end(pending: &Pending) {
+/// waiting is answered with the transport's end (its sender dropped), every
+/// later one is refused, and whoever listens for the end hears it.
+async fn end(pending: &Pending, closed: &watch::Sender<bool>) {
     let mut waiting = pending.lock().await;
     waiting.ended = true;
     waiting.by_id.clear();
+    closed.send_replace(true);
 }
 
 struct Inner {
@@ -58,6 +59,8 @@ struct Inner {
     pending: Pending,
     out: mpsc::Sender<Request>,
     notifications: broadcast::Sender<Notification>,
+    /// `true` once the connection has ended ([`ClientHandle::closed`]).
+    closed: watch::Receiver<bool>,
     _bg: JoinHandle<()>,
 }
 
@@ -112,8 +115,11 @@ impl ClientHandle {
         let pending: Pending = Arc::default();
         let (out_tx, mut out_rx) = mpsc::channel::<Request>(OUTBOUND_QUEUE_CAPACITY);
         let (notif_tx, _) = broadcast::channel::<Notification>(NOTIFICATION_BUS_CAPACITY);
+        let (closed_tx, closed_rx) = watch::channel(false);
+        let closed_tx = Arc::new(closed_tx);
 
         let pending_writer = pending.clone();
+        let closed_writer = closed_tx.clone();
         let writer_task = tokio::spawn(async move {
             let mut writer = FrameWriter::new(wr);
             while let Some(req) = out_rx.recv().await {
@@ -137,7 +143,7 @@ impl ClientHandle {
                 };
                 if let Err(e) = writer.write_frame(&payload).await {
                     tracing::warn!(error = %e, "client writer failed");
-                    end(&pending_writer).await;
+                    end(&pending_writer, &closed_writer).await;
                     break;
                 }
             }
@@ -175,7 +181,7 @@ impl ClientHandle {
                     }
                 }
             }
-            end(&pending_reader).await;
+            end(&pending_reader, &closed_tx).await;
         });
 
         let bg = tokio::spawn(async move {
@@ -188,11 +194,23 @@ impl ClientHandle {
             pending,
             out: out_tx,
             notifications: notif_tx,
+            closed: closed_rx,
             _bg: bg,
         };
         Self {
             inner: Arc::new(inner),
         }
+    }
+
+    /// Resolves once the connection has ended (the other side gone, or its
+    /// reading or writing failed), at once if it already has: from then on
+    /// every request is refused. The app listens for it to start its indexer
+    /// again (TASK-031C, found 2026-11-17); the notifications cannot say it,
+    /// since their channel lives as long as this handle.
+    pub async fn closed(&self) {
+        let mut closed = self.inner.closed.clone();
+        // An error is the sender gone with both tasks: the connection is over too.
+        let _ = closed.wait_for(|ended| *ended).await;
     }
 
     /// Subscribe to server-sent notifications. Each subscriber gets its

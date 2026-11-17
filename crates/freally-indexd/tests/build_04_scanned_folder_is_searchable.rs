@@ -60,6 +60,49 @@ fn a_scanned_folder_is_found_by_name() {
     assert_eq!(names(narrowed), vec!["srcfx-nested-file.txt"]);
 }
 
+/// TASK-031C (found 2026-11-17 by the app leg's benchmark): a rescan found a new file and never
+/// forgot a deleted one: the walk only added, and its finish rebuilt the store from every old
+/// document too. A file deleted since the last scan is gone after the next; the rest stay, and a
+/// row outside the folder is not the rescan's to touch.
+#[test]
+fn a_rescan_forgets_what_is_gone() {
+    let files = files();
+    let elsewhere = tempdir().unwrap();
+    std::fs::write(elsewhere.path().join("srcfx-elsewhere.txt"), b"c").unwrap();
+    let index_dir = tempdir().unwrap();
+    let index: Arc<Index> = Index::open(index_dir.path()).unwrap();
+    let scan = |root: &std::path::Path| {
+        freally_indexd::scanner::scan_folder(index.clone(), root.to_path_buf(), None).unwrap()
+    };
+    scan(files.path());
+    scan(elsewhere.path());
+    let found = |q: &str| {
+        let opts = ExecOpts {
+            limit: 200,
+            ..Default::default()
+        };
+        names(execute_with_lenses(&index, Lenses::default(), &parse(q).unwrap(), opts).unwrap())
+    };
+    assert_eq!(
+        found("srcfx"),
+        [
+            "srcfx-deep",
+            "srcfx-elsewhere.txt",
+            "srcfx-nested-file.txt",
+            "srcfx-notes-alpha.txt",
+            "srcfx-sub"
+        ]
+    );
+
+    std::fs::remove_file(files.path().join("srcfx-notes-alpha.txt")).unwrap();
+    std::fs::remove_dir_all(files.path().join("srcfx-sub")).unwrap();
+    scan(files.path());
+    assert_eq!(found("srcfx"), ["srcfx-elsewhere.txt"]);
+    // …and a third scan brings nothing back.
+    scan(files.path());
+    assert_eq!(found("srcfx"), ["srcfx-elsewhere.txt"]);
+}
+
 fn scratch_socket(dir: &std::path::Path, tag: &str) -> SocketPath {
     if cfg!(windows) {
         SocketPath::Pipe(format!(

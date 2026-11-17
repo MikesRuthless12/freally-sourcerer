@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, invoke, openOptions, test } from "./window";
+import { expect, invoke, openOptions, switchTo, test } from "./window";
 
 /**
  * Options › Network on the real app (TASK-031C): the HTTP / HTTPS server's
@@ -34,7 +34,7 @@ test("Options › Network: the HTTPS server's and the API's controls reach the i
   await options.getByLabel("Legacy HTTP-basic auth", { exact: true }).uncheck();
 
   const https = options.getByLabel("Enable HTTPS server", { exact: true });
-  await https.check();
+  await switchTo(https, true);
   await expect.poll(async () => (await status(page)).https_running).toBe(true);
   const started = await status(page);
   expect([started.https_bind, started.https_port]).toEqual(["127.0.0.1", 18443]);
@@ -43,7 +43,7 @@ test("Options › Network: the HTTPS server's and the API's controls reach the i
   await options.getByRole("button", { name: "Token regenerate", exact: true }).click();
   await expect.poll(async () => (await status(page)).https_token_fingerprint).not.toBe(before);
 
-  await https.uncheck();
+  await switchTo(https, false);
   await expect.poll(async () => (await status(page)).https_running).toBe(false);
 
   await options.getByRole("navigation").getByRole("button", { name: "ETP / FTP API", exact: true }).click();
@@ -51,10 +51,10 @@ test("Options › Network: the HTTPS server's and the API's controls reach the i
   await options.getByLabel("Legacy plain FTP/ETP support", { exact: true }).check();
   await options.getByLabel("Legacy plain FTP/ETP support", { exact: true }).uncheck();
   const api = options.getByLabel("Enable API server", { exact: true });
-  await api.check();
+  await switchTo(api, true);
   await expect.poll(async () => (await status(page)).api_running).toBe(true);
   expect((await status(page)).api_port).toBe(18421);
-  await api.uncheck();
+  await switchTo(api, false);
   await expect.poll(async () => (await status(page)).api_running).toBe(false);
 
   await options.getByRole("button", { name: "Cancel", exact: true }).click();

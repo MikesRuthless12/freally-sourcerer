@@ -395,6 +395,47 @@ impl Index {
         Ok(rebuilt)
     }
 
+    /// The id a path's row is kept under: what a walk notes of each entry it
+    /// finds, for [`Index::forget_unseen_under`].
+    pub fn file_id(path: &Path) -> i64 {
+        derive_file_id(path)
+    }
+
+    /// A walk of `root` is over and found `seen` (each by [`Index::file_id`]):
+    /// every row under `root` it did not find is a file gone since the last
+    /// walk, and is forgotten and committed. Rows under `spared` (what the
+    /// walk could not read this time: still there, unseen) and rows outside
+    /// `root` stay. Returns how many were forgotten.
+    ///
+    /// ⛔ After [`Index::finalize_bootstrap`], which rebuilds the store from
+    /// every document, a gone file's old one too (found 2026-11-17 by the app
+    /// leg: a rescan found new files and never forgot a deleted one).
+    pub fn forget_unseen_under(
+        &self,
+        root: &Path,
+        seen: &std::collections::HashSet<i64>,
+        spared: &[PathBuf],
+    ) -> Result<u64, IndexError> {
+        let mut gone: Vec<JournalEvent> = Vec::new();
+        self.store.iter_path_attrs(|path, _| {
+            let path = Path::new(path);
+            if path.starts_with(root)
+                && !seen.contains(&derive_file_id(path))
+                && !spared.iter().any(|s| path.starts_with(s))
+            {
+                gone.push(JournalEvent::Delete {
+                    path: path.to_path_buf(),
+                });
+            }
+        })?;
+        if gone.is_empty() {
+            return Ok(0);
+        }
+        self.apply(&gone)?;
+        self.commit()?;
+        Ok(gone.len() as u64)
+    }
+
     /// Apply a batch of events. Tantivy mutations and SQLite mutations
     /// are issued sequentially; commit() durably flushes both.
     pub fn apply(&self, events: &[JournalEvent]) -> Result<(), IndexError> {

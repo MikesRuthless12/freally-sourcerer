@@ -1,5 +1,5 @@
-import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -725,34 +725,31 @@ export class Camera {
 /**
  * Playwright's own ffmpeg (mjpeg in, VP8 WebM out), from its browser cache.
  *
- * ⚠ **The revision OUR Playwright names, not the newest there.** The cache is
- * shared by every repo's Playwright: a sibling's install (2026-10-12) added
+ * ⚠ **One that encodes VP8, asked, never the newest there.** The cache is shared
+ * by every repo's Playwright: a sibling's install (2026-10-12) added
  * `ffmpeg-1013`, which encodes VP9 only, and every take died "Encoder not
- * found". The newest is only the fallback.
+ * found". Picking the revision our Playwright names missed it again here
+ * (2026-11-17): under pnpm, `playwright-core` is not in this app's own
+ * `node_modules`, so the newest was taken. Each one is asked for its encoders.
  */
 function ffmpegPath(): string {
   if (process.env.SHOWCASE_FFMPEG) return process.env.SHOWCASE_FFMPEG;
   const cache =
     process.env.PLAYWRIGHT_BROWSERS_PATH ??
     join(process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local'), 'ms-playwright');
-  const pinned = join(process.cwd(), 'node_modules', 'playwright-core', 'browsers.json');
-  const ours = existsSync(pinned)
-    ? (
-        JSON.parse(readFileSync(pinned, 'utf8')) as {
-          browsers: { name: string; revision: string }[];
-        }
-      ).browsers.find((browser) => browser.name === 'ffmpeg')?.revision
-    : undefined;
   const found = existsSync(cache)
     ? readdirSync(cache)
         .filter((name) => name.startsWith('ffmpeg-'))
-        .sort((a, b) => Number(a === `ffmpeg-${ours}`) - Number(b === `ffmpeg-${ours}`))
         .map((name) => join(cache, name, 'ffmpeg-win64.exe'))
         .filter((path) => existsSync(path))
     : [];
-  const path = found.at(-1);
+  const vp8 = (path: string) =>
+    /\slibvpx\s/.test(spawnSync(path, ['-hide_banner', '-encoders'], { encoding: 'utf8', windowsHide: true }).stdout ?? '');
+  const path = found.find(vp8);
   if (!path)
-    throw new Error('no ffmpeg: run `npx playwright install ffmpeg`, or set SHOWCASE_FFMPEG');
+    throw new Error(
+      `no ffmpeg that encodes VP8 among ${found.length}: run \`npx playwright install ffmpeg\`, or set SHOWCASE_FFMPEG`,
+    );
   return path;
 }
 

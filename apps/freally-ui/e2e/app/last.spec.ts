@@ -1,4 +1,4 @@
-import { answerDialogs, expect, found, invoke, openOptions, pick, test } from "./window";
+import { answerDialogs, expect, found, invoke, openOptions, pick, switchTo, test } from "./window";
 
 /**
  * What changes everything the other specs stand on, run after all of them
@@ -56,10 +56,10 @@ test("Options › Volumes takes a volume's settings, and Remove puts them back @
 
   // Not Include in index: switching a fixed drive on would scan all of it.
   const monitor = options.getByLabel("Monitor changes", { exact: true });
-  await (first.monitor_changes ? monitor.uncheck() : monitor.check());
+  await switchTo(monitor, !first.monitor_changes);
   await expect.poll(async () => (await volume(page, first.id)).monitor_changes).toBe(!first.monitor_changes);
   const recent = options.getByLabel("Load recent changes from journal on startup", { exact: true });
-  await (first.load_recent_changes ? recent.uncheck() : recent.check());
+  await switchTo(recent, !first.load_recent_changes);
   await expect.poll(async () => (await volume(page, first.id)).load_recent_changes).toBe(!first.load_recent_changes);
   const buffer = options.getByLabel("Journal buffer size (KB)", { exact: true });
   await buffer.fill(String(first.journal_buffer_kb + 64));

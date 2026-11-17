@@ -26,6 +26,23 @@ use std::sync::Arc;
 
 use tauri::Manager;
 
+/// The saved settings, told to the indexer the moment it can hear them: at
+/// boot, and when [`daemon::keep_alive`] has started it again. The indexer
+/// keeps none of these across its own start, and the page's send at startup
+/// comes before it listens after an app restart (found 2026-11-17 by the app
+/// leg: an image group switched off answered again).
+pub(crate) async fn tell_saved_settings(app: &tauri::AppHandle) {
+    let saved = app
+        .state::<SettingsStore>()
+        .state
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .clone();
+    if let Err(e) = commands::settings::settings_apply_to_daemon(saved).await {
+        tracing::warn!("the saved settings did not reach the indexer: {e}");
+    }
+}
+
 /// Real macOS-style quit. The UI's `file.exit` handler invokes this so
 /// Cmd+Q quits the app process (window.close() alone doesn't on macOS).
 #[tauri::command]
@@ -342,26 +359,12 @@ pub fn run() {
                 .spawn(
                     move || match report::catching(|| daemon::Daemon::boot(&boot_handle)) {
                         Ok(Ok(d)) => {
-                            daemon::install(Arc::new(d));
+                            let d = Arc::new(d);
+                            daemon::install(d.clone());
                             tracing::info!("freally daemon ready");
-                            // The indexer keeps none of these across its own
-                            // restart, and the page's send at startup comes
-                            // before it listens after an app restart (found
-                            // 2026-11-17 by the app leg: an image group
-                            // switched off answered again). Told here, the
-                            // moment it can hear them.
-                            let saved = boot_handle
-                                .state::<SettingsStore>()
-                                .state
-                                .lock()
-                                .unwrap_or_else(|p| p.into_inner())
-                                .clone();
                             // A plain thread, not the async runtime's: it may wait here.
-                            if let Err(e) = tauri::async_runtime::block_on(
-                                commands::settings::settings_apply_to_daemon(saved),
-                            ) {
-                                tracing::warn!("the saved settings did not reach the indexer: {e}");
-                            }
+                            tauri::async_runtime::block_on(tell_saved_settings(&boot_handle));
+                            daemon::keep_alive(d, boot_handle.clone());
                         }
                         Ok(Err(e)) => {
                             tracing::error!(error = %e, "daemon boot failed");
@@ -528,8 +531,14 @@ pub fn run() {
             // Real shell-extracted icons for result rows.
             commands::icons::icon_for_ext,
         ]))
-        .run(tauri::generate_context!())
-        .expect("error while running Freally Sourcerer");
+        .build(tauri::generate_context!())
+        .expect("error while building Freally Sourcerer")
+        .run(|_app, event| {
+            // The app's own indexer leaves with it (`daemon::stop_on_exit`).
+            if let tauri::RunEvent::Exit = event {
+                daemon::stop_on_exit();
+            }
+        });
 }
 
 /// Whether the app leg keeps `what` from leaving the window: in the build the

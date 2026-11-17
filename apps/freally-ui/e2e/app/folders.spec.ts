@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 
 import type { Page } from "@playwright/test";
 
-import { answerDialogs, expect, found, invoke, openOptions, pick, RESULTS, test } from "./window";
+import { answerDialogs, expect, found, invoke, openOptions, pick, RESULTS, switchTo, test } from "./window";
 
 /**
  * Folders and the index's own tools on the real app (TASK-031C): Options ›
@@ -45,7 +45,7 @@ test("Options › Folders adds a folder, takes its settings, rescans it and remo
     // Its settings, each read back from the indexer.
     options = await openOptions(page, "Folders");
     await options.getByRole("button", { name: EXTRA, exact: true }).click();
-    await options.getByLabel("Attempt to monitor changes", { exact: true }).uncheck();
+    await switchTo(options.getByLabel("Attempt to monitor changes", { exact: true }), false);
     await expect.poll(async () => (await extra(page))?.monitor_changes).toBe(false);
     await options.getByLabel("Rescan schedule", { exact: true }).selectOption("never");
     await expect.poll(async () => (await extra(page))?.rescan_schedule.kind).toBe("never");

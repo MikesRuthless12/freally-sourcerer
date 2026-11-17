@@ -135,7 +135,11 @@ export function scratchEnv(env, temp, port, extra = {}) {
     ...env,
     TEMP: temp,
     TMP: temp,
-    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port} ${KEEP_PAINTING}`,
+    // ⛔ `--mute-audio`: the leg's page makes no sound on the owner's speakers (the intro, a
+    // preview), and nothing is kept. Never mute an msedgewebview2.exe audio session instead:
+    // Windows remembers that mute for every WebView2 app, every intro on the PC silenced (the
+    // fleet's rule, 2026-11-17).
+    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port} --mute-audio ${KEEP_PAINTING}`,
     ...extra,
   };
   for (const name of OWNER_POINTERS) delete child[name];

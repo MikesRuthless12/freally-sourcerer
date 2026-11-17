@@ -11,7 +11,7 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 - **[Windows, Linux]** **Sourcerer opens with its own intro.** Its magnifying
   glass lifts off the icon and searches a field of samples, finding one on
   every beat of its own trap phrase, and lands home on the last chord: under
-  8 seconds, in a window of its own, before the app appears. It plays in full
+  9 seconds, in a window of its own, before the app appears. It plays in full
   the first time; after that, Settings › General › UI › Skip the splash screen
   turns it off. With reduced motion, the icon shows still and silent.
 - **[all platforms]** **The license agreement, first.** The first time it
@@ -91,6 +91,17 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- **[all platforms]** **Closing Sourcerer stops its indexer too.** Closed from
+  its window, Sourcerer left its background indexer running on its own; now
+  the indexer finishes what it was saving and stops with it.
+- **[all platforms]** **Searches answer again after the indexer stops.** If
+  Sourcerer's background indexer ended (a crash, or End task in Task
+  Manager), every search failed until Sourcerer was closed and opened again;
+  now Sourcerer starts it again within seconds, with your settings.
+- **[all platforms]** **Rescan Now forgets deleted files.** A rescanned
+  folder showed its new files but kept the ones deleted since the last scan;
+  now they leave the results. A folder that could not be read during the
+  rescan keeps its files.
 - **[Linux]** **A report keeps every path whole.** Hiding the home folder in a
   report also cut into other paths that held its name, so `/tmp/root/notes`
   read `/tmp~/notes`; now only the home itself is written `~`.

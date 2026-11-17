@@ -97,6 +97,38 @@ const indexerWindows = () =>
     .split('\n')
     .filter(Boolean);
 
+/**
+ * The app at `pid` closed as a person closes it (its windows asked to close, never ended by
+ * force), then every indexer started from `appDir` checked gone. `null` when both are so; else
+ * what was left. ⚠ Only this copy's indexer, by its path: never another app's or the owner's.
+ */
+async function closesWithItsIndexer(pid, appDir) {
+  const quoted = appDir.replaceAll("'", "''");
+  const indexers = () =>
+    ps(
+      `Get-CimInstance Win32_Process -Filter "Name='freally-indexd.exe'" | Where-Object { $_.ExecutablePath -like '${quoted}\\*' } | ForEach-Object { $_.ProcessId }`,
+    )
+      .split(/\s+/)
+      .filter(Boolean);
+  const alive = (id) => {
+    try {
+      process.kill(Number(id), 0);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  if (indexers().length === 0) return 'no indexer of this copy was running before the close';
+  spawnSync('taskkill', ['/PID', String(pid)], { stdio: 'ignore', windowsHide: true });
+  for (const deadline = Date.now() + 15_000; alive(pid) && Date.now() < deadline; )
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  if (alive(pid)) return 'the app did not close when its window was asked to';
+  for (const deadline = Date.now() + 10_000; indexers().length > 0 && Date.now() < deadline; )
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  const left = indexers();
+  return left.length === 0 ? null : `the app closed and its indexer ran on (pid ${left.join(', ')})`;
+}
+
 /** A gate's line, as the fleet's CI report reads it (`ci-gates.mjs`). */
 const gateLine = (name, ok, seconds) =>
   console.log(`▶ ${name} … ${ok ? 'pass' : 'fail'} (${seconds.toFixed(1)}s)`);
@@ -335,8 +367,19 @@ try {
   const restartedNow = join(legDir, 'app.json');
   const lastPid = existsSync(restartedNow) ? JSON.parse(readFileSync(restartedNow, 'utf8')).pid : started.pid;
   const rss = Number(ps(`(Get-Process -Id ${lastPid} -ErrorAction SilentlyContinue).WorkingSet64`) || 0);
-  if (rss > 0) console.log(`${TOOL}: the app's resident memory ${(rss / 2 ** 20).toFixed(0)} MB`);
-  else {
+  if (rss > 0) {
+    console.log(`${TOOL}: the app's resident memory ${(rss / 2 ** 20).toFixed(0)} MB`);
+    // 6b. ⛔ Closed as a person closes it, and its indexer gone with it (found 2026-11-17: the
+    // owner closed the app mid-run and its indexer ran on, orphaned; the leg had only ever ended
+    // the whole tree by force, which hid it).
+    const closeBegan = Date.now();
+    const closed = await closesWithItsIndexer(lastPid, join(legDir, 'app'));
+    gateLine('the indexer ends with the app', closed === null, (Date.now() - closeBegan) / 1000);
+    if (closed !== null) {
+      console.error(`${TOOL}: ${closed}`);
+      status = status || 1;
+    }
+  } else {
     console.error(`${TOOL}: the app is no longer running — it closed during the run`);
     status = status || 1;
   }
@@ -352,6 +395,11 @@ try {
     spawnSync('taskkill', ['/PID', String(again), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
     rmSync(restarted, { force: true });
   }
+  // ...and an indexer of this copy that outlived its app (no tree holds it any more), by its path.
+  const appDir = join(legDir, 'app').replaceAll("'", "''");
+  ps(
+    `Get-CimInstance Win32_Process -Filter "Name='freally-indexd.exe'" | Where-Object { $_.ExecutablePath -like '${appDir}\\*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }`,
+  );
 }
 // 7. The owner's own folders, untouched.
 await new Promise((resolve) => setTimeout(resolve, 1500));

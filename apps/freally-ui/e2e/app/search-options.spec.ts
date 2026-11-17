@@ -38,7 +38,8 @@ test("Match Case tells capitals apart @search-match-case", async ({ window: page
 });
 
 test("Match Whole Word finds only whole words @search-whole-word", async ({ window: page }) => {
-  await option(page, "Match Whole Word", "srcfx-not", NOTES, []);
+  // the song (Build 6) starts with it too, and is no whole word of it either
+  await option(page, "Match Whole Word", "srcfx-not", ["srcfx-note-g.mp3", ...NOTES], []);
 });
 
 test("Match Path searches the folders a file is in too @search-match-path", async ({ window: page }) => {

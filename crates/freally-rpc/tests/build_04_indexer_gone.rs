@@ -45,3 +45,22 @@ async fn a_request_waiting_when_the_indexer_goes_is_answered() {
     assert!(waiting.await.expect("the request's task").is_err());
     assert!(answered(&client).await.is_err());
 }
+
+/// The app starts its indexer again when it goes (TASK-031C, found 2026-11-17: it never did, and
+/// every search failed until the app was restarted), and it can only do that if it hears the end:
+/// `closed` resolves when the connection ends, and not before.
+#[tokio::test]
+async fn the_end_of_the_connection_is_heard() {
+    let (ours, theirs) = tokio::io::duplex(64 * 1024);
+    let client = ClientHandle::from_stream(ours);
+    let early = tokio::time::timeout(Duration::from_millis(200), client.closed()).await;
+    assert!(early.is_err(), "closed before the indexer went");
+    drop(theirs);
+    tokio::time::timeout(Duration::from_secs(5), client.closed())
+        .await
+        .expect("the end of the connection was never heard");
+    // …and heard again by any later listener: it is a state, not a moment.
+    tokio::time::timeout(Duration::from_secs(1), client.clone().closed())
+        .await
+        .expect("a later listener missed the end");
+}

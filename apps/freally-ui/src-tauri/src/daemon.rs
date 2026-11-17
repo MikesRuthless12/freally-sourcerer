@@ -21,9 +21,11 @@
 //!   notification stream and re-emits each one as a Tauri event so the
 //!   Svelte side can listen via `listen("query:batch", ...)`.
 
+use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use freally_rpc::{Client, ClientHandle, SocketPath, default_socket_path};
 use tauri::{AppHandle, Emitter, Manager};
@@ -62,16 +64,84 @@ fn register_hit_paths(app: &AppHandle, method: &str, payload: &serde_json::Value
 }
 
 pub struct Daemon {
-    pub client: ClientHandle,
+    /// The connection to the indexer, replaced when [`keep_alive`] starts the
+    /// indexer again: never keep one across a call, take [`Daemon::client`].
+    client: parking_lot::RwLock<ClientHandle>,
     /// Held so the sidecar process is killed when the Tauri app exits.
     /// Wrapped in `Mutex` so `Drop` can take ownership of the child.
     _child: parking_lot::Mutex<Option<Child>>,
-    /// Held so the notification re-emitter task is kept alive.
-    _notif_join: tokio::task::JoinHandle<()>,
     /// Multi-thread runtime owned by the Daemon. Tauri commands enter
     /// this runtime via `Daemon::block_on`.
     pub runtime: Arc<tokio::runtime::Runtime>,
     pub socket: SocketPath,
+    /// How this app started its indexer, to start it again; none for an
+    /// installed one, which its own service manager restarts.
+    launch: Option<Launch>,
+    /// Set before the app stops the indexer itself (an update's install), so
+    /// [`keep_alive`] does not start it again.
+    stopping: AtomicBool,
+}
+
+/// The indexer's command line, kept to start it again as it was started.
+struct Launch {
+    bin: PathBuf,
+    args: Vec<OsString>,
+}
+
+impl Launch {
+    fn spawn(&self) -> std::io::Result<Child> {
+        let mut command = Command::new(&self.bin);
+        command.args(&self.args);
+        command.stdin(Stdio::null());
+        // Inherit stdout/stderr so the daemon's logs flow into the
+        // Tauri app's console. A portable install has no console to
+        // inherit — the daemon writes its own `Data/logs/indexd.log`
+        // instead, so the inherited handles would only be noise.
+        command.stdout(Stdio::inherit());
+        command.stderr(Stdio::inherit());
+        without_console_window(&mut command);
+        command.spawn()
+    }
+}
+
+/// Every notification the indexer sends, re-emitted as a Tauri event for the
+/// page, its hits registered first ([`register_hit_paths`]). It ends with the
+/// connection's handle.
+fn forward_notifications(
+    runtime: &tokio::runtime::Runtime,
+    app: &AppHandle,
+    client: &ClientHandle,
+) {
+    let mut stream = client.notifications();
+    let app = app.clone();
+    runtime.spawn(async move {
+        while let Some(n) = stream.next().await {
+            let payload = n.params.unwrap_or(serde_json::Value::Null);
+            register_hit_paths(&app, &n.method, &payload);
+            if let Err(e) = app.emit(&n.method, payload) {
+                tracing::warn!(method = %n.method, error = %e, "tauri emit failed");
+            }
+        }
+    });
+}
+
+/// A connection to the indexer at `socket` once it listens there.
+async fn connect_when_up(socket: &SocketPath) -> anyhow::Result<ClientHandle> {
+    wait_for_socket(socket).await;
+    // Elevated startups can take several seconds — the daemon may
+    // replay its canonical store before opening the pipe. Retry
+    // the connect for up to ~20s so we don't lose to that race.
+    let mut attempt = 0u32;
+    loop {
+        match Client::connect(socket.clone()).await {
+            Ok(c) => return Ok(c),
+            Err(_) if attempt < 500 => {
+                attempt += 1;
+                tokio::time::sleep(std::time::Duration::from_millis(40)).await;
+            }
+            Err(e) => return Err(e.into()),
+        }
+    }
 }
 
 impl Daemon {
@@ -87,7 +157,6 @@ impl Daemon {
             .thread_name("freally-rpc-client")
             .build()?;
         let runtime = Arc::new(runtime);
-        let app_for_emit = app.clone();
 
         // 1) Installed-daemon fast path. If the service / agent / unit is
         //    running, connect to it and skip spawning a child entirely.
@@ -113,23 +182,14 @@ impl Daemon {
             });
             if let Ok(Ok(client)) = probe {
                 tracing::info!(socket = ?service_socket, "connected to the installed freally-indexd");
-                let mut stream = client.notifications();
-                let app_for_emit2 = app_for_emit.clone();
-                let notif_join = runtime.spawn(async move {
-                    while let Some(n) = stream.next().await {
-                        let payload = n.params.unwrap_or(serde_json::Value::Null);
-                        register_hit_paths(&app_for_emit2, &n.method, &payload);
-                        if let Err(e) = app_for_emit2.emit(&n.method, payload) {
-                            tracing::warn!(method = %n.method, error = %e, "tauri emit failed");
-                        }
-                    }
-                });
+                forward_notifications(&runtime, app, &client);
                 return Ok(Self {
-                    client,
+                    client: parking_lot::RwLock::new(client),
                     _child: parking_lot::Mutex::new(None),
-                    _notif_join: notif_join,
                     runtime,
                     socket: service_socket,
+                    launch: None,
+                    stopping: AtomicBool::new(false),
                 });
             }
             tracing::info!("no installed freally-indexd detected; falling back to child process");
@@ -150,72 +210,68 @@ impl Daemon {
             SocketPath::Path(p) => p.display().to_string(),
             SocketPath::Pipe(p) => p.clone(),
         };
-        let mut command = Command::new(&bin);
-        command.arg("run").arg("--socket").arg(&socket_arg);
+        let mut args: Vec<OsString> = vec!["run".into(), "--socket".into(), socket_arg.into()];
         // SRC-M17 — tell the child explicitly rather than letting it
         // re-detect. The child is a different executable, and on macOS
         // it is not even in the same directory as the shell that
         // spawned it, so `portable.flag` detection would not agree.
         let portable_index = freally_rpc::portable::index_root();
         if portable_index.is_some() {
-            command.arg("--portable");
+            args.push("--portable".into());
         }
         let index_root =
             portable_index.or_else(|| app.path().app_data_dir().ok().map(|d| d.join("index")));
         if let Some(d) = index_root {
-            command.arg("--index-root").arg(d);
+            args.push("--index-root".into());
+            args.push(d.into());
         }
-        command.stdin(Stdio::null());
-        // Inherit stdout/stderr so the daemon's logs flow into the
-        // Tauri app's console. A portable install has no console to
-        // inherit — the daemon writes its own `Data/logs/indexd.log`
-        // instead, so the inherited handles would only be noise.
-        command.stdout(Stdio::inherit());
-        command.stderr(Stdio::inherit());
-        without_console_window(&mut command);
-        let child = command
+        let launch = Launch { bin, args };
+        let child = launch
             .spawn()
-            .map_err(|e| anyhow::anyhow!("failed to spawn `{}`: {e}", bin.display()))?;
+            .map_err(|e| anyhow::anyhow!("failed to spawn `{}`: {e}", launch.bin.display()))?;
 
-        let socket_for_connect = socket.clone();
-        let (client, notif_join) = runtime.block_on(async move {
-            wait_for_socket(&socket_for_connect).await;
-            // Elevated startups can take several seconds — the daemon may
-            // replay its canonical store before opening the pipe. Retry
-            // the connect for up to ~20s so we don't lose to that race.
-            let client = {
-                let mut attempt = 0u32;
-                loop {
-                    match Client::connect(socket_for_connect.clone()).await {
-                        Ok(c) => break c,
-                        Err(_) if attempt < 500 => {
-                            attempt += 1;
-                            tokio::time::sleep(std::time::Duration::from_millis(40)).await;
-                        }
-                        Err(e) => return Err::<_, anyhow::Error>(e.into()),
-                    }
-                }
-            };
-            let mut stream = client.notifications();
-            let app = app_for_emit.clone();
-            let notif_join = tokio::spawn(async move {
-                while let Some(n) = stream.next().await {
-                    let payload = n.params.unwrap_or(serde_json::Value::Null);
-                    register_hit_paths(&app, &n.method, &payload);
-                    if let Err(e) = app.emit(&n.method, payload) {
-                        tracing::warn!(method = %n.method, error = %e, "tauri emit failed");
-                    }
-                }
-            });
-            Ok::<_, anyhow::Error>((client, notif_join))
-        })?;
+        let client = runtime.block_on(connect_when_up(&socket))?;
+        forward_notifications(&runtime, app, &client);
         Ok(Self {
-            client,
+            client: parking_lot::RwLock::new(client),
             _child: parking_lot::Mutex::new(Some(child)),
-            _notif_join: notif_join,
             runtime,
             socket,
+            launch: Some(launch),
+            stopping: AtomicBool::new(false),
         })
+    }
+
+    /// The connection to the indexer now.
+    pub fn client(&self) -> ClientHandle {
+        self.client.read().clone()
+    }
+
+    /// The app is about to stop its indexer itself (an update's install):
+    /// [`keep_alive`] lets it go.
+    pub fn stop_restarting(&self) {
+        self.stopping.store(true, Ordering::SeqCst);
+    }
+
+    /// The indexer gone, a new connection: this app's own indexer started
+    /// again as it was started, or an installed one connected to again.
+    async fn start_again(&self, app: &AppHandle) -> anyhow::Result<()> {
+        if let Some(launch) = &self.launch {
+            let old = self._child.lock().take();
+            if let Some(mut old) = old {
+                // Gone already; reaped, so no handle to a dead process is kept.
+                let _ = old.kill();
+                let _ = old.wait();
+            }
+            let child = launch
+                .spawn()
+                .map_err(|e| anyhow::anyhow!("failed to spawn `{}`: {e}", launch.bin.display()))?;
+            *self._child.lock() = Some(child);
+        }
+        let client = connect_when_up(&self.socket).await?;
+        forward_notifications(&self.runtime, app, &client);
+        *self.client.write() = client;
+        Ok(())
     }
 
     pub fn block_on<F, T>(&self, fut: F) -> T
@@ -242,7 +298,7 @@ impl Daemon {
         // Taken here, not inside the closure below: a closure is not
         // `#[track_caller]`, so its own location would be this file's.
         let at = std::panic::Location::caller();
-        let client = self.client.clone();
+        let client = self.client();
         self.runtime
             .block_on(async move { client.call(method, params).await })
             .inspect_err(|error| crate::report::indexer_failed(error, at))
@@ -274,7 +330,7 @@ impl Daemon {
         R: for<'de> serde::Deserialize<'de> + Send + 'static,
     {
         let at = std::panic::Location::caller();
-        let client = self.client.clone();
+        let client = self.client();
         async move {
             client
                 .call(method, params)
@@ -295,6 +351,120 @@ impl Daemon {
     {
         let asked = self.ask::<P, serde_json::Value>(method, params);
         async move { asked.await.map(|_| ()) }
+    }
+}
+
+/// ⛔ **The indexer started again when it goes** (TASK-031C, found 2026-11-17
+/// by the app leg: once it ended under the app — a crash, Task Manager's End
+/// task — every search failed until the app itself was closed and opened). On
+/// the end of the connection, this app's indexer is started again with the
+/// command it was started with (an installed one is connected to again), and
+/// told the saved settings, which it keeps none of across its own start.
+/// A start that fails is kept as a reportable fault, once, and tried again
+/// after 1 s, then 2, 4, up to 30 s between tries. Proved by the app leg
+/// (`indexer-restart.spec.ts`), which ends the app's own indexer by its pid.
+pub fn keep_alive(daemon: Arc<Daemon>, app: AppHandle) {
+    let runtime = daemon.runtime.clone();
+    runtime.spawn(async move {
+        const FIRST: std::time::Duration = std::time::Duration::from_secs(1);
+        const LONGEST: std::time::Duration = std::time::Duration::from_secs(30);
+        let mut wait = FIRST;
+        loop {
+            daemon.client().closed().await;
+            if daemon.stopping.load(Ordering::SeqCst) {
+                return;
+            }
+            tracing::warn!("the indexer went; starting it again");
+            match daemon.start_again(&app).await {
+                Ok(()) => {
+                    tracing::info!("the indexer is back");
+                    wait = FIRST;
+                    crate::tell_saved_settings(&app).await;
+                }
+                Err(e) => {
+                    tracing::error!(error = %e, "the indexer did not start again");
+                    if wait == FIRST {
+                        crate::report::indexer_not_started(&format!("{e:#}"));
+                    }
+                    tokio::time::sleep(wait).await;
+                    wait = (wait * 2).min(LONGEST);
+                }
+            }
+        }
+    });
+}
+
+/// ⛔ **The app is closing: its own indexer goes with it** (found 2026-11-17: the owner closed
+/// the app and its indexer ran on, orphaned. The [`Daemon`] lives in a static, so its `Drop`
+/// never runs; the app leg had only ever ended the whole tree by force, which hid it). Asked to
+/// stop first, so it commits what is pending, then ended if it has not within two seconds.
+/// [`keep_alive`] is told first, so it never starts it again. An installed indexer stays: it
+/// serves the machine. Proved by the app leg's gate *the indexer ends with the app*.
+pub fn stop_on_exit() {
+    let Some(daemon) = get() else {
+        return;
+    };
+    daemon.stop_restarting();
+    let Some(mut child) = daemon._child.lock().take() else {
+        return;
+    };
+    ask_to_stop(
+        &daemon.runtime,
+        daemon.client(),
+        std::time::Duration::from_secs(1),
+    );
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    while std::time::Instant::now() < deadline {
+        if matches!(child.try_wait(), Ok(Some(_))) {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
+/// Asks the indexer to stop, waiting at most `wait` for its answer, from a thread outside the
+/// runtime (the app's exit).
+fn ask_to_stop(runtime: &tokio::runtime::Runtime, client: ClientHandle, wait: std::time::Duration) {
+    // ⚠ The timeout made inside the runtime: made outside, it panics for want of a reactor.
+    let _ = runtime.block_on(async move {
+        tokio::time::timeout(
+            wait,
+            client.call::<serde_json::Value, serde_json::Value>(
+                "daemon.shutdown",
+                serde_json::json!({}),
+            ),
+        )
+        .await
+    });
+}
+
+#[cfg(test)]
+mod exit_tests {
+    use std::time::{Duration, Instant};
+
+    use freally_rpc::ClientHandle;
+
+    /// ⛔ Asked from the app's exit, a thread outside the runtime (found 2026-11-17 by the app leg's
+    /// gate *the indexer ends with the app*: the timeout was made before the runtime was entered,
+    /// it panicked for want of a reactor, and the indexer was never stopped). An indexer that
+    /// never answers is waited for no longer than asked.
+    #[test]
+    fn asked_to_stop_from_outside_the_runtime_it_waits_no_longer_than_asked() {
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let (ours, _theirs) = tokio::io::duplex(64 * 1024);
+        let client = runtime.block_on(async { ClientHandle::from_stream(ours) });
+        let began = Instant::now();
+        super::ask_to_stop(&runtime, client, Duration::from_millis(300));
+        assert!(
+            began.elapsed() < Duration::from_secs(2),
+            "waited {:?}",
+            began.elapsed()
+        );
     }
 }
 
