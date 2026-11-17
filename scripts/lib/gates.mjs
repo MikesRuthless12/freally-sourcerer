@@ -72,6 +72,9 @@ export const GATES = [
   // The fleet's two themes (Build 5.9, TASK-024): `src/ui-kit/` is a copy of
   // `Freally Bugs/ui-kit`, light and dark on Freally green, synced, never edited.
   { name: 'ui: Freally UI kit', cmd: 'node scripts/check-ui-kit.mjs', in: 'ui', lane: 'ui' },
+  // The playbook's hardware art (Build 5.9, TASK-026): the key, the slider's thumb and the lamp,
+  // copied from `Freally/renders/hardware` byte for byte, never rendered or retouched here.
+  { name: 'ui: hardware art', cmd: 'node scripts/sync-hardware-art.mjs --check', in: 'root', lane: 'ui' },
   { name: 'ui: Freally plot kit', cmd: 'node scripts/check-plot-kit.mjs', in: 'ui', lane: 'ui' },
   // The fleet cursor (Build 4, TASK-031A): `src/cursor-kit/` is a copy of
   // `Freally Bugs/cursor-kit`, synced, sealed by its manifest, never edited here.

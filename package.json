@@ -10,6 +10,7 @@
     "release:local": "node scripts/release-local.mjs",
     "app:install": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-release.ps1",
     "target:clean": "node scripts/clean-target.mjs",
+    "art:hardware": "node scripts/sync-hardware-art.mjs",
     "test:e2e:app": "node scripts/e2e-app.mjs",
     "site:build": "node docs/kit/build.mjs",
     "site:check": "node docs/kit/build.mjs --check",
