@@ -62,19 +62,29 @@
     if (target && root) root.focus();
   });
 
-  async function guard(label: string, fn: () => Promise<void>) {
+  /** Runs an action on the row the menu was opened on, and the paths it
+   *  stands for. Both are taken before the menu closes: closing clears the
+   *  menu's row, so read after it they were gone (found 2026-11-17: every
+   *  action failed or copied an empty list). */
+  async function guard(
+    label: string,
+    fn: (row: NonNullable<typeof target>, paths: string[]) => Promise<void>
+  ) {
+    const row = target;
+    const paths = targetPaths;
     contextMenuStore.close();
+    if (!row) return;
     try {
-      await fn();
+      await fn(row, paths);
     } catch (e) {
       toastStore.error(t("verb-failed", { verb: label, error: String(e) }), e);
     }
   }
 
   function copyList(style: QuoteStyle) {
-    return guard(t("ctx-copy-path-list"), async () => {
-      await shell.copyPathList(targetPaths, style);
-      toastStore.show(t("toast-copied-paths", { count: targetPaths.length }));
+    return guard(t("ctx-copy-path-list"), async (_row, paths) => {
+      await shell.copyPathList(paths, style);
+      toastStore.show(t("toast-copied-paths", { count: paths.length }));
     });
   }
 
@@ -116,14 +126,14 @@
     <button
       type="button"
       role="menuitem"
-      onclick={() => guard(t("ctx-open"), () => files.open(target.path))}
+      onclick={() => guard(t("ctx-open"), (row) => files.open(row.path))}
     >
       {t("ctx-open")}
     </button>
     <button
       type="button"
       role="menuitem"
-      onclick={() => guard(t("ctx-reveal"), () => files.reveal(target.path))}
+      onclick={() => guard(t("ctx-reveal"), (row) => files.reveal(row.path))}
     >
       {t("ctx-reveal")}
     </button>
@@ -133,7 +143,7 @@
       type="button"
       role="menuitem"
       onclick={() =>
-        guard(t("ctx-view-hits"), () => contentViewStore.show(target.path, target.name))}
+        guard(t("ctx-view-hits"), (row) => contentViewStore.show(row.path, row.name))}
     >
       {t("ctx-view-hits")}
     </button>
@@ -152,7 +162,7 @@
           <button
             type="button"
             role="menuitem"
-            onclick={() => guard(h.name, () => shell.openWith(target.path, h.id))}
+            onclick={() => guard(h.name, (row) => shell.openWith(row.path, h.id))}
           >
             {h.name}
           </button>
@@ -167,9 +177,9 @@
       type="button"
       role="menuitem"
       onclick={() =>
-        guard(t("ctx-copy-contents"), async () => {
-          await shell.copyFileContents(target.path);
-          toastStore.show(t("toast-copied-contents", { name: target.name }));
+        guard(t("ctx-copy-contents"), async (row) => {
+          await shell.copyFileContents(row.path);
+          toastStore.show(t("toast-copied-contents", { name: row.name }));
         })}
     >
       {t("ctx-copy-contents")}
@@ -178,9 +188,9 @@
       type="button"
       role="menuitem"
       onclick={() =>
-        guard(t("ctx-copy-as-file"), async () => {
-          await shell.copyFilesAsObjects(targetPaths);
-          toastStore.show(t("toast-copied-files", { count: targetPaths.length }));
+        guard(t("ctx-copy-as-file"), async (_row, paths) => {
+          await shell.copyFilesAsObjects(paths);
+          toastStore.show(t("toast-copied-files", { count: paths.length }));
         })}
     >
       {t("ctx-copy-as-file")}
@@ -207,7 +217,7 @@
     <button
       type="button"
       role="menuitem"
-      onclick={() => guard(t("ctx-terminal-here"), () => shell.openTerminalHere(target.path))}
+      onclick={() => guard(t("ctx-terminal-here"), (row) => shell.openTerminalHere(row.path))}
     >
       {t("ctx-terminal-here")}
     </button>
@@ -215,7 +225,7 @@
       <button
         type="button"
         role="menuitem"
-        onclick={() => guard(c.name, () => shell.runCustomCommand(c.id, target.path))}
+        onclick={() => guard(c.name, (row) => shell.runCustomCommand(c.id, row.path))}
       >
         {c.name || c.program}
       </button>

@@ -107,6 +107,7 @@ impl Service for IndexdService {
                 "index.verify" => index_verify(&self).await,
                 "index.compact" => index_compact(&self).await,
                 "index.rebuild" => index_rebuild(&self).await,
+                "index.renamed" => index_renamed(&self, params).await,
                 "extractors.list" => extractors_list(&self).await,
                 "extractors.set_mode" => extractors_set_mode(&self, params).await,
                 "volumes.list" => volumes_list(&self).await,
@@ -889,6 +890,64 @@ async fn index_rebuild(svc: &IndexdService) -> Result<Value, RpcError> {
         scan(&svc.state, &scan_path);
     }
     Ok(json!({ "ok": true }))
+}
+
+/// The most moves one `index.renamed` takes: a rename batch's own ceiling.
+const MAX_RENAMED: usize = 10_000;
+
+#[derive(Debug, Deserialize)]
+struct RenamedParams {
+    items: Vec<RenamedItem>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RenamedItem {
+    from: String,
+    to: String,
+}
+
+/// Files the app itself just moved (Rename, its Undo and Redo), told to the
+/// index at once, in the order they were moved. Without it the results
+/// followed only a live journal, and a portable copy, or any user the
+/// volume journal is closed to, indexes by scans alone: a renamed file was
+/// found by its old name until a rescan (TASK-031C, 2026-11-17).
+///
+/// Each move is taken only as the disk now shows it: the new name there,
+/// and the old one gone or taken by another move of the batch (a chain,
+/// a→b then b→c). A caller cannot rename what did not move.
+async fn index_renamed(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
+    let p: RenamedParams = serde_json::from_value(params)?;
+    if p.items.len() > MAX_RENAMED {
+        return Err(RpcError::Other(format!(
+            "at most {MAX_RENAMED} moves at once"
+        )));
+    }
+    let targets: std::collections::HashSet<&str> = p.items.iter().map(|i| i.to.as_str()).collect();
+    let events: Vec<freally_journal::JournalEvent> = p
+        .items
+        .iter()
+        .filter(|i| {
+            let old_free =
+                std::fs::symlink_metadata(&i.from).is_err() || targets.contains(i.from.as_str());
+            old_free && std::fs::symlink_metadata(&i.to).is_ok()
+        })
+        .map(|i| freally_journal::JournalEvent::Rename {
+            old_path: std::path::PathBuf::from(&i.from),
+            new_path: std::path::PathBuf::from(&i.to),
+        })
+        .collect();
+    let applied = events.len();
+    if applied > 0 {
+        let index = svc.state.index.clone();
+        tokio::task::spawn_blocking(move || {
+            index.apply(&events)?;
+            index.commit()
+        })
+        .await
+        .map_err(|e| RpcError::Other(e.to_string()))?
+        .map_err(|e| RpcError::Other(e.to_string()))?;
+    }
+    Ok(json!({ "applied": applied }))
 }
 
 // ---------- extractors ----------

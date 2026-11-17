@@ -134,6 +134,7 @@ pub fn files_rename_apply(
     }
 
     let renamed = perform_moves(&moves).map_err(|e| e.to_string())?;
+    tell_index(&moves);
     let items: Vec<freally_rpc::OperationItem> = moves
         .iter()
         .map(|(from, to)| freally_rpc::OperationItem {
@@ -164,6 +165,26 @@ pub fn files_rename_apply(
         renamed,
         operation_id,
     })
+}
+
+/// Tells the index what the app itself just moved, in the order it moved
+/// it, so the results follow at once even where no live journal is (a
+/// portable copy, or a user the volume journal is closed to: found
+/// 2026-11-17, a renamed file was found by its old name until a rescan).
+/// A failure is only logged: the files really moved, and a scan catches up.
+fn tell_index(moves: &[(PathBuf, PathBuf)]) {
+    let Some(daemon) = daemon::get() else {
+        return;
+    };
+    let items: Vec<serde_json::Value> = moves
+        .iter()
+        .map(|(from, to)| {
+            serde_json::json!({ "from": from.to_string_lossy(), "to": to.to_string_lossy() })
+        })
+        .collect();
+    if let Err(e) = daemon.call_void("index.renamed", serde_json::json!({ "items": items })) {
+        tracing::warn!(error = %e, "telling the index what was renamed failed");
+    }
 }
 
 /// Push an entry onto the daemon's journal. A failure here is logged and
@@ -310,6 +331,7 @@ fn undo_move(
     // `inverse_items` reverses the order to support. `perform_moves`
     // refuses to clobber at the syscall, which is the real guarantee.
     let moved = perform_moves(&moves).map_err(|e| e.to_string())?;
+    tell_index(&moves);
     for (from, to) in &moves {
         known.add(&to.to_string_lossy());
         known.revoke(&from.to_string_lossy());

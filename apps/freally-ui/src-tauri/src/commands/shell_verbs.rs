@@ -150,6 +150,12 @@ pub fn format_path_list(paths: &[PathBuf], style: QuoteStyle) -> String {
 /// `/vault/$USER report.txt` pastes into bash as a different path, and
 /// backticks would execute.
 fn double_quote(s: &str) -> String {
+    // Windows: Explorer's own Copy as path. A Windows path holds no `"`, and
+    // `\` is its separator, not an escape: escaping it doubled every one
+    // (found 2026-11-17 by the app leg).
+    if cfg!(windows) {
+        return format!("\"{s}\"");
+    }
     let mut out = String::with_capacity(s.len() + 2);
     out.push('"');
     for c in s.chars() {
@@ -397,6 +403,26 @@ mod tests {
         );
     }
 
+    /// Windows: Explorer's own Copy as path, the path between quotes. Found
+    /// 2026-11-17 by the app leg: every backslash came out doubled.
+    #[cfg(windows)]
+    #[test]
+    fn quoted_style_on_windows_is_explorers_copy_as_path() {
+        let p = vec![
+            PathBuf::from(r"C:\Users\a b\notes.txt"),
+            PathBuf::from(r"D:\plain.txt"),
+        ];
+        assert_eq!(
+            format_path_list(&p, QuoteStyle::Quoted),
+            "\"C:\\Users\\a b\\notes.txt\"\n\"D:\\plain.txt\""
+        );
+        assert_eq!(
+            format_path_list(&p, QuoteStyle::SpaceSeparated),
+            "\"C:\\Users\\a b\\notes.txt\" \"D:\\plain.txt\""
+        );
+    }
+
+    #[cfg(not(windows))]
     #[test]
     fn quoted_style_neutralises_dollar_and_backtick() {
         let p = vec![PathBuf::from("/vault/$USER `id`.txt")];
@@ -416,6 +442,7 @@ mod tests {
         );
     }
 
+    #[cfg(not(windows))]
     #[test]
     fn embedded_quotes_are_escaped_not_dropped() {
         let p = vec![PathBuf::from("/vault/say \"hi\".txt")];

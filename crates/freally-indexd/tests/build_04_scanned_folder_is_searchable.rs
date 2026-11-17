@@ -188,6 +188,27 @@ fn answers_over_the_wire(
 
         let mut answers = Vec::new();
         for (source, extra) in queries {
+            // `"before": { "rename": [from, to] }`: the app renames a file
+            // (Rename, its Undo or Redo) and tells the index, as the shell does.
+            let mut extra = extra.clone();
+            if let Some(before) = extra.as_object_mut().and_then(|o| o.remove("before")) {
+                let pair = before["rename"]
+                    .as_array()
+                    .expect("before.rename: [from, to]");
+                let from = files.join(pair[0].as_str().unwrap());
+                let to = files.join(pair[1].as_str().unwrap());
+                std::fs::rename(&from, &to).expect("the rename on disk");
+                let _: serde_json::Value = c
+                    .call(
+                        "index.renamed",
+                        serde_json::json!({ "items": [{
+                            "from": from.to_string_lossy(),
+                            "to": to.to_string_lossy(),
+                        }] }),
+                    )
+                    .await
+                    .expect("index.renamed");
+            }
             let mut params = serde_json::json!({
                 "source": source,
                 "strict_everything": false,
@@ -253,6 +274,40 @@ fn a_folder_added_over_the_wire_is_found_by_name() {
     let files = files();
     let found = over_the_wire("name", files.path(), 4, false, &["srcfx-nested-file"]);
     assert_eq!(found, vec![vec!["srcfx-nested-file.txt".to_string()]]);
+}
+
+/// What the app itself renames (Rename, its Undo and Redo) is found by its
+/// new name at once, with no live journal to see it: a portable copy, or a
+/// user the volume journal is closed to, indexes by scans alone (TASK-031C,
+/// 2026-11-17: the renamed file stayed under its old name until a rescan).
+#[test]
+fn a_rename_the_app_made_is_found_by_its_new_name() {
+    let files = tempdir().unwrap();
+    std::fs::write(files.path().join("srcfx-before-name.txt"), b"r").unwrap();
+    let answers = answers_over_the_wire(
+        "renamed",
+        files.path(),
+        2,
+        &[
+            ("srcfx-before-name", serde_json::json!({})),
+            (
+                "srcfx-after-name",
+                serde_json::json!({ "before": {
+                    "rename": ["srcfx-before-name.txt", "srcfx-after-name.txt"]
+                } }),
+            ),
+            ("srcfx-before-name", serde_json::json!({})),
+        ],
+    );
+    let found: Vec<Vec<String>> = answers.into_iter().map(|(names, _)| names).collect();
+    assert_eq!(
+        found,
+        vec![
+            vec!["srcfx-before-name.txt".to_string()],
+            vec!["srcfx-after-name.txt".to_string()],
+            vec![],
+        ]
+    );
 }
 
 /// "Did you mean" offers the person's own search with the typo mended,

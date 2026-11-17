@@ -427,8 +427,13 @@ function registerHandlers() {
     selectionStore.selectAll(next);
   });
 
-  registry.register("edit.advanced.copy_full_name", async () => files.copyName(selectedPaths()));
-  registry.register("edit.advanced.copy_path", async () => files.copyPath(selectedPaths()));
+  // Everything's three: the full name (the whole path), the path (the
+  // folder it is in), the filename. Found 2026-11-17: Full Name copied the
+  // name alone, the same as Filename, and Path copied the full name.
+  registry.register("edit.advanced.copy_full_name", async () => files.copyPath(selectedPaths()));
+  registry.register("edit.advanced.copy_path", async () =>
+    files.copyText(selectedPaths().map((p) => p.replace(/[\\/][^\\/]*$/, "")).join("\n"))
+  );
   registry.register("edit.advanced.copy_filename", async () => files.copyName(selectedPaths()));
   registry.register("edit.advanced.copy_as_json", async () => {
     const hits = resultsStore.batches
