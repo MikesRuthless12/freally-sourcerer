@@ -205,6 +205,7 @@
   "docs.syntax.mod.length": "Bir ses dosyasının süresi",
   "docs.syntax.mod.codec": "Ses kodeği ve Hz cinsinden örnekleme hızı",
   "docs.syntax.mod.silence": "Bir ses dosyasının ne kadarının sessiz olduğu, 0 ile 1 arasında",
+  "docs.syntax.mod.peak": "Bir ses dosyasının dBFS cinsinden en yüksek tepe değeri, kanal sayısı ve örnek başına bit sayısı",
   "docs.syntax.mod.music": "Bir şarkının etiketleri: sanatçı, albüm, albüm sanatçısı, başlık, tür, yıl, parça ve besteci; MP3, FLAC, Ogg, Opus, M4A ve WAV'dan",
   "docs.syntax.mod.property": "Yetmiş dokuz özelliğin herhangi biri; <code>property:</code> uzun biçimdir",
   "docs.syntax.mod.dupe": "Aynı adı ve boyutu paylaşan dosyalar; <code>name-dupe:</code> ve <code>size-dupe:</code> bu ikisinden yalnızca biriyle eşleşir",

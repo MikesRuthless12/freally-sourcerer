@@ -205,6 +205,7 @@
   "docs.syntax.mod.length": "Durasi sebuah berkas audio",
   "docs.syntax.mod.codec": "Codec audio, dan sample rate dalam Hz",
   "docs.syntax.mod.silence": "Seberapa banyak bagian berkas audio yang hening, dari 0 hingga 1",
+  "docs.syntax.mod.peak": "Puncak paling keras sebuah berkas audio dalam dBFS, jumlah kanalnya, dan bit per sampelnya",
   "docs.syntax.mod.music": "Tag lagu: artis, album, artis album, judul, genre, tahun, trek, dan komposer, dari MP3, FLAC, Ogg, Opus, M4A, dan WAV",
   "docs.syntax.mod.property": "Salah satu dari tujuh puluh sembilan properti; <code>property:</code> adalah bentuk panjangnya",
   "docs.syntax.mod.dupe": "Berkas yang memiliki nama dan ukuran yang sama; <code>name-dupe:</code> dan <code>size-dupe:</code> mencocokkan salah satu dari keduanya",

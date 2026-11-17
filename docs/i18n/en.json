@@ -109,6 +109,7 @@
   "docs.syntax.mod.music": "A song's tags: artist, album, album artist, title, genre, year, track and composer, from MP3, FLAC, Ogg, Opus, M4A and WAV",
   "docs.syntax.mod.parent": "The file is directly inside that folder",
   "docs.syntax.mod.path": "The full path contains the text",
+  "docs.syntax.mod.peak": "An audio file's loudest peak in dBFS, its number of channels, and its bits per sample",
   "docs.syntax.mod.property": "Any of the seventy-nine properties; <code>property:</code> is the long form",
   "docs.syntax.mod.silence": "How much of an audio file is silent, from 0 to 1",
   "docs.syntax.mod.size": "Size, with kb, mb and gb, comparisons and ranges",

@@ -205,6 +205,7 @@
   "docs.syntax.mod.length": "オーディオファイルの長さ",
   "docs.syntax.mod.codec": "オーディオコーデックと、Hz によるサンプルレート",
   "docs.syntax.mod.silence": "オーディオファイルのうち無音の割合（0〜1）",
+  "docs.syntax.mod.peak": "オーディオファイルの最大ピーク（dBFS）、チャンネル数、サンプルあたりのビット数",
   "docs.syntax.mod.music": "曲のタグ：アーティスト、アルバム、アルバムアーティスト、タイトル、ジャンル、年、トラック、作曲者。MP3、FLAC、Ogg、Opus、M4A、WAV から",
   "docs.syntax.mod.property": "79 のプロパティのいずれか。<code>property:</code> は長い形式",
   "docs.syntax.mod.dupe": "名前とサイズが同じファイル。<code>name-dupe:</code> と <code>size-dupe:</code> はそのどちらか一方で照合",

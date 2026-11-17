@@ -83,6 +83,20 @@ test("a song's tags answer artist:, album:, title:, genre:, year: and track: @pr
   expect(await found(page, "srcfx artist:babbage")).toEqual([]);
 });
 
+test("what the audio lens measures answers peak: and channels:, the header bit-depth: @audio-peak-channels", async ({
+  window: page
+}) => {
+  // Build 6, TASK-036A: both tones are mono at half scale (about -6 dBFS);
+  // the 3 s one is 16-bit, the long one 8-bit.
+  const tones = ["srcfx-tone-3s.wav", "srcfx-tone-long.wav"];
+  expect((await found(page, "srcfx ext:wav channels:1")).sort()).toEqual(tones);
+  expect(await found(page, "srcfx ext:wav channels:2")).toEqual([]);
+  expect((await found(page, "srcfx ext:wav peak:<-3")).sort()).toEqual(tones);
+  expect(await found(page, "srcfx ext:wav peak:>-3")).toEqual([]);
+  expect(await found(page, "srcfx ext:wav bit-depth:16")).toEqual(["srcfx-tone-3s.wav"]);
+  expect(await found(page, "srcfx ext:wav bit-depth:8")).toEqual(["srcfx-tone-long.wav"]);
+});
+
 test("a video's duration answers property:duration @video-duration", async ({ window: page }) => {
   // twelve seconds: under a minute, and not over one
   expect(await found(page, "srcfx ext:mp4 property:duration<60")).toEqual(["srcfx-clip.mp4"]);

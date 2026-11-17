@@ -619,3 +619,32 @@ fn music_tags_answer_over_the_wire() {
         ]
     );
 }
+
+/// Build 6, TASK-036A: what the audio lens measures and the header states,
+/// searched: `channels:` and `peak:` from the lens, `bit-depth:` from the
+/// header. The 3 s tone is mono, 16-bit, at half scale: about -6 dBFS.
+#[test]
+fn peak_channels_and_bit_depth_answer_over_the_wire() {
+    let files = tempdir().unwrap();
+    std::fs::write(files.path().join("srcfx-tone-3s.wav"), wav(3.0, 44_100, 16)).unwrap();
+    std::fs::write(files.path().join("srcfx-notes.txt"), b"no sound here").unwrap();
+    let found = over_the_wire(
+        "peak",
+        files.path(),
+        2,
+        false,
+        &[
+            "srcfx channels:1",
+            "srcfx channels:2",
+            "srcfx peak:<-3",
+            "srcfx peak:>-3",
+            "srcfx bit-depth:16",
+            "srcfx bit-depth:24",
+        ],
+    );
+    let tone = vec!["srcfx-tone-3s.wav".to_string()];
+    assert_eq!(
+        found,
+        vec![tone.clone(), vec![], tone.clone(), vec![], tone, vec![]]
+    );
+}

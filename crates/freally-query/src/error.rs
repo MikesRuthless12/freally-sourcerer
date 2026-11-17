@@ -61,7 +61,7 @@ pub enum QueryError {
     )]
     UnsupportedDupePosition,
     #[error(
-        "query uses an audio modifier (lufs / codec / length / rate / silence / dr) \
+        "query uses an audio modifier (lufs / codec / length / rate / silence / dr / peak / channels) \
          but no audio provider was supplied — call execute_with_audio(idx, Some(&audio), …)"
     )]
     AudioProviderUnavailable,

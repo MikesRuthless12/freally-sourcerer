@@ -205,6 +205,7 @@
   "docs.syntax.mod.length": "Độ dài của một tệp âm thanh",
   "docs.syntax.mod.codec": "Codec âm thanh, và tần số lấy mẫu tính bằng Hz",
   "docs.syntax.mod.silence": "Bao nhiêu phần của tệp âm thanh là im lặng, từ 0 đến 1",
+  "docs.syntax.mod.peak": "Đỉnh to nhất của một tệp âm thanh tính bằng dBFS, số kênh và số bit trên mỗi mẫu",
   "docs.syntax.mod.music": "Thẻ của bài hát: nghệ sĩ, album, nghệ sĩ album, tiêu đề, thể loại, năm, số bài và nhà soạn nhạc, từ MP3, FLAC, Ogg, Opus, M4A và WAV",
   "docs.syntax.mod.property": "Bất kỳ thuộc tính nào trong bảy mươi chín thuộc tính; <code>property:</code> là dạng đầy đủ",
   "docs.syntax.mod.dupe": "Các tệp có cùng tên và cùng kích thước; <code>name-dupe:</code> và <code>size-dupe:</code> chỉ so một trong hai",

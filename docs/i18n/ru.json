@@ -205,6 +205,7 @@
   "docs.syntax.mod.length": "Длительность аудиофайла",
   "docs.syntax.mod.codec": "Аудиокодек и частота дискретизации в Hz",
   "docs.syntax.mod.silence": "Доля тишины в аудиофайле, от 0 до 1",
+  "docs.syntax.mod.peak": "Самый громкий пик аудиофайла в dBFS, число его каналов и бит на отсчёт",
   "docs.syntax.mod.music": "Теги песни: исполнитель, альбом, исполнитель альбома, название, жанр, год, номер трека и композитор, из MP3, FLAC, Ogg, Opus, M4A и WAV",
   "docs.syntax.mod.property": "Любое из семидесяти девяти свойств; <code>property:</code> — полная форма",
   "docs.syntax.mod.dupe": "Файлы с одинаковыми именем и размером; <code>name-dupe:</code> и <code>size-dupe:</code> сравнивают только что-то одно из двух",

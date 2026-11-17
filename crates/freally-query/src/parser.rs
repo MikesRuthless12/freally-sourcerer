@@ -636,6 +636,8 @@ pub(crate) fn is_freally_only_modifier(key: &str) -> bool {
             | "samplerate"
             | "silence"
             | "dr"
+            | "peak"
+            | "channels"
             | "volume"
             // SRC-M23 — anchored matching.
             | "name^"
@@ -725,6 +727,9 @@ fn parse_modifier(
         "rate" | "samplerate" => ModifierKind::Audio(parse_audio_rate(value, key)?),
         "silence" => ModifierKind::Audio(parse_audio_silence(value, key)?),
         "dr" => ModifierKind::Audio(parse_audio_dr(value, key)?),
+        // Build 6, TASK-036A: what the audio lens already measures.
+        "peak" => ModifierKind::Audio(parse_audio_peak(value, key)?),
+        "channels" => ModifierKind::Audio(parse_audio_channels(value, key)?),
         // SRC-M08 emptiness family. `empty:` is Everything-compatible,
         // so it stays legal under `strict_everything`.
         "empty" => ModifierKind::Empty(parse_empty_kind(value, key)?),
@@ -758,7 +763,7 @@ fn parse_modifier(
         // unimplemented ones to a typed
         // `QueryError::UnsupportedModifier` rather than silent
         // mismatch. Phase 11 surfaces these as a UI hint.
-        "content" | "channels" | "type" | "lang" | "wfn" | "wholefilename" | "case" | "count"
+        "content" | "type" | "lang" | "wfn" | "wholefilename" | "case" | "count"
         | "nodiacritics" => ModifierKind::Reserved {
             name: key_lower,
             value: value.to_string(),
@@ -1291,6 +1296,34 @@ fn parse_audio_lufs(value: &str, key: &str) -> Result<AudioPredicate, ParseError
             reason: "expected a numeric LUFS value (e.g. `lufs:<-14`)".into(),
         })?;
     Ok(AudioPredicate::Lufs { op, lufs: n })
+}
+
+/// `peak:>-1`: the measured peak in dBFS, a comparator and a number.
+fn parse_audio_peak(value: &str, key: &str) -> Result<AudioPredicate, ParseError> {
+    let (op, rest) = split_op(value);
+    let dbfs: f32 = rest
+        .trim()
+        .parse()
+        .map_err(|_| ParseError::InvalidModifierValue {
+            name: key.to_string(),
+            value: value.to_string(),
+            reason: "expected a peak in dBFS (e.g. `peak:>-1`)".into(),
+        })?;
+    Ok(AudioPredicate::Peak { op, dbfs })
+}
+
+/// `channels:2`, `channels:>=6`: the channel count, a whole number.
+fn parse_audio_channels(value: &str, key: &str) -> Result<AudioPredicate, ParseError> {
+    let (op, rest) = split_op(value);
+    let count: u16 = rest
+        .trim()
+        .parse()
+        .map_err(|_| ParseError::InvalidModifierValue {
+            name: key.to_string(),
+            value: value.to_string(),
+            reason: "expected a number of channels (e.g. `channels:2`)".into(),
+        })?;
+    Ok(AudioPredicate::Channels { op, count })
 }
 
 fn parse_audio_codec(value: &str, key: &str) -> Result<AudioPredicate, ParseError> {
@@ -2115,6 +2148,32 @@ mod tests {
         // ambiguously — is `1:90` 1 minute 90 seconds or 2:30?).
         let err = parse("length:1:90").unwrap_err();
         assert!(matches!(err, ParseError::InvalidModifierValue { .. }));
+    }
+
+    /// Build 6, TASK-036A: `peak:` is the audio lens's measured peak in
+    /// dBFS; `channels:` its channel count, out of the reserved list.
+    #[test]
+    fn peak_and_channels_modifiers() {
+        match audio_pred("peak:>-1") {
+            AudioPredicate::Peak { op, dbfs } => {
+                assert_eq!(op, SizeOp::Gt);
+                assert!((dbfs - -1.0).abs() < 1e-6);
+            }
+            other => panic!("unexpected: {other:?}"),
+        }
+        match audio_pred("channels:2") {
+            AudioPredicate::Channels { op, count } => {
+                assert_eq!(op, SizeOp::Eq);
+                assert_eq!(count, 2);
+            }
+            other => panic!("unexpected: {other:?}"),
+        }
+        match audio_pred("channels:>=6") {
+            AudioPredicate::Channels { op, count } => assert_eq!((op, count), (SizeOp::Ge, 6)),
+            other => panic!("unexpected: {other:?}"),
+        }
+        assert!(parse("peak:loud").is_err());
+        assert!(parse("channels:stereo").is_err());
     }
 
     #[test]

@@ -341,6 +341,10 @@ pub enum AudioPredicate {
     Silence { op: SizeOp, ratio: f32 },
     /// `dr:>10` — dynamic range in LU.
     DynamicRange { op: SizeOp, lu: f32 },
+    /// `peak:>-1` — the measured peak in dBFS (Build 6, TASK-036A).
+    Peak { op: SizeOp, dbfs: f32 },
+    /// `channels:2` — the channel count (Build 6, TASK-036A).
+    Channels { op: SizeOp, count: u16 },
 }
 
 /// SRC-N01. One property-lens predicate: which property, and what is

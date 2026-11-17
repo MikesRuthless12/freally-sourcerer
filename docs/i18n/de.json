@@ -205,6 +205,7 @@
   "docs.syntax.mod.length": "Die Länge einer Audiodatei",
   "docs.syntax.mod.codec": "Audiocodec und Abtastrate in Hz",
   "docs.syntax.mod.silence": "Wie viel einer Audiodatei still ist, von 0 bis 1",
+  "docs.syntax.mod.peak": "Die lauteste Spitze einer Audiodatei in dBFS, die Zahl ihrer Kanäle und ihre Bits pro Sample",
   "docs.syntax.mod.music": "Die Tags eines Songs: Interpret, Album, Albuminterpret, Titel, Genre, Jahr, Titelnummer und Komponist, aus MP3, FLAC, Ogg, Opus, M4A und WAV",
   "docs.syntax.mod.property": "Jede der neunundsiebzig Eigenschaften; <code>property:</code> ist die lange Form",
   "docs.syntax.mod.dupe": "Dateien mit gleichem Namen und gleicher Größe; <code>name-dupe:</code> und <code>size-dupe:</code> vergleichen nur eines von beiden",

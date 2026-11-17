@@ -22,6 +22,7 @@
 /// `:` so a caller can decide how to present them.
 pub const MODIFIER_KEYS: &[&str] = &[
     "attrib",
+    "channels",
     "child",
     "child-count",
     "codec",
@@ -41,6 +42,7 @@ pub const MODIFIER_KEYS: &[&str] = &[
     "name^",
     "parent",
     "path",
+    "peak",
     // SRC-N01. The generic namespace is listed; the seventy individual
     // property keys come from the registry through
     // [`all_modifier_keys`] rather than being copied here, because a

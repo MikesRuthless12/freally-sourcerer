@@ -205,6 +205,7 @@
   "docs.syntax.mod.length": "De lengte van een audiobestand",
   "docs.syntax.mod.codec": "Audiocodec, en samplefrequentie in Hz",
   "docs.syntax.mod.silence": "Hoeveel van een audiobestand stil is, van 0 tot 1",
+  "docs.syntax.mod.peak": "De hardste piek van een audiobestand in dBFS, het aantal kanalen en de bits per sample",
   "docs.syntax.mod.music": "De tags van een nummer: artiest, album, albumartiest, titel, genre, jaar, nummer en componist, uit MP3, FLAC, Ogg, Opus, M4A en WAV",
   "docs.syntax.mod.property": "Elk van de negenenzeventig eigenschappen; <code>property:</code> is de lange vorm",
   "docs.syntax.mod.dupe": "Bestanden met dezelfde naam en grootte; <code>name-dupe:</code> en <code>size-dupe:</code> kijken naar één van de twee",

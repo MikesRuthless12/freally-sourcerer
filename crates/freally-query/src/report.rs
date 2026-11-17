@@ -228,6 +228,14 @@ pub enum ModifierDetail {
         op: String,
         lu: f32,
     },
+    AudioPeak {
+        op: String,
+        dbfs: f32,
+    },
+    AudioChannels {
+        op: String,
+        count: u16,
+    },
     Empty {
         scope: String,
     },
@@ -587,6 +595,8 @@ fn modifier_name(kind: &ModifierKind) -> &'static str {
             AudioPredicate::Rate { .. } => "rate",
             AudioPredicate::Silence { .. } => "silence",
             AudioPredicate::DynamicRange { .. } => "dr",
+            AudioPredicate::Peak { .. } => "peak",
+            AudioPredicate::Channels { .. } => "channels",
         },
         ModifierKind::Empty(_) => "empty",
         ModifierKind::ChildCount { .. } => "child-count",
@@ -691,6 +701,14 @@ impl From<&ModifierKind> for ModifierDetail {
                 AudioPredicate::DynamicRange { op, lu } => ModifierDetail::AudioDynamicRange {
                     op: op_str(*op).to_string(),
                     lu: *lu,
+                },
+                AudioPredicate::Peak { op, dbfs } => ModifierDetail::AudioPeak {
+                    op: op_str(*op).to_string(),
+                    dbfs: *dbfs,
+                },
+                AudioPredicate::Channels { op, count } => ModifierDetail::AudioChannels {
+                    op: op_str(*op).to_string(),
+                    count: *count,
                 },
             },
             ModifierKind::Empty(kind) => ModifierDetail::Empty {

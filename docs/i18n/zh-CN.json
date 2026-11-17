@@ -205,6 +205,7 @@
   "docs.syntax.mod.length": "音频文件的时长",
   "docs.syntax.mod.codec": "音频编解码器，以及以 Hz 为单位的采样率",
   "docs.syntax.mod.silence": "音频文件中静音所占的比例，从 0 到 1",
+  "docs.syntax.mod.peak": "音频文件的最高峰值（dBFS）、声道数和每个采样的位数",
   "docs.syntax.mod.music": "歌曲的标签：艺术家、专辑、专辑艺术家、标题、流派、年份、音轨号和作曲者，来自 MP3、FLAC、Ogg、Opus、M4A 和 WAV",
   "docs.syntax.mod.property": "七十九种属性中的任意一种；<code>property:</code> 是完整写法",
   "docs.syntax.mod.dupe": "名称和大小都相同的文件；<code>name-dupe:</code> 和 <code>size-dupe:</code> 只按其中一项匹配",

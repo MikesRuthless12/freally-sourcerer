@@ -2197,6 +2197,8 @@ fn eval_audio_predicate(pred: &AudioPredicate, attrs: &AudioAttributes) -> bool 
         AudioPredicate::Rate { op, hz } => cmp_op(*op, attrs.sample_rate, *hz),
         AudioPredicate::Silence { op, ratio } => cmp_op_f32(*op, attrs.silence_ratio, *ratio),
         AudioPredicate::DynamicRange { op, lu } => cmp_op_f32(*op, attrs.dynamic_range_lu, *lu),
+        AudioPredicate::Peak { op, dbfs } => cmp_op_f32(*op, attrs.peak_dbfs, *dbfs),
+        AudioPredicate::Channels { op, count } => cmp_op(*op, attrs.channels, *count),
     }
 }
 

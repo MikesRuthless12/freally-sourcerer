@@ -205,6 +205,7 @@
   "docs.syntax.mod.length": "مدة الملف الصوتي",
   "docs.syntax.mod.codec": "مرمّز الصوت، ومعدّل العيّنات بـ Hz",
   "docs.syntax.mod.silence": "نسبة الصمت في الملف الصوتي، من 0 إلى 1",
+  "docs.syntax.mod.peak": "أعلى ذروة لملف صوتي بوحدة dBFS، وعدد قنواته، وعدد البتات في العيّنة",
   "docs.syntax.mod.music": "وسوم الأغنية: الفنان والألبوم وفنان الألبوم والعنوان والنوع والسنة والمقطع والملحّن، من MP3 وFLAC وOgg وOpus وM4A وWAV",
   "docs.syntax.mod.property": "أي خاصية من الخصائص التسع والسبعين؛ و<code>property:</code> هو الصيغة الطويلة",
   "docs.syntax.mod.dupe": "الملفات التي تتشارك الاسم والحجم؛ ويطابق <code>name-dupe:</code> و<code>size-dupe:</code> على أحدهما فقط",

@@ -205,6 +205,7 @@
   "docs.syntax.mod.length": "ऑडियो फ़ाइल की अवधि",
   "docs.syntax.mod.codec": "ऑडियो codec, और Hz में sample rate",
   "docs.syntax.mod.silence": "ऑडियो फ़ाइल का कितना हिस्सा मौन है, 0 से 1 तक",
+  "docs.syntax.mod.peak": "ऑडियो फ़ाइल का सबसे ऊँचा शिखर dBFS में, उसके चैनलों की संख्या और प्रति सैंपल बिट",
   "docs.syntax.mod.music": "गाने के टैग: कलाकार, एल्बम, एल्बम कलाकार, शीर्षक, शैली, वर्ष, ट्रैक और संगीतकार, MP3, FLAC, Ogg, Opus, M4A और WAV से",
   "docs.syntax.mod.property": "उन्यासी गुणों में से कोई भी; <code>property:</code> लंबा रूप है",
   "docs.syntax.mod.dupe": "समान नाम और समान आकार वाली फ़ाइलें; <code>name-dupe:</code> और <code>size-dupe:</code> इन दोनों में से एक पर मेल खाते हैं",

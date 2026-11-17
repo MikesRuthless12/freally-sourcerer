@@ -48,11 +48,17 @@ pub(crate) fn extract(path: &Path, _opts: &ExtractOpts) -> Result<PropertyMap, P
     // The length the header states, as a video's container states it:
     // `length:` falls back to `duration`, so a long file answers before
     // the audio lens has decoded it, or when it gives up on its budget.
-    if let Some(params) = probed.format.default_track().map(|t| &t.codec_params)
-        && let (Some(frames), Some(rate)) = (params.n_frames, params.sample_rate)
-        && rate > 0
-    {
-        props.insert(PropertyId::Duration, frames as f64 / f64::from(rate));
+    if let Some(params) = probed.format.default_track().map(|t| &t.codec_params) {
+        if let (Some(frames), Some(rate)) = (params.n_frames, params.sample_rate)
+            && rate > 0
+        {
+            props.insert(PropertyId::Duration, frames as f64 / f64::from(rate));
+        }
+        // Build 6, TASK-036A: `bit-depth:`, the key images use, for the
+        // bits per sample a lossless or PCM header states.
+        if let Some(bits) = params.bits_per_sample {
+            props.insert(PropertyId::BitDepth, i64::from(bits));
+        }
     }
     Ok(props)
 }
@@ -457,6 +463,8 @@ mod tests {
             Some(PropertyValue::Float(s)) => assert!((s - 2.0).abs() < 1e-6, "{s}"),
             other => panic!("no duration: {other:?}"),
         }
+        // TASK-036A: `bit-depth:` answers for audio too, from the same read.
+        assert_eq!(int(&props, PropertyId::BitDepth), Some(16));
     }
 
     #[test]
