@@ -12,6 +12,7 @@
     "target:clean": "node scripts/clean-target.mjs",
     "art:hardware": "node scripts/sync-hardware-art.mjs",
     "test:e2e:app": "node scripts/e2e-app.mjs",
+    "showcase": "node scripts/e2e-app.mjs --showcase",
     "site:build": "node docs/kit/build.mjs",
     "site:check": "node docs/kit/build.mjs --check",
     "site:test": "node --test scripts/site.test.mjs",

@@ -149,9 +149,13 @@ process.on('exit', () => rmSync(lock, { force: true }));
 
 // 2. The coverage list, before anything is built. A focused rerun (a spec,
 // `--grep`, a project) is not the whole leg: no coverage verdict on it.
-const OWN = ['--', '--built', '--allow-uncovered'];
+const OWN = ['--', '--built', '--allow-uncovered', '--showcase'];
 const extra = argv.slice(2).filter((a) => !OWN.includes(a));
-const whole = extra.length === 0;
+// `--showcase` (`npm run showcase`, Build 5.9, TASK-031): the feature videos, filmed in the
+// SHIPPED app (no test door) on this leg's scratch profile and fixtures, by the tours of
+// `playwright.showcase.config.ts`; no coverage verdict, no budget.
+const SHOWCASE = argv.includes('--showcase');
+const whole = !SHOWCASE && extra.length === 0;
 const lenient = argv.includes('--allow-uncovered');
 if (whole) {
   const began = Date.now();
@@ -248,10 +252,12 @@ function diagnose() {
 }
 
 // 5. The window: a portable copy of the e2e app and the release indexer.
-const exe = portableCopy(join(legDir, 'app'), [e2eExe, indexer]);
+const exe = portableCopy(join(legDir, 'app'), [SHOWCASE ? shipped : e2eExe, indexer]);
 const app = releaseApp(exe, { tool: TOOL, stdio: ['ignore', 'inherit', 'inherit'], onMiss: diagnose });
 
 const RESULTS = 'test-results-app';
+const showcaseOut = join(ROOT, 'target', 'showcase', 'videos');
+if (SHOWCASE) mkdirSync(showcaseOut, { recursive: true });
 const results = join(UI, RESULTS);
 let status = 1;
 let keep = true;
@@ -267,7 +273,7 @@ try {
   const began = Date.now();
   console.log('▶ the specs …');
   const run = spawnSync(
-    `pnpm exec playwright test -c playwright.app.config.ts ${extra.map((a) => JSON.stringify(a)).join(' ')}`,
+    `pnpm exec playwright test -c ${SHOWCASE ? 'playwright.showcase.config.ts' : 'playwright.app.config.ts'} ${extra.map((a) => JSON.stringify(a)).join(' ')}`,
     {
       cwd: UI,
       stdio: 'inherit',
@@ -284,6 +290,9 @@ try {
         SRC_FIXTURES: fixtures,
         SRC_APP_LEG_RESULTS: RESULTS,
         SRC_APP_LEG_WHOLE: whole ? '1' : '0',
+        // the showcase's camera: where the app answers, and where the clips go
+        SHOWCASE_CDP: `http://127.0.0.1:${started.port}`,
+        SHOWCASE_OUT: showcaseOut,
       },
     },
   );

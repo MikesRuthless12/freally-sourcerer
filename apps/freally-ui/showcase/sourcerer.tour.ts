@@ -1,0 +1,156 @@
+import { expect, test } from '@playwright/test';
+
+import { Camera, openApp } from './director';
+import { dismiss, options, pick, row, search } from './steps';
+
+/**
+ * ⛔⛔ THE FEATURE VIDEOS: ONE SILENT ENGLISH CLIP PER DOCUMENTATION SECTION, FILMED IN THE REAL
+ * APP (Build 5.9, TASK-031; MIDI Master's way, the owner's word: "the "Real app" for features that
+ * are in my documentation for where to click"). Each test is one section of
+ * `docs/documentation.html`, named by its id, its clip `docs/media/<id>.webm` with a poster beside
+ * it. The release app, the shipped build without test doors, on the app leg's scratch profile and
+ * its own fixture files (`srcfx-*`, made by the leg: never a person's files).
+ *
+ * ⚠ One app for the whole run, the tours in order: the first run is answered once, off camera, and
+ * each tour leaves the window as it found it. ⚠ No clip for the sections that are words, not
+ * clicks: Portable mode, the command line, Privacy, Questions.
+ */
+
+test.describe.configure({ mode: 'serial' });
+
+/** A tour: the app, the camera rolling, the steps, the clip cut under the section's id. */
+function tour(id: string, title: string, steps: Parameters<typeof film>[1]) {
+  test(`${id}: ${title}`, async () => {
+    await film(id, steps);
+  });
+}
+
+async function film(
+  id: string,
+  steps: (ctx: Awaited<ReturnType<typeof openApp>> & { camera: Camera }) => Promise<void>,
+): Promise<void> {
+  const app = await openApp();
+  const camera = new Camera(app.page);
+  try {
+    await camera.roll();
+    await app.director.hold(600);
+    await steps({ ...app, camera });
+    await app.director.hold(800);
+    await camera.cut(id);
+  } finally {
+    await app.browser.close();
+  }
+}
+
+tour('start', 'the first search', async ({ page, director, camera }) => {
+  await search(page, director, 'srcfx');
+  await expect(row(page, /srcfx/)).toBeVisible({ timeout: 30_000 });
+  camera.poster();
+  await director.point(row(page, /srcfx/), 1200);
+});
+
+tour('search', 'names, wildcards and a fresh look', async ({ page, director, camera }) => {
+  await search(page, director, 'srcfx-notes');
+  await director.hold(800);
+  await search(page, director, 'srcfx*.txt');
+  camera.poster();
+  await director.press('F5');
+  await director.hold(900);
+});
+
+tour('lenses', 'each lens its own section', async ({ page, director, camera }) => {
+  await search(page, director, 'srcfx');
+  const sections = page.locator('section[aria-label], [role="listbox"]');
+  await director.point(sections.first(), 1100);
+  camera.poster();
+  await director.hold(900);
+});
+
+tour('syntax', 'modifiers, and the regex builder', async ({ page, director, camera }) => {
+  await search(page, director, 'ext:txt srcfx');
+  await director.hold(900);
+  await director.click(page.getByTestId('regex-builder-open'));
+  await director.hold(800);
+  camera.poster();
+  await director.click(page.getByTestId('regex-builder-open'));
+  await director.hold(500);
+});
+
+tour('filters', 'a quick filter on and off', async ({ page, director, camera }) => {
+  await search(page, director, 'srcfx');
+  const chip = page.locator('.chip').first();
+  await director.click(chip);
+  await director.hold(1000);
+  camera.poster();
+  await director.click(chip);
+  await director.hold(700);
+});
+
+tour('bookmarks', 'a search kept as a bookmark', async ({ page, director, camera }) => {
+  await search(page, director, 'srcfx-notes');
+  await pick(page, director, 'Bookmarks', 'Organize Bookmarks…');
+  await director.hold(900);
+  camera.poster();
+  await dismiss(director);
+});
+
+tour('results', 'the result menu and a column', async ({ page, director, camera }) => {
+  await search(page, director, 'srcfx-notes');
+  const target = row(page, /srcfx-notes/);
+  await director.moveTo(target);
+  await target.click({ button: 'right' });
+  await director.hold(1100);
+  camera.poster();
+  await dismiss(director);
+});
+
+tour('rename', 'renaming in bulk, previewed first', async ({ page, director, camera }) => {
+  await search(page, director, 'srcfx-notes-alpha');
+  await director.click(row(page, /srcfx-notes-alpha/));
+  await pick(page, director, 'Edit', 'Rename…');
+  const dialog = page.getByRole('dialog', { name: /^Rename/ });
+  await expect(dialog).toBeVisible();
+  await director.hold(1000);
+  camera.poster();
+  await dismiss(director);
+});
+
+tour('preview', 'the preview pane and Quick Look', async ({ page, director, camera }) => {
+  await search(page, director, 'srcfx-notes-alpha');
+  await director.click(row(page, /srcfx-notes-alpha/));
+  await pick(page, director, 'View', 'Preview');
+  await director.hold(1100);
+  camera.poster();
+  await pick(page, director, 'View', 'Preview');
+});
+
+tour('drives', 'volumes and file lists', async ({ page, director, camera }) => {
+  await options(page, director, 'Volumes');
+  camera.poster();
+  await director.hold(900);
+  await dismiss(director);
+});
+
+tour('health', 'Index Health', async ({ page, director, camera }) => {
+  await pick(page, director, 'Tools', 'Index maintenance', 'Index Health…');
+  await expect(page.getByRole('dialog', { name: /Index health/i })).toBeVisible();
+  await director.hold(1100);
+  camera.poster();
+  await dismiss(director);
+});
+
+tour('settings', 'Options, and the hotkey', async ({ page, director, camera }) => {
+  await options(page, director, 'UI');
+  camera.poster();
+  await director.hold(900);
+  await dismiss(director);
+});
+
+tour('language', 'the app in another language', async ({ page, director, camera }) => {
+  const dialog = await options(page, director, 'Locale');
+  await director.choose(dialog.locator('#lc-locale'), 'fr', 'Français');
+  await director.hold(1200);
+  camera.poster();
+  // Cancel puts the language back, as Escape does.
+  await dismiss(director);
+});
