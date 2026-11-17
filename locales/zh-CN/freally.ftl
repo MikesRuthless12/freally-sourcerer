@@ -54,7 +54,7 @@ quick-filter-document = 文档
 quick-filter-executable = 可执行文件
 quick-filter-archive = 压缩包
 
-wizard-title = 欢迎使用 Freally
+wizard-title = 欢迎使用 Freally Sourcerer
 wizard-step-roots = 选择要建立索引的内容
 wizard-step-hotkey = 设置全局热键
 wizard-step-locale = 选择语言
@@ -105,7 +105,7 @@ settings-ui-run-bg = 在后台运行
 settings-ui-show-tray = 显示托盘 / 菜单栏图标
 settings-ui-single-click-tray = 单击托盘 / 菜单栏
 settings-ui-new-window-from-tray = 从托盘图标打开新窗口
-settings-ui-new-window-on-launch = 启动 Freally 时打开新窗口
+settings-ui-new-window-on-launch = 启动 Freally Sourcerer 时打开新窗口
 settings-ui-search-as-you-type = 边输入边搜索
 settings-ui-select-on-mouse-click = 鼠标单击时选择搜索内容
 settings-ui-focus-on-activate = 激活时聚焦搜索框
@@ -193,8 +193,8 @@ settings-context-menu-explore-path = 浏览路径
 settings-context-menu-copy-name = 将名称复制到剪贴板
 settings-context-menu-copy-path = 将路径复制到剪贴板
 settings-context-menu-copy-full-name = 将完整名称复制到剪贴板
-settings-context-menu-reveal = 在 Freally 中显示
-settings-context-menu-send-to = 发送到 Freally（路径）
+settings-context-menu-reveal = 在 Freally Sourcerer 中显示
+settings-context-menu-send-to = 发送到 Freally Sourcerer（路径）
 
 # §8.8 General → Fonts & Colors.
 settings-fc-font = 字体
@@ -377,7 +377,7 @@ settings-locale-date-format = 日期格式
 settings-locale-number-format = 数字格式
 
 # §8.27 About.
-settings-about-version = Freally { $version }
+settings-about-version = Freally Sourcerer { $version }
 settings-about-license = 许可证
 settings-about-credits = 鸣谢
 settings-about-notices = 开源声明
@@ -387,13 +387,13 @@ settings-about-notices = 开源声明
 # Wizard polish.
 wizard-aria-label = 首次运行向导
 wizard-step-of-total = 第 { $step } 步，共 { $total } 步
-wizard-roots-hint = 添加你希望 Freally 监视的文件夹或卷。稍后可在“索引”设置中更改。
+wizard-roots-hint = 添加你希望 Freally Sourcerer 监视的文件夹或卷。稍后可在“索引”设置中更改。
 wizard-browse = 浏览…
 wizard-roots-placeholder = …或粘贴路径
 wizard-roots-add = 添加
 wizard-roots-remove = 移除
 wizard-roots-empty = 尚未配置任何根目录。
-wizard-locale-hint = Freally 提供 18 种语言。稍后可随时切换。
+wizard-locale-hint = Freally Sourcerer 提供 18 种语言。稍后可随时切换。
 wizard-theme-hint = “跟随系统”将采用操作系统的外观设置。
 wizard-back = 上一步
 wizard-next = 下一步
@@ -431,7 +431,7 @@ settings-tree-custom-lens = 自定义
 settings-unsaved-changes = 未保存的更改
 
 # About dialog.
-about-dialog-title = Freally
+about-dialog-title = Freally Sourcerer
 about-copyright = 版权所有 © 2026 Mike Weaver。保留所有权利。
 about-close = 关闭
 about-notices = 第三方声明
@@ -445,7 +445,7 @@ connect-ftp-password = 密码：
 connect-ftp-link-type = 连接类型：
 
 # UI panel.
-ui-hint = 主题、托盘 / 菜单栏集成、边输入边搜索、行密度。与 voidtools-Everything 直接对等，并附带标有 (+) 的 Freally 新增功能。
+ui-hint = 主题、托盘 / 菜单栏集成、边输入边搜索、行密度。与 voidtools-Everything 直接对等，并附带标有 (+) 的 Freally Sourcerer 新增功能。
 ui-section-theme = 主题
 ui-theme-system-default = 跟随系统（默认）
 ui-section-tray = 托盘 / 菜单栏
@@ -459,7 +459,7 @@ ui-underline-on-hover = 悬停时
 ui-underline-never = 从不
 
 # Home panel.
-home-hint = 应用启动时加载的默认值——每个下拉菜单都可固定为“使用上次的值”或固定的某个值。透镜可见性 / 结果上限为 Freally 新增功能 (+)。
+home-hint = 应用启动时加载的默认值——每个下拉菜单都可固定为“使用上次的值”或固定的某个值。透镜可见性 / 结果上限为 Freally Sourcerer 新增功能 (+)。
 home-section-match = 匹配默认值
 home-section-search-sort = 搜索与排序默认值
 home-search-placeholder = 默认为空
@@ -530,7 +530,7 @@ folders-minute = 分钟
 folders-hours = 小时
 folders-id-label = 文件夹 ID（只读）
 folders-select-prompt = 选择一个文件夹以进行配置。
-folders-section-extras = Freally 附加功能 (+)
+folders-section-extras = Freally Sourcerer 附加功能 (+)
 folders-extras-note = 在此版本中，从睡眠恢复时重新扫描默认已启用；该开关将在 Phase 13 的完善阶段并入文件夹级控件。
 
 # Volumes panel.
@@ -554,7 +554,7 @@ about-credits-repo = 项目仓库
 # --- Menu bar (PRD §8.28) — every label + submenu + status-bar hover hint ---
 
 # File menu.
-menu-file-hint = 包含用于操作 Freally 的命令。
+menu-file-hint = 包含用于操作 Freally Sourcerer 的命令。
 menu-file-new-window = 新建搜索窗口
 menu-file-open-list = 打开文件列表…
 menu-file-close-list = 关闭文件列表
@@ -668,16 +668,16 @@ menu-tools-options = 选项…
 
 # Help menu.
 menu-help-hint = 包含帮助命令。
-menu-help-help = Freally 帮助
+menu-help-help = Freally Sourcerer 帮助
 menu-help-search-syntax = 搜索语法
 menu-help-regex-syntax = 正则表达式语法
 menu-help-audio-ref = 音频修饰符参考
 menu-help-similarity-ref = 相似度修饰符参考
 menu-help-cli-options = 命令行选项
-menu-help-website = Freally 网站
+menu-help-website = Freally Sourcerer 网站
 menu-help-check-updates = 检查更新…
 menu-help-sponsor = 赞助 / 捐赠
-menu-help-about = 关于 Freally…
+menu-help-about = 关于 Freally Sourcerer…
 
 # Result column headers (short forms used in the table header row).
 column-name = 名称
@@ -716,9 +716,9 @@ section-file-globs = 文件 glob
 section-file-list-settings = 选定文件列表的设置
 section-editor-format = 编辑器 + 格式（E + +）
 section-api-server = API 服务器（E 改编）
-section-freally-extras = Freally 附加功能 (+)
-section-freally-additions = Freally 新增功能 (+)
-section-freally-extensions = Freally 扩展功能 (+)
+section-freally-extras = Freally Sourcerer 附加功能 (+)
+section-freally-additions = Freally Sourcerer 新增功能 (+)
+section-freally-extensions = Freally Sourcerer 扩展功能 (+)
 
 # Common option labels used across several Dropdowns.
 opt-use-last-value = 使用上次的值
@@ -908,7 +908,7 @@ health-advice-queue-saturated = { $root } 的变更队列接近占满（{ $count
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = 离线 — { $name }
-results-offline-badge-title = 该文件所在的驱动器未连接。此条目来自 Freally 保存的该设备目录。
+results-offline-badge-title = 该文件所在的驱动器未连接。此条目来自 Freally Sourcerer 保存的该设备目录。
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo
 menu-edit-undo = 撤销
@@ -988,16 +988,16 @@ sidebar-no-recent = 暂无
 sidebar-clear-recent = 清除
 menu-tools-permission-health = 权限状况…
 permissions-title = 权限状况
-permissions-all-clear = 你要求 Freally 索引的内容都能读取。
+permissions-all-clear = 你要求 Freally Sourcerer 索引的内容都能读取。
 permissions-summary = 有 { $denied } 个文件夹因访问被拒绝而无法读取，另有 { $other } 个因其他原因失败。其中的文件不在索引中，也不会出现在结果里。
 permissions-truncated = 另有 { $dropped } 项被统计但未列出。
 permissions-how-to-fix = 如何解决
 permissions-by-volume = 位置
 permissions-group-counts = 拒绝 { $denied } · 其他 { $other }
-permissions-macos-granted = Freally 已获得完全磁盘访问权限。下面的文件夹受其他机制保护——请检查它们的所有者和权限。
-permissions-macos-steps = 在你授予完全磁盘访问权限之前，macOS 会保护这些文件夹。打开“隐私与安全性”→“完全磁盘访问权限”，开启 Freally，然后退出并重新打开 Freally 并重新扫描。
+permissions-macos-granted = Freally Sourcerer 已获得完全磁盘访问权限。下面的文件夹受其他机制保护——请检查它们的所有者和权限。
+permissions-macos-steps = 在你授予完全磁盘访问权限之前，macOS 会保护这些文件夹。打开“隐私与安全性”→“完全磁盘访问权限”，开启 Freally Sourcerer，然后退出并重新打开 Freally Sourcerer 并重新扫描。
 permissions-macos-open-settings = 打开完全磁盘访问权限设置
-permissions-macos-undetermined = Freally 无法判断是否已授予完全磁盘访问权限，所以问题可能不在这里。
+permissions-macos-undetermined = Freally Sourcerer 无法判断是否已授予完全磁盘访问权限，所以问题可能不在这里。
 permissions-linux-steps = 当前用户无法读取这些路径。请检查文件夹的所有者和模式，或以你的账户能够穿越的权限挂载该文件系统。索引系统级路径可能需要后台服务以更高权限运行。
 permissions-windows-steps = 某条 Windows 访问规则拒绝了你的账户。打开文件夹的“属性”→“安全”查看适用的规则，或以有读取权限的用户运行索引服务。
 permissions-generic-steps = 操作系统拒绝读取这些路径。请检查它们的权限。

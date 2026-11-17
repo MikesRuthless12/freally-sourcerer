@@ -54,7 +54,7 @@ quick-filter-document = 문서
 quick-filter-executable = 실행 파일
 quick-filter-archive = 압축 파일
 
-wizard-title = Freally에 오신 것을 환영합니다
+wizard-title = Freally Sourcerer에 오신 것을 환영합니다
 wizard-step-roots = 색인할 대상 선택
 wizard-step-hotkey = 전역 단축키 선택
 wizard-step-locale = 언어 선택
@@ -105,7 +105,7 @@ settings-ui-run-bg = 백그라운드에서 실행
 settings-ui-show-tray = 트레이 / 메뉴 막대 아이콘 표시
 settings-ui-single-click-tray = 트레이 / 메뉴 막대 한 번 클릭
 settings-ui-new-window-from-tray = 트레이 아이콘에서 새 창 열기
-settings-ui-new-window-on-launch = Freally 실행 시 새 창 열기
+settings-ui-new-window-on-launch = Freally Sourcerer 실행 시 새 창 열기
 settings-ui-search-as-you-type = 입력하는 대로 검색
 settings-ui-select-on-mouse-click = 마우스 클릭 시 검색어 선택
 settings-ui-focus-on-activate = 활성화 시 검색에 포커스
@@ -193,8 +193,8 @@ settings-context-menu-explore-path = 경로 탐색
 settings-context-menu-copy-name = 이름을 클립보드에 복사
 settings-context-menu-copy-path = 경로를 클립보드에 복사
 settings-context-menu-copy-full-name = 전체 이름을 클립보드에 복사
-settings-context-menu-reveal = Freally에서 보기
-settings-context-menu-send-to = Freally로 보내기(경로)
+settings-context-menu-reveal = Freally Sourcerer에서 보기
+settings-context-menu-send-to = Freally Sourcerer로 보내기(경로)
 
 # §8.8 General → Fonts & Colors.
 settings-fc-font = 글꼴
@@ -377,7 +377,7 @@ settings-locale-date-format = 날짜 형식
 settings-locale-number-format = 숫자 형식
 
 # §8.27 About.
-settings-about-version = Freally { $version }
+settings-about-version = Freally Sourcerer { $version }
 settings-about-license = 라이선스
 settings-about-credits = 크레딧
 settings-about-notices = 오픈 소스 고지
@@ -387,13 +387,13 @@ settings-about-notices = 오픈 소스 고지
 # Wizard polish.
 wizard-aria-label = 최초 실행 마법사
 wizard-step-of-total = { $total }단계 중 { $step }단계
-wizard-roots-hint = Freally가 감시할 폴더나 볼륨을 추가하세요. 나중에 색인 설정에서 변경할 수 있습니다.
+wizard-roots-hint = Freally Sourcerer가 감시할 폴더나 볼륨을 추가하세요. 나중에 색인 설정에서 변경할 수 있습니다.
 wizard-browse = 찾아보기…
 wizard-roots-placeholder = …또는 경로 붙여넣기
 wizard-roots-add = 추가
 wizard-roots-remove = 제거
 wizard-roots-empty = 아직 구성된 루트가 없습니다.
-wizard-locale-hint = Freally는 18개 언어로 제공됩니다. 나중에 바꿀 수 있습니다.
+wizard-locale-hint = Freally Sourcerer는 18개 언어로 제공됩니다. 나중에 바꿀 수 있습니다.
 wizard-theme-hint = 시스템은 OS 모양 설정을 따릅니다.
 wizard-back = 뒤로
 wizard-next = 다음
@@ -431,7 +431,7 @@ settings-tree-custom-lens = 사용자 지정
 settings-unsaved-changes = 저장되지 않은 변경 사항
 
 # About dialog.
-about-dialog-title = Freally
+about-dialog-title = Freally Sourcerer
 about-copyright = Copyright © 2026 Mike Weaver. All rights reserved.
 about-close = 닫기
 about-notices = 타사 고지
@@ -445,7 +445,7 @@ connect-ftp-password = 비밀번호:
 connect-ftp-link-type = 연결 유형:
 
 # UI panel.
-ui-hint = 테마, 트레이 / 메뉴 막대 통합, 입력하는 대로 검색, 행 밀도. voidtools-Everything와 동일한 기능에 Freally 추가 항목은 (+)로 표시됩니다.
+ui-hint = 테마, 트레이 / 메뉴 막대 통합, 입력하는 대로 검색, 행 밀도. voidtools-Everything와 동일한 기능에 Freally Sourcerer 추가 항목은 (+)로 표시됩니다.
 ui-section-theme = 테마
 ui-theme-system-default = 시스템(기본값)
 ui-section-tray = 트레이 / 메뉴 막대
@@ -459,7 +459,7 @@ ui-underline-on-hover = 마우스를 올렸을 때
 ui-underline-never = 사용 안 함
 
 # Home panel.
-home-hint = 앱 실행 시 불러오는 기본값 — 모든 드롭다운은 "마지막 값 사용"을 유지하거나 고정 값을 지정할 수 있습니다. 렌즈 표시 여부 / 결과 제한은 Freally 추가 항목입니다 (+).
+home-hint = 앱 실행 시 불러오는 기본값 — 모든 드롭다운은 "마지막 값 사용"을 유지하거나 고정 값을 지정할 수 있습니다. 렌즈 표시 여부 / 결과 제한은 Freally Sourcerer 추가 항목입니다 (+).
 home-section-match = 일치 기본값
 home-section-search-sort = 검색 및 정렬 기본값
 home-search-placeholder = 기본적으로 비어 있음
@@ -530,7 +530,7 @@ folders-minute = 분
 folders-hours = 시간
 folders-id-label = 폴더 ID(읽기 전용)
 folders-select-prompt = 구성할 폴더를 선택하세요.
-folders-section-extras = Freally 추가 기능 (+)
+folders-section-extras = Freally Sourcerer 추가 기능 (+)
 folders-extras-note = 이 빌드에서는 절전 모드 해제 시 다시 스캔이 기본으로 사용됩니다. 이 토글은 Phase 13 다듬기 단계에서 폴더 단위 컨트롤에 합류합니다.
 
 # Volumes panel.
@@ -554,7 +554,7 @@ about-credits-repo = 프로젝트 저장소
 # --- Menu bar (PRD §8.28) — every label + submenu + status-bar hover hint ---
 
 # File menu.
-menu-file-hint = Freally 작업용 명령이 들어 있습니다.
+menu-file-hint = Freally Sourcerer 작업용 명령이 들어 있습니다.
 menu-file-new-window = 새 검색 창
 menu-file-open-list = 파일 목록 열기…
 menu-file-close-list = 파일 목록 닫기
@@ -668,16 +668,16 @@ menu-tools-options = 옵션…
 
 # Help menu.
 menu-help-hint = 도움말 명령이 들어 있습니다.
-menu-help-help = Freally 도움말
+menu-help-help = Freally Sourcerer 도움말
 menu-help-search-syntax = 검색 구문
 menu-help-regex-syntax = 정규식 구문
 menu-help-audio-ref = 오디오 한정자 참조
 menu-help-similarity-ref = 유사도 한정자 참조
 menu-help-cli-options = 명령줄 옵션
-menu-help-website = Freally 웹사이트
+menu-help-website = Freally Sourcerer 웹사이트
 menu-help-check-updates = 업데이트 확인…
 menu-help-sponsor = 후원 / 기부
-menu-help-about = Freally 정보…
+menu-help-about = Freally Sourcerer 정보…
 
 # Result column headers (short forms used in the table header row).
 column-name = 이름
@@ -716,9 +716,9 @@ section-file-globs = 파일 glob
 section-file-list-settings = 선택한 파일 목록 설정
 section-editor-format = 편집기 + 형식 (E + +)
 section-api-server = API 서버 (E 적용)
-section-freally-extras = Freally 추가 기능 (+)
-section-freally-additions = Freally 추가 항목 (+)
-section-freally-extensions = Freally 확장 (+)
+section-freally-extras = Freally Sourcerer 추가 기능 (+)
+section-freally-additions = Freally Sourcerer 추가 항목 (+)
+section-freally-extensions = Freally Sourcerer 확장 (+)
 
 # Common option labels used across several Dropdowns.
 opt-use-last-value = 마지막 값 사용
@@ -908,7 +908,7 @@ health-advice-queue-saturated = { $root }의 변경 대기열이 거의 가득 �
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = 오프라인 — { $name }
-results-offline-badge-title = 이 파일이 있는 드라이브가 연결되어 있지 않습니다. 이 항목은 Freally가 보관 중인 해당 장치의 카탈로그에서 나온 것입니다.
+results-offline-badge-title = 이 파일이 있는 드라이브가 연결되어 있지 않습니다. 이 항목은 Freally Sourcerer가 보관 중인 해당 장치의 카탈로그에서 나온 것입니다.
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo
 menu-edit-undo = 실행 취소
@@ -994,8 +994,8 @@ permissions-truncated = { $dropped }개가 더 집계되었지만 목록에는 �
 permissions-how-to-fix = 해결 방법
 permissions-by-volume = 위치
 permissions-group-counts = 거부 { $denied } · 기타 { $other }
-permissions-macos-granted = Freally에는 이미 전체 디스크 접근 권한이 있습니다. 아래 폴더는 다른 이유로 보호되고 있으니 소유자와 권한을 확인하세요.
-permissions-macos-steps = 전체 디스크 접근을 허용하기 전까지 macOS가 이 폴더를 보호합니다. 개인정보 보호 및 보안 → 전체 디스크 접근을 열고 Freally를 켠 다음, Freally를 종료했다가 다시 열고 재검색하세요.
+permissions-macos-granted = Freally Sourcerer에는 이미 전체 디스크 접근 권한이 있습니다. 아래 폴더는 다른 이유로 보호되고 있으니 소유자와 권한을 확인하세요.
+permissions-macos-steps = 전체 디스크 접근을 허용하기 전까지 macOS가 이 폴더를 보호합니다. 개인정보 보호 및 보안 → 전체 디스크 접근을 열고 Freally Sourcerer를 켠 다음, Freally Sourcerer를 종료했다가 다시 열고 재검색하세요.
 permissions-macos-open-settings = 전체 디스크 접근 설정 열기
 permissions-macos-undetermined = 전체 디스크 접근이 이미 허용되었는지 확인하지 못했습니다. 원인이 다를 수 있습니다.
 permissions-linux-steps = 현재 사용자로는 이 경로를 읽을 수 없습니다. 폴더의 소유자와 모드를 확인하거나, 계정이 통과할 수 있는 권한으로 파일 시스템을 마운트하세요. 시스템 전역 경로를 색인하려면 데몬을 상승된 권한으로 실행해야 할 수 있습니다.

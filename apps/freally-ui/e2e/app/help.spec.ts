@@ -13,13 +13,13 @@ test("each Help topic opens its own page of the public documentation @help-topic
   window: page
 }) => {
   for (const [item, url] of [
-    ["Freally Help", DOCS],
+    ["Freally Sourcerer Help", DOCS],
     ["Search Syntax", `${DOCS}#syntax`],
     ["Regex Syntax", `${DOCS}#syntax-modes`],
     ["Audio Modifier Reference", `${DOCS}#lenses`],
     ["Similarity Modifier Reference", `${DOCS}#lenses`],
     ["Command Line Options", `${DOCS}#cli`],
-    ["Freally Website", "https://freallyproducts.com/freally-sourcerer/"],
+    ["Freally Sourcerer Website", "https://freallyproducts.com/freally-sourcerer/"],
     ["Sponsor / Donate", "https://github.com/sponsors/MikesRuthless12"]
   ] as const) {
     const before = (await openedSoFar(page)).length;
@@ -31,8 +31,8 @@ test("each Help topic opens its own page of the public documentation @help-topic
 });
 
 test("Help › About says the version that is running @help-about", async ({ window: page }) => {
-  await pick(page, "Help", "About Freally…");
-  const about = page.getByRole("dialog", { name: "About Freally…" });
+  await pick(page, "Help", "About Freally Sourcerer…");
+  const about = page.getByRole("dialog", { name: "About Freally Sourcerer…" });
   await expect(about).toBeVisible();
   // The real version, from the app: never the placeholder.
   await expect(about.locator(".version")).toHaveText(/^Version \u2068?\d+\.\d+\.\d+\u2069?$/);

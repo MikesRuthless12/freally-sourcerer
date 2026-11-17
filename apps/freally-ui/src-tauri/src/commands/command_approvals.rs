@@ -129,7 +129,7 @@ pub fn prompt_body(name: &str, program: &str, args: &[String]) -> String {
     }
     body.push_str(
         "\n\nRun it only if you set this command up yourself. \
-         Freally will not ask again for this program.",
+         Freally Sourcerer will not ask again for this program.",
     );
     body
 }

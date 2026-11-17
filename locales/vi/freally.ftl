@@ -54,7 +54,7 @@ quick-filter-document = Tài liệu
 quick-filter-executable = Tệp thực thi
 quick-filter-archive = Tệp nén
 
-wizard-title = Chào mừng đến với Freally
+wizard-title = Chào mừng đến với Freally Sourcerer
 wizard-step-roots = Chọn nội dung cần lập chỉ mục
 wizard-step-hotkey = Chọn phím tắt toàn cục
 wizard-step-locale = Chọn ngôn ngữ của bạn
@@ -105,7 +105,7 @@ settings-ui-run-bg = Chạy trong nền
 settings-ui-show-tray = Hiện biểu tượng khay / thanh menu
 settings-ui-single-click-tray = Nhấp một lần vào khay / thanh menu
 settings-ui-new-window-from-tray = Mở cửa sổ mới từ biểu tượng khay
-settings-ui-new-window-on-launch = Mở cửa sổ mới khi khởi chạy Freally
+settings-ui-new-window-on-launch = Mở cửa sổ mới khi khởi chạy Freally Sourcerer
 settings-ui-search-as-you-type = Tìm kiếm khi đang gõ
 settings-ui-select-on-mouse-click = Chọn tìm kiếm khi nhấp chuột
 settings-ui-focus-on-activate = Lấy nét ô tìm kiếm khi kích hoạt
@@ -193,8 +193,8 @@ settings-context-menu-explore-path = Khám phá đường dẫn
 settings-context-menu-copy-name = Sao chép tên vào bộ nhớ tạm
 settings-context-menu-copy-path = Sao chép đường dẫn vào bộ nhớ tạm
 settings-context-menu-copy-full-name = Sao chép tên đầy đủ vào bộ nhớ tạm
-settings-context-menu-reveal = Hiện trong Freally
-settings-context-menu-send-to = Gửi tới Freally (đường dẫn)
+settings-context-menu-reveal = Hiện trong Freally Sourcerer
+settings-context-menu-send-to = Gửi tới Freally Sourcerer (đường dẫn)
 
 # §8.8 General → Fonts & Colors.
 settings-fc-font = Phông chữ
@@ -377,7 +377,7 @@ settings-locale-date-format = Định dạng ngày
 settings-locale-number-format = Định dạng số
 
 # §8.27 About.
-settings-about-version = Freally { $version }
+settings-about-version = Freally Sourcerer { $version }
 settings-about-license = Giấy phép
 settings-about-credits = Ghi công
 settings-about-notices = Thông báo mã nguồn mở
@@ -387,13 +387,13 @@ settings-about-notices = Thông báo mã nguồn mở
 # Wizard polish.
 wizard-aria-label = Trình hướng dẫn lần chạy đầu
 wizard-step-of-total = Bước { $step } trên { $total }
-wizard-roots-hint = Thêm các thư mục hoặc ổ đĩa bạn muốn Freally theo dõi. Bạn có thể thay đổi sau trong cài đặt Chỉ mục.
+wizard-roots-hint = Thêm các thư mục hoặc ổ đĩa bạn muốn Freally Sourcerer theo dõi. Bạn có thể thay đổi sau trong cài đặt Chỉ mục.
 wizard-browse = Duyệt…
 wizard-roots-placeholder = …hoặc dán một đường dẫn
 wizard-roots-add = Thêm
 wizard-roots-remove = Xóa
 wizard-roots-empty = Chưa cấu hình thư mục gốc nào.
-wizard-locale-hint = Freally có sẵn 18 ngôn ngữ. Bạn có thể chuyển sau.
+wizard-locale-hint = Freally Sourcerer có sẵn 18 ngôn ngữ. Bạn có thể chuyển sau.
 wizard-theme-hint = Hệ thống tuân theo cài đặt giao diện của hệ điều hành.
 wizard-back = Quay lại
 wizard-next = Tiếp
@@ -431,7 +431,7 @@ settings-tree-custom-lens = Tùy chỉnh
 settings-unsaved-changes = thay đổi chưa lưu
 
 # About dialog.
-about-dialog-title = Freally
+about-dialog-title = Freally Sourcerer
 about-copyright = Bản quyền © 2026 Mike Weaver. Bảo lưu mọi quyền.
 about-close = Đóng
 about-notices = Thông báo bên thứ ba
@@ -445,7 +445,7 @@ connect-ftp-password = Mật khẩu:
 connect-ftp-link-type = Loại liên kết:
 
 # UI panel.
-ui-hint = Giao diện, tích hợp khay / thanh menu, tìm kiếm khi đang gõ, mật độ hàng. Tương đương trực tiếp với voidtools-Everything cùng các bổ sung của Freally được đánh dấu (+).
+ui-hint = Giao diện, tích hợp khay / thanh menu, tìm kiếm khi đang gõ, mật độ hàng. Tương đương trực tiếp với voidtools-Everything cùng các bổ sung của Freally Sourcerer được đánh dấu (+).
 ui-section-theme = Giao diện
 ui-theme-system-default = Hệ thống (mặc định)
 ui-section-tray = Khay / Thanh menu
@@ -459,7 +459,7 @@ ui-underline-on-hover = Khi di chuột
 ui-underline-never = Không bao giờ
 
 # Home panel.
-home-hint = Mặc định được tải khi khởi chạy ứng dụng — mỗi danh sách thả xuống có thể giữ "Dùng giá trị gần nhất" hoặc ghim một giá trị cố định. Hiển thị ống kính / giới hạn kết quả là các bổ sung của Freally (+).
+home-hint = Mặc định được tải khi khởi chạy ứng dụng — mỗi danh sách thả xuống có thể giữ "Dùng giá trị gần nhất" hoặc ghim một giá trị cố định. Hiển thị ống kính / giới hạn kết quả là các bổ sung của Freally Sourcerer (+).
 home-section-match = Mặc định khớp
 home-section-search-sort = Mặc định tìm kiếm & sắp xếp
 home-search-placeholder = Để trống theo mặc định
@@ -530,7 +530,7 @@ folders-minute = Phút
 folders-hours = Giờ
 folders-id-label = ID thư mục (chỉ đọc)
 folders-select-prompt = Chọn một thư mục để cấu hình.
-folders-section-extras = Bổ sung của Freally (+)
+folders-section-extras = Bổ sung của Freally Sourcerer (+)
 folders-extras-note = Quét lại khi tiếp tục từ chế độ ngủ được bật mặc định trong bản dựng này; nút bật/tắt sẽ gia nhập các điều khiển cấp thư mục trong đợt hoàn thiện của Phase 13.
 
 # Volumes panel.
@@ -554,7 +554,7 @@ about-credits-repo = Kho lưu trữ dự án
 # --- Menu bar (PRD §8.28) — every label + submenu + status-bar hover hint ---
 
 # File menu.
-menu-file-hint = Chứa các lệnh để làm việc với Freally.
+menu-file-hint = Chứa các lệnh để làm việc với Freally Sourcerer.
 menu-file-new-window = Cửa sổ tìm kiếm mới
 menu-file-open-list = Mở danh sách tệp…
 menu-file-close-list = Đóng danh sách tệp
@@ -668,16 +668,16 @@ menu-tools-options = Tùy chọn…
 
 # Help menu.
 menu-help-hint = Chứa các lệnh trợ giúp.
-menu-help-help = Trợ giúp Freally
+menu-help-help = Trợ giúp Freally Sourcerer
 menu-help-search-syntax = Cú pháp tìm kiếm
 menu-help-regex-syntax = Cú pháp regex
 menu-help-audio-ref = Tham chiếu công cụ sửa đổi âm thanh
 menu-help-similarity-ref = Tham chiếu công cụ sửa đổi tương đồng
 menu-help-cli-options = Tùy chọn dòng lệnh
-menu-help-website = Trang web Freally
+menu-help-website = Trang web Freally Sourcerer
 menu-help-check-updates = Kiểm tra cập nhật…
 menu-help-sponsor = Tài trợ / Quyên góp
-menu-help-about = Giới thiệu về Freally…
+menu-help-about = Giới thiệu về Freally Sourcerer…
 
 # Result column headers (short forms used in the table header row).
 column-name = Tên
@@ -716,9 +716,9 @@ section-file-globs = Glob tệp
 section-file-list-settings = Cài đặt cho danh sách tệp đã chọn
 section-editor-format = Trình chỉnh sửa + Định dạng (E + +)
 section-api-server = Máy chủ API (E điều chỉnh)
-section-freally-extras = Bổ sung của Freally (+)
-section-freally-additions = Phần thêm của Freally (+)
-section-freally-extensions = Phần mở rộng của Freally (+)
+section-freally-extras = Bổ sung của Freally Sourcerer (+)
+section-freally-additions = Phần thêm của Freally Sourcerer (+)
+section-freally-extensions = Phần mở rộng của Freally Sourcerer (+)
 
 # Common option labels used across several Dropdowns.
 opt-use-last-value = Dùng giá trị gần nhất
@@ -908,7 +908,7 @@ health-advice-queue-saturated = Hàng đợi thay đổi của { $root } gần �
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = ngoại tuyến — { $name }
-results-offline-badge-title = Ổ đĩa chứa tệp này chưa được kết nối. Mục này lấy từ danh mục mà Freally lưu cho thiết bị đó.
+results-offline-badge-title = Ổ đĩa chứa tệp này chưa được kết nối. Mục này lấy từ danh mục mà Freally Sourcerer lưu cho thiết bị đó.
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo
 menu-edit-undo = Hoàn tác
@@ -988,16 +988,16 @@ sidebar-no-recent = Chưa có gì
 sidebar-clear-recent = Xóa
 menu-tools-permission-health = Tình trạng quyền truy cập…
 permissions-title = Tình trạng quyền truy cập
-permissions-all-clear = Mọi thứ bạn yêu cầu Freally lập chỉ mục đều đọc được.
+permissions-all-clear = Mọi thứ bạn yêu cầu Freally Sourcerer lập chỉ mục đều đọc được.
 permissions-summary = { $denied } thư mục không đọc được vì bị từ chối truy cập, và { $other } thất bại vì lý do khác. Các tệp bên trong không có trong chỉ mục và sẽ không xuất hiện trong kết quả.
 permissions-truncated = Còn { $dropped } mục nữa được đếm nhưng không liệt kê.
 permissions-how-to-fix = Cách khắc phục
 permissions-by-volume = Ở đâu
 permissions-group-counts = { $denied } bị từ chối · { $other } khác
-permissions-macos-granted = Freally đã có Quyền truy cập toàn bộ đĩa. Các thư mục dưới đây được bảo vệ bởi thứ khác — hãy kiểm tra chủ sở hữu và quyền của chúng.
-permissions-macos-steps = macOS bảo vệ các thư mục này cho đến khi bạn cấp Quyền truy cập toàn bộ đĩa. Mở Quyền riêng tư & Bảo mật → Truy cập toàn bộ đĩa, bật Freally, thoát rồi mở lại Freally và quét lại.
+permissions-macos-granted = Freally Sourcerer đã có Quyền truy cập toàn bộ đĩa. Các thư mục dưới đây được bảo vệ bởi thứ khác — hãy kiểm tra chủ sở hữu và quyền của chúng.
+permissions-macos-steps = macOS bảo vệ các thư mục này cho đến khi bạn cấp Quyền truy cập toàn bộ đĩa. Mở Quyền riêng tư & Bảo mật → Truy cập toàn bộ đĩa, bật Freally Sourcerer, thoát rồi mở lại Freally Sourcerer và quét lại.
 permissions-macos-open-settings = Mở cài đặt Truy cập toàn bộ đĩa
-permissions-macos-undetermined = Freally không xác định được liệu Quyền truy cập toàn bộ đĩa đã được cấp hay chưa, nên có thể đây không phải nguyên nhân.
+permissions-macos-undetermined = Freally Sourcerer không xác định được liệu Quyền truy cập toàn bộ đĩa đã được cấp hay chưa, nên có thể đây không phải nguyên nhân.
 permissions-linux-steps = Người dùng của bạn không đọc được các đường dẫn này. Hãy kiểm tra chủ sở hữu và chế độ của thư mục, hoặc gắn kết hệ thống tệp với quyền mà tài khoản của bạn có thể đi qua. Lập chỉ mục các đường dẫn toàn hệ thống có thể cần dịch vụ nền chạy với quyền nâng cao.
 permissions-windows-steps = Một quy tắc truy cập của Windows từ chối tài khoản của bạn. Mở Thuộc tính → Bảo mật của thư mục để xem quy tắc nào đang áp dụng, hoặc chạy dịch vụ lập chỉ mục dưới người dùng có quyền đọc.
 permissions-generic-steps = Hệ điều hành đã từ chối đọc các đường dẫn này. Hãy kiểm tra quyền của chúng.

@@ -54,7 +54,7 @@ quick-filter-document = مستند
 quick-filter-executable = ملف تنفيذي
 quick-filter-archive = أرشيف
 
-wizard-title = مرحبًا بك في Freally
+wizard-title = مرحبًا بك في Freally Sourcerer
 wizard-step-roots = اختر ما تريد فهرسته
 wizard-step-hotkey = اختر مفتاح اختصار عامًّا
 wizard-step-locale = اختر لغتك
@@ -105,7 +105,7 @@ settings-ui-run-bg = التشغيل في الخلفية
 settings-ui-show-tray = إظهار أيقونة شريط المهام / شريط القوائم
 settings-ui-single-click-tray = نقرة واحدة على شريط المهام / شريط القوائم
 settings-ui-new-window-from-tray = فتح نافذة جديدة من أيقونة شريط المهام
-settings-ui-new-window-on-launch = فتح نافذة جديدة عند تشغيل Freally
+settings-ui-new-window-on-launch = فتح نافذة جديدة عند تشغيل Freally Sourcerer
 settings-ui-search-as-you-type = البحث أثناء الكتابة
 settings-ui-select-on-mouse-click = تحديد البحث عند النقر بالفأرة
 settings-ui-focus-on-activate = التركيز على البحث عند التنشيط
@@ -193,8 +193,8 @@ settings-context-menu-explore-path = استكشاف المسار
 settings-context-menu-copy-name = نسخ الاسم إلى الحافظة
 settings-context-menu-copy-path = نسخ المسار إلى الحافظة
 settings-context-menu-copy-full-name = نسخ الاسم الكامل إلى الحافظة
-settings-context-menu-reveal = إظهار في Freally
-settings-context-menu-send-to = إرسال إلى Freally (المسار)
+settings-context-menu-reveal = إظهار في Freally Sourcerer
+settings-context-menu-send-to = إرسال إلى Freally Sourcerer (المسار)
 
 # §8.8 General → Fonts & Colors.
 settings-fc-font = الخط
@@ -377,7 +377,7 @@ settings-locale-date-format = تنسيق التاريخ
 settings-locale-number-format = تنسيق الأرقام
 
 # §8.27 About.
-settings-about-version = Freally { $version }
+settings-about-version = Freally Sourcerer { $version }
 settings-about-license = الترخيص
 settings-about-credits = شكر وتقدير
 settings-about-notices = إشعارات المصادر المفتوحة
@@ -387,13 +387,13 @@ settings-about-notices = إشعارات المصادر المفتوحة
 # Wizard polish.
 wizard-aria-label = معالج التشغيل الأول
 wizard-step-of-total = الخطوة { $step } من { $total }
-wizard-roots-hint = أضف المجلدات أو وحدات التخزين التي تريد أن يراقبها Freally. يمكنك تغيير ذلك لاحقًا من إعدادات الفهارس.
+wizard-roots-hint = أضف المجلدات أو وحدات التخزين التي تريد أن يراقبها Freally Sourcerer. يمكنك تغيير ذلك لاحقًا من إعدادات الفهارس.
 wizard-browse = استعراض…
 wizard-roots-placeholder = …أو الصق مسارًا
 wizard-roots-add = إضافة
 wizard-roots-remove = إزالة
 wizard-roots-empty = لم تُضبط أي جذور بعد.
-wizard-locale-hint = يتوفّر Freally بـ 18 لغة. يمكنك التبديل لاحقًا.
+wizard-locale-hint = يتوفّر Freally Sourcerer بـ 18 لغة. يمكنك التبديل لاحقًا.
 wizard-theme-hint = يتبع وضع النظام إعداد مظهر نظام التشغيل لديك.
 wizard-back = رجوع
 wizard-next = التالي
@@ -431,7 +431,7 @@ settings-tree-custom-lens = مخصّص
 settings-unsaved-changes = تغييرات غير محفوظة
 
 # About dialog.
-about-dialog-title = Freally
+about-dialog-title = Freally Sourcerer
 about-copyright = حقوق النشر © 2026 Mike Weaver. جميع الحقوق محفوظة.
 about-close = إغلاق
 about-notices = إشعارات الأطراف الثالثة
@@ -445,7 +445,7 @@ connect-ftp-password = كلمة المرور:
 connect-ftp-link-type = نوع الاتصال:
 
 # UI panel.
-ui-hint = السمة، تكامل شريط المهام / شريط القوائم، البحث أثناء الكتابة، كثافة الصفوف. تطابق مباشر مع voidtools-Everything إضافةً إلى إضافات Freally المميّزة بـ (+).
+ui-hint = السمة، تكامل شريط المهام / شريط القوائم، البحث أثناء الكتابة، كثافة الصفوف. تطابق مباشر مع voidtools-Everything إضافةً إلى إضافات Freally Sourcerer المميّزة بـ (+).
 ui-section-theme = السمة
 ui-theme-system-default = النظام (افتراضي)
 ui-section-tray = شريط المهام / شريط القوائم
@@ -459,7 +459,7 @@ ui-underline-on-hover = عند التمرير
 ui-underline-never = أبدًا
 
 # Home panel.
-home-hint = إعدادات افتراضية تُحمَّل عند تشغيل التطبيق — يمكن لكل قائمة منسدلة أن تلتزم بـ "استخدام آخر قيمة" أو تثبيت قيمة ثابتة. ظهور العدسات / حدود النتائج من إضافات Freally (+).
+home-hint = إعدادات افتراضية تُحمَّل عند تشغيل التطبيق — يمكن لكل قائمة منسدلة أن تلتزم بـ "استخدام آخر قيمة" أو تثبيت قيمة ثابتة. ظهور العدسات / حدود النتائج من إضافات Freally Sourcerer (+).
 home-section-match = إعدادات المطابقة الافتراضية
 home-section-search-sort = إعدادات البحث والترتيب الافتراضية
 home-search-placeholder = فارغ افتراضيًا
@@ -530,7 +530,7 @@ folders-minute = الدقيقة
 folders-hours = ساعات
 folders-id-label = معرّف المجلد (للقراءة فقط)
 folders-select-prompt = حدّد مجلدًا لتهيئته.
-folders-section-extras = إضافات Freally (+)
+folders-section-extras = إضافات Freally Sourcerer (+)
 folders-extras-note = إعادة الفحص عند الاستئناف من وضع السكون مفعّلة افتراضيًا في هذا الإصدار؛ سينضمّ المفتاح إلى عناصر التحكم على مستوى المجلد في تحسينات المرحلة 13.
 
 # Volumes panel.
@@ -554,7 +554,7 @@ about-credits-repo = مستودع المشروع
 # --- Menu bar (PRD §8.28) — every label + submenu + status-bar hover hint ---
 
 # File menu.
-menu-file-hint = يحتوي على أوامر للعمل مع Freally.
+menu-file-hint = يحتوي على أوامر للعمل مع Freally Sourcerer.
 menu-file-new-window = نافذة بحث جديدة
 menu-file-open-list = فتح قائمة ملفات…
 menu-file-close-list = إغلاق قائمة الملفات
@@ -668,16 +668,16 @@ menu-tools-options = الخيارات…
 
 # Help menu.
 menu-help-hint = يحتوي على أوامر المساعدة.
-menu-help-help = مساعدة Freally
+menu-help-help = مساعدة Freally Sourcerer
 menu-help-search-syntax = صيغة البحث
 menu-help-regex-syntax = صيغة التعبير النمطي
 menu-help-audio-ref = مرجع مُعدِّلات الصوت
 menu-help-similarity-ref = مرجع مُعدِّلات التشابه
 menu-help-cli-options = خيارات سطر الأوامر
-menu-help-website = موقع Freally
+menu-help-website = موقع Freally Sourcerer
 menu-help-check-updates = التحقّق من التحديثات…
 menu-help-sponsor = رعاية / تبرّع
-menu-help-about = حول Freally…
+menu-help-about = حول Freally Sourcerer…
 
 # Result column headers (short forms used in the table header row).
 column-name = الاسم
@@ -716,9 +716,9 @@ section-file-globs = أنماط الملفات
 section-file-list-settings = إعدادات قائمة الملفات المحدّدة
 section-editor-format = المحرّر + التنسيق (E + +)
 section-api-server = خادم API (E مُكيّف)
-section-freally-extras = إضافات Freally (+)
-section-freally-additions = إضافات Freally (+)
-section-freally-extensions = امتدادات Freally (+)
+section-freally-extras = إضافات Freally Sourcerer (+)
+section-freally-additions = إضافات Freally Sourcerer (+)
+section-freally-extensions = امتدادات Freally Sourcerer (+)
 
 # Common option labels used across several Dropdowns.
 opt-use-last-value = استخدام آخر قيمة
@@ -908,7 +908,7 @@ health-advice-queue-saturated = طابور التغييرات لـ { $root } ش�
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = غير متصل — { $name }
-results-offline-badge-title = محرك الأقراص الذي يوجد به هذا الملف غير متصل. جاء هذا الإدخال من فهرس Freally المحفوظ لذلك الجهاز.
+results-offline-badge-title = محرك الأقراص الذي يوجد به هذا الملف غير متصل. جاء هذا الإدخال من فهرس Freally Sourcerer المحفوظ لذلك الجهاز.
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo
 menu-edit-undo = تراجع
@@ -988,16 +988,16 @@ sidebar-no-recent = لا شيء بعد
 sidebar-clear-recent = مسح
 menu-tools-permission-health = حالة الأذونات…
 permissions-title = حالة الأذونات
-permissions-all-clear = كل ما طلبت من Freally فهرسته كان قابلًا للقراءة.
+permissions-all-clear = كل ما طلبت من Freally Sourcerer فهرسته كان قابلًا للقراءة.
 permissions-summary = تعذّرت قراءة { $denied } مجلدًا بسبب رفض الوصول، وأخفق { $other } لأسباب أخرى. الملفات داخلها ليست في الفهرس ولن تظهر في النتائج.
 permissions-truncated = وجرى إحصاء { $dropped } أخرى دون إدراجها.
 permissions-how-to-fix = كيفية الإصلاح
 permissions-by-volume = أين
 permissions-group-counts = { $denied } مرفوض · { $other } غير ذلك
-permissions-macos-granted = لدى Freally بالفعل وصول كامل إلى القرص. المجلدات أدناه محمية بشيء آخر — تحقّق من مالكها وأذوناتها.
-permissions-macos-steps = يحمي macOS هذه المجلدات حتى تمنح الوصول الكامل إلى القرص. افتح الخصوصية والأمان ← الوصول الكامل إلى القرص، فعّل Freally، ثم أغلق Freally وأعد فتحه وأعد الفحص.
+permissions-macos-granted = لدى Freally Sourcerer بالفعل وصول كامل إلى القرص. المجلدات أدناه محمية بشيء آخر — تحقّق من مالكها وأذوناتها.
+permissions-macos-steps = يحمي macOS هذه المجلدات حتى تمنح الوصول الكامل إلى القرص. افتح الخصوصية والأمان ← الوصول الكامل إلى القرص، فعّل Freally Sourcerer، ثم أغلق Freally Sourcerer وأعد فتحه وأعد الفحص.
 permissions-macos-open-settings = افتح إعدادات الوصول الكامل إلى القرص
-permissions-macos-undetermined = لم يستطع Freally تحديد ما إذا كان الوصول الكامل إلى القرص ممنوحًا بالفعل، لذا قد لا تكون هذه هي المشكلة.
+permissions-macos-undetermined = لم يستطع Freally Sourcerer تحديد ما إذا كان الوصول الكامل إلى القرص ممنوحًا بالفعل، لذا قد لا تكون هذه هي المشكلة.
 permissions-linux-steps = لا يستطيع مستخدمك قراءة هذه المسارات. تحقّق من مالك المجلد ووضعه، أو ركّب نظام الملفات بأذونات يستطيع حسابك اجتيازها. قد تتطلب فهرسة مسارات النظام تشغيل الخدمة بامتيازات مرتفعة.
 permissions-windows-steps = قاعدة وصول في Windows ترفض حسابك. افتح خصائص المجلد ← الأمان لمعرفة القاعدة المطبَّقة، أو شغّل خدمة الفهرسة بمستخدم يستطيع قراءتها.
 permissions-generic-steps = رفض نظام التشغيل قراءة هذه المسارات. تحقّق من أذوناتها.

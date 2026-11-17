@@ -54,7 +54,7 @@ quick-filter-document = Belge
 quick-filter-executable = Yürütülebilir
 quick-filter-archive = Arşiv
 
-wizard-title = Freally'a Hoş Geldiniz
+wizard-title = Freally Sourcerer'a Hoş Geldiniz
 wizard-step-roots = Dizine alınacakları seçin
 wizard-step-hotkey = Bir genel kısayol seçin
 wizard-step-locale = Dilinizi seçin
@@ -105,7 +105,7 @@ settings-ui-run-bg = Arka planda çalıştır
 settings-ui-show-tray = Tepsi / menü çubuğu simgesini göster
 settings-ui-single-click-tray = Tepsiye / menü çubuğuna tek tıklama
 settings-ui-new-window-from-tray = Tepsi simgesinden yeni pencere aç
-settings-ui-new-window-on-launch = Freally başlatılırken yeni pencere aç
+settings-ui-new-window-on-launch = Freally Sourcerer başlatılırken yeni pencere aç
 settings-ui-search-as-you-type = Yazarken ara
 settings-ui-select-on-mouse-click = Fare tıklamasında aramayı seç
 settings-ui-focus-on-activate = Etkinleştirildiğinde aramaya odaklan
@@ -193,8 +193,8 @@ settings-context-menu-explore-path = Yolu Keşfet
 settings-context-menu-copy-name = Adı Panoya Kopyala
 settings-context-menu-copy-path = Yolu Panoya Kopyala
 settings-context-menu-copy-full-name = Tam Adı Panoya Kopyala
-settings-context-menu-reveal = Freally'da Göster
-settings-context-menu-send-to = Freally'a Gönder (yol)
+settings-context-menu-reveal = Freally Sourcerer'da Göster
+settings-context-menu-send-to = Freally Sourcerer'a Gönder (yol)
 
 # §8.8 General → Fonts & Colors.
 settings-fc-font = Yazı Tipi
@@ -377,7 +377,7 @@ settings-locale-date-format = Tarih biçimi
 settings-locale-number-format = Sayı biçimi
 
 # §8.27 About.
-settings-about-version = Freally { $version }
+settings-about-version = Freally Sourcerer { $version }
 settings-about-license = Lisans
 settings-about-credits = Katkıda Bulunanlar
 settings-about-notices = Açık kaynak bildirimleri
@@ -387,13 +387,13 @@ settings-about-notices = Açık kaynak bildirimleri
 # Wizard polish.
 wizard-aria-label = İlk çalıştırma sihirbazı
 wizard-step-of-total = Adım { $step } / { $total }
-wizard-roots-hint = Freally'ın izlemesini istediğiniz klasörleri veya birimleri ekleyin. Bunu daha sonra Dizinler ayarlarından değiştirebilirsiniz.
+wizard-roots-hint = Freally Sourcerer'ın izlemesini istediğiniz klasörleri veya birimleri ekleyin. Bunu daha sonra Dizinler ayarlarından değiştirebilirsiniz.
 wizard-browse = Gözat…
 wizard-roots-placeholder = …veya bir yol yapıştırın
 wizard-roots-add = Ekle
 wizard-roots-remove = Kaldır
 wizard-roots-empty = Henüz yapılandırılmış kök yok.
-wizard-locale-hint = Freally 18 dilde sunulur. Daha sonra değiştirebilirsiniz.
+wizard-locale-hint = Freally Sourcerer 18 dilde sunulur. Daha sonra değiştirebilirsiniz.
 wizard-theme-hint = Sistem, işletim sisteminizin görünüm ayarını izler.
 wizard-back = Geri
 wizard-next = İleri
@@ -431,7 +431,7 @@ settings-tree-custom-lens = Özel
 settings-unsaved-changes = kaydedilmemiş değişiklikler
 
 # About dialog.
-about-dialog-title = Freally
+about-dialog-title = Freally Sourcerer
 about-copyright = Telif Hakkı © 2026 Mike Weaver. Tüm hakları saklıdır.
 about-close = Kapat
 about-notices = Üçüncü taraf bildirimleri
@@ -445,7 +445,7 @@ connect-ftp-password = Parola:
 connect-ftp-link-type = Bağlantı türü:
 
 # UI panel.
-ui-hint = Tema, tepsi / menü çubuğu tümleştirmesi, yazarken arama, satır yoğunluğu. Doğrudan voidtools-Everything denkliği artı (+) ile işaretlenmiş Freally eklentileri.
+ui-hint = Tema, tepsi / menü çubuğu tümleştirmesi, yazarken arama, satır yoğunluğu. Doğrudan voidtools-Everything denkliği artı (+) ile işaretlenmiş Freally Sourcerer eklentileri.
 ui-section-theme = Tema
 ui-theme-system-default = Sistem (varsayılan)
 ui-section-tray = Tepsi / Menü Çubuğu
@@ -459,7 +459,7 @@ ui-underline-on-hover = Üzerine gelince
 ui-underline-never = Asla
 
 # Home panel.
-home-hint = Uygulama başlangıcında yüklenen varsayılanlar — her açılır menü "Son değeri kullan" seçeneğinde kalabilir veya sabit bir değere sabitlenebilir. Mercek görünürlüğü / sonuç sınırları Freally eklentileridir (+).
+home-hint = Uygulama başlangıcında yüklenen varsayılanlar — her açılır menü "Son değeri kullan" seçeneğinde kalabilir veya sabit bir değere sabitlenebilir. Mercek görünürlüğü / sonuç sınırları Freally Sourcerer eklentileridir (+).
 home-section-match = Eşleştirme Varsayılanları
 home-section-search-sort = Arama ve Sıralama Varsayılanları
 home-search-placeholder = Varsayılan olarak boş
@@ -530,7 +530,7 @@ folders-minute = Dakika
 folders-hours = Saat
 folders-id-label = Klasör kimliği (salt okunur)
 folders-select-prompt = Yapılandırmak için bir klasör seçin.
-folders-section-extras = Freally Ekstraları (+)
+folders-section-extras = Freally Sourcerer Ekstraları (+)
 folders-extras-note = Uykudan devam ederken yeniden tarama bu sürümde varsayılan olarak etkindir; geçiş anahtarı, Faz 13'ün cilalama aşamasında klasör düzeyindeki denetimlere katılacaktır.
 
 # Volumes panel.
@@ -554,7 +554,7 @@ about-credits-repo = Proje deposu
 # --- Menu bar (PRD §8.28) — every label + submenu + status-bar hover hint ---
 
 # File menu.
-menu-file-hint = Freally ile çalışmaya yönelik komutları içerir.
+menu-file-hint = Freally Sourcerer ile çalışmaya yönelik komutları içerir.
 menu-file-new-window = Yeni Arama Penceresi
 menu-file-open-list = Dosya Listesi Aç…
 menu-file-close-list = Dosya Listesini Kapat
@@ -668,16 +668,16 @@ menu-tools-options = Seçenekler…
 
 # Help menu.
 menu-help-hint = Yardım komutlarını içerir.
-menu-help-help = Freally Yardımı
+menu-help-help = Freally Sourcerer Yardımı
 menu-help-search-syntax = Arama Söz Dizimi
 menu-help-regex-syntax = Düzenli İfade Söz Dizimi
 menu-help-audio-ref = Ses Değiştirici Başvurusu
 menu-help-similarity-ref = Benzerlik Değiştirici Başvurusu
 menu-help-cli-options = Komut Satırı Seçenekleri
-menu-help-website = Freally Web Sitesi
+menu-help-website = Freally Sourcerer Web Sitesi
 menu-help-check-updates = Güncellemeleri Denetle…
 menu-help-sponsor = Sponsor Ol / Bağış Yap
-menu-help-about = Freally Hakkında…
+menu-help-about = Freally Sourcerer Hakkında…
 
 # Result column headers (short forms used in the table header row).
 column-name = Ad
@@ -716,9 +716,9 @@ section-file-globs = Dosya glob'ları
 section-file-list-settings = Seçili dosya listesi için ayarlar
 section-editor-format = Düzenleyici + Biçim (E + +)
 section-api-server = API Sunucusu (E uyarlanmış)
-section-freally-extras = Freally Ekstraları (+)
-section-freally-additions = Freally Eklentileri (+)
-section-freally-extensions = Freally Uzantıları (+)
+section-freally-extras = Freally Sourcerer Ekstraları (+)
+section-freally-additions = Freally Sourcerer Eklentileri (+)
+section-freally-extensions = Freally Sourcerer Uzantıları (+)
 
 # Common option labels used across several Dropdowns.
 opt-use-last-value = Son değeri kullan
@@ -908,7 +908,7 @@ health-advice-queue-saturated = { $root } için değişiklik kuyruğu neredeyse 
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = çevrimdışı — { $name }
-results-offline-badge-title = Bu dosyanın bulunduğu sürücü bağlı değil. Kayıt, Freally'nin o aygıt için tuttuğu katalogdan geliyor.
+results-offline-badge-title = Bu dosyanın bulunduğu sürücü bağlı değil. Kayıt, Freally Sourcerer'ın o aygıt için tuttuğu katalogdan geliyor.
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo
 menu-edit-undo = Geri al
@@ -988,16 +988,16 @@ sidebar-no-recent = Henüz bir şey yok
 sidebar-clear-recent = Temizle
 menu-tools-permission-health = İzin durumu…
 permissions-title = İzin durumu
-permissions-all-clear = Freally'den dizinlemesini istediğiniz her şey okunabildi.
+permissions-all-clear = Freally Sourcerer'dan dizinlemesini istediğiniz her şey okunabildi.
 permissions-summary = Erişim reddedildiği için { $denied } klasör okunamadı, { $other } klasör ise başka nedenlerle başarısız oldu. İçlerindeki dosyalar dizinde değil ve sonuçlarda görünmeyecek.
 permissions-truncated = { $dropped } tanesi daha sayıldı ama listelenmedi.
 permissions-how-to-fix = Bu nasıl düzeltilir
 permissions-by-volume = Nerede
 permissions-group-counts = { $denied } reddedildi · { $other } diğer
-permissions-macos-granted = Freally'nin zaten Tam Disk Erişimi var. Aşağıdaki klasörler başka bir şey tarafından korunuyor — sahipliklerini ve izinlerini kontrol edin.
-permissions-macos-steps = Tam Disk Erişimi vermediğiniz sürece macOS bu klasörleri korur. Gizlilik ve Güvenlik → Tam Disk Erişimi'ni açın, Freally'yi etkinleştirin, Freally'den çıkıp yeniden açın ve yeniden tarayın.
+permissions-macos-granted = Freally Sourcerer'ın zaten Tam Disk Erişimi var. Aşağıdaki klasörler başka bir şey tarafından korunuyor — sahipliklerini ve izinlerini kontrol edin.
+permissions-macos-steps = Tam Disk Erişimi vermediğiniz sürece macOS bu klasörleri korur. Gizlilik ve Güvenlik → Tam Disk Erişimi'ni açın, Freally Sourcerer'ı etkinleştirin, Freally Sourcerer'dan çıkıp yeniden açın ve yeniden tarayın.
 permissions-macos-open-settings = Tam Disk Erişimi ayarlarını aç
-permissions-macos-undetermined = Freally, Tam Disk Erişimi'nin zaten verilip verilmediğini belirleyemedi; sorun bu olmayabilir.
+permissions-macos-undetermined = Freally Sourcerer, Tam Disk Erişimi'nin zaten verilip verilmediğini belirleyemedi; sorun bu olmayabilir.
 permissions-linux-steps = Kullanıcınız bu yolları okuyamıyor. Klasörün sahibini ve modunu kontrol edin ya da dosya sistemini hesabınızın geçebileceği izinlerle bağlayın. Sistem genelindeki yolları dizinlemek, arka plan hizmetinin yükseltilmiş ayrıcalıklarla çalışmasını gerektirebilir.
 permissions-windows-steps = Bir Windows erişim kuralı hesabınızı reddediyor. Hangi kuralın geçerli olduğunu görmek için klasörün Özellikler → Güvenlik bölümünü açın ya da dizin hizmetini okuyabilen bir kullanıcı olarak çalıştırın.
 permissions-generic-steps = İşletim sistemi bu yolları okumayı reddetti. İzinlerini kontrol edin.

@@ -510,7 +510,7 @@ pub fn run() {
             commands::icons::icon_for_ext,
         ]))
         .run(tauri::generate_context!())
-        .expect("error while running Freally");
+        .expect("error while running Freally Sourcerer");
 }
 
 /// Whether the app leg keeps `what` from leaving the window: in the build the

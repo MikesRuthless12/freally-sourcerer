@@ -81,7 +81,7 @@ pub fn menu_bar() -> Vec<RootSpec> {
     vec![
         RootSpec {
             label: "File",
-            hint: "Contains commands for working with Freally.",
+            hint: "Contains commands for working with Freally Sourcerer.",
             children: vec![
                 item_a("file.new_window", "New Search Window", "Ctrl+N"),
                 item_a("file.open_file_list", "Open File List…", "Ctrl+O"),
@@ -286,7 +286,7 @@ pub fn menu_bar() -> Vec<RootSpec> {
             label: "Help",
             hint: "Contains help commands.",
             children: vec![
-                item_a("help.help", "Freally Help", "F1"),
+                item_a("help.help", "Freally Sourcerer Help", "F1"),
                 item("help.search_syntax", "Search Syntax"),
                 item("help.regex_syntax", "Regex Syntax"),
                 item("help.audio_modifier_reference", "Audio Modifier Reference"),
@@ -295,11 +295,11 @@ pub fn menu_bar() -> Vec<RootSpec> {
                     "Similarity Modifier Reference",
                 ),
                 item("help.command_line_options", "Command Line Options"),
-                item("help.website", "Freally Website"),
+                item("help.website", "Freally Sourcerer Website"),
                 item("help.check_for_updates", "Check for Updates…"),
                 item("help.sponsor", "Sponsor / Donate"),
                 sep(),
-                item_a("help.about", "About Freally…", "Ctrl+F1"),
+                item_a("help.about", "About Freally Sourcerer…", "Ctrl+F1"),
             ],
         },
     ]

@@ -35,9 +35,9 @@ use windows::Win32::System::Services::{
 use windows::core::PCWSTR;
 
 const SERVICE_NAME: &str = "Freally-Indexd";
-const SERVICE_DISPLAY_NAME: &str = "Freally Indexer";
+const SERVICE_DISPLAY_NAME: &str = "Freally Sourcerer Indexer";
 const SERVICE_DESCRIPTION: &str =
-    "Maintains the Freally realtime file index by subscribing to NTFS USN journals.";
+    "Maintains the Freally Sourcerer realtime file index by subscribing to NTFS USN journals.";
 
 /// Installs the service. Idempotent over the typical failure modes — if a
 /// previous run left a registration behind, the user runs `uninstall` first.

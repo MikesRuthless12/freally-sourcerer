@@ -132,7 +132,7 @@
 </Section>
 
 <Section title={t("section-privacy")}>
-  <p class="muted">There is <strong>no telemetry and no analytics</strong> in Freally, and no
+  <p class="muted">There is <strong>no telemetry and no analytics</strong> in Freally Sourcerer, and no
   toggle for them, per PRD §8.23 — nothing about your searches, files, or usage is collected
   or transmitted, ever.</p>
   <p class="muted">{t("settings-privacy-reports")}</p>

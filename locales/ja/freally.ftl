@@ -54,7 +54,7 @@ quick-filter-document = ドキュメント
 quick-filter-executable = 実行ファイル
 quick-filter-archive = アーカイブ
 
-wizard-title = Freally へようこそ
+wizard-title = Freally Sourcerer へようこそ
 wizard-step-roots = インデックス対象を選択
 wizard-step-hotkey = グローバルホットキーを選択
 wizard-step-locale = 言語を選択
@@ -105,7 +105,7 @@ settings-ui-run-bg = バックグラウンドで実行
 settings-ui-show-tray = トレイ／メニューバーアイコンを表示
 settings-ui-single-click-tray = トレイ／メニューバーをシングルクリック
 settings-ui-new-window-from-tray = トレイアイコンから新しいウィンドウを開く
-settings-ui-new-window-on-launch = Freally の起動時に新しいウィンドウを開く
+settings-ui-new-window-on-launch = Freally Sourcerer の起動時に新しいウィンドウを開く
 settings-ui-search-as-you-type = 入力に合わせて検索
 settings-ui-select-on-mouse-click = マウスクリックで検索文字列を選択
 settings-ui-focus-on-activate = アクティブ化時に検索にフォーカス
@@ -193,8 +193,8 @@ settings-context-menu-explore-path = パスをエクスプローラーで開く
 settings-context-menu-copy-name = 名前をクリップボードにコピー
 settings-context-menu-copy-path = パスをクリップボードにコピー
 settings-context-menu-copy-full-name = フルネームをクリップボードにコピー
-settings-context-menu-reveal = Freally で表示
-settings-context-menu-send-to = Freally に送る（パス）
+settings-context-menu-reveal = Freally Sourcerer で表示
+settings-context-menu-send-to = Freally Sourcerer に送る（パス）
 
 # §8.8 General → Fonts & Colors.
 settings-fc-font = フォント
@@ -377,7 +377,7 @@ settings-locale-date-format = 日付の形式
 settings-locale-number-format = 数値の形式
 
 # §8.27 About.
-settings-about-version = Freally { $version }
+settings-about-version = Freally Sourcerer { $version }
 settings-about-license = ライセンス
 settings-about-credits = クレジット
 settings-about-notices = オープンソースの告知
@@ -387,13 +387,13 @@ settings-about-notices = オープンソースの告知
 # Wizard polish.
 wizard-aria-label = 初回起動ウィザード
 wizard-step-of-total = ステップ { $step } / { $total }
-wizard-roots-hint = Freally に監視させるフォルダーやボリュームを追加します。これは後で「インデックス」設定から変更できます。
+wizard-roots-hint = Freally Sourcerer に監視させるフォルダーやボリュームを追加します。これは後で「インデックス」設定から変更できます。
 wizard-browse = 参照…
 wizard-roots-placeholder = …またはパスを貼り付け
 wizard-roots-add = 追加
 wizard-roots-remove = 削除
 wizard-roots-empty = ルートはまだ設定されていません。
-wizard-locale-hint = Freally は 18 言語に対応しています。後で切り替えられます。
+wizard-locale-hint = Freally Sourcerer は 18 言語に対応しています。後で切り替えられます。
 wizard-theme-hint = システムは OS の外観設定に従います。
 wizard-back = 戻る
 wizard-next = 次へ
@@ -431,7 +431,7 @@ settings-tree-custom-lens = カスタム
 settings-unsaved-changes = 未保存の変更
 
 # About dialog.
-about-dialog-title = Freally
+about-dialog-title = Freally Sourcerer
 about-copyright = Copyright © 2026 Mike Weaver. All rights reserved.
 about-close = 閉じる
 about-notices = サードパーティの通知
@@ -445,7 +445,7 @@ connect-ftp-password = パスワード:
 connect-ftp-link-type = 接続タイプ:
 
 # UI panel.
-ui-hint = テーマ、トレイ／メニューバー統合、入力に合わせた検索、行の表示密度。voidtools-Everything と直接同等の機能に加え、(+) 印の Freally 独自機能を含みます。
+ui-hint = テーマ、トレイ／メニューバー統合、入力に合わせた検索、行の表示密度。voidtools-Everything と直接同等の機能に加え、(+) 印の Freally Sourcerer 独自機能を含みます。
 ui-section-theme = テーマ
 ui-theme-system-default = システム（既定）
 ui-section-tray = トレイ／メニューバー
@@ -459,7 +459,7 @@ ui-underline-on-hover = ホバー時
 ui-underline-never = しない
 
 # Home panel.
-home-hint = アプリ起動時に読み込まれる既定値です。各ドロップダウンは「最後の値を使用」のままにすることも、固定値を指定することもできます。レンズの表示状態／結果上限は Freally 独自の機能です (+)。
+home-hint = アプリ起動時に読み込まれる既定値です。各ドロップダウンは「最後の値を使用」のままにすることも、固定値を指定することもできます。レンズの表示状態／結果上限は Freally Sourcerer 独自の機能です (+)。
 home-section-match = 一致の既定値
 home-section-search-sort = 検索と並べ替えの既定値
 home-search-placeholder = 既定では空
@@ -530,7 +530,7 @@ folders-minute = 分
 folders-hours = 時間
 folders-id-label = フォルダー ID（読み取り専用）
 folders-select-prompt = 設定するフォルダーを選択してください。
-folders-section-extras = Freally 独自機能 (+)
+folders-section-extras = Freally Sourcerer 独自機能 (+)
 folders-extras-note = スリープからの復帰時の再スキャンは、このビルドでは既定で有効です。このトグルは Phase 13 の調整でフォルダーレベルのコントロールに加わります。
 
 # Volumes panel.
@@ -554,7 +554,7 @@ about-credits-repo = プロジェクトリポジトリ
 # --- Menu bar (PRD §8.28) — every label + submenu + status-bar hover hint ---
 
 # File menu.
-menu-file-hint = Freally を操作するためのコマンドが含まれます。
+menu-file-hint = Freally Sourcerer を操作するためのコマンドが含まれます。
 menu-file-new-window = 新しい検索ウィンドウ
 menu-file-open-list = ファイルリストを開く…
 menu-file-close-list = ファイルリストを閉じる
@@ -668,16 +668,16 @@ menu-tools-options = オプション…
 
 # Help menu.
 menu-help-hint = ヘルプのコマンドが含まれます。
-menu-help-help = Freally ヘルプ
+menu-help-help = Freally Sourcerer ヘルプ
 menu-help-search-syntax = 検索構文
 menu-help-regex-syntax = 正規表現の構文
 menu-help-audio-ref = オーディオ修飾子リファレンス
 menu-help-similarity-ref = 類似度修飾子リファレンス
 menu-help-cli-options = コマンドラインオプション
-menu-help-website = Freally ウェブサイト
+menu-help-website = Freally Sourcerer ウェブサイト
 menu-help-check-updates = 更新を確認…
 menu-help-sponsor = スポンサー／寄付
-menu-help-about = Freally について…
+menu-help-about = Freally Sourcerer について…
 
 # Result column headers (short forms used in the table header row).
 column-name = 名前
@@ -716,9 +716,9 @@ section-file-globs = ファイルの glob
 section-file-list-settings = 選択したファイルリストの設定
 section-editor-format = エディター＋形式 (E + +)
 section-api-server = API サーバー（E を改変）
-section-freally-extras = Freally 独自機能 (+)
-section-freally-additions = Freally 追加機能 (+)
-section-freally-extensions = Freally 拡張機能 (+)
+section-freally-extras = Freally Sourcerer 独自機能 (+)
+section-freally-additions = Freally Sourcerer 追加機能 (+)
+section-freally-extensions = Freally Sourcerer 拡張機能 (+)
 
 # Common option labels used across several Dropdowns.
 opt-use-last-value = 最後の値を使用
@@ -908,7 +908,7 @@ health-advice-queue-saturated = { $root } の変更キューがほぼ満杯で�
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = オフライン — { $name }
-results-offline-badge-title = このファイルがあるドライブは接続されていません。この項目は Freally が保持しているそのデバイスのカタログによるものです。
+results-offline-badge-title = このファイルがあるドライブは接続されていません。この項目は Freally Sourcerer が保持しているそのデバイスのカタログによるものです。
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo
 menu-edit-undo = 元に戻す
@@ -994,8 +994,8 @@ permissions-truncated = ほかに { $dropped } 件を数えましたが、一覧
 permissions-how-to-fix = 対処方法
 permissions-by-volume = 場所
 permissions-group-counts = 拒否 { $denied } 件 · その他 { $other } 件
-permissions-macos-granted = Freally にはすでにフルディスクアクセスがあります。以下のフォルダーは別の仕組みで保護されています。所有者とアクセス権を確認してください。
-permissions-macos-steps = フルディスクアクセスを許可するまで、macOS はこれらのフォルダーを保護します。「プライバシーとセキュリティ」→「フルディスクアクセス」を開いて Freally をオンにし、Freally を終了して開き直してから再スキャンしてください。
+permissions-macos-granted = Freally Sourcerer にはすでにフルディスクアクセスがあります。以下のフォルダーは別の仕組みで保護されています。所有者とアクセス権を確認してください。
+permissions-macos-steps = フルディスクアクセスを許可するまで、macOS はこれらのフォルダーを保護します。「プライバシーとセキュリティ」→「フルディスクアクセス」を開いて Freally Sourcerer をオンにし、Freally Sourcerer を終了して開き直してから再スキャンしてください。
 permissions-macos-open-settings = フルディスクアクセスの設定を開く
 permissions-macos-undetermined = フルディスクアクセスがすでに許可されているかを判定できませんでした。原因は別かもしれません。
 permissions-linux-steps = お使いのユーザーではこれらのパスを読み取れません。フォルダーの所有者とモードを確認するか、アカウントが辿れる権限でファイルシステムをマウントしてください。システム全体のパスをインデックスするには、デーモンを昇格した権限で実行する必要がある場合があります。

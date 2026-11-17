@@ -54,7 +54,7 @@ export const MENU_BAR: MenuRoot[] = [
   {
     label: "File",
     l10n: "menu-file",
-    hint: "Contains commands for working with Freally.",
+    hint: "Contains commands for working with Freally Sourcerer.",
     hintL10n: "menu-file-hint",
     children: [
       { kind: "item", id: "file.new_window", label: "New Search Window", l10n: "menu-file-new-window", accelerator: "Ctrl+N" },
@@ -283,17 +283,17 @@ export const MENU_BAR: MenuRoot[] = [
     hint: "Contains help commands.",
     hintL10n: "menu-help-hint",
     children: [
-      { kind: "item", id: "help.help", label: "Freally Help", l10n: "menu-help-help", accelerator: "F1" },
+      { kind: "item", id: "help.help", label: "Freally Sourcerer Help", l10n: "menu-help-help", accelerator: "F1" },
       { kind: "item", id: "help.search_syntax", label: "Search Syntax", l10n: "menu-help-search-syntax" },
       { kind: "item", id: "help.regex_syntax", label: "Regex Syntax", l10n: "menu-help-regex-syntax" },
       { kind: "item", id: "help.audio_modifier_reference", label: "Audio Modifier Reference", l10n: "menu-help-audio-ref" },
       { kind: "item", id: "help.similarity_modifier_reference", label: "Similarity Modifier Reference", l10n: "menu-help-similarity-ref" },
       { kind: "item", id: "help.command_line_options", label: "Command Line Options", l10n: "menu-help-cli-options" },
-      { kind: "item", id: "help.website", label: "Freally Website", l10n: "menu-help-website" },
+      { kind: "item", id: "help.website", label: "Freally Sourcerer Website", l10n: "menu-help-website" },
       { kind: "item", id: "help.check_for_updates", label: "Check for Updates…", l10n: "menu-help-check-updates" },
       { kind: "item", id: "help.sponsor", label: "Sponsor / Donate", l10n: "menu-help-sponsor" },
       { kind: "separator" },
-      { kind: "item", id: "help.about", label: "About Freally…", l10n: "menu-help-about", accelerator: "Ctrl+F1" }
+      { kind: "item", id: "help.about", label: "About Freally Sourcerer…", l10n: "menu-help-about", accelerator: "Ctrl+F1" }
     ]
   }
 ];

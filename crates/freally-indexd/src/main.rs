@@ -29,7 +29,11 @@ mod systemd;
 mod windows_service;
 
 #[derive(Debug, Parser)]
-#[command(name = "freally-indexd", about = "Freally indexer daemon", version)]
+#[command(
+    name = "freally-indexd",
+    about = "Freally Sourcerer indexer daemon",
+    version
+)]
 struct Cli {
     /// SRC-M17 — keep the index, config and logs in a `Data/` folder
     /// beside this binary, and refuse to register anything with the OS.

@@ -1,4 +1,4 @@
-# Changelog — Freally
+# Changelog — Freally Sourcerer
 
 All notable changes documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [SemVer](https://semver.org).
 
@@ -23,6 +23,11 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
   gone from its security policy. On its own, Sourcerer goes online only to
   ask whether there is a newer version, as its website says, and every
   build now checks that this stays true.
+- **[all platforms]** **The app calls itself Freally Sourcerer everywhere.**
+  The Help menu, About, the welcome wizard, Options, the macOS app menu and
+  the installer's description said only "Freally", in all 18 languages.
+  The indexer's Windows service is listed as "Freally Sourcerer Indexer"
+  once it is next installed. The `freally` command keeps its name.
 
 ### Fixed
 

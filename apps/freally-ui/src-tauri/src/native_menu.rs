@@ -22,16 +22,16 @@ pub fn build_app_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> 
 
     // macOS-required app menu (Freally → About / Preferences / Hide / Quit).
     if cfg!(target_os = "macos") {
-        let about = MenuItemBuilder::with_id("help.about", "About Freally").build(app)?;
+        let about = MenuItemBuilder::with_id("help.about", "About Freally Sourcerer").build(app)?;
         let prefs = MenuItemBuilder::with_id("tools.options", "Preferences…")
             .accelerator("CmdOrCtrl+,")
             .build(app)?;
-        let quit = MenuItemBuilder::with_id("file.exit", "Quit Freally")
+        let quit = MenuItemBuilder::with_id("file.exit", "Quit Freally Sourcerer")
             .accelerator("CmdOrCtrl+Q")
             .build(app)?;
         let sep1 = PredefinedMenuItem::separator(app)?;
         let sep2 = PredefinedMenuItem::separator(app)?;
-        let app_menu = SubmenuBuilder::new(app, "Freally")
+        let app_menu = SubmenuBuilder::new(app, "Freally Sourcerer")
             .item(&about)
             .item(&sep1)
             .item(&prefs)

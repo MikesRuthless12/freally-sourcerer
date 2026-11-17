@@ -54,7 +54,7 @@ quick-filter-document = दस्तावेज़
 quick-filter-executable = एक्ज़ीक्यूटेबल
 quick-filter-archive = संग्रह
 
-wizard-title = Freally में आपका स्वागत है
+wizard-title = Freally Sourcerer में आपका स्वागत है
 wizard-step-roots = चुनें कि क्या अनुक्रमित करना है
 wizard-step-hotkey = एक ग्लोबल हॉटकी चुनें
 wizard-step-locale = अपनी भाषा चुनें
@@ -105,7 +105,7 @@ settings-ui-run-bg = पृष्ठभूमि में चलाएँ
 settings-ui-show-tray = ट्रे / मेनू-बार आइकन दिखाएँ
 settings-ui-single-click-tray = ट्रे / मेनू बार पर सिंगल क्लिक
 settings-ui-new-window-from-tray = ट्रे आइकन से नई विंडो खोलें
-settings-ui-new-window-on-launch = Freally लॉन्च करते समय नई विंडो खोलें
+settings-ui-new-window-on-launch = Freally Sourcerer लॉन्च करते समय नई विंडो खोलें
 settings-ui-search-as-you-type = टाइप करते ही खोजें
 settings-ui-select-on-mouse-click = माउस क्लिक पर खोज चुनें
 settings-ui-focus-on-activate = सक्रिय करने पर खोज पर फ़ोकस करें
@@ -193,8 +193,8 @@ settings-context-menu-explore-path = पथ एक्सप्लोर कर�
 settings-context-menu-copy-name = नाम क्लिपबोर्ड पर कॉपी करें
 settings-context-menu-copy-path = पथ क्लिपबोर्ड पर कॉपी करें
 settings-context-menu-copy-full-name = पूरा नाम क्लिपबोर्ड पर कॉपी करें
-settings-context-menu-reveal = Freally में दिखाएँ
-settings-context-menu-send-to = Freally को भेजें (पथ)
+settings-context-menu-reveal = Freally Sourcerer में दिखाएँ
+settings-context-menu-send-to = Freally Sourcerer को भेजें (पथ)
 
 # §8.8 General → Fonts & Colors.
 settings-fc-font = फ़ॉन्ट
@@ -377,7 +377,7 @@ settings-locale-date-format = तिथि प्रारूप
 settings-locale-number-format = संख्या प्रारूप
 
 # §8.27 About.
-settings-about-version = Freally { $version }
+settings-about-version = Freally Sourcerer { $version }
 settings-about-license = लाइसेंस
 settings-about-credits = श्रेय
 settings-about-notices = ओपन-सोर्स सूचनाएँ
@@ -387,13 +387,13 @@ settings-about-notices = ओपन-सोर्स सूचनाएँ
 # Wizard polish.
 wizard-aria-label = प्रथम-रन विज़ार्ड
 wizard-step-of-total = चरण { $step } / { $total }
-wizard-roots-hint = वे फ़ोल्डर या वॉल्यूम जोड़ें जिन्हें आप Freally से देखना चाहते हैं। आप इसे बाद में अनुक्रमणिका सेटिंग से बदल सकते हैं।
+wizard-roots-hint = वे फ़ोल्डर या वॉल्यूम जोड़ें जिन्हें आप Freally Sourcerer से देखना चाहते हैं। आप इसे बाद में अनुक्रमणिका सेटिंग से बदल सकते हैं।
 wizard-browse = ब्राउज़ करें…
 wizard-roots-placeholder = …या कोई पथ चिपकाएँ
 wizard-roots-add = जोड़ें
 wizard-roots-remove = हटाएँ
 wizard-roots-empty = अभी तक कोई रूट कॉन्फ़िगर नहीं किया गया।
-wizard-locale-hint = Freally 18 भाषाओं में उपलब्ध है। आप बाद में बदल सकते हैं।
+wizard-locale-hint = Freally Sourcerer 18 भाषाओं में उपलब्ध है। आप बाद में बदल सकते हैं।
 wizard-theme-hint = सिस्टम आपके OS स्वरूप सेटिंग का अनुसरण करता है।
 wizard-back = पीछे
 wizard-next = आगे
@@ -431,7 +431,7 @@ settings-tree-custom-lens = कस्टम
 settings-unsaved-changes = असहेजे गए परिवर्तन
 
 # About dialog.
-about-dialog-title = Freally
+about-dialog-title = Freally Sourcerer
 about-copyright = Copyright © 2026 Mike Weaver. All rights reserved.
 about-close = बंद करें
 about-notices = तृतीय-पक्ष सूचनाएँ
@@ -445,7 +445,7 @@ connect-ftp-password = पासवर्ड:
 connect-ftp-link-type = लिंक प्रकार:
 
 # UI panel.
-ui-hint = थीम, ट्रे / मेनू-बार एकीकरण, टाइप करते ही खोज, पंक्ति घनत्व। प्रत्यक्ष voidtools-Everything समानता के साथ (+) से चिह्नित Freally अतिरिक्त सुविधाएँ।
+ui-hint = थीम, ट्रे / मेनू-बार एकीकरण, टाइप करते ही खोज, पंक्ति घनत्व। प्रत्यक्ष voidtools-Everything समानता के साथ (+) से चिह्नित Freally Sourcerer अतिरिक्त सुविधाएँ।
 ui-section-theme = थीम
 ui-theme-system-default = सिस्टम (डिफ़ॉल्ट)
 ui-section-tray = ट्रे / मेनू बार
@@ -459,7 +459,7 @@ ui-underline-on-hover = होवर पर
 ui-underline-never = कभी नहीं
 
 # Home panel.
-home-hint = ऐप लॉन्च पर लोड किए गए डिफ़ॉल्ट — हर ड्रॉपडाउन "अंतिम मान उपयोग करें" पर टिक सकता है या कोई स्थिर मान पिन कर सकता है। लेंस दृश्यता / परिणाम सीमाएँ Freally अतिरिक्त सुविधाएँ हैं (+)।
+home-hint = ऐप लॉन्च पर लोड किए गए डिफ़ॉल्ट — हर ड्रॉपडाउन "अंतिम मान उपयोग करें" पर टिक सकता है या कोई स्थिर मान पिन कर सकता है। लेंस दृश्यता / परिणाम सीमाएँ Freally Sourcerer अतिरिक्त सुविधाएँ हैं (+)।
 home-section-match = मिलान डिफ़ॉल्ट
 home-section-search-sort = खोज और क्रमबद्धन डिफ़ॉल्ट
 home-search-placeholder = डिफ़ॉल्ट रूप से खाली
@@ -530,7 +530,7 @@ folders-minute = मिनट
 folders-hours = घंटे
 folders-id-label = फ़ोल्डर ID (केवल-पठन)
 folders-select-prompt = कॉन्फ़िगर करने के लिए कोई फ़ोल्डर चुनें।
-folders-section-extras = Freally अतिरिक्त (+)
+folders-section-extras = Freally Sourcerer अतिरिक्त (+)
 folders-extras-note = इस बिल्ड में नींद से जागने पर पुनः स्कैन डिफ़ॉल्ट रूप से सक्षम है; यह टॉगल Phase 13 के पॉलिश पास में फ़ोल्डर-स्तरीय नियंत्रणों के साथ जुड़ेगा।
 
 # Volumes panel.
@@ -554,7 +554,7 @@ about-credits-repo = प्रोजेक्ट रिपॉज़िटरी
 # --- Menu bar (PRD §8.28) — every label + submenu + status-bar hover hint ---
 
 # File menu.
-menu-file-hint = Freally के साथ काम करने के कमांड शामिल हैं।
+menu-file-hint = Freally Sourcerer के साथ काम करने के कमांड शामिल हैं।
 menu-file-new-window = नई खोज विंडो
 menu-file-open-list = फ़ाइल सूची खोलें…
 menu-file-close-list = फ़ाइल सूची बंद करें
@@ -668,16 +668,16 @@ menu-tools-options = विकल्प…
 
 # Help menu.
 menu-help-hint = सहायता कमांड शामिल हैं।
-menu-help-help = Freally सहायता
+menu-help-help = Freally Sourcerer सहायता
 menu-help-search-syntax = खोज सिंटैक्स
 menu-help-regex-syntax = regex सिंटैक्स
 menu-help-audio-ref = ऑडियो मॉडिफ़ायर संदर्भ
 menu-help-similarity-ref = समानता मॉडिफ़ायर संदर्भ
 menu-help-cli-options = कमांड लाइन विकल्प
-menu-help-website = Freally वेबसाइट
+menu-help-website = Freally Sourcerer वेबसाइट
 menu-help-check-updates = अपडेट जाँचें…
 menu-help-sponsor = प्रायोजन / दान करें
-menu-help-about = Freally के बारे में…
+menu-help-about = Freally Sourcerer के बारे में…
 
 # Result column headers (short forms used in the table header row).
 column-name = नाम
@@ -716,9 +716,9 @@ section-file-globs = फ़ाइल glob
 section-file-list-settings = चयनित फ़ाइल सूची के लिए सेटिंग
 section-editor-format = संपादक + प्रारूप (E + +)
 section-api-server = API सर्वर (E अनुकूलित)
-section-freally-extras = Freally अतिरिक्त (+)
-section-freally-additions = Freally अतिरिक्त सुविधाएँ (+)
-section-freally-extensions = Freally एक्सटेंशन (+)
+section-freally-extras = Freally Sourcerer अतिरिक्त (+)
+section-freally-additions = Freally Sourcerer अतिरिक्त सुविधाएँ (+)
+section-freally-extensions = Freally Sourcerer एक्सटेंशन (+)
 
 # Common option labels used across several Dropdowns.
 opt-use-last-value = अंतिम मान उपयोग करें
@@ -908,7 +908,7 @@ health-advice-queue-saturated = { $root } की परिवर्तन-कत
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = ऑफ़लाइन — { $name }
-results-offline-badge-title = इस फ़ाइल वाली ड्राइव कनेक्ट नहीं है। यह प्रविष्टि उस डिवाइस के लिए Freally के कैटलॉग से आई है।
+results-offline-badge-title = इस फ़ाइल वाली ड्राइव कनेक्ट नहीं है। यह प्रविष्टि उस डिवाइस के लिए Freally Sourcerer के कैटलॉग से आई है।
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo
 menu-edit-undo = पूर्ववत करें
@@ -988,16 +988,16 @@ sidebar-no-recent = अभी कुछ नहीं
 sidebar-clear-recent = साफ़ करें
 menu-tools-permission-health = अनुमति स्थिति…
 permissions-title = अनुमति स्थिति
-permissions-all-clear = आपने Freally से जो कुछ अनुक्रमित करने को कहा, वह सब पढ़ा जा सका।
+permissions-all-clear = आपने Freally Sourcerer से जो कुछ अनुक्रमित करने को कहा, वह सब पढ़ा जा सका।
 permissions-summary = पहुँच अस्वीकृत होने के कारण { $denied } फ़ोल्डर नहीं पढ़े जा सके, और { $other } अन्य कारणों से विफल रहे। उनके भीतर की फ़ाइलें अनुक्रमणिका में नहीं हैं और परिणामों में नहीं दिखेंगी।
 permissions-truncated = { $dropped } और गिने गए, पर सूचीबद्ध नहीं किए गए।
 permissions-how-to-fix = इसे कैसे ठीक करें
 permissions-by-volume = कहाँ
 permissions-group-counts = { $denied } अस्वीकृत · { $other } अन्य
-permissions-macos-granted = Freally के पास पहले से पूर्ण डिस्क पहुँच है। नीचे दिए फ़ोल्डर किसी और चीज़ से सुरक्षित हैं — उनका स्वामी और अनुमतियाँ जाँचें।
-permissions-macos-steps = जब तक आप पूर्ण डिस्क पहुँच नहीं देते, macOS इन फ़ोल्डरों की रक्षा करता है। गोपनीयता और सुरक्षा → पूर्ण डिस्क पहुँच खोलें, Freally चालू करें, फिर Freally बंद करके दोबारा खोलें और फिर से स्कैन करें।
+permissions-macos-granted = Freally Sourcerer के पास पहले से पूर्ण डिस्क पहुँच है। नीचे दिए फ़ोल्डर किसी और चीज़ से सुरक्षित हैं — उनका स्वामी और अनुमतियाँ जाँचें।
+permissions-macos-steps = जब तक आप पूर्ण डिस्क पहुँच नहीं देते, macOS इन फ़ोल्डरों की रक्षा करता है। गोपनीयता और सुरक्षा → पूर्ण डिस्क पहुँच खोलें, Freally Sourcerer चालू करें, फिर Freally Sourcerer बंद करके दोबारा खोलें और फिर से स्कैन करें।
 permissions-macos-open-settings = पूर्ण डिस्क पहुँच सेटिंग्स खोलें
-permissions-macos-undetermined = Freally यह तय नहीं कर सका कि पूर्ण डिस्क पहुँच पहले से दी गई है या नहीं, इसलिए शायद समस्या यह न हो।
+permissions-macos-undetermined = Freally Sourcerer यह तय नहीं कर सका कि पूर्ण डिस्क पहुँच पहले से दी गई है या नहीं, इसलिए शायद समस्या यह न हो।
 permissions-linux-steps = आपका उपयोगकर्ता ये पथ नहीं पढ़ सकता। फ़ोल्डर का स्वामी और मोड जाँचें, या फ़ाइल-सिस्टम को ऐसी अनुमतियों के साथ माउंट करें जिनसे आपका खाता गुज़र सके। सिस्टम-व्यापी पथों को अनुक्रमित करने के लिए डीमन को उच्च विशेषाधिकारों के साथ चलाना पड़ सकता है।
 permissions-windows-steps = एक Windows पहुँच नियम आपके खाते को अस्वीकार करता है। कौन-सा नियम लागू है यह देखने के लिए फ़ोल्डर के गुण → सुरक्षा खोलें, या अनुक्रमणिका सेवा को ऐसे उपयोगकर्ता के रूप में चलाएँ जो इसे पढ़ सके।
 permissions-generic-steps = ऑपरेटिंग सिस्टम ने इन पथों को पढ़ने से मना कर दिया। उनकी अनुमतियाँ जाँचें।

@@ -54,7 +54,7 @@ quick-filter-document = Dokument
 quick-filter-executable = Programm
 quick-filter-archive = Archiv
 
-wizard-title = Willkommen bei Freally
+wizard-title = Willkommen bei Freally Sourcerer
 wizard-step-roots = Wählen Sie aus, was indiziert werden soll
 wizard-step-hotkey = Globales Tastenkürzel festlegen
 wizard-step-locale = Sprache auswählen
@@ -105,7 +105,7 @@ settings-ui-run-bg = Im Hintergrund ausführen
 settings-ui-show-tray = Symbol in Infobereich/Menüleiste anzeigen
 settings-ui-single-click-tray = Einfacher Klick im Infobereich/Menüleiste
 settings-ui-new-window-from-tray = Neues Fenster über Infobereichssymbol öffnen
-settings-ui-new-window-on-launch = Neues Fenster beim Start von Freally öffnen
+settings-ui-new-window-on-launch = Neues Fenster beim Start von Freally Sourcerer öffnen
 settings-ui-search-as-you-type = Suchen während der Eingabe
 settings-ui-select-on-mouse-click = Suche bei Mausklick auswählen
 settings-ui-focus-on-activate = Suchfeld beim Aktivieren fokussieren
@@ -193,8 +193,8 @@ settings-context-menu-explore-path = Pfad durchsuchen
 settings-context-menu-copy-name = Namen in Zwischenablage kopieren
 settings-context-menu-copy-path = Pfad in Zwischenablage kopieren
 settings-context-menu-copy-full-name = Vollständigen Namen in Zwischenablage kopieren
-settings-context-menu-reveal = In Freally anzeigen
-settings-context-menu-send-to = An Freally senden (Pfad)
+settings-context-menu-reveal = In Freally Sourcerer anzeigen
+settings-context-menu-send-to = An Freally Sourcerer senden (Pfad)
 
 # §8.8 General → Fonts & Colors.
 settings-fc-font = Schriftart
@@ -377,7 +377,7 @@ settings-locale-date-format = Datumsformat
 settings-locale-number-format = Zahlenformat
 
 # §8.27 About.
-settings-about-version = Freally { $version }
+settings-about-version = Freally Sourcerer { $version }
 settings-about-license = Lizenz
 settings-about-credits = Mitwirkende
 settings-about-notices = Open-Source-Hinweise
@@ -387,13 +387,13 @@ settings-about-notices = Open-Source-Hinweise
 # Wizard polish.
 wizard-aria-label = Assistent für den ersten Start
 wizard-step-of-total = Schritt { $step } von { $total }
-wizard-roots-hint = Fügen Sie die Ordner oder Datenträger hinzu, die Freally überwachen soll. Sie können dies später in den Index-Einstellungen ändern.
+wizard-roots-hint = Fügen Sie die Ordner oder Datenträger hinzu, die Freally Sourcerer überwachen soll. Sie können dies später in den Index-Einstellungen ändern.
 wizard-browse = Durchsuchen…
 wizard-roots-placeholder = …oder einen Pfad einfügen
 wizard-roots-add = Hinzufügen
 wizard-roots-remove = Entfernen
 wizard-roots-empty = Noch keine Quellen konfiguriert.
-wizard-locale-hint = Freally ist in 18 Sprachen verfügbar. Sie können später wechseln.
+wizard-locale-hint = Freally Sourcerer ist in 18 Sprachen verfügbar. Sie können später wechseln.
 wizard-theme-hint = System folgt der Darstellungseinstellung Ihres Betriebssystems.
 wizard-back = Zurück
 wizard-next = Weiter
@@ -431,7 +431,7 @@ settings-tree-custom-lens = Benutzerdefiniert
 settings-unsaved-changes = ungespeicherte Änderungen
 
 # About dialog.
-about-dialog-title = Freally
+about-dialog-title = Freally Sourcerer
 about-copyright = Copyright © 2026 Mike Weaver. Alle Rechte vorbehalten.
 about-close = Schließen
 about-notices = Hinweise zu Drittanbietern
@@ -445,7 +445,7 @@ connect-ftp-password = Passwort:
 connect-ftp-link-type = Verbindungstyp:
 
 # UI panel.
-ui-hint = Design, Integration in Infobereich/Menüleiste, Suchen während der Eingabe, Zeilendichte. Direkte Übereinstimmung mit voidtools Everything sowie Freally-Ergänzungen, gekennzeichnet mit (+).
+ui-hint = Design, Integration in Infobereich/Menüleiste, Suchen während der Eingabe, Zeilendichte. Direkte Übereinstimmung mit voidtools Everything sowie Freally-Sourcerer-Ergänzungen, gekennzeichnet mit (+).
 ui-section-theme = Design
 ui-theme-system-default = System (Standard)
 ui-section-tray = Infobereich/Menüleiste
@@ -459,7 +459,7 @@ ui-underline-on-hover = Beim Überfahren
 ui-underline-never = Nie
 
 # Home panel.
-home-hint = Standardwerte werden beim App-Start geladen — jedes Dropdown kann auf „Letzten Wert verwenden“ bleiben oder einen festen Wert beibehalten. Lupensichtbarkeit/Ergebnisgrenzen sind Freally-Ergänzungen (+).
+home-hint = Standardwerte werden beim App-Start geladen — jedes Dropdown kann auf „Letzten Wert verwenden“ bleiben oder einen festen Wert beibehalten. Lupensichtbarkeit/Ergebnisgrenzen sind Freally-Sourcerer-Ergänzungen (+).
 home-section-match = Übereinstimmungs-Standardwerte
 home-section-search-sort = Such- & Sortier-Standardwerte
 home-search-placeholder = Standardmäßig leer
@@ -530,7 +530,7 @@ folders-minute = Minute
 folders-hours = Stunden
 folders-id-label = Ordner-ID (schreibgeschützt)
 folders-select-prompt = Wählen Sie einen Ordner aus, um ihn zu konfigurieren.
-folders-section-extras = Freally-Extras (+)
+folders-section-extras = Freally-Sourcerer-Extras (+)
 folders-extras-note = Der Neuscan bei der Rückkehr aus dem Ruhezustand ist in diesem Build standardmäßig aktiviert; der Schalter wird im Feinschliff von Phase 13 zu den Steuerelementen auf Ordnerebene hinzugefügt.
 
 # Volumes panel.
@@ -554,7 +554,7 @@ about-credits-repo = Projekt-Repository
 # --- Menu bar (PRD §8.28) — every label + submenu + status-bar hover hint ---
 
 # File menu.
-menu-file-hint = Enthält Befehle für die Arbeit mit Freally.
+menu-file-hint = Enthält Befehle für die Arbeit mit Freally Sourcerer.
 menu-file-new-window = Neues Suchfenster
 menu-file-open-list = Dateiliste öffnen…
 menu-file-close-list = Dateiliste schließen
@@ -668,16 +668,16 @@ menu-tools-options = Optionen…
 
 # Help menu.
 menu-help-hint = Enthält Hilfebefehle.
-menu-help-help = Freally-Hilfe
+menu-help-help = Freally-Sourcerer-Hilfe
 menu-help-search-syntax = Suchsyntax
 menu-help-regex-syntax = Regex-Syntax
 menu-help-audio-ref = Referenz für Audio-Modifikatoren
 menu-help-similarity-ref = Referenz für Ähnlichkeits-Modifikatoren
 menu-help-cli-options = Befehlszeilenoptionen
-menu-help-website = Freally-Website
+menu-help-website = Freally-Sourcerer-Website
 menu-help-check-updates = Nach Updates suchen…
 menu-help-sponsor = Sponsern/Spenden
-menu-help-about = Über Freally…
+menu-help-about = Über Freally Sourcerer…
 
 # Result column headers (short forms used in the table header row).
 column-name = Name
@@ -716,9 +716,9 @@ section-file-globs = Datei-Globs
 section-file-list-settings = Einstellungen für ausgewählte Dateiliste
 section-editor-format = Editor + Format (E + +)
 section-api-server = API-Server (E angepasst)
-section-freally-extras = Freally-Extras (+)
-section-freally-additions = Freally-Ergänzungen (+)
-section-freally-extensions = Freally-Erweiterungen (+)
+section-freally-extras = Freally-Sourcerer-Extras (+)
+section-freally-additions = Freally-Sourcerer-Ergänzungen (+)
+section-freally-extensions = Freally-Sourcerer-Erweiterungen (+)
 
 # Common option labels used across several Dropdowns.
 opt-use-last-value = Letzten Wert verwenden
@@ -908,7 +908,7 @@ health-advice-queue-saturated = Die Änderungswarteschlange für { $root } ist f
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = offline — { $name }
-results-offline-badge-title = Das Laufwerk mit dieser Datei ist nicht angeschlossen. Der Eintrag stammt aus Freallys Katalog dieses Geräts.
+results-offline-badge-title = Das Laufwerk mit dieser Datei ist nicht angeschlossen. Der Eintrag stammt aus Freally Sourcerers Katalog dieses Geräts.
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo
 menu-edit-undo = Rückgängig
@@ -988,16 +988,16 @@ sidebar-no-recent = Noch nichts
 sidebar-clear-recent = Leeren
 menu-tools-permission-health = Berechtigungsstatus…
 permissions-title = Berechtigungsstatus
-permissions-all-clear = Alles, was Freally indizieren sollte, war lesbar.
+permissions-all-clear = Alles, was Freally Sourcerer indizieren sollte, war lesbar.
 permissions-summary = { $denied } Ordner konnten wegen verweigertem Zugriff nicht gelesen werden, { $other } schlugen aus anderen Gründen fehl. Die enthaltenen Dateien stehen nicht im Index und erscheinen nicht in den Ergebnissen.
 permissions-truncated = { $dropped } weitere wurden gezählt, aber nicht aufgeführt.
 permissions-how-to-fix = So beheben Sie das
 permissions-by-volume = Wo
 permissions-group-counts = { $denied } verweigert · { $other } andere
-permissions-macos-granted = Freally hat bereits vollen Festplattenzugriff. Die Ordner unten sind durch etwas anderes geschützt — prüfen Sie Eigentümer und Berechtigungen.
-permissions-macos-steps = macOS schützt diese Ordner, bis Sie vollen Festplattenzugriff gewähren. Öffnen Sie Datenschutz & Sicherheit → Festplattenvollzugriff, aktivieren Sie Freally, beenden und öffnen Sie Freally neu und starten Sie einen neuen Scan.
+permissions-macos-granted = Freally Sourcerer hat bereits vollen Festplattenzugriff. Die Ordner unten sind durch etwas anderes geschützt — prüfen Sie Eigentümer und Berechtigungen.
+permissions-macos-steps = macOS schützt diese Ordner, bis Sie vollen Festplattenzugriff gewähren. Öffnen Sie Datenschutz & Sicherheit → Festplattenvollzugriff, aktivieren Sie Freally Sourcerer, beenden und öffnen Sie Freally Sourcerer neu und starten Sie einen neuen Scan.
 permissions-macos-open-settings = Einstellungen für Festplattenvollzugriff öffnen
-permissions-macos-undetermined = Freally konnte nicht feststellen, ob der volle Festplattenzugriff bereits gewährt ist — das ist also möglicherweise nicht die Ursache.
+permissions-macos-undetermined = Freally Sourcerer konnte nicht feststellen, ob der volle Festplattenzugriff bereits gewährt ist — das ist also möglicherweise nicht die Ursache.
 permissions-linux-steps = Ihr Benutzer kann diese Pfade nicht lesen. Prüfen Sie Eigentümer und Modus des Ordners, oder hängen Sie das Dateisystem mit für Ihr Konto passierbaren Rechten ein. Für systemweite Pfade muss der Dienst eventuell mit erhöhten Rechten laufen.
 permissions-windows-steps = Eine Windows-Zugriffsregel verweigert Ihrem Konto den Zugriff. Öffnen Sie Eigenschaften → Sicherheit des Ordners, um die Regel zu sehen, oder lassen Sie den Indexdienst als lesberechtigter Benutzer laufen.
 permissions-generic-steps = Das Betriebssystem hat das Lesen dieser Pfade verweigert. Prüfen Sie die Berechtigungen.

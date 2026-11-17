@@ -14,7 +14,7 @@
 </script>
 
 <h1>{t("settings-node-search")}</h1>
-<p class="hint">DSL behavior — voidtools-Everything compatibility on top, Freally extensions
+<p class="hint">DSL behavior — voidtools-Everything compatibility on top, Freally Sourcerer extensions
 (strict-Everything mode, auto-regex, modifier completions) below.</p>
 
 <Section title={t("section-compatibility")}>

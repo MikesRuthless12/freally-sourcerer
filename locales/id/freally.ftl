@@ -54,7 +54,7 @@ quick-filter-document = Dokumen
 quick-filter-executable = Berkas Eksekusi
 quick-filter-archive = Arsip
 
-wizard-title = Selamat datang di Freally
+wizard-title = Selamat datang di Freally Sourcerer
 wizard-step-roots = Pilih yang akan diindeks
 wizard-step-hotkey = Pilih tombol pintas global
 wizard-step-locale = Pilih bahasa Anda
@@ -105,7 +105,7 @@ settings-ui-run-bg = Jalankan di latar belakang
 settings-ui-show-tray = Tampilkan ikon baki / bilah menu
 settings-ui-single-click-tray = Klik tunggal baki / bilah menu
 settings-ui-new-window-from-tray = Buka jendela baru dari ikon baki
-settings-ui-new-window-on-launch = Buka jendela baru saat menjalankan Freally
+settings-ui-new-window-on-launch = Buka jendela baru saat menjalankan Freally Sourcerer
 settings-ui-search-as-you-type = Cari sambil mengetik
 settings-ui-select-on-mouse-click = Pilih pencarian saat klik tetikus
 settings-ui-focus-on-activate = Fokuskan pencarian saat diaktifkan
@@ -193,8 +193,8 @@ settings-context-menu-explore-path = Jelajahi Path
 settings-context-menu-copy-name = Salin Nama ke Papan Klip
 settings-context-menu-copy-path = Salin Path ke Papan Klip
 settings-context-menu-copy-full-name = Salin Nama Lengkap ke Papan Klip
-settings-context-menu-reveal = Tampilkan di Freally
-settings-context-menu-send-to = Kirim ke Freally (path)
+settings-context-menu-reveal = Tampilkan di Freally Sourcerer
+settings-context-menu-send-to = Kirim ke Freally Sourcerer (path)
 
 # §8.8 General → Fonts & Colors.
 settings-fc-font = Font
@@ -377,7 +377,7 @@ settings-locale-date-format = Format tanggal
 settings-locale-number-format = Format angka
 
 # §8.27 About.
-settings-about-version = Freally { $version }
+settings-about-version = Freally Sourcerer { $version }
 settings-about-license = Lisensi
 settings-about-credits = Kredit
 settings-about-notices = Pemberitahuan sumber terbuka
@@ -387,13 +387,13 @@ settings-about-notices = Pemberitahuan sumber terbuka
 # Wizard polish.
 wizard-aria-label = Wisaya jalankan pertama
 wizard-step-of-total = Langkah { $step } dari { $total }
-wizard-roots-hint = Tambahkan folder atau volume yang ingin dipantau Freally. Anda dapat mengubahnya nanti dari pengaturan Indeks.
+wizard-roots-hint = Tambahkan folder atau volume yang ingin dipantau Freally Sourcerer. Anda dapat mengubahnya nanti dari pengaturan Indeks.
 wizard-browse = Telusuri…
 wizard-roots-placeholder = …atau tempel sebuah path
 wizard-roots-add = Tambah
 wizard-roots-remove = Hapus
 wizard-roots-empty = Belum ada root yang dikonfigurasi.
-wizard-locale-hint = Freally tersedia dalam 18 bahasa. Anda dapat beralih nanti.
+wizard-locale-hint = Freally Sourcerer tersedia dalam 18 bahasa. Anda dapat beralih nanti.
 wizard-theme-hint = Sistem mengikuti pengaturan tampilan OS Anda.
 wizard-back = Kembali
 wizard-next = Berikutnya
@@ -431,7 +431,7 @@ settings-tree-custom-lens = Kustom
 settings-unsaved-changes = perubahan belum disimpan
 
 # About dialog.
-about-dialog-title = Freally
+about-dialog-title = Freally Sourcerer
 about-copyright = Hak Cipta © 2026 Mike Weaver. Semua hak dilindungi.
 about-close = Tutup
 about-notices = Pemberitahuan pihak ketiga
@@ -445,7 +445,7 @@ connect-ftp-password = Kata sandi:
 connect-ftp-link-type = Tipe tautan:
 
 # UI panel.
-ui-hint = Tema, integrasi baki / bilah menu, cari sambil mengetik, kepadatan baris. Kesetaraan langsung dengan voidtools-Everything plus tambahan Freally yang ditandai dengan (+).
+ui-hint = Tema, integrasi baki / bilah menu, cari sambil mengetik, kepadatan baris. Kesetaraan langsung dengan voidtools-Everything plus tambahan Freally Sourcerer yang ditandai dengan (+).
 ui-section-theme = Tema
 ui-theme-system-default = Sistem (bawaan)
 ui-section-tray = Baki / Bilah Menu
@@ -459,7 +459,7 @@ ui-underline-on-hover = Saat diarahkan
 ui-underline-never = Tidak pernah
 
 # Home panel.
-home-hint = Bawaan dimuat saat aplikasi dijalankan — setiap menu turun dapat tetap di "Gunakan nilai terakhir" atau menyematkan nilai tetap. Visibilitas lensa / batas hasil adalah tambahan Freally (+).
+home-hint = Bawaan dimuat saat aplikasi dijalankan — setiap menu turun dapat tetap di "Gunakan nilai terakhir" atau menyematkan nilai tetap. Visibilitas lensa / batas hasil adalah tambahan Freally Sourcerer (+).
 home-section-match = Bawaan Pencocokan
 home-section-search-sort = Bawaan Pencarian & Pengurutan
 home-search-placeholder = Kosong secara bawaan
@@ -530,7 +530,7 @@ folders-minute = Menit
 folders-hours = Jam
 folders-id-label = ID Folder (hanya-baca)
 folders-select-prompt = Pilih folder untuk mengonfigurasinya.
-folders-section-extras = Tambahan Freally (+)
+folders-section-extras = Tambahan Freally Sourcerer (+)
 folders-extras-note = Pindai ulang saat melanjutkan dari tidur aktif secara bawaan di build ini; tombolnya bergabung dengan kontrol tingkat-folder pada penyempurnaan Fase 13.
 
 # Volumes panel.
@@ -554,7 +554,7 @@ about-credits-repo = Repositori proyek
 # --- Menu bar (PRD §8.28) — every label + submenu + status-bar hover hint ---
 
 # File menu.
-menu-file-hint = Berisi perintah untuk bekerja dengan Freally.
+menu-file-hint = Berisi perintah untuk bekerja dengan Freally Sourcerer.
 menu-file-new-window = Jendela Pencarian Baru
 menu-file-open-list = Buka Daftar Berkas…
 menu-file-close-list = Tutup Daftar Berkas
@@ -668,16 +668,16 @@ menu-tools-options = Opsi…
 
 # Help menu.
 menu-help-hint = Berisi perintah bantuan.
-menu-help-help = Bantuan Freally
+menu-help-help = Bantuan Freally Sourcerer
 menu-help-search-syntax = Sintaks Pencarian
 menu-help-regex-syntax = Sintaks Regex
 menu-help-audio-ref = Referensi Pengubah Audio
 menu-help-similarity-ref = Referensi Pengubah Kemiripan
 menu-help-cli-options = Opsi Baris Perintah
-menu-help-website = Situs Web Freally
+menu-help-website = Situs Web Freally Sourcerer
 menu-help-check-updates = Periksa Pembaruan…
 menu-help-sponsor = Sponsori / Donasi
-menu-help-about = Tentang Freally…
+menu-help-about = Tentang Freally Sourcerer…
 
 # Result column headers (short forms used in the table header row).
 column-name = Nama
@@ -716,9 +716,9 @@ section-file-globs = Glob berkas
 section-file-list-settings = Pengaturan untuk daftar berkas terpilih
 section-editor-format = Editor + Format (E + +)
 section-api-server = Server API (E disesuaikan)
-section-freally-extras = Tambahan Freally (+)
-section-freally-additions = Tambahan Freally (+)
-section-freally-extensions = Ekstensi Freally (+)
+section-freally-extras = Tambahan Freally Sourcerer (+)
+section-freally-additions = Tambahan Freally Sourcerer (+)
+section-freally-extensions = Ekstensi Freally Sourcerer (+)
 
 # Common option labels used across several Dropdowns.
 opt-use-last-value = Gunakan nilai terakhir
@@ -908,7 +908,7 @@ health-advice-queue-saturated = Antrean perubahan untuk { $root } hampir penuh (
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = luring — { $name }
-results-offline-badge-title = Drive tempat berkas ini berada tidak terhubung. Entri ini berasal dari katalog Freally untuk perangkat tersebut.
+results-offline-badge-title = Drive tempat berkas ini berada tidak terhubung. Entri ini berasal dari katalog Freally Sourcerer untuk perangkat tersebut.
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo
 menu-edit-undo = Urungkan
@@ -994,10 +994,10 @@ permissions-truncated = { $dropped } lainnya dihitung tetapi tidak didaftar.
 permissions-how-to-fix = Cara memperbaikinya
 permissions-by-volume = Di mana
 permissions-group-counts = { $denied } ditolak · { $other } lainnya
-permissions-macos-granted = Freally sudah memiliki Akses Disk Penuh. Folder di bawah dilindungi oleh hal lain — periksa kepemilikan dan izinnya.
-permissions-macos-steps = macOS melindungi folder ini sampai Anda memberikan Akses Disk Penuh. Buka Privasi & Keamanan → Akses Disk Penuh, aktifkan Freally, tutup lalu buka kembali Freally dan pindai ulang.
+permissions-macos-granted = Freally Sourcerer sudah memiliki Akses Disk Penuh. Folder di bawah dilindungi oleh hal lain — periksa kepemilikan dan izinnya.
+permissions-macos-steps = macOS melindungi folder ini sampai Anda memberikan Akses Disk Penuh. Buka Privasi & Keamanan → Akses Disk Penuh, aktifkan Freally Sourcerer, tutup lalu buka kembali Freally Sourcerer dan pindai ulang.
 permissions-macos-open-settings = Buka pengaturan Akses Disk Penuh
-permissions-macos-undetermined = Freally tidak dapat memastikan apakah Akses Disk Penuh sudah diberikan, jadi mungkin ini bukan masalahnya.
+permissions-macos-undetermined = Freally Sourcerer tidak dapat memastikan apakah Akses Disk Penuh sudah diberikan, jadi mungkin ini bukan masalahnya.
 permissions-linux-steps = Pengguna Anda tidak dapat membaca jalur ini. Periksa pemilik dan mode folder, atau kaitkan sistem berkas dengan izin yang dapat dilalui akun Anda. Mengindeks jalur sistem mungkin memerlukan daemon berjalan dengan hak istimewa lebih tinggi.
 permissions-windows-steps = Aturan akses Windows menolak akun Anda. Buka Properti → Keamanan folder untuk melihat aturan yang berlaku, atau jalankan layanan indeks sebagai pengguna yang dapat membacanya.
 permissions-generic-steps = Sistem operasi menolak membaca jalur ini. Periksa izinnya.

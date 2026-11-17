@@ -54,7 +54,7 @@ quick-filter-document = Document
 quick-filter-executable = Exécutable
 quick-filter-archive = Archive
 
-wizard-title = Bienvenue dans Freally
+wizard-title = Bienvenue dans Freally Sourcerer
 wizard-step-roots = Choisissez ce qu'il faut indexer
 wizard-step-hotkey = Choisissez un raccourci global
 wizard-step-locale = Choisissez votre langue
@@ -105,7 +105,7 @@ settings-ui-run-bg = Exécuter en arrière-plan
 settings-ui-show-tray = Afficher l'icône dans la zone de notification / barre de menus
 settings-ui-single-click-tray = Simple clic dans la zone de notification / barre de menus
 settings-ui-new-window-from-tray = Ouvrir une nouvelle fenêtre depuis l'icône de la zone de notification
-settings-ui-new-window-on-launch = Ouvrir une nouvelle fenêtre au lancement de Freally
+settings-ui-new-window-on-launch = Ouvrir une nouvelle fenêtre au lancement de Freally Sourcerer
 settings-ui-search-as-you-type = Rechercher à la frappe
 settings-ui-select-on-mouse-click = Sélectionner la recherche au clic de souris
 settings-ui-focus-on-activate = Activer le focus sur la recherche à l'ouverture
@@ -193,8 +193,8 @@ settings-context-menu-explore-path = Explorer le chemin
 settings-context-menu-copy-name = Copier le nom dans le presse-papiers
 settings-context-menu-copy-path = Copier le chemin dans le presse-papiers
 settings-context-menu-copy-full-name = Copier le nom complet dans le presse-papiers
-settings-context-menu-reveal = Afficher dans Freally
-settings-context-menu-send-to = Envoyer vers Freally (chemin)
+settings-context-menu-reveal = Afficher dans Freally Sourcerer
+settings-context-menu-send-to = Envoyer vers Freally Sourcerer (chemin)
 
 # §8.8 General → Fonts & Colors.
 settings-fc-font = Police
@@ -377,7 +377,7 @@ settings-locale-date-format = Format de date
 settings-locale-number-format = Format des nombres
 
 # §8.27 About.
-settings-about-version = Freally { $version }
+settings-about-version = Freally Sourcerer { $version }
 settings-about-license = Licence
 settings-about-credits = Crédits
 settings-about-notices = Mentions open-source
@@ -387,13 +387,13 @@ settings-about-notices = Mentions open-source
 # Wizard polish.
 wizard-aria-label = Assistant de première utilisation
 wizard-step-of-total = Étape { $step } sur { $total }
-wizard-roots-hint = Ajoutez les dossiers ou volumes que vous souhaitez faire surveiller par Freally. Vous pourrez les modifier ultérieurement dans les paramètres des index.
+wizard-roots-hint = Ajoutez les dossiers ou volumes que vous souhaitez faire surveiller par Freally Sourcerer. Vous pourrez les modifier ultérieurement dans les paramètres des index.
 wizard-browse = Parcourir…
 wizard-roots-placeholder = …ou collez un chemin
 wizard-roots-add = Ajouter
 wizard-roots-remove = Supprimer
 wizard-roots-empty = Aucune racine configurée pour l'instant.
-wizard-locale-hint = Freally est disponible en 18 langues. Vous pourrez en changer plus tard.
+wizard-locale-hint = Freally Sourcerer est disponible en 18 langues. Vous pourrez en changer plus tard.
 wizard-theme-hint = Système suit le paramètre d'apparence de votre OS.
 wizard-back = Précédent
 wizard-next = Suivant
@@ -431,7 +431,7 @@ settings-tree-custom-lens = Personnalisé
 settings-unsaved-changes = modifications non enregistrées
 
 # About dialog.
-about-dialog-title = Freally
+about-dialog-title = Freally Sourcerer
 about-copyright = Copyright © 2026 Mike Weaver. Tous droits réservés.
 about-close = Fermer
 about-notices = Mentions des tiers
@@ -445,7 +445,7 @@ connect-ftp-password = Mot de passe :
 connect-ftp-link-type = Type de liaison :
 
 # UI panel.
-ui-hint = Thème, intégration à la zone de notification / barre de menus, recherche à la frappe, densité des lignes. Parité directe avec voidtools-Everything, plus les ajouts Freally marqués d'un (+).
+ui-hint = Thème, intégration à la zone de notification / barre de menus, recherche à la frappe, densité des lignes. Parité directe avec voidtools-Everything, plus les ajouts Freally Sourcerer marqués d'un (+).
 ui-section-theme = Thème
 ui-theme-system-default = Système (par défaut)
 ui-section-tray = Zone de notification / Barre de menus
@@ -459,7 +459,7 @@ ui-underline-on-hover = Au survol
 ui-underline-never = Jamais
 
 # Home panel.
-home-hint = Valeurs par défaut chargées au lancement de l'application — chaque menu déroulant peut conserver « Utiliser la dernière valeur » ou figer une valeur fixe. La visibilité des filtres / les limites de résultats sont des ajouts Freally (+).
+home-hint = Valeurs par défaut chargées au lancement de l'application — chaque menu déroulant peut conserver « Utiliser la dernière valeur » ou figer une valeur fixe. La visibilité des filtres / les limites de résultats sont des ajouts Freally Sourcerer (+).
 home-section-match = Valeurs de correspondance par défaut
 home-section-search-sort = Valeurs de recherche et de tri par défaut
 home-search-placeholder = Vide par défaut
@@ -530,7 +530,7 @@ folders-minute = Minute
 folders-hours = Heures
 folders-id-label = ID du dossier (lecture seule)
 folders-select-prompt = Sélectionnez un dossier pour le configurer.
-folders-section-extras = Extras Freally (+)
+folders-section-extras = Extras Freally Sourcerer (+)
 folders-extras-note = La réanalyse à la reprise après veille est activée par défaut dans cette version ; le commutateur rejoindra les contrôles au niveau des dossiers lors de la phase de finition 13.
 
 # Volumes panel.
@@ -554,7 +554,7 @@ about-credits-repo = Dépôt du projet
 # --- Menu bar (PRD §8.28) — every label + submenu + status-bar hover hint ---
 
 # File menu.
-menu-file-hint = Contient des commandes pour travailler avec Freally.
+menu-file-hint = Contient des commandes pour travailler avec Freally Sourcerer.
 menu-file-new-window = Nouvelle fenêtre de recherche
 menu-file-open-list = Ouvrir une liste de fichiers…
 menu-file-close-list = Fermer la liste de fichiers
@@ -668,16 +668,16 @@ menu-tools-options = Options…
 
 # Help menu.
 menu-help-hint = Contient les commandes d'aide.
-menu-help-help = Aide de Freally
+menu-help-help = Aide de Freally Sourcerer
 menu-help-search-syntax = Syntaxe de recherche
 menu-help-regex-syntax = Syntaxe des expressions régulières
 menu-help-audio-ref = Référence des modificateurs audio
 menu-help-similarity-ref = Référence des modificateurs de similarité
 menu-help-cli-options = Options de ligne de commande
-menu-help-website = Site web de Freally
+menu-help-website = Site web de Freally Sourcerer
 menu-help-check-updates = Rechercher des mises à jour…
 menu-help-sponsor = Parrainer / Faire un don
-menu-help-about = À propos de Freally…
+menu-help-about = À propos de Freally Sourcerer…
 
 # Result column headers (short forms used in the table header row).
 column-name = Nom
@@ -716,9 +716,9 @@ section-file-globs = Globs de fichiers
 section-file-list-settings = Paramètres de la liste de fichiers sélectionnée
 section-editor-format = Éditeur + Format (E + +)
 section-api-server = Serveur API (E adapté)
-section-freally-extras = Extras Freally (+)
-section-freally-additions = Ajouts Freally (+)
-section-freally-extensions = Extensions Freally (+)
+section-freally-extras = Extras Freally Sourcerer (+)
+section-freally-additions = Ajouts Freally Sourcerer (+)
+section-freally-extensions = Extensions Freally Sourcerer (+)
 
 # Common option labels used across several Dropdowns.
 opt-use-last-value = Utiliser la dernière valeur
@@ -908,7 +908,7 @@ health-advice-queue-saturated = La file de changements de { $root } est presque 
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = hors ligne — { $name }
-results-offline-badge-title = Le disque contenant ce fichier n’est pas connecté. L’entrée provient du catalogue que Freally conserve de cet appareil.
+results-offline-badge-title = Le disque contenant ce fichier n’est pas connecté. L’entrée provient du catalogue que Freally Sourcerer conserve de cet appareil.
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo
 menu-edit-undo = Annuler
@@ -988,16 +988,16 @@ sidebar-no-recent = Rien pour le moment
 sidebar-clear-recent = Effacer
 menu-tools-permission-health = État des autorisations…
 permissions-title = État des autorisations
-permissions-all-clear = Tout ce que vous avez demandé à Freally d'indexer était lisible.
+permissions-all-clear = Tout ce que vous avez demandé à Freally Sourcerer d'indexer était lisible.
 permissions-summary = { $denied } dossiers n'ont pas pu être lus (accès refusé) et { $other } ont échoué pour d'autres raisons. Les fichiers qu'ils contiennent ne sont pas indexés et n'apparaîtront pas dans les résultats.
 permissions-truncated = { $dropped } autres ont été comptés mais ne sont pas listés.
 permissions-how-to-fix = Comment corriger
 permissions-by-volume = Où
 permissions-group-counts = { $denied } refusés · { $other } autres
-permissions-macos-granted = Freally dispose déjà de l'accès complet au disque. Les dossiers ci-dessous sont protégés par autre chose — vérifiez leur propriétaire et leurs autorisations.
-permissions-macos-steps = macOS protège ces dossiers tant que vous n'accordez pas l'accès complet au disque. Ouvrez Confidentialité et sécurité → Accès complet au disque, activez Freally, quittez puis rouvrez Freally et relancez une analyse.
+permissions-macos-granted = Freally Sourcerer dispose déjà de l'accès complet au disque. Les dossiers ci-dessous sont protégés par autre chose — vérifiez leur propriétaire et leurs autorisations.
+permissions-macos-steps = macOS protège ces dossiers tant que vous n'accordez pas l'accès complet au disque. Ouvrez Confidentialité et sécurité → Accès complet au disque, activez Freally Sourcerer, quittez puis rouvrez Freally Sourcerer et relancez une analyse.
 permissions-macos-open-settings = Ouvrir les réglages d'accès complet au disque
-permissions-macos-undetermined = Freally n'a pas pu déterminer si l'accès complet au disque est déjà accordé ; ce n'est donc peut-être pas la cause.
+permissions-macos-undetermined = Freally Sourcerer n'a pas pu déterminer si l'accès complet au disque est déjà accordé ; ce n'est donc peut-être pas la cause.
 permissions-linux-steps = Votre utilisateur ne peut pas lire ces chemins. Vérifiez le propriétaire et le mode du dossier, ou montez le système de fichiers avec des droits que votre compte peut traverser. Indexer des chemins système peut exiger que le démon s'exécute avec des privilèges élevés.
 permissions-windows-steps = Une règle d'accès Windows refuse votre compte. Ouvrez Propriétés → Sécurité du dossier pour voir la règle applicable, ou exécutez le service d'index sous un utilisateur autorisé à le lire.
 permissions-generic-steps = Le système d'exploitation a refusé de lire ces chemins. Vérifiez leurs autorisations.

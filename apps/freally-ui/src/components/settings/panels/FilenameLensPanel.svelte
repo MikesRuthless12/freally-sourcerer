@@ -14,7 +14,7 @@
 </script>
 
 <h1>{t("lens-filename")}</h1>
-<p class="hint">Always on. Freally's filename trigram + suffix-array index lives here.</p>
+<p class="hint">Always on. Freally Sourcerer's filename trigram + suffix-array index lives here.</p>
 
 <Section title={t("section-tuning")}>
   <Dropdown id="lf-trig" label={t("settings-lf-trigram")}

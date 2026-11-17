@@ -35,7 +35,7 @@ use freally_rpc::{Client, ClientHandle, SocketPath, default_socket_path};
 use output::{EXIT_ERROR, EXIT_HITS, Field, Format, Writer};
 
 #[derive(Parser, Debug)]
-#[command(name = "freally", version, about = "Freally — one search, every source, every OS.", long_about = None)]
+#[command(name = "freally", version, about = "Freally Sourcerer — one search, every source, every OS.", long_about = None)]
 struct Cli {
     /// Override the per-OS default socket / pipe path.
     #[arg(long, global = true)]
@@ -430,7 +430,7 @@ async fn cmd_bookmark(_sub: BookmarkCommand) -> Result<()> {
     // them onto the daemon transport so this CLI can save / list /
     // delete from outside the running app.
     eprintln!(
-        "bookmarks: managed by the running Freally UI; CLI access lands in Phase 13. \
+        "bookmarks: managed by the running Freally Sourcerer app; CLI access lands in Phase 13. \
          Run the desktop app and use Bookmarks → Add (Ctrl+D) for now."
     );
     Ok(())

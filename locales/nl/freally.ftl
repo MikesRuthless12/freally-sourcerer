@@ -54,7 +54,7 @@ quick-filter-document = Document
 quick-filter-executable = Uitvoerbaar bestand
 quick-filter-archive = Archief
 
-wizard-title = Welkom bij Freally
+wizard-title = Welkom bij Freally Sourcerer
 wizard-step-roots = Kies wat je wilt indexeren
 wizard-step-hotkey = Kies een globale sneltoets
 wizard-step-locale = Kies je taal
@@ -105,7 +105,7 @@ settings-ui-run-bg = Op de achtergrond uitvoeren
 settings-ui-show-tray = Pictogram in systeemvak/menubalk tonen
 settings-ui-single-click-tray = Enkele klik op systeemvak/menubalk
 settings-ui-new-window-from-tray = Nieuw venster openen via systeemvakpictogram
-settings-ui-new-window-on-launch = Nieuw venster openen bij het starten van Freally
+settings-ui-new-window-on-launch = Nieuw venster openen bij het starten van Freally Sourcerer
 settings-ui-search-as-you-type = Zoeken tijdens het typen
 settings-ui-select-on-mouse-click = Zoekopdracht selecteren bij muisklik
 settings-ui-focus-on-activate = Zoekbalk focussen bij activeren
@@ -193,8 +193,8 @@ settings-context-menu-explore-path = Pad verkennen
 settings-context-menu-copy-name = Naam naar klembord kopiëren
 settings-context-menu-copy-path = Pad naar klembord kopiëren
 settings-context-menu-copy-full-name = Volledige naam naar klembord kopiëren
-settings-context-menu-reveal = Tonen in Freally
-settings-context-menu-send-to = Naar Freally sturen (pad)
+settings-context-menu-reveal = Tonen in Freally Sourcerer
+settings-context-menu-send-to = Naar Freally Sourcerer sturen (pad)
 
 # §8.8 General → Fonts & Colors.
 settings-fc-font = Lettertype
@@ -377,7 +377,7 @@ settings-locale-date-format = Datumnotatie
 settings-locale-number-format = Getalnotatie
 
 # §8.27 About.
-settings-about-version = Freally { $version }
+settings-about-version = Freally Sourcerer { $version }
 settings-about-license = Licentie
 settings-about-credits = Met dank aan
 settings-about-notices = Open-sourcevermeldingen
@@ -387,13 +387,13 @@ settings-about-notices = Open-sourcevermeldingen
 # Wizard polish.
 wizard-aria-label = Wizard voor eerste keer opstarten
 wizard-step-of-total = Stap { $step } van { $total }
-wizard-roots-hint = Voeg de mappen of volumes toe die je door Freally wilt laten bewaken. Je kunt dit later wijzigen via de indexinstellingen.
+wizard-roots-hint = Voeg de mappen of volumes toe die je door Freally Sourcerer wilt laten bewaken. Je kunt dit later wijzigen via de indexinstellingen.
 wizard-browse = Bladeren…
 wizard-roots-placeholder = …of plak een pad
 wizard-roots-add = Toevoegen
 wizard-roots-remove = Verwijderen
 wizard-roots-empty = Nog geen bronnen geconfigureerd.
-wizard-locale-hint = Freally is beschikbaar in 18 talen. Je kunt later wisselen.
+wizard-locale-hint = Freally Sourcerer is beschikbaar in 18 talen. Je kunt later wisselen.
 wizard-theme-hint = Systeem volgt de weergave-instelling van je besturingssysteem.
 wizard-back = Terug
 wizard-next = Volgende
@@ -431,7 +431,7 @@ settings-tree-custom-lens = Aangepast
 settings-unsaved-changes = niet-opgeslagen wijzigingen
 
 # About dialog.
-about-dialog-title = Freally
+about-dialog-title = Freally Sourcerer
 about-copyright = Copyright © 2026 Mike Weaver. Alle rechten voorbehouden.
 about-close = Sluiten
 about-notices = Kennisgevingen van derden
@@ -445,7 +445,7 @@ connect-ftp-password = Wachtwoord:
 connect-ftp-link-type = Verbindingstype:
 
 # UI panel.
-ui-hint = Thema, integratie met systeemvak/menubalk, zoeken tijdens het typen, rijdichtheid. Directe pariteit met voidtools Everything plus toevoegingen van Freally, gemarkeerd met (+).
+ui-hint = Thema, integratie met systeemvak/menubalk, zoeken tijdens het typen, rijdichtheid. Directe pariteit met voidtools Everything plus toevoegingen van Freally Sourcerer, gemarkeerd met (+).
 ui-section-theme = Thema
 ui-theme-system-default = Systeem (standaard)
 ui-section-tray = Systeemvak/menubalk
@@ -459,7 +459,7 @@ ui-underline-on-hover = Bij zweven
 ui-underline-never = Nooit
 
 # Home panel.
-home-hint = Standaardwaarden geladen bij het starten van de app — elk vervolgkeuzemenu kan op "Laatste waarde gebruiken" blijven staan of een vaste waarde vastzetten. Lenszichtbaarheid/resultaatlimieten zijn toevoegingen van Freally (+).
+home-hint = Standaardwaarden geladen bij het starten van de app — elk vervolgkeuzemenu kan op "Laatste waarde gebruiken" blijven staan of een vaste waarde vastzetten. Lenszichtbaarheid/resultaatlimieten zijn toevoegingen van Freally Sourcerer (+).
 home-section-match = Standaardwaarden voor overeenkomst
 home-section-search-sort = Standaardwaarden voor zoeken en sorteren
 home-search-placeholder = Standaard leeg
@@ -530,7 +530,7 @@ folders-minute = Minuut
 folders-hours = Uren
 folders-id-label = Map-ID (alleen-lezen)
 folders-select-prompt = Selecteer een map om deze te configureren.
-folders-section-extras = Freally-extra's (+)
+folders-section-extras = Freally Sourcerer-extra's (+)
 folders-extras-note = Opnieuw scannen bij hervatten uit slaapstand is in deze build standaard ingeschakeld; de schakelaar wordt in de afwerkingsronde van fase 13 toegevoegd aan de bedieningselementen op mapniveau.
 
 # Volumes panel.
@@ -554,7 +554,7 @@ about-credits-repo = Projectrepository
 # --- Menu bar (PRD §8.28) — every label + submenu + status-bar hover hint ---
 
 # File menu.
-menu-file-hint = Bevat opdrachten om met Freally te werken.
+menu-file-hint = Bevat opdrachten om met Freally Sourcerer te werken.
 menu-file-new-window = Nieuw zoekvenster
 menu-file-open-list = Bestandslijst openen…
 menu-file-close-list = Bestandslijst sluiten
@@ -668,16 +668,16 @@ menu-tools-options = Opties…
 
 # Help menu.
 menu-help-hint = Bevat helpopdrachten.
-menu-help-help = Freally Help
+menu-help-help = Freally Sourcerer Help
 menu-help-search-syntax = Zoeksyntaxis
 menu-help-regex-syntax = Syntaxis reguliere expressies
 menu-help-audio-ref = Naslagwerk audiomodifiers
 menu-help-similarity-ref = Naslagwerk gelijkenismodifiers
 menu-help-cli-options = Opdrachtregelopties
-menu-help-website = Freally-website
+menu-help-website = Freally Sourcerer-website
 menu-help-check-updates = Controleren op updates…
 menu-help-sponsor = Sponsoren/doneren
-menu-help-about = Over Freally…
+menu-help-about = Over Freally Sourcerer…
 
 # Result column headers (short forms used in the table header row).
 column-name = Naam
@@ -716,9 +716,9 @@ section-file-globs = Bestandsglobs
 section-file-list-settings = Instellingen voor geselecteerde bestandslijst
 section-editor-format = Editor + formaat (E + +)
 section-api-server = API-server (E aangepast)
-section-freally-extras = Freally-extra's (+)
-section-freally-additions = Freally-toevoegingen (+)
-section-freally-extensions = Freally-uitbreidingen (+)
+section-freally-extras = Freally Sourcerer-extra's (+)
+section-freally-additions = Freally Sourcerer-toevoegingen (+)
+section-freally-extensions = Freally Sourcerer-uitbreidingen (+)
 
 # Common option labels used across several Dropdowns.
 opt-use-last-value = Laatste waarde gebruiken
@@ -908,7 +908,7 @@ health-advice-queue-saturated = De wijzigingswachtrij voor { $root } is bijna vo
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = offline — { $name }
-results-offline-badge-title = De schijf met dit bestand is niet aangesloten. Het item komt uit Freally's catalogus van dat apparaat.
+results-offline-badge-title = De schijf met dit bestand is niet aangesloten. Het item komt uit Freally Sourcerers catalogus van dat apparaat.
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo
 menu-edit-undo = Ongedaan maken
@@ -988,16 +988,16 @@ sidebar-no-recent = Nog niets
 sidebar-clear-recent = Wissen
 menu-tools-permission-health = Rechtenstatus…
 permissions-title = Rechtenstatus
-permissions-all-clear = Alles wat je Freally liet indexeren was leesbaar.
+permissions-all-clear = Alles wat je Freally Sourcerer liet indexeren was leesbaar.
 permissions-summary = { $denied } mappen konden niet worden gelezen omdat toegang werd geweigerd, en { $other } mislukten om andere redenen. Bestanden daarin staan niet in de index en verschijnen niet in de resultaten.
 permissions-truncated = Nog { $dropped } zijn geteld maar niet vermeld.
 permissions-how-to-fix = Hoe los je dit op
 permissions-by-volume = Waar
 permissions-group-counts = { $denied } geweigerd · { $other } overig
-permissions-macos-granted = Freally heeft al volledige schijftoegang. De mappen hieronder worden door iets anders beschermd — controleer eigenaar en rechten.
-permissions-macos-steps = macOS beschermt deze mappen totdat je volledige schijftoegang verleent. Open Privacy en beveiliging → Volledige schijftoegang, zet Freally aan, sluit Freally af en open het opnieuw en scan opnieuw.
+permissions-macos-granted = Freally Sourcerer heeft al volledige schijftoegang. De mappen hieronder worden door iets anders beschermd — controleer eigenaar en rechten.
+permissions-macos-steps = macOS beschermt deze mappen totdat je volledige schijftoegang verleent. Open Privacy en beveiliging → Volledige schijftoegang, zet Freally Sourcerer aan, sluit Freally Sourcerer af en open het opnieuw en scan opnieuw.
 permissions-macos-open-settings = Instellingen voor volledige schijftoegang openen
-permissions-macos-undetermined = Freally kon niet vaststellen of volledige schijftoegang al is verleend, dus dit is misschien niet het probleem.
+permissions-macos-undetermined = Freally Sourcerer kon niet vaststellen of volledige schijftoegang al is verleend, dus dit is misschien niet het probleem.
 permissions-linux-steps = Je gebruiker kan deze paden niet lezen. Controleer eigenaar en modus van de map, of koppel het bestandssysteem met rechten die je account kan doorlopen. Voor systeembrede paden moet de daemon mogelijk met verhoogde rechten draaien.
 permissions-windows-steps = Een Windows-toegangsregel weigert je account. Open Eigenschappen → Beveiliging van de map om te zien welke regel geldt, of draai de indexservice als een gebruiker die de map kan lezen.
 permissions-generic-steps = Het besturingssysteem weigerde deze paden te lezen. Controleer de rechten.

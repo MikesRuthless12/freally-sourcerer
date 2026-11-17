@@ -19,7 +19,7 @@ item is one option in a group where picking one clears the others.
 
 ## File
 
-Contains commands for working with Freally.
+Contains commands for working with Freally Sourcerer.
 
 | Item | Shortcut |
 | --- | --- |
@@ -166,13 +166,13 @@ Contains help commands.
 
 | Item | Shortcut |
 | --- | --- |
-| Freally Help | F1 |
+| Freally Sourcerer Help | F1 |
 | Search Syntax | — |
 | Regex Syntax | — |
 | Audio Modifier Reference | — |
 | Similarity Modifier Reference | — |
 | Command Line Options | — |
-| Freally Website | — |
+| Freally Sourcerer Website | — |
 | Check for Updates… | — |
 | Sponsor / Donate | — |
-| About Freally… | Ctrl+F1 |
+| About Freally Sourcerer… | Ctrl+F1 |
