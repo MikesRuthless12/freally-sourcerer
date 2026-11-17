@@ -91,6 +91,9 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- **[Linux]** **A report keeps every path whole.** Hiding the home folder in a
+  report also cut into other paths that held its name, so `/tmp/root/notes`
+  read `/tmp~/notes`; now only the home itself is written `~`.
 - **[all platforms]** **The "Did you mean" strip has its frame and its link's
   colour.** It asked for three colours that did not exist, so its suggestion
   showed in plain text with no border round it.

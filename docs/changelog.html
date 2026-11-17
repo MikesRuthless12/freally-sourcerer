@@ -83,6 +83,7 @@
 </ul>
 <h3 id="unreleased-fixed" data-i18n-html="changelog.1246fc93bca0">Fixed</h3>
 <ul>
+<li data-i18n-html="changelog.0d2316c116c7"><strong>[Linux]</strong> <strong>A report keeps every path whole.</strong> Hiding the home folder in a report also cut into other paths that held its name, so <code>/tmp/root/notes</code> read <code>/tmp~/notes</code>; now only the home itself is written <code>~</code>.</li>
 <li data-i18n-html="changelog.ada99eefb128"><strong>[all platforms]</strong> <strong>The &quot;Did you mean&quot; strip has its frame and its link's colour.</strong> It asked for three colours that did not exist, so its suggestion showed in plain text with no border round it.</li>
 <li data-i18n-html="changelog.d24ad201fc36"><strong>[all platforms]</strong> <strong>A value in quotes keeps its spaces.</strong> <code>path:&quot;C:\Program Files&quot;</code> and <code>title:&quot;note g&quot;</code> were split at the space and found nothing; they now read as one value, as in Everything.</li>
 <li data-i18n-html="changelog.5654df724f99"><strong>[all platforms]</strong> <strong>A password-protected PDF no longer says it has 0 pages.</strong> Without its password its pages and its details cannot be read, so the property lens now says nothing about it at all.</li>

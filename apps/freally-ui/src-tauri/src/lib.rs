@@ -115,7 +115,10 @@ pub(crate) fn end_own_processes(pick: impl Fn(&std::path::Path, &std::path::Path
 }
 
 /// Which running processes are this app's own (Windows).
-#[cfg(any(windows, test))]
+///
+/// ⚠ Windows only, its tests too (found by ci:linux, 2026-11-17): they check Windows' own rules,
+/// paths without case and `C:\` names, which a Linux build read as one long file name.
+#[cfg(windows)]
 mod single_instance {
     use std::path::{Path, PathBuf};
 

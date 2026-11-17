@@ -673,12 +673,18 @@ fn is_report_page(url: &str) -> bool {
 /// case, since Windows paths are case-insensitive and this app lowercases
 /// them all over (the query executor, the volume map, the index).
 pub fn without_home(text: &str) -> String {
+    without_homes(text, &homes())
+}
+
+/// `without_home` for the home folders given (the tests hand in a Linux or a Windows home on
+/// either machine).
+fn without_homes(text: &str, homes: &[String]) -> String {
     let mut out = text.to_owned();
-    for home in homes() {
-        for spelling in spellings(&home) {
-            out = replace_ignoring_case(&out, &spelling, "~");
+    for home in homes {
+        for spelling in spellings(home) {
+            out = replace_whole_path_ignoring_case(&out, &spelling, "~");
         }
-        if let Some(user) = Path::new(&home)
+        if let Some(user) = Path::new(home)
             .file_name()
             .and_then(|name| name.to_str())
             .filter(|name| !name.is_empty())
@@ -720,6 +726,30 @@ fn spellings(home: &str) -> Vec<String> {
     forms.sort_by_key(|form| std::cmp::Reverse(form.len()));
     forms.dedup();
     forms
+}
+
+/// `text` with every `from` (ASCII case ignored) made `to` where it is a whole path: never glued to
+/// a name before or after it, so the home `/root` is not the end of `/tmp/root` nor the start of
+/// `/rootkit` (found by ci:linux, 2026-11-17). ⚠ A full stop is not glue: a home that ends a
+/// sentence is still written `~` (a report carries no home, even at the cost of `~.old`).
+fn replace_whole_path_ignoring_case(text: &str, from: &str, to: &str) -> String {
+    if from.is_empty() {
+        return text.to_owned();
+    }
+    let glued = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '-'));
+    // ⚠ ASCII lowering keeps every byte where it was: an index into one is an index into the other.
+    let (lower, from_lower) = (text.to_ascii_lowercase(), from.to_ascii_lowercase());
+    let mut out = String::with_capacity(text.len());
+    let mut at = 0;
+    while let Some(found) = lower[at..].find(&from_lower) {
+        let (start, end) = (at + found, at + found + from.len());
+        out.push_str(&text[at..start]);
+        let whole = !glued(text[..start].chars().next_back()) && !glued(text[end..].chars().next());
+        out.push_str(if whole { to } else { &text[start..end] });
+        at = end;
+    }
+    out.push_str(&text[at..]);
+    out
 }
 
 /// `text` with every `from` (ASCII case ignored) made `to`.
@@ -1075,6 +1105,29 @@ pub(crate) mod tests {
         assert!(ids[..4].iter().all(|id| reports.fault(*id).is_none()));
         assert!(ids[4..].iter().all(|id| reports.fault(*id).is_some()));
         assert_eq!(reports.find("fault 0"), None, "dropped with its fault");
+    }
+
+    /// ⛔ The home is a whole path, never a piece of another name (found by ci:linux, 2026-11-17:
+    /// with the container's home `/root`, `/tmp/root/y` came out `/tmp~/y`; a home `/home/mike`
+    /// ate the start of `/home/mikey`). The account name in such a path is still written `<user>`.
+    #[test]
+    fn the_home_is_written_tilde_only_where_it_is_a_whole_path() {
+        let homes = ["/root".to_owned(), r"C:\Users\mike".to_owned()];
+        assert_eq!(
+            without_homes("at /root/a, /tmp/root/b and /rootkit/c", &homes),
+            "at ~/a, /tmp/<user>/b and /rootkit/c"
+        );
+        assert_eq!(
+            without_homes(
+                r"in C:\Users\mike\x, C:\Users\mikey\y and \\?\C:\Users\mike\z",
+                &homes
+            ),
+            r"in ~\x, C:\Users\mikey\y and \\?\~\z"
+        );
+        assert_eq!(
+            without_homes("\"C:\\Users\\MIKE\" ends it", &homes),
+            "\"~\" ends it"
+        );
     }
 
     /// The report says what the error said, with no home folder and no
