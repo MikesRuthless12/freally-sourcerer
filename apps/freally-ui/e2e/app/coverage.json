@@ -53,6 +53,8 @@
     {"id":"result-commands","what":"The result menu's Open terminal here, and a custom command made in Options › Custom Commands that asks once before it runs a program (declined: nothing runs; approved: it runs, and is not asked again), each kept by the e2e build's ledger (SRC-M06)"},
     {"id":"settings-reset","what":"Options › Backup › Reset all settings to defaults asks first: declined, nothing changes; accepted, a changed setting is back to its default (run last)"},
     {"id":"index-rebuild","what":"Options › Indexes › Force Rebuild scans the folders again, and search still answers (run last)"},
+    {"id":"volumes","what":"Options › Volumes: a detected volume's monitoring, recent changes and journal buffer, each read back from the indexer, and Remove puts its defaults back (run last; never Include, which would scan a whole drive)"},
+    {"id":"custom-lens","what":"Options › Lenses › Custom: the community extractors' registry refreshes its hashes and says when none is installed"},
     {"id":"commands","what":"Every bridge command driven by a spec, or listed in commandsNotDriven with why"}
   ],
   "byHand": {},
@@ -76,25 +78,22 @@
     "file.export_index_bundle": "File › Export Index Bundle… opens Options: no bundle export is built. Live-To-Do record 50, open decision 29."
   },
   "commandsNotDriven": {
-    "app_exit": "ends the app the leg is driving: driven last, by TASK-031C, with the window it closes",
+    "app_exit": "ends the app the leg drives: the leg reads what the app handled from the app itself, and the app is gone after it; File › Exit is a Live-To-Do row (by hand) until the leg can watch the process end from outside",
     "catalogs_list": "no control calls it: the interface has a wrapper and no caller (found 2026-11-17, Live-To-Do record 43); wired or removed with the catalogs' own panel (Build 13, LAN, catalogs and index pro)",
-    "custom_extractors_refresh_hashes": "no spec drives it yet: TASK-031C (every feature of the release app) brings it in",
-    "custom_extractors_set_trusted": "no spec drives it yet: TASK-031C (every feature of the release app) brings it in",
+    "custom_extractors_set_trusted": "needs an installed community extractor (a TOML manifest and its .wasm), and the leg's fixtures have none yet: a fixture extractor is the next step of TASK-031C",
     "extractors_list": "no control calls it: the interface has a wrapper and no caller (found 2026-11-17, Live-To-Do record 43); wired or removed with a per-extractor list in Options › Lenses (open decision 26)",
     "extractors_set_mode": "no control calls it: the interface has a wrapper and no caller (found 2026-11-17, Live-To-Do record 43); wired or removed with a per-extractor list in Options › Lenses (open decision 26)",
     "files_delete": "no control calls it: there is no Delete in a menu, on the result menu or on a key, though Undo can restore a delete (found 2026-11-17, Live-To-Do record 43, open decision 26)",
-    "files_thumbnail": "no spec drives it yet: TASK-031C (every feature of the release app) brings it in",
+    "files_thumbnail": "no control calls it: ThumbnailCell, its only caller, is rendered nowhere (the thumbnail views are known unwired: Build 10, Views and windows)",
     "query_lens_timings": "no control calls it: the interface has a wrapper and no caller (found 2026-11-17, Live-To-Do record 43); wired or removed with nothing: query:done already carries every lens's timing (open decision 26)",
     "quick_look_native": "macOS only (qlmanage): on Windows it answers that it is a macOS feature; proven on a Mac at the RC mark (Live-To-Do)",
-    "report_force_crash": "crashes the app on purpose: TASK-031C drives it in its own window, after the leg",
-    "report_kept_crash": "reads a crash kept from a run before: TASK-031C, after report_simulate_crash",
-    "report_open": "opens the report page in the owner's browser: TASK-031C, through the opener door",
-    "report_simulate_crash": "as report_force_crash",
+    "report_force_crash": "the leg's build carries no report signing key (FREALLY_REPORT_KEY: only the owner's release build does), so it offers no Report button and no crash drill; proven by hand on the release build at the RC mark (Live-To-Do)",
+    "report_kept_crash": "the leg's build carries no report signing key (FREALLY_REPORT_KEY: only the owner's release build does), so it offers no Report button and no crash drill; proven by hand on the release build at the RC mark (Live-To-Do)",
+    "report_open": "the leg's build carries no report signing key (FREALLY_REPORT_KEY: only the owner's release build does), so it offers no Report button and no crash drill; proven by hand on the release build at the RC mark (Live-To-Do)",
+    "report_simulate_crash": "the leg's build carries no report signing key (FREALLY_REPORT_KEY: only the owner's release build does), so it offers no Report button and no crash drill; proven by hand on the release build at the RC mark (Live-To-Do)",
     "updates_install": "installs an update: never in the leg (a portable copy refuses it); proven by hand at the RC mark (Live-To-Do)",
     "volumes_recreate_journal": "needs the volume journal, which needs elevation: Live-To-Do, by hand",
-    "volumes_remove": "no spec drives it yet: TASK-031C (every feature of the release app) brings it in",
-    "volumes_reset_stream": "no spec drives it yet: TASK-031C (every feature of the release app) brings it in",
-    "volumes_update": "no spec drives it yet: TASK-031C (every feature of the release app) brings it in",
+    "volumes_reset_stream": "macOS only: Options › Volumes shows Reset FSEvents stream for a Mac volume alone, and the indexer only answers it (a stub); the WebKit leg at the RC mark",
     "volumes_upgrade_fanotify": "Linux only (fanotify): the WebKit leg at the RC mark"
   }
 }
