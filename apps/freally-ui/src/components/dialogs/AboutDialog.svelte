@@ -2,6 +2,11 @@
   import Modal from "../common/Modal.svelte";
   import { t } from "../../lib/i18n/t";
   import { environment } from "../../lib/ipc/app_env";
+  // Build 5, TASK-018: the notices `xtask third-party-notices` writes from
+  // what ships, built into the window, so a portable copy shows them too.
+  import notices from "../../../../../THIRD-PARTY-NOTICES.md?raw";
+
+  let showNotices = $state(false);
 
   interface Props {
     open: boolean;
@@ -32,7 +37,15 @@
   <p class="version">{t("about-version", { version: version ?? "…" })}</p>
   <p>{t("tagline")}</p>
   <p class="meta">{t("about-copyright")}</p>
+  {#if showNotices}
+    <section class="notices" aria-label={t("about-notices")}>
+      <pre>{notices}</pre>
+    </section>
+  {/if}
   <footer>
+    <button type="button" class="link" aria-expanded={showNotices} onclick={() => (showNotices = !showNotices)}
+      >{t("about-notices")}</button
+    >
     <button type="button" class="primary" onclick={onClose}>{t("about-close")}</button>
   </footer>
 </Modal>
@@ -60,6 +73,28 @@
     margin-top: 16px;
     display: flex;
     justify-content: center;
+    gap: 8px;
+  }
+  .notices {
+    max-height: 40vh;
+    overflow: auto;
+    margin-top: 12px;
+    text-align: left;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg-canvas);
+  }
+  .notices pre {
+    margin: 0;
+    padding: 8px;
+    font-size: 10px;
+    white-space: pre;
+    color: var(--text-secondary);
+  }
+  footer button.link {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-primary);
   }
   footer button {
     padding: 6px 18px;

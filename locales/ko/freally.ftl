@@ -434,6 +434,7 @@ settings-unsaved-changes = 저장되지 않은 변경 사항
 about-dialog-title = Freally
 about-copyright = Copyright © 2026 Mike Weaver. All rights reserved.
 about-close = 닫기
+about-notices = 타사 고지
 
 # Connect endpoint dialog.
 connect-ftp-title = FTP 서버에 연결

@@ -21,7 +21,7 @@
     {"id":"view-details","what":"View â€º Details lays the results out in rows"},
     {"id":"view-refresh","what":"View â€º Refresh runs the search again"},
     {"id":"help-topics","what":"Help: each topic opens its own page of the public documentation (Sponsor: Open decision 18)"},
-    {"id":"help-about","what":"Help › About says the version that is running"},
+    {"id":"help-about","what":"Help › About says the version that is running, and shows the third-party notices written from what ships (Build 5, TASK-018)"},
     {"id":"help-updates","what":"Help › Check for Updates opens the updates settings"},
     {"id":"search-match-case","what":"Search › Match Case tells capitals apart"},
     {"id":"search-whole-word","what":"Search › Match Whole Word finds only whole words"},

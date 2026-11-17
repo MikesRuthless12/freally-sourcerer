@@ -36,7 +36,10 @@ test("Help › About says the version that is running @help-about", async ({ win
   await expect(about).toBeVisible();
   // The real version, from the app: never the placeholder.
   await expect(about.locator(".version")).toHaveText(/^Version \u2068?\d+\.\d+\.\d+\u2069?$/);
-  await about.getByRole("button").first().click();
+  // Build 5, TASK-018: the third-party notices, written from what ships.
+  await about.getByRole("button", { name: "Third-party notices", exact: true }).click();
+  await expect(about.getByRole("region", { name: "Third-party notices" })).toContainText("| tauri | 2.");
+  await about.getByRole("button", { name: "Close", exact: true }).click();
   await expect(about).toBeHidden();
 });
 

@@ -434,6 +434,7 @@ settings-unsaved-changes = perubahan belum disimpan
 about-dialog-title = Freally
 about-copyright = Hak Cipta © 2026 Mike Weaver. Semua hak dilindungi.
 about-close = Tutup
+about-notices = Pemberitahuan pihak ketiga
 
 # Connect endpoint dialog.
 connect-ftp-title = Sambungkan ke Server FTP

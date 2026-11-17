@@ -434,6 +434,7 @@ settings-unsaved-changes = 未保存的更改
 about-dialog-title = Freally
 about-copyright = 版权所有 © 2026 Mike Weaver。保留所有权利。
 about-close = 关闭
+about-notices = 第三方声明
 
 # Connect endpoint dialog.
 connect-ftp-title = 连接到 FTP 服务器

@@ -41,8 +41,8 @@ export const FIXTURE = {
 
 /** A message with one attachment, its bytes never decoded to answer. */
 const EML = [
-  'From: Ada Lovelace <ada@example.invalid>',
-  'To: Charles Babbage <charles@example.invalid>',
+  'From: Ada Lovelace <ada@example.com>',
+  'To: Charles Babbage <charles@example.com>',
   'Subject: Notes on the engine',
   'Date: Tue, 17 Nov 2026 09:00:00 +0000',
   'MIME-Version: 1.0',

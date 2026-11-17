@@ -434,6 +434,7 @@ settings-unsaved-changes = 未保存の変更
 about-dialog-title = Freally
 about-copyright = Copyright © 2026 Mike Weaver. All rights reserved.
 about-close = 閉じる
+about-notices = サードパーティの通知
 
 # Connect endpoint dialog.
 connect-ftp-title = FTP サーバーに接続

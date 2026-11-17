@@ -30,8 +30,11 @@ enum Cmd {
         #[arg(long)]
         locales: Option<PathBuf>,
     },
-    /// (Stub) regenerate THIRD-PARTY-NOTICES.md.
-    ThirdPartyNotices,
+    /// Write THIRD-PARTY-NOTICES.md from what ships; `--check` fails when it no longer matches.
+    ThirdPartyNotices {
+        #[arg(long)]
+        check: bool,
+    },
     /// Render the SVG master to .ico, .icns, and Hicolor PNGs.
     IconBuild {
         /// Override the assets root.
@@ -58,7 +61,7 @@ fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
     match cli.command {
         Cmd::I18nLint { locales } => cmd::i18n_lint::run(locales),
-        Cmd::ThirdPartyNotices => cmd::third_party_notices::run(),
+        Cmd::ThirdPartyNotices { check } => cmd::third_party_notices::run(check),
         Cmd::IconBuild { assets } => cmd::icon_build::run(assets),
         Cmd::Release => cmd::release::run(),
         Cmd::GenFixture { out, count, seed } => {

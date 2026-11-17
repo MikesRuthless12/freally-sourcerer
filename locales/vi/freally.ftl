@@ -434,6 +434,7 @@ settings-unsaved-changes = thay đổi chưa lưu
 about-dialog-title = Freally
 about-copyright = Bản quyền © 2026 Mike Weaver. Bảo lưu mọi quyền.
 about-close = Đóng
+about-notices = Thông báo bên thứ ba
 
 # Connect endpoint dialog.
 connect-ftp-title = Kết nối tới máy chủ FTP

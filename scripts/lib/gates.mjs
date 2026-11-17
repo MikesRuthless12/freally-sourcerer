@@ -121,6 +121,15 @@ export const GATES = [
     in: 'root',
     lane: 'rust',
   },
+  // Build 5, TASK-018: every crate and package that ships is credited in
+  // THIRD-PARTY-NOTICES.md; a dependency added, removed or moved without
+  // its credit fails here (`cargo run -p xtask -- third-party-notices`).
+  {
+    name: 'notices: every dependency credited',
+    cmd: 'cargo run -p xtask --locked -- third-party-notices --check',
+    in: 'root',
+    lane: 'rust',
+  },
   // The licence policy and the advisories judge the whole graph for every
   // target at once (and fetch the advisory database): once, on this machine.
   {

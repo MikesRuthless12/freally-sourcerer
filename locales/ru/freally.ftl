@@ -434,6 +434,7 @@ settings-unsaved-changes = несохранённые изменения
 about-dialog-title = Freally
 about-copyright = Copyright © 2026 Mike Weaver. All rights reserved.
 about-close = Закрыть
+about-notices = Сведения о сторонних компонентах
 
 # Connect endpoint dialog.
 connect-ftp-title = Подключение к серверу FTP
