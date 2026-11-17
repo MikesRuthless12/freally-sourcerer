@@ -43,6 +43,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { failureExcerpt, gateLine, gatesFor, onlyFrom, passed, summaryLine } from "./lib/gates.mjs";
+import { onCores } from "./lib/cores.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const uiDir = join(repoRoot, "apps", "freally-ui");
@@ -120,7 +121,9 @@ if (buffered) {
 function onClockCores(cmd) {
   const mask = process.env.SOURCERER_CLOCK_AFFINITY ?? "";
   if (process.platform !== "win32" || !/^[0-9a-fA-F]{1,16}$/.test(mask)) return cmd;
-  return `start "" /b /wait /normal /affinity ${mask} ${cmd}`;
+  // ⛔ Through `onCores`, never `start /wait` alone: that always exits 0, and the
+  // timed gate could never go red (found 2026-11-16).
+  return onCores(cmd, mask, "normal");
 }
 
 /** One command: its status and everything it printed; shown as it arrives unless `buffered`. */
