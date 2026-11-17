@@ -12,7 +12,9 @@
     $props();
 </script>
 
-<div class="ti" class:disabled style:--w={width}>
+<!-- A label, so the field is named by it with or without an id (found
+     2026-11-17: without one it had no name at all). -->
+<label class="ti" class:disabled style:--w={width}>
   {#if label}<span class="lbl" id={id ? `${id}-lbl` : undefined}>{label}</span>{/if}
   <input
     type="text"
@@ -24,7 +26,7 @@
     value={value}
     oninput={(e) => onChange((e.currentTarget as HTMLInputElement).value)}
   />
-</div>
+</label>
 
 <style>
   .ti {

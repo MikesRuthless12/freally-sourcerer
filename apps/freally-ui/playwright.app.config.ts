@@ -11,7 +11,9 @@ import { defineConfig } from "@playwright/test";
  *
  * One window, one state: the specs run in order, one at a time, each building
  * on the last. The first run (the wizard: the leg's own folder to index) is
- * answered once, first; `coverage` runs after every other.
+ * answered once, first; `last` (what changes everything the others stand on:
+ * every setting reset, the index rebuilt) after them; `coverage` after every
+ * other.
  */
 const RESULTS = process.env.SRC_APP_LEG_RESULTS ?? "test-results-app";
 
@@ -29,9 +31,10 @@ export default defineConfig({
     { name: "first-run", testMatch: /first-run\.spec\.ts$/ },
     {
       name: "window",
-      testIgnore: /(first-run|coverage)\.spec\.ts$/,
+      testIgnore: /(first-run|last|coverage)\.spec\.ts$/,
       dependencies: ["first-run"]
     },
-    { name: "coverage", testMatch: /coverage\.spec\.ts$/, dependencies: ["window"] }
+    { name: "last", testMatch: /last\.spec\.ts$/, dependencies: ["window"] },
+    { name: "coverage", testMatch: /coverage\.spec\.ts$/, dependencies: ["last"] }
   ]
 });

@@ -216,6 +216,9 @@ pub async fn copy_path_list(
 #[tauri::command]
 pub async fn open_terminal_here(path: String, known: State<'_, KnownPaths>) -> Result<(), String> {
     let p = known.verify(&path, Provenance::QueryHit)?;
+    if crate::kept_by_the_leg(&format!("terminal at {path}")) {
+        return Ok(());
+    }
     os_result(shell_actions::open_terminal_here(&p))
 }
 
@@ -267,6 +270,9 @@ pub async fn run_custom_command(
         // Not an error the user needs to see twice — they just declined.
         return Ok(());
     }
+    if crate::kept_by_the_leg(&format!("run {} for {path}", command.program)) {
+        return Ok(());
+    }
     shell_actions::run_custom_command(&command, &p).map_err(|e| e.to_string())
 }
 
@@ -282,20 +288,24 @@ fn approve_program_blocking(app: &AppHandle, command: &CustomCommand) -> Result<
     if approvals.contains(&command.program) {
         return Ok(true);
     }
-    let approved = app
-        .dialog()
-        .message(command_approvals::prompt_body(
-            &command.name,
-            &command.program,
-            &command.args,
-        ))
-        .title("Run this program?")
-        .kind(MessageDialogKind::Warning)
-        .buttons(MessageDialogButtons::OkCancelCustom(
-            "Run".into(),
-            "Cancel".into(),
-        ))
-        .blocking_show();
+    // In the app leg's build the leg answers (`dialog_kept_by_the_leg`).
+    let approved = match crate::dialog_kept_by_the_leg() {
+        Some(answer) => answer?.as_bool().unwrap_or(false),
+        None => app
+            .dialog()
+            .message(command_approvals::prompt_body(
+                &command.name,
+                &command.program,
+                &command.args,
+            ))
+            .title("Run this program?")
+            .kind(MessageDialogKind::Warning)
+            .buttons(MessageDialogButtons::OkCancelCustom(
+                "Run".into(),
+                "Cancel".into(),
+            ))
+            .blocking_show(),
+    };
     if !approved {
         return Ok(false);
     }

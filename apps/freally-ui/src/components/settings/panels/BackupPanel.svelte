@@ -1,7 +1,7 @@
 <script lang="ts">
   import { settingsStore } from "../../../lib/stores/settings.svelte";
   import Section from "../controls/Section.svelte";
-  import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
+  import { ask, open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
   import { writeTextFile, readTextFile } from "@tauri-apps/plugin-fs";
   import { t } from "../../../lib/i18n/t";
 
@@ -49,7 +49,7 @@
           .map((c) => c?.program)
           .filter((p): p is string => typeof p === "string" && p !== "");
         const programs = [...new Set(named)].join(", ");
-        if (!confirm(t("backup-confirm-import-commands", { programs }))) {
+        if (!(await ask(t("backup-confirm-import-commands", { programs }), { kind: "warning" }))) {
           delete parsed.custom_commands;
         }
       }
@@ -97,8 +97,12 @@
     setTimeout(() => (toast = ""), 4000);
   }
 
+  // Asked through the dialog plugin and awaited: Tauri's webview answers
+  // `confirm()` later, as a Promise, which is always truthy, so a question
+  // asked that way was ignored (found 2026-11-17: Reset all reset everything
+  // whatever the answer, and declined custom commands were imported).
   async function resetAll() {
-    if (!confirm(t("backup-confirm-reset"))) return;
+    if (!(await ask(t("backup-confirm-reset"), { kind: "warning" }))) return;
     await settingsStore.reset();
     toast = t("backup-toast-reset");
     setTimeout(() => (toast = ""), 4000);

@@ -331,7 +331,7 @@ export async function openedSoFar(page: Page): Promise<{ cmd: string; args: Reco
   const shell = await invoke<string[]>(page, "e2e_opened").catch(() => [] as string[]);
   return [...opened, ...shell.map((what) => ({ cmd: "shell", args: { what } }))];
 }
-/** The answers the next native dialogs give, in order (a path, a list of paths, `null` for Cancel, `true`/`false`). */
+/** The answers the next native dialogs give, in order: a path, a list of paths, `null` for Cancel, or the label of the button pressed for a question (`ask()` reads "Yes"/"No", `confirm()` "Ok"/"Cancel"). */
 export async function answerDialogs(_page: Page, ...answers: unknown[]): Promise<void> {
   dialogAnswers.push(...answers);
 }
