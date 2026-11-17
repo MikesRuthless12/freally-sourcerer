@@ -456,6 +456,9 @@ mod tests {
             "//host/s/x",
             r"\\?\UNC\host\s\x",
             "file://host/s/x",
+            // Any scheme (Build 5, TASK-014): resolving a URL is a request.
+            "http://host/s/x",
+            "smb://host/s/x",
         ] {
             assert!(
                 !is_local_target(Path::new(remote)),

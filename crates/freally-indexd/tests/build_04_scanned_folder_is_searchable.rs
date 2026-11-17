@@ -416,6 +416,44 @@ fn the_audio_lens_answers_length_over_the_wire() {
     );
 }
 
+/// Build 5, TASK-014/015 (found by the app leg): `broken-link:` found no
+/// launcher whose program is gone, and `signature:unsigned` no unsigned
+/// program, though the property lens reads both from the file.
+#[test]
+fn broken_link_and_unsigned_answer_over_the_wire() {
+    let files = tempdir().unwrap();
+    let gone = files.path().join("srcfx-gone").join("tool.exe");
+    std::fs::write(
+        files.path().join("srcfx-old-launcher.desktop"),
+        format!("[Desktop Entry]\nType=Application\nName=Old tool\nExec={}\n", gone.display()),
+    )
+    .unwrap();
+    // A program's headers, no certificate table.
+    let mut pe = vec![0u8; 0x80 + 24 + 240];
+    pe[0..2].copy_from_slice(b"MZ");
+    pe[0x3C..0x40].copy_from_slice(&0x80u32.to_le_bytes());
+    pe[0x80..0x84].copy_from_slice(b"PE\0\0");
+    pe[0x84..0x86].copy_from_slice(&0xAA64u16.to_le_bytes());
+    pe[0x94..0x96].copy_from_slice(&240u16.to_le_bytes());
+    pe[0x98..0x9A].copy_from_slice(&0x20Bu16.to_le_bytes());
+    std::fs::write(files.path().join("srcfx-arm-tool.exe"), pe).unwrap();
+    let found = over_the_wire(
+        "links",
+        files.path(),
+        2,
+        false,
+        &["srcfx broken-link:", "srcfx signature:unsigned", "srcfx binary-type:arm64"],
+    );
+    assert_eq!(
+        found,
+        vec![
+            vec!["srcfx-old-launcher.desktop".to_string()],
+            vec!["srcfx-arm-tool.exe".to_string()],
+            vec!["srcfx-arm-tool.exe".to_string()],
+        ]
+    );
+}
+
 /// Search › Enable Regex (found 2026-11-17 by the app leg): the toggle sent
 /// nothing, so the search stayed literal. Sent as `regex`, the whole search
 /// is one pattern over the name.

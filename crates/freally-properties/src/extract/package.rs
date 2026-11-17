@@ -405,6 +405,63 @@ mod tests {
     use std::io::Write;
     use tempfile::TempDir;
 
+    #[test]
+    fn msi_reads_its_summary_and_its_property_table() {
+        // Build 5, TASK-015: the summary stream gives the vendor and the
+        // architecture; the Property table, authoritative, the name, the
+        // version, the maker and the product code.
+        let dir = TempDir::new().unwrap();
+        let p = dir.path().join("setup.msi");
+        let file = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .open(&p)
+            .unwrap();
+        let mut package = msi::Package::create(msi::PackageType::Installer, file).unwrap();
+        package.summary_info_mut().set_author("Summary Vendor");
+        package.summary_info_mut().set_arch("x64");
+        package.summary_info_mut().set_creating_application("srcfx builder");
+        package
+            .create_table(
+                "Property",
+                vec![
+                    msi::Column::build("Property").primary_key().id_string(72),
+                    msi::Column::build("Value").nullable().formatted_string(0),
+                ],
+            )
+            .unwrap();
+        package
+            .insert_rows(
+                msi::Insert::into("Property")
+                    .row(vec![msi::Value::from("ProductName"), msi::Value::from("Engine Tools")])
+                    .row(vec![msi::Value::from("ProductVersion"), msi::Value::from("2.4.1")])
+                    .row(vec![msi::Value::from("Manufacturer"), msi::Value::from("Lovelace Works")])
+                    .row(vec![
+                        msi::Value::from("ProductCode"),
+                        msi::Value::from("{8E5A3C1B-0F2D-4E6A-9B7C-1D2E3F4A5B6C}"),
+                    ]),
+            )
+            .unwrap();
+        package.flush().unwrap();
+        drop(package);
+
+        let props = extract_path(&p).unwrap();
+        let text = |id| props.get(id).and_then(PropertyValue::as_str).map(str::to_string);
+        assert_eq!(text(PropertyId::PackageFormat).as_deref(), Some("msi"));
+        assert_eq!(text(PropertyId::PackageName).as_deref(), Some("Engine Tools"));
+        assert_eq!(text(PropertyId::PackageVersion).as_deref(), Some("2.4.1"));
+        // The table outranks the summary stream.
+        assert_eq!(text(PropertyId::PackageVendor).as_deref(), Some("Lovelace Works"));
+        assert_eq!(text(PropertyId::PackageArch).as_deref(), Some("x64"));
+        assert_eq!(text(PropertyId::CreatedWith).as_deref(), Some("srcfx builder"));
+        assert_eq!(
+            text(PropertyId::BundleId).as_deref(),
+            Some("{8E5A3C1B-0F2D-4E6A-9B7C-1D2E3F4A5B6C}")
+        );
+    }
+
     fn ar_member(name: &str, data: &[u8]) -> Vec<u8> {
         let mut v = Vec::new();
         v.extend_from_slice(format!("{name:<16}").as_bytes());

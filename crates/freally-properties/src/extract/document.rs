@@ -44,6 +44,13 @@ fn pdf(path: &Path) -> Result<PropertyMap, PropertyError> {
     let doc = lopdf::Document::load(path)
         .map_err(|e| PropertyError::malformed("pdf", path, e.to_string()))?;
     let mut props = PropertyMap::new();
+    // Still locked: a user password `lopdf` does not have. It loads such a
+    // file with no objects at all, so its pages and `/Info` read as nothing
+    // and it said "0 pages" (found 2026-11-17 proving TASK-013). A PDF that
+    // opens without one (an owner password only) is decrypted, and read.
+    if doc.is_encrypted() {
+        return Ok(props);
+    }
 
     props.insert(PropertyId::PageCount, doc.get_pages().len() as i64);
 
@@ -401,6 +408,152 @@ mod tests {
         assert_eq!(pdf_string(&utf16).as_deref(), Some("Hi"));
         let latin = lopdf::Object::String(b"Caf\xE9".to_vec(), lopdf::StringFormat::Literal);
         assert_eq!(pdf_string(&latin).as_deref(), Some("Café"));
+    }
+
+    /// A PDF built the way a writer builds one: `pages` empty pages, an
+    /// `/Info` dictionary (by reference, or inline), and a user password if
+    /// one is given (RC4 128, the most common in the wild).
+    fn pdf_file(
+        dir: &TempDir,
+        name: &str,
+        pages: usize,
+        info: Option<(lopdf::Dictionary, bool)>,
+        password: Option<&str>,
+    ) -> std::path::PathBuf {
+        use lopdf::{Object, Stream, StringFormat, dictionary};
+        let mut doc = lopdf::Document::with_version("1.5");
+        let pages_id = doc.new_object_id();
+        let kids: Vec<Object> = (0..pages)
+            .map(|_| {
+                let content = doc.add_object(Stream::new(dictionary! {}, b"BT ET".to_vec()));
+                doc.add_object(dictionary! {
+                    "Type" => "Page",
+                    "Parent" => pages_id,
+                    "Contents" => content,
+                    "MediaBox" => vec![0.into(), 0.into(), 612.into(), 792.into()],
+                })
+                .into()
+            })
+            .collect();
+        doc.objects.insert(
+            pages_id,
+            Object::Dictionary(dictionary! { "Type" => "Pages", "Kids" => kids, "Count" => pages as i64 }),
+        );
+        let catalog = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
+        doc.trailer.set("Root", catalog);
+        let id = Object::String(b"srcfx-0123456789".to_vec(), StringFormat::Hexadecimal);
+        doc.trailer.set("ID", vec![id.clone(), id]);
+        match info {
+            Some((dict, true)) => doc.trailer.set("Info", Object::Dictionary(dict)),
+            Some((dict, false)) => {
+                let info_id = doc.add_object(dict);
+                doc.trailer.set("Info", info_id);
+            }
+            None => {}
+        }
+        if let Some(user_password) = password {
+            let state = lopdf::EncryptionState::try_from(lopdf::EncryptionVersion::V2 {
+                document: &doc,
+                owner_password: "srcfx-owner",
+                user_password,
+                key_length: 128,
+                permissions: lopdf::Permissions::all(),
+            })
+            .expect("an encryption state");
+            doc.encrypt(&state).expect("encrypted");
+        }
+        let p = dir.path().join(name);
+        doc.save(&p).expect("saved");
+        p
+    }
+
+    fn info() -> lopdf::Dictionary {
+        use lopdf::{Object, StringFormat, dictionary};
+        let utf16: Vec<u8> = [0xFE, 0xFF]
+            .into_iter()
+            .chain("Analytical Engine".encode_utf16().flat_map(u16::to_be_bytes))
+            .collect();
+        dictionary! {
+            "Title" => Object::String(utf16, StringFormat::Literal),
+            "Author" => Object::string_literal("Ada Lovelace"),
+            "Subject" => Object::string_literal("Notes on the engine"),
+            "Keywords" => Object::string_literal("bernoulli; numbers"),
+            "Creator" => Object::string_literal("Engine Writer 2"),
+            "Producer" => Object::string_literal("srcfx-pdf-lib 1.0"),
+        }
+    }
+
+    fn text(props: &PropertyMap, id: PropertyId) -> Option<String> {
+        match props.get(id) {
+            Some(PropertyValue::Text(t)) => Some(t.clone()),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn a_pdf_gives_its_info_and_its_page_count() {
+        let dir = TempDir::new().unwrap();
+        let p = pdf_file(&dir, "notes.pdf", 3, Some((info(), false)), None);
+        let props = extract_path(&p).unwrap();
+        assert_eq!(text(&props, PropertyId::Title).as_deref(), Some("Analytical Engine"));
+        assert_eq!(text(&props, PropertyId::Author).as_deref(), Some("Ada Lovelace"));
+        assert_eq!(text(&props, PropertyId::Subject).as_deref(), Some("Notes on the engine"));
+        assert_eq!(text(&props, PropertyId::Keywords).as_deref(), Some("bernoulli; numbers"));
+        // The application the person used, not the library under it.
+        assert_eq!(text(&props, PropertyId::CreatedWith).as_deref(), Some("Engine Writer 2"));
+        assert_eq!(props.get(PropertyId::PageCount), Some(&PropertyValue::Int(3)));
+    }
+
+    #[test]
+    fn a_blank_creator_falls_back_to_the_producer_and_an_inline_info_is_read() {
+        let dir = TempDir::new().unwrap();
+        let mut dict = info();
+        dict.set("Creator", lopdf::Object::string_literal("  "));
+        let p = pdf_file(&dir, "inline.pdf", 1, Some((dict, true)), None);
+        let props = extract_path(&p).unwrap();
+        assert_eq!(text(&props, PropertyId::CreatedWith).as_deref(), Some("srcfx-pdf-lib 1.0"));
+        assert_eq!(text(&props, PropertyId::Author).as_deref(), Some("Ada Lovelace"));
+    }
+
+    #[test]
+    fn a_pdf_with_no_info_gives_its_page_count_alone() {
+        let dir = TempDir::new().unwrap();
+        let p = pdf_file(&dir, "plain.pdf", 2, None, None);
+        let props = extract_path(&p).unwrap();
+        assert_eq!(props.get(PropertyId::PageCount), Some(&PropertyValue::Int(2)));
+        assert!(!props.contains(PropertyId::Author));
+    }
+
+    #[test]
+    fn a_password_protected_pdf_gives_nothing_and_no_error() {
+        // Unopened, its pages and its `/Info` are ciphertext: it must say
+        // nothing, never "0 pages" or a title of noise.
+        let dir = TempDir::new().unwrap();
+        let p = pdf_file(&dir, "locked.pdf", 4, Some((info(), false)), Some("srcfx-secret"));
+        let props = extract_path(&p).expect("never an error");
+        assert!(props.is_empty(), "a locked PDF said {props:?}");
+    }
+
+    #[test]
+    fn a_pdf_that_opens_without_a_password_is_read() {
+        // An owner password alone (no user password): any reader opens it,
+        // and so does the lens, decrypted.
+        let dir = TempDir::new().unwrap();
+        let p = pdf_file(&dir, "owner-only.pdf", 2, Some((info(), false)), Some(""));
+        let props = extract_path(&p).unwrap();
+        assert_eq!(text(&props, PropertyId::Author).as_deref(), Some("Ada Lovelace"));
+        assert_eq!(props.get(PropertyId::PageCount), Some(&PropertyValue::Int(2)));
+    }
+
+    #[test]
+    fn a_truncated_pdf_gives_nothing_and_no_error() {
+        let dir = TempDir::new().unwrap();
+        let whole = pdf_file(&dir, "whole.pdf", 3, Some((info(), false)), None);
+        let bytes = std::fs::read(&whole).unwrap();
+        let cut = dir.path().join("cut.pdf");
+        std::fs::write(&cut, &bytes[..bytes.len() / 2]).unwrap();
+        let props = extract_path(&cut).expect("never an error");
+        assert!(props.is_empty(), "a truncated PDF said {props:?}");
     }
 
     #[test]

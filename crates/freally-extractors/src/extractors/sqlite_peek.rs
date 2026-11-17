@@ -206,6 +206,24 @@ mod tests {
     }
 
     #[test]
+    fn the_shared_switch_turns_row_reading_on_and_off() {
+        // Build 5, TASK-016: the indexer hands the pipeline one switch,
+        // flipped by Options › Lenses › Properties' database-rows setting
+        // (off by default; Privacy Mode keeps it off). The same extractor
+        // must follow it both ways, with no new pipeline in between.
+        let dir = tempdir().unwrap();
+        let p = dir.path().join("notes.db");
+        make_db(&p);
+        let switch = Arc::new(AtomicBool::new(false));
+        let extractor = SqlitePeekExtractor::with_shared_row_peek(switch.clone());
+        assert!(!run(&extractor, &p).contains("hello world"), "read rows while off");
+        switch.store(true, Ordering::Relaxed);
+        assert!(run(&extractor, &p).contains("hello world"), "read no rows while on");
+        switch.store(false, Ordering::Relaxed);
+        assert!(!run(&extractor, &p).contains("hello world"), "kept reading rows once off again");
+    }
+
+    #[test]
     fn claims_by_magic_and_by_extension() {
         let e = SqlitePeekExtractor::default();
         assert!(e.matches(Path::new("x.db"), b""));

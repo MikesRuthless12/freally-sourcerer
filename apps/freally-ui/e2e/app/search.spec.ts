@@ -29,6 +29,43 @@ test("the property lens answers width: and orientation: from the picture's heade
   expect(await found(page, "srcfx orientation:portrait")).toEqual(["srcfx-tall-photo.png"]);
 });
 
+test("a document's headers answer author:, title: and page-count: (PDF and Word) @property-documents", async ({
+  window: page
+}) => {
+  // Build 5, TASK-013: the PDF's `/Info` and the Word file's core.xml and
+  // app.xml, read without a page rendered.
+  expect(await found(page, "srcfx author:lovelace")).toEqual(["srcfx-engine-notes.docx", "srcfx-engine-notes.pdf"]);
+  expect(await found(page, "srcfx page-count:2")).toEqual(["srcfx-engine-notes.pdf"]);
+  expect(await found(page, "srcfx page-count:>3")).toEqual(["srcfx-engine-notes.docx"]);
+  expect(await found(page, "srcfx title:analytical")).toEqual(["srcfx-engine-notes.pdf"]);
+});
+
+test("a program's headers answer binary-type: and signature: @property-programs", async ({ window: page }) => {
+  // Build 5, TASK-014: the machine type from the PE header; no signature
+  // in either, so neither is ever called `valid`.
+  expect(await found(page, "srcfx binary-type:arm64")).toEqual(["srcfx-arm-tool.exe"]);
+  expect(await found(page, "srcfx binary-type:x64")).toEqual(["srcfx-x64-tool.exe"]);
+  expect(await found(page, "srcfx signature:unsigned")).toEqual(["srcfx-arm-tool.exe", "srcfx-x64-tool.exe"]);
+  expect(await found(page, "srcfx signature:valid")).toEqual([]);
+});
+
+test("an archive's directory and a shortcut's target answer entry-count: and broken-link: @property-archives", async ({
+  window: page
+}) => {
+  // Build 5, TASK-015: counted from the zip's directory, nothing extracted;
+  // the launcher's program is a local path that is not there.
+  expect(await found(page, "srcfx entry-count:3")).toEqual(["srcfx-bundle.zip"]);
+  expect(await found(page, "srcfx encrypted-archive:false")).toEqual(["srcfx-bundle.zip"]);
+  expect(await found(page, "srcfx broken-link:")).toEqual(["srcfx-old-launcher.desktop"]);
+});
+
+test("a message's headers answer from: and attachment-count: @property-mail", async ({ window: page }) => {
+  // Build 5, TASK-016: the headers and the attachment's part, its bytes
+  // never decoded. (`author:` stays the documents': the message is not one.)
+  expect(await found(page, "srcfx from:lovelace")).toEqual(["srcfx-engine-letter.eml"]);
+  expect(await found(page, "srcfx attachment-count:1")).toEqual(["srcfx-engine-letter.eml"]);
+});
+
 test("a video's duration answers property:duration @video-duration", async ({ window: page }) => {
   // twelve seconds: under a minute, and not over one
   expect(await found(page, "srcfx ext:mp4 property:duration<60")).toEqual(["srcfx-clip.mp4"]);

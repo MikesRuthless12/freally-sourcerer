@@ -210,6 +210,49 @@ mod tests {
     }
 
     #[test]
+    fn a_password_protected_zip_says_so_without_opening_an_entry() {
+        // Build 5, TASK-015. The encrypted flag (general purpose bit 0) set
+        // in every local and central header, as a zip tool sets it: the
+        // directory answers, and nothing is decrypted or extracted to.
+        let dir = TempDir::new().unwrap();
+        let p = zip_file(&dir, "locked.zip", &[("one.txt", b"alpha"), ("two.txt", b"bravo")]);
+        let mut bytes = std::fs::read(&p).unwrap();
+        for i in 0..bytes.len().saturating_sub(10) {
+            match bytes[i..i + 4] {
+                [0x50, 0x4B, 0x03, 0x04] => bytes[i + 6] |= 1,
+                [0x50, 0x4B, 0x01, 0x02] => bytes[i + 8] |= 1,
+                _ => {}
+            }
+        }
+        std::fs::write(&p, &bytes).unwrap();
+        let props = extract_path(&p).unwrap();
+        assert_eq!(props.get(PropertyId::EncryptedArchive), Some(&PropertyValue::Bool(true)));
+        assert_eq!(props.get(PropertyId::EntryCount), Some(&PropertyValue::Int(2)));
+    }
+
+    #[test]
+    fn a_7z_counts_its_entries_and_says_it_is_not_encrypted() {
+        let dir = TempDir::new().unwrap();
+        let p = dir.path().join("pack.7z");
+        let mut writer = sevenz_rust2::ArchiveWriter::create(&p).unwrap();
+        for (name, body) in [("a.txt", "alpha ".repeat(2000)), ("b.txt", "bravo ".repeat(2000))] {
+            writer
+                .push_archive_entry(sevenz_rust2::ArchiveEntry::new_file(name), Some(body.as_bytes()))
+                .unwrap();
+        }
+        writer.finish().unwrap();
+        let props = extract_path(&p).unwrap();
+        assert_eq!(props.get(PropertyId::EntryCount), Some(&PropertyValue::Int(2)));
+        assert_eq!(props.get(PropertyId::UncompressedSize), Some(&PropertyValue::Int(24_000)));
+        assert_eq!(props.get(PropertyId::EncryptedArchive), Some(&PropertyValue::Bool(false)));
+        assert!(
+            matches!(props.get(PropertyId::CompressionRatio), Some(PropertyValue::Float(r)) if *r > 1.0),
+            "{props:?}"
+        );
+        assert_eq!(props.get(PropertyId::MultiVolume), Some(&PropertyValue::Bool(false)));
+    }
+
+    #[test]
     fn zip_counts_entries_and_measures_the_ratio() {
         let dir = TempDir::new().unwrap();
         // Highly compressible content, so the ratio is unambiguous.

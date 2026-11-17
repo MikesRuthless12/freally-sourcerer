@@ -43,6 +43,30 @@ pub(crate) const STATUS_INVALID: &str = "invalid";
 pub(crate) const STATUS_UNSIGNED: &str = "unsigned";
 pub(crate) const STATUS_EMBEDDED: &str = "embedded";
 
+/// What `WinVerifyTrust` may do while indexing: show nothing, check no
+/// revocation, and fetch no URL. In one place, pinned by a test (Build 5,
+/// TASK-014), because each flag is what keeps indexing from becoming a
+/// network request; see the comments in [`verify_pe`].
+#[cfg(windows)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct TrustPolicy {
+    pub ui: u32,
+    pub revocation: u32,
+    pub provider: u32,
+}
+
+#[cfg(windows)]
+pub(crate) fn trust_policy() -> TrustPolicy {
+    use windows_sys::Win32::Security::WinTrust::{
+        WTD_CACHE_ONLY_URL_RETRIEVAL, WTD_REVOCATION_CHECK_NONE, WTD_REVOKE_NONE, WTD_UI_NONE,
+    };
+    TrustPolicy {
+        ui: WTD_UI_NONE,
+        revocation: WTD_REVOKE_NONE,
+        provider: WTD_CACHE_ONLY_URL_RETRIEVAL | WTD_REVOCATION_CHECK_NONE,
+    }
+}
+
 /// Verify a PE with the platform's own trust machinery.
 ///
 /// `None` on every platform but Windows, and on Windows when the call
@@ -60,9 +84,9 @@ pub(crate) fn verify_pe(path: &std::path::Path) -> Option<(&'static str, Option<
     };
     use windows_sys::Win32::Security::WinTrust::{
         WINTRUST_ACTION_GENERIC_VERIFY_V2, WINTRUST_DATA, WINTRUST_DATA_0, WINTRUST_FILE_INFO,
-        WTD_CACHE_ONLY_URL_RETRIEVAL, WTD_CHOICE_FILE, WTD_REVOCATION_CHECK_NONE, WTD_REVOKE_NONE,
-        WTD_STATEACTION_CLOSE, WTD_STATEACTION_VERIFY, WTD_UI_NONE, WinVerifyTrust,
+        WTD_CHOICE_FILE, WTD_STATEACTION_CLOSE, WTD_STATEACTION_VERIFY, WinVerifyTrust,
     };
+    let policy = trust_policy();
 
     /// `TRUST_E_NOSIGNATURE` — the file carries no signature at all,
     /// which is a different answer from one that failed to verify.
@@ -86,11 +110,11 @@ pub(crate) fn verify_pe(path: &std::path::Path) -> Option<(&'static str, Option<
         cbStruct: size_of::<WINTRUST_DATA>() as u32,
         pPolicyCallbackData: std::ptr::null_mut(),
         pSIPClientData: std::ptr::null_mut(),
-        dwUIChoice: WTD_UI_NONE,
+        dwUIChoice: policy.ui,
         // Revocation checking reaches the network. A search index must
         // not make an outbound request because a row scrolled into
         // view, and the Privacy panel promises it does not.
-        fdwRevocationChecks: WTD_REVOKE_NONE,
+        fdwRevocationChecks: policy.revocation,
         dwUnionChoice: WTD_CHOICE_FILE,
         Anonymous: WINTRUST_DATA_0 {
             pFile: &mut file_info,
@@ -107,7 +131,7 @@ pub(crate) fn verify_pe(path: &std::path::Path) -> Option<(&'static str, Option<
         // `WTD_CACHE_ONLY_URL_RETRIEVAL` confines chain building to what
         // is already on the machine, which is the only thing this module
         // claims to answer from.
-        dwProvFlags: WTD_CACHE_ONLY_URL_RETRIEVAL | WTD_REVOCATION_CHECK_NONE,
+        dwProvFlags: policy.provider,
         dwUIContext: 0,
         pSignatureSettings: std::ptr::null_mut(),
     };
@@ -303,5 +327,26 @@ mod tests {
         // Windows says "unknown subject form"; everywhere else the whole
         // function declines. Both are `None`-or-unsigned, never `valid`.
         assert!(!matches!(verify_pe(&p), Some((STATUS_VALID, _))));
+    }
+
+    /// The changelog's Security entry, pinned (Build 5, TASK-014): checking
+    /// a signature never reaches the network. Without the cache-only flag
+    /// the chain engine fetches the issuer URL a file names, so indexing a
+    /// planted binary would tell its author when and from where it was seen.
+    #[cfg(windows)]
+    #[test]
+    fn authenticode_never_fetches_a_url_and_never_checks_revocation() {
+        use windows_sys::Win32::Security::WinTrust::{
+            WTD_CACHE_ONLY_URL_RETRIEVAL, WTD_REVOCATION_CHECK_NONE, WTD_REVOKE_NONE, WTD_UI_NONE,
+        };
+        let policy = trust_policy();
+        assert_eq!(policy.ui, WTD_UI_NONE, "no window may open while indexing");
+        assert_eq!(policy.revocation, WTD_REVOKE_NONE, "revocation is a network check");
+        assert_ne!(
+            policy.provider & WTD_CACHE_ONLY_URL_RETRIEVAL,
+            0,
+            "chain building may fetch a certificate URL the file names"
+        );
+        assert_ne!(policy.provider & WTD_REVOCATION_CHECK_NONE, 0, "the chain may check revocation");
     }
 }

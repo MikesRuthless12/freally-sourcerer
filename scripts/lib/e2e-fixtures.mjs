@@ -5,11 +5,13 @@
  *
  * Real files, small: text, two pictures (the property lens: `width:`,
  * `orientation:`), two sounds (the audio lens: `length:`, the waveform), a
- * video (`duration`), and a folder inside a folder.
+ * video (`duration`), a PDF and a Word file (`author:`, `page-count:`), and a
+ * folder inside a folder.
  */
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { crc32 } from 'node:zlib';
 
 /** Every fixture, by what the specs call it: its path under the folder. */
 export const FIXTURE = {
@@ -23,7 +25,128 @@ export const FIXTURE = {
   nested: join('srcfx-sub', 'srcfx-deep', 'srcfx-nested-file.txt'),
   // A Han name: Search › Match CJK Phonetics finds it by its pinyin, `wenjian`.
   cjk: 'srcfx-文件.txt',
+  // The property lens's documents (Build 5, TASK-013): `author:lovelace`.
+  pdf: 'srcfx-engine-notes.pdf',
+  docx: 'srcfx-engine-notes.docx',
+  // Programs (Build 5, TASK-014): `binary-type:`, `signature:`. Headers
+  // only, unsigned: nothing in them runs.
+  armExe: 'srcfx-arm-tool.exe',
+  x64Exe: 'srcfx-x64-tool.exe',
+  // Archives and shortcuts (Build 5, TASK-015): `entry-count:`, `broken-link:`.
+  archive: 'srcfx-bundle.zip',
+  launcher: 'srcfx-old-launcher.desktop',
+  // Mail (Build 5, TASK-016): `from:`, `attachment-count:`.
+  mail: 'srcfx-engine-letter.eml',
 };
+
+/** A message with one attachment, its bytes never decoded to answer. */
+const EML = [
+  'From: Ada Lovelace <ada@example.invalid>',
+  'To: Charles Babbage <charles@example.invalid>',
+  'Subject: Notes on the engine',
+  'Date: Tue, 17 Nov 2026 09:00:00 +0000',
+  'MIME-Version: 1.0',
+  'Content-Type: multipart/mixed; boundary="srcfx"',
+  '',
+  '--srcfx',
+  'Content-Type: text/plain',
+  '',
+  'The notes are attached.',
+  '--srcfx',
+  'Content-Type: application/octet-stream; name="table.bin"',
+  'Content-Disposition: attachment; filename="table.bin"',
+  'Content-Transfer-Encoding: base64',
+  '',
+  'AAECAwQFBgcICQ==',
+  '--srcfx--',
+  '',
+].join('\r\n');
+
+/** A Windows program's headers for `machine` (no code, no sections, no certificate). */
+function pe(machine) {
+  const v = Buffer.alloc(0x80 + 24 + 240);
+  v.write('MZ', 0, 'latin1');
+  v.writeUInt32LE(0x80, 0x3c);
+  v.write('PE\0\0', 0x80, 'latin1');
+  v.writeUInt16LE(machine, 0x84);
+  v.writeUInt16LE(0, 0x86); // sections
+  v.writeUInt16LE(240, 0x94); // optional header size
+  v.writeUInt16LE(0x20b, 0x98); // PE32+
+  return v;
+}
+
+/** A two-page PDF whose `/Info` names its author, title and the program that wrote it. */
+function pdf() {
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>',
+    '<< /Title (Notes on the Analytical Engine) /Author (Ada Lovelace) /Creator (srcfx writer) >>',
+  ];
+  let body = '%PDF-1.5\n';
+  const offsets = objects.map((object, i) => {
+    const at = Buffer.byteLength(body);
+    body += `${i + 1} 0 obj\n${object}\nendobj\n`;
+    return at;
+  });
+  const xref = Buffer.byteLength(body);
+  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const at of offsets) body += `${String(at).padStart(10, '0')} 00000 n \n`;
+  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(body, 'latin1');
+}
+
+/** A zip of `entries` (name → text), stored: what an Office file is, and all the lens opens. */
+function zip(entries) {
+  const locals = [];
+  const centrals = [];
+  let offset = 0;
+  for (const [name, text] of Object.entries(entries)) {
+    const data = Buffer.from(text, 'utf8');
+    const file = Buffer.from(name, 'utf8');
+    const crc = crc32(data);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(data.length, 18);
+    local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(file.length, 26);
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt32LE(crc, 16);
+    central.writeUInt32LE(data.length, 20);
+    central.writeUInt32LE(data.length, 24);
+    central.writeUInt16LE(file.length, 28);
+    central.writeUInt32LE(offset, 42);
+    locals.push(local, file, data);
+    centrals.push(central, file);
+    offset += local.length + file.length + data.length;
+  }
+  const directory = Buffer.concat(centrals);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(Object.keys(entries).length, 8);
+  end.writeUInt16LE(Object.keys(entries).length, 10);
+  end.writeUInt32LE(directory.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, directory, end]);
+}
+
+/** A Word file: its two metadata parts, as Word writes them. */
+function docx() {
+  return zip({
+    '[Content_Types].xml':
+      '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>',
+    'docProps/core.xml':
+      '<?xml version="1.0"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Engine notes</dc:title><dc:creator>Ada Lovelace</dc:creator></cp:coreProperties>',
+    'docProps/app.xml':
+      '<?xml version="1.0"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>srcfx writer</Application><Pages>5</Pages><Words>1843</Words></Properties>',
+  });
+}
 
 /** A PNG header: the signature, IHDR, and an IDAT (no pixels are needed). */
 function png(w, h) {
@@ -89,6 +212,17 @@ export function writeFixtures(dir) {
     [FIXTURE.clip]: mp4(12),
     [FIXTURE.nested]: 'Two folders down.\n',
     [FIXTURE.cjk]: 'A Han name.\n',
+    [FIXTURE.pdf]: pdf(),
+    [FIXTURE.docx]: docx(),
+    [FIXTURE.armExe]: pe(0xaa64),
+    [FIXTURE.x64Exe]: pe(0x8664),
+    [FIXTURE.archive]: zip({ 'one.txt': 'alpha\n', 'two.txt': 'bravo\n', 'three.txt': 'charlie\n' }),
+    [FIXTURE.mail]: EML,
+    // A launcher whose program is gone: a local path, so it is checked.
+    // Quoted, as the format asks of a path with spaces (the leg's folder
+    // has them: unquoted, Exec stopped at the first, and a file of that
+    // name on the owner's Desktop made the launcher look whole).
+    [FIXTURE.launcher]: `[Desktop Entry]\nType=Application\nName=Old tool\nExec="${join(dir, 'srcfx-gone', 'tool.exe').replaceAll('\\', '/')}"\n`,
   };
   for (const [name, body] of Object.entries(files)) {
     const path = join(dir, name);

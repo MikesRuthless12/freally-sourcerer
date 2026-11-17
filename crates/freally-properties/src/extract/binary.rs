@@ -96,21 +96,22 @@ fn pe(path: &Path, b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
     // The real verdict when we are on Windows; the header-only reading
     // otherwise. `embedded` is a claim about the file, `valid` a claim
     // about the machine's trust store, and they are not the same claim.
-    match signature::verify_pe(path) {
-        Some((status, publisher)) => {
-            props.insert(PropertyId::Signature, status);
-            if let Some(p) = publisher {
-                props.insert_text(PropertyId::Publisher, p);
+    //
+    // No certificate table, no signature: the header answers, and the
+    // trust provider is not asked (found 2026-11-17: asked about a file it
+    // would not take for a program, its refusal read as `invalid`).
+    if cert_size == 0 {
+        props.insert(PropertyId::Signature, signature::STATUS_UNSIGNED);
+    } else {
+        match signature::verify_pe(path) {
+            Some((status, publisher)) => {
+                props.insert(PropertyId::Signature, status);
+                if let Some(p) = publisher {
+                    props.insert_text(PropertyId::Publisher, p);
+                }
             }
+            None => props.insert(PropertyId::Signature, signature::STATUS_EMBEDDED),
         }
-        None => props.insert(
-            PropertyId::Signature,
-            if cert_size > 0 {
-                signature::STATUS_EMBEDDED
-            } else {
-                signature::STATUS_UNSIGNED
-            },
-        ),
     }
 
     if rsrc_rva == 0 || opts.expired() {
@@ -413,18 +414,21 @@ mod tests {
     }
 
     #[test]
-    fn a_pe_with_no_certificate_table_is_not_reported_as_signed() {
+    fn a_pe_with_no_certificate_table_is_called_unsigned() {
+        // Found 2026-11-17 by the app leg (Build 5, TASK-014): on Windows
+        // the trust provider refused this file for being no real program,
+        // and the refusal was read as a signature that failed, `invalid`.
+        // With no certificate table there is no signature to fail: the
+        // header answers, on every platform.
         let dir = TempDir::new().unwrap();
         let p = dir.path().join("bare.exe");
         std::fs::write(&p, pe_bytes(0x8664, 0x20B, 0)).unwrap();
         let props = extract_path(&p).unwrap();
-        // On Windows the trust provider answers; everywhere else the
-        // header does. Neither may say `valid` about this file.
         let sig = props
             .get(PropertyId::Signature)
             .and_then(PropertyValue::as_str)
             .unwrap();
-        assert_ne!(sig, signature::STATUS_VALID);
+        assert_eq!(sig, signature::STATUS_UNSIGNED);
     }
 
     #[test]
