@@ -1,10 +1,11 @@
 name: ci
 
+# ⛔ CI is local (the owner, 2026-10-01: "i'm only doing local:ci and linux:ci
+# self-hosted from now on and skipping ci's to github actions"): `npm run
+# ci:local` and `npm run ci:linux` are the gates. This workflow is kept as a
+# reference and starts only when a person starts it; no push and no pull
+# request starts anything (`scripts/workflows.test.mjs` holds that).
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 # One run per ref. Pushing twice in a minute used to leave the first

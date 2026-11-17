@@ -1,0 +1,6 @@
+#!/bin/sh
+# ⛔ Every commit to Freally Sourcerer says [skip ci] (the owner, 2026-09-30 and
+# 2026-10-01): CI runs on the owner's machine (npm run ci:local and npm run
+# ci:linux) before every push, and nothing runs on GitHub Actions on a push.
+# Installed by `npm install` (scripts/install-hooks.mjs sets core.hooksPath).
+exec node "$(git rev-parse --show-toplevel)/scripts/commit-msg.mjs" "$1"

@@ -10,9 +10,13 @@ name: release
 # latest.json alongside them. Distribution signing is still absent: no
 # Apple/Windows code-signing certs, so macOS users see a Gatekeeper warning and
 # Windows users see SmartScreen until paid certs are wired into this step's env.
+# ⛔ Nothing is released by a tag (the owner, 2026-10-05: "do not release
+# anything, no downloads go to the docs site"; 2026-10-09: no installer is
+# ever public). A phase's closeout pushes its tag, and a pushed tag must build
+# and publish nothing: this workflow starts only when a person starts it
+# (`scripts/workflows.test.mjs` holds that). A phase's release builds are made
+# on the owner's machine (`npm run release:local`) and kept off GitHub.
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:

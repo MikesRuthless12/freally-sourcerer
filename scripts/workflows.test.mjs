@@ -1,0 +1,91 @@
+/**
+ * ⛔ CI is local: no workflow starts by itself. Run with `node --test`.
+ *
+ * The owner, 2026-10-01: *"i'm only doing local:ci and linux:ci self-hosted
+ * from now on and skipping ci's to github actions"*. `npm run ci:local` and
+ * `npm run ci:linux` are the gates; the workflows under `.github/workflows/`
+ * stay as references a person can start by hand (`workflow_dispatch`), and
+ * nothing else may start one: not a push, not a pull request, not a tag, not a
+ * schedule. A tag pushed at a closeout must never build or publish anything.
+ *
+ * The `commit-msg` hook (`[skip ci]` on every commit) is the second lock; this
+ * is the first.
+ */
+
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, it } from 'node:test';
+
+import { ROOT } from './lib/common.mjs';
+
+const WORKFLOWS = join(ROOT, '.github', 'workflows');
+/** The only way a workflow here may start: a person pressing Run. */
+const BY_HAND = 'workflow_dispatch';
+
+/**
+ * The events a workflow's `on:` names, in any of the three ways YAML lets it
+ * be written: a mapping (`on:` then `  push:`), a list (`on: [push, pull_request]`)
+ * or one word (`on: push`). No YAML library: the repository's root installs
+ * nothing, and `on:` is the one key read.
+ */
+export function triggersOf(text) {
+  const lines = text.split(/\r?\n/);
+  const at = lines.findIndex((line) => /^(on|"on"|'on'):/.test(line));
+  if (at === -1) return [];
+  const inline = lines[at].replace(/^[^:]+:/, '').replace(/#.*$/, '').trim();
+  if (inline.startsWith('[')) {
+    return inline
+      .replace(/[[\]]/g, '')
+      .split(',')
+      .map((event) => event.trim().replace(/^['"]|['"]$/g, ''))
+      .filter(Boolean);
+  }
+  if (inline.startsWith('{')) return [...inline.matchAll(/([a-z_]+)\s*:/g)].map(([, event]) => event);
+  if (inline) return [inline.replace(/^['"]|['"]$/g, '')];
+  const events = [];
+  for (const line of lines.slice(at + 1)) {
+    if (/^\S/.test(line) && !line.startsWith('#')) break; // the next top-level key
+    const event = /^ {2}([a-z_]+)\s*:/.exec(line)?.[1] ?? /^ {2}- ([a-z_]+)/.exec(line)?.[1];
+    if (event) events.push(event);
+  }
+  return events;
+}
+
+describe('reading a workflow’s triggers', () => {
+  it('reads a mapping, however deep its events go', () => {
+    const text = 'name: ci\non:\n  push:\n    branches: [main]\n  pull_request:\n    branches: [main]\n  workflow_dispatch:\n\nenv:\n  A: 1\n';
+    assert.deepEqual(triggersOf(text), ['push', 'pull_request', 'workflow_dispatch']);
+  });
+
+  it('reads a list and a single word', () => {
+    assert.deepEqual(triggersOf('on: [push, pull_request]\n'), ['push', 'pull_request']);
+    assert.deepEqual(triggersOf('on: push # every commit\n'), ['push']);
+    assert.deepEqual(triggersOf('on:\n  - push\n  - workflow_dispatch\njobs:\n'), ['push', 'workflow_dispatch']);
+    assert.deepEqual(triggersOf('on: { push: { tags: ["v*"] }, workflow_dispatch: {} }\n'), ['push', 'tags', 'workflow_dispatch']);
+  });
+
+  it('reads a tag trigger and a schedule as triggers too', () => {
+    const text = 'on:\n  push:\n    tags: ["v*"]\n  schedule:\n    - cron: "0 3 * * *"\n  workflow_dispatch:\n    inputs:\n      tag:\n        required: true\n';
+    assert.deepEqual(triggersOf(text), ['push', 'schedule', 'workflow_dispatch']);
+  });
+});
+
+describe('no workflow starts by itself', () => {
+  const files = readdirSync(WORKFLOWS).filter((file) => /\.ya?ml$/.test(file));
+
+  it('finds the workflows', () => {
+    assert.ok(files.length > 0, 'no workflow was read — the test is looking in the wrong place');
+  });
+
+  for (const file of files) {
+    it(`${file} starts only when a person starts it`, () => {
+      const triggers = triggersOf(readFileSync(join(WORKFLOWS, file), 'utf8'));
+      assert.deepEqual(
+        triggers,
+        [BY_HAND],
+        `${file} starts on ${triggers.filter((event) => event !== BY_HAND).join(', ') || 'nothing'}: only ${BY_HAND} is allowed`,
+      );
+    });
+  }
+});

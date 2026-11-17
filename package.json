@@ -2,6 +2,7 @@
   "name": "freally-sourcerer",
   "private": true,
   "scripts": {
+    "prepare": "node scripts/install-hooks.mjs",
     "ci:local": "node scripts/ci-local.mjs",
     "site:build": "node docs/kit/build.mjs",
     "site:check": "node docs/kit/build.mjs --check",
