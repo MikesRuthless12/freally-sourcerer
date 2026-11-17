@@ -21,13 +21,18 @@ use crate::registry::PropertyId;
 use crate::value::PropertyValue;
 
 use super::image::derive_dimensions;
-use super::util::{Bytes, read_head};
+use super::util::{Bytes, read_at, read_head};
 use super::{ExtractOpts, Format};
 
-/// Container headers live at the front, except when an MP4 was written
-/// for streaming with `moov` at the back — [`extract`] falls back to a
-/// tail read for exactly that case.
+/// Container headers live at the front, except an MP4's `moov`, which a
+/// camera or a phone writes after the media: [`mp4_file`] finds it by
+/// its box headers and reads it where it sits.
 const HEAD_BYTES: usize = 512 * 1024;
+
+/// The largest `moov` read whole. It holds every sample table, so a long
+/// film's runs to megabytes; past this its track counts go unsaid rather
+/// than counted from part of it.
+const MOOV_CAP: u64 = 32 * 1024 * 1024;
 
 /// Bound on how many boxes / elements / chunks a walk will visit.
 const MAX_NODES: usize = 8_192;
@@ -41,17 +46,7 @@ pub(crate) fn extract(
     let mut props = PropertyMap::new();
 
     match format {
-        Format::Mp4 => {
-            mp4(&Bytes::new(&head), &mut props, opts);
-            // A file authored for progressive download puts `moov`
-            // last. One extra read of the tail is the whole cost of
-            // supporting it, and it is a large share of real MP4s.
-            if !props.contains(PropertyId::Duration) {
-                if let Ok(tail) = super::util::read_tail(path, HEAD_BYTES) {
-                    mp4(&Bytes::new(&tail), &mut props, opts);
-                }
-            }
-        }
+        Format::Mp4 => mp4_file(path, &head, &mut props, opts),
         Format::Matroska => matroska(&Bytes::new(&head), &mut props, opts),
         Format::Avi => avi(&Bytes::new(&head), &mut props, opts),
         _ => {
@@ -89,24 +84,137 @@ fn finish(props: &mut PropertyMap) {
 
 // ------------------------------------------------------------ ISOBMFF
 
-fn mp4(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
-    if let Some(brand) = b.slice(8, 4) {
-        if b.slice(4, 4) == Some(b"ftyp") {
-            props.insert_text(PropertyId::Container, String::from_utf8_lossy(brand).trim());
-        }
+fn mp4_file(path: &Path, head: &[u8], props: &mut PropertyMap, opts: &ExtractOpts) {
+    let b = Bytes::new(head);
+    if let (Some(b"ftyp"), Some(brand)) = (b.slice(4, 4), b.slice(8, 4)) {
+        props.insert_text(PropertyId::Container, String::from_utf8_lossy(brand).trim());
     }
+    let file_len = std::fs::metadata(path).map_or(head.len() as u64, |m| m.len());
+    let top = top_level_boxes(path, head, file_len, opts);
+    let Some((at, size)) = top.moov else {
+        return;
+    };
     let mut state = Mp4State::default();
-    walk_boxes(b, 0, b.len(), 0, &mut state, props, opts);
-    props.insert(PropertyId::AudioTracks, state.audio_tracks);
-    props.insert(PropertyId::SubtitleTracks, state.subtitle_tracks);
+    // `moov` read whole: from the head when it holds it, from where it
+    // sits when it does not (after the media, or longer than the head).
+    let whole = if at.saturating_add(size) <= head.len() as u64 {
+        walk_boxes(
+            &b,
+            at as usize,
+            (at + size) as usize,
+            0,
+            &mut state,
+            props,
+            opts,
+        );
+        true
+    } else {
+        let want = size.min(MOOV_CAP).min(file_len.saturating_sub(at)) as usize;
+        match read_at(path, at, want) {
+            Ok(moov) => {
+                walk_boxes(
+                    &Bytes::new(&moov),
+                    0,
+                    moov.len(),
+                    0,
+                    &mut state,
+                    props,
+                    opts,
+                );
+                moov.len() as u64 == size
+            }
+            Err(_) => false,
+        }
+    };
+    // A count of tracks is an answer only when every `trak` was read.
+    if whole {
+        props.insert(PropertyId::AudioTracks, state.audio_tracks);
+        props.insert(PropertyId::SubtitleTracks, state.subtitle_tracks);
+    }
     if let Some(secs) = state.duration_secs {
         props.insert(PropertyId::Duration, secs);
-        if let Some(bytes) = state.video_bytes {
-            if secs > 0.0 {
-                props.insert(PropertyId::VideoBitrate, (bytes as f64 * 8.0 / secs) as i64);
-            }
+        // Not the true video bitrate: `mdat` holds every track. It is the
+        // honest approximation a header gives; the alternative is summing
+        // sample sizes.
+        if top.mdat_bytes > 0 {
+            props.insert(
+                PropertyId::VideoBitrate,
+                (top.mdat_bytes as f64 * 8.0 / secs) as i64,
+            );
         }
     }
+}
+
+/// Where the file's top-level boxes are.
+#[derive(Debug, Default)]
+struct TopLevel {
+    /// `moov`'s offset and size.
+    moov: Option<(u64, u64)>,
+    /// Every `mdat`'s size, added up.
+    mdat_bytes: u64,
+}
+
+/// Walk the top-level boxes, each header read where it sits: a `moov`
+/// after four gigabytes of `mdat` costs one 16-byte read, never the
+/// gigabytes.
+fn top_level_boxes(path: &Path, head: &[u8], file_len: u64, opts: &ExtractOpts) -> TopLevel {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut top = TopLevel::default();
+    let mut file: Option<std::fs::File> = None;
+    let mut at = 0u64;
+    for _ in 0..MAX_NODES {
+        if opts.expired() || at.saturating_add(8) > file_len {
+            break;
+        }
+        let mut far = [0u8; 16];
+        let header: &[u8] = match head.get(at as usize..at as usize + 16) {
+            Some(near) => near,
+            None => {
+                if file.is_none() {
+                    file = std::fs::File::open(path).ok();
+                }
+                let Some(f) = file.as_mut() else { break };
+                if f.seek(SeekFrom::Start(at)).is_err() {
+                    break;
+                }
+                let mut got = 0;
+                while got < far.len() {
+                    match f.read(&mut far[got..]) {
+                        Ok(0) | Err(_) => break,
+                        Ok(n) => got += n,
+                    }
+                }
+                &far[..got]
+            }
+        };
+        let b = Bytes::new(header);
+        let (Some(size32), Some(kind)) = (b.be_u32(0), b.slice(4, 4)) else {
+            break;
+        };
+        let size = match size32 {
+            // 0 means "to the end of the file".
+            0 => file_len - at,
+            // 1 means the real size is a 64-bit field after the type.
+            1 => match b.be_u64(8) {
+                Some(large) => large,
+                None => break,
+            },
+            n => u64::from(n),
+        };
+        if size < 8 {
+            break;
+        }
+        match kind {
+            b"moov" => top.moov = Some((at, size)),
+            b"mdat" => top.mdat_bytes = top.mdat_bytes.saturating_add(size),
+            _ => {}
+        }
+        let Some(next) = at.checked_add(size) else {
+            break;
+        };
+        at = next;
+    }
+    top
 }
 
 #[derive(Debug, Default)]
@@ -116,7 +224,6 @@ struct Mp4State {
     subtitle_tracks: i64,
     /// Handler of the `trak` currently being walked.
     current_handler: Option<[u8; 4]>,
-    video_bytes: Option<u64>,
 }
 
 /// Boxes that contain other boxes. Everything else is a leaf we either
@@ -181,8 +288,10 @@ fn walk_boxes(
                         b.be_u32(body + 16).map(u64::from),
                     )
                 };
+                // A duration of zero is a fragmented file's: its length
+                // is in the fragments, unknown from here.
                 if let (Some(scale), Some(dur)) = (scale, dur) {
-                    if scale > 0 {
+                    if scale > 0 && dur > 0 {
                         state.duration_secs = Some(dur as f64 / scale as f64);
                     }
                 }
@@ -211,32 +320,21 @@ fn walk_boxes(
                     }
                 }
             }
-            b"stsd" => {
-                // entry_count at +4, then the first entry: size(4),
-                // format(4). For a video track the format is the codec.
-                if state.current_handler == Some(*b"vide") {
-                    if let Some(fmt) = b.slice(body + 12, 4) {
-                        props.insert_text(
-                            PropertyId::VideoCodec,
-                            String::from_utf8_lossy(fmt).trim(),
-                        );
-                    }
-                    // Visual sample entries carry their own dimensions,
-                    // which are the coded ones rather than the display
-                    // ones in `tkhd`.
-                    if let (Some(w), Some(h)) = (b.be_u16(body + 40), b.be_u16(body + 42)) {
-                        if w > 0 && h > 0 {
-                            props.insert(PropertyId::Width, i64::from(w));
-                            props.insert(PropertyId::Height, i64::from(h));
-                        }
+            // entry_count at +4, then the first entry: size(4),
+            // format(4). For a video track the format is the codec.
+            b"stsd" if state.current_handler == Some(*b"vide") => {
+                if let Some(fmt) = b.slice(body + 12, 4) {
+                    props.insert_text(PropertyId::VideoCodec, String::from_utf8_lossy(fmt).trim());
+                }
+                // Visual sample entries carry their own dimensions,
+                // which are the coded ones rather than the display
+                // ones in `tkhd`.
+                if let (Some(w), Some(h)) = (b.be_u16(body + 40), b.be_u16(body + 42)) {
+                    if w > 0 && h > 0 {
+                        props.insert(PropertyId::Width, i64::from(w));
+                        props.insert(PropertyId::Height, i64::from(h));
                     }
                 }
-            }
-            b"mdat" => {
-                // Not the true video bitrate — the media box holds every
-                // track. It is the honest approximation available from a
-                // header, and the alternative is summing sample sizes.
-                state.video_bytes = Some(state.video_bytes.unwrap_or(0) + size as u64);
             }
             _ => {}
         }
@@ -256,6 +354,8 @@ fn walk_boxes(
 
 // ----------------------------------------------------------- Matroska
 
+const EBML_HEADER: u64 = 0x1A45_DFA3;
+const EBML_DOC_TYPE: u64 = 0x4282;
 const EBML_SEGMENT: u64 = 0x1853_8067;
 const EBML_INFO: u64 = 0x1549_A966;
 const EBML_TRACKS: u64 = 0x1654_AE6B;
@@ -273,15 +373,29 @@ fn matroska(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
     if !b.starts_with(&[0x1A, 0x45, 0xDF, 0xA3]) {
         return;
     }
-    props.insert(PropertyId::Container, "matroska");
     let mut state = MkvState::default();
     walk_ebml(b, 0, b.len(), 0, &mut state, props, opts);
 
-    props.insert(PropertyId::AudioTracks, state.audio_tracks);
-    props.insert(PropertyId::SubtitleTracks, state.subtitle_tracks);
-    if let (Some(dur), scale) = (state.duration_ticks, state.timecode_scale) {
+    // The EBML header's DocType says which: `webm`, or `matroska`, its
+    // default when absent. A header cut short says neither.
+    match state.doc_type.as_deref() {
+        Some(doc) => props.insert_text(PropertyId::Container, doc.to_ascii_lowercase()),
+        None if state.header_whole => props.insert(PropertyId::Container, "matroska"),
+        None => {}
+    }
+    // Counts and the duration are answers only from elements read whole:
+    // a cut `Tracks` would count the tracks it kept, a cut `Info` might
+    // hold the duration and not yet the scale it is measured in.
+    if state.tracks_whole {
+        props.insert(PropertyId::AudioTracks, state.audio_tracks);
+        props.insert(PropertyId::SubtitleTracks, state.subtitle_tracks);
+    }
+    if let (Some(dur), true) = (state.duration_ticks, state.info_whole) {
         // Duration is in timecode units; the scale is nanoseconds each.
-        props.insert(PropertyId::Duration, dur * scale as f64 / 1e9);
+        props.insert(
+            PropertyId::Duration,
+            dur * state.timecode_scale as f64 / 1e9,
+        );
     }
     if let Some(ns) = state.default_frame_ns {
         if ns > 0 {
@@ -296,11 +410,19 @@ struct MkvState {
     duration_ticks: Option<f64>,
     audio_tracks: i64,
     subtitle_tracks: i64,
+    /// The first video track's frame duration.
     default_frame_ns: Option<u64>,
     /// Track type of the `TrackEntry` being walked: 1 video, 2 audio,
     /// 17 subtitle.
     current_track: u64,
     video_codec: Option<String>,
+    /// The frame duration of the `TrackEntry` being walked: an audio
+    /// track has one too (an AAC frame's 21.3 ms).
+    track_frame_ns: Option<u64>,
+    doc_type: Option<String>,
+    header_whole: bool,
+    info_whole: bool,
+    tracks_whole: bool,
 }
 
 impl Default for MkvState {
@@ -314,6 +436,11 @@ impl Default for MkvState {
             default_frame_ns: None,
             current_track: 0,
             video_codec: None,
+            track_frame_ns: None,
+            doc_type: None,
+            header_whole: false,
+            info_whole: false,
+            tracks_whole: false,
         }
     }
 }
@@ -351,12 +478,23 @@ fn walk_ebml(
         } else {
             body.saturating_add(size as usize).min(end)
         };
+        // Whether the element's every byte is here: its stated end within
+        // its parent's, and so within what was read.
+        let whole = size != u64::MAX && body.saturating_add(size as usize) <= end;
 
         match id {
-            EBML_SEGMENT | EBML_INFO | EBML_TRACKS | EBML_TRACK_ENTRY | EBML_VIDEO => {
-                if id == EBML_TRACK_ENTRY {
-                    state.current_track = 0;
-                    state.video_codec = None;
+            EBML_HEADER | EBML_SEGMENT | EBML_INFO | EBML_TRACKS | EBML_TRACK_ENTRY
+            | EBML_VIDEO => {
+                match id {
+                    EBML_HEADER => state.header_whole = whole,
+                    EBML_INFO => state.info_whole = whole,
+                    EBML_TRACKS => state.tracks_whole = whole,
+                    EBML_TRACK_ENTRY => {
+                        state.current_track = 0;
+                        state.video_codec = None;
+                        state.track_frame_ns = None;
+                    }
+                    _ => {}
                 }
                 walk_ebml(b, body, body_end, depth + 1, state, props, opts);
                 if id == EBML_TRACK_ENTRY {
@@ -367,10 +505,26 @@ fn walk_ebml(
                             if let Some(codec) = state.video_codec.take() {
                                 props.insert_text(PropertyId::VideoCodec, mkv_codec(&codec));
                             }
+                            if state.default_frame_ns.is_none() {
+                                state.default_frame_ns = state.track_frame_ns;
+                            }
                         }
                         _ => {}
                     }
                 }
+            }
+            // A value cut short is not read from the bytes it kept.
+            _ if !whole => return,
+            EBML_DOC_TYPE => {
+                state.doc_type = b
+                    .slice(body, size as usize)
+                    .map(|s| {
+                        String::from_utf8_lossy(s)
+                            .trim_end_matches('\0')
+                            .trim()
+                            .to_string()
+                    })
+                    .filter(|s| !s.is_empty());
             }
             EBML_TIMECODE_SCALE => {
                 if let Some(v) = uint_body(b, body, body_end) {
@@ -396,7 +550,7 @@ fn walk_ebml(
                     props.insert(PropertyId::Height, v as i64);
                 }
             }
-            EBML_DEFAULT_DURATION => state.default_frame_ns = uint_body(b, body, body_end),
+            EBML_DEFAULT_DURATION => state.track_frame_ns = uint_body(b, body, body_end),
             _ => {}
         }
 
@@ -480,17 +634,22 @@ fn avi(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
     let Some(avih) = b.find(b"avih", 0) else {
         return;
     };
-    let body = avih + 8;
-    let micros_per_frame = b.le_u32(body).unwrap_or(0);
-    let total_frames = b.le_u32(body + 16).unwrap_or(0);
-    let streams = b.le_u32(body + 24).unwrap_or(0);
-    if let (Some(w), Some(h)) = (b.le_u32(body + 32), b.le_u32(body + 36)) {
+    // The main header's first forty bytes, whole: a cut one would read
+    // its missing frame count as none, and its duration as zero.
+    let Some(header) = b.slice(avih + 8, 40) else {
+        return;
+    };
+    let header = Bytes::new(header);
+    let micros_per_frame = header.le_u32(0).unwrap_or(0);
+    let total_frames = header.le_u32(16).unwrap_or(0);
+    let streams = header.le_u32(24).unwrap_or(0);
+    if let (Some(w), Some(h)) = (header.le_u32(32), header.le_u32(36)) {
         if w > 0 && h > 0 {
             props.insert(PropertyId::Width, w as i64);
             props.insert(PropertyId::Height, h as i64);
         }
     }
-    if micros_per_frame > 0 {
+    if micros_per_frame > 0 && total_frames > 0 {
         props.insert(PropertyId::Framerate, 1e6 / f64::from(micros_per_frame));
         props.insert(
             PropertyId::Duration,
@@ -502,6 +661,7 @@ fn avi(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
     // codec handler.
     let mut at = 0usize;
     let mut audio = 0i64;
+    let mut seen = 0u32;
     let mut nodes = 0usize;
     while let Some(strh) = b.find(b"strh", at) {
         nodes += 1;
@@ -518,16 +678,19 @@ fn avi(b: &Bytes<'_>, props: &mut PropertyMap, opts: &ExtractOpts) {
                 }
             }
             Some(b"auds") => audio += 1,
-            _ => {}
+            Some(_) => {}
+            // A stream header cut before its type.
+            None => break,
         }
+        seen += 1;
         at = strh + 4;
     }
-    props.insert(PropertyId::AudioTracks, audio);
-    // AVI has no subtitle stream type; a sidecar `.srt` is how it is
-    // done, and that is a different file.
-    props.insert(PropertyId::SubtitleTracks, 0i64);
-    if streams > 0 && audio == 0 {
-        props.insert(PropertyId::AudioTracks, 0i64);
+    // The count is an answer once every stream the main header names has
+    // been read. AVI has no subtitle stream type; a sidecar `.srt` is how
+    // it is done, and that is a different file.
+    if streams > 0 && seen >= streams {
+        props.insert(PropertyId::AudioTracks, audio);
+        props.insert(PropertyId::SubtitleTracks, 0i64);
     }
 }
 
@@ -771,5 +934,235 @@ mod tests {
         // 0xFF is a one-byte vint whose value bits are all ones.
         let b = Bytes::new(&[0xFF]);
         assert_eq!(read_vint(&b, 0, false), Some((u64::MAX, 1)));
+    }
+
+    // ------------------------------------------- Build 4, TASK-009
+
+    fn read(dir: &TempDir, name: &str, bytes: &[u8]) -> PropertyMap {
+        let p = dir.path().join(name);
+        std::fs::write(&p, bytes).unwrap();
+        extract_path(&p).unwrap()
+    }
+
+    fn text(s: &str) -> Option<PropertyValue> {
+        Some(PropertyValue::Text(s.into()))
+    }
+
+    fn ftyp(brand: &[u8; 4]) -> Vec<u8> {
+        let mut v = brand.to_vec();
+        v.extend_from_slice(&0u32.to_be_bytes());
+        v.extend_from_slice(b"isom");
+        v.extend_from_slice(brand);
+        bx(b"ftyp", &v)
+    }
+
+    /// A movie's `moov`: six seconds, an H.264 track 1920 × 1080, then
+    /// one audio track.
+    fn movie_moov() -> Vec<u8> {
+        let stbl = bx(b"stbl", &stsd_video(b"avc1", 1920, 1080));
+        let video = [hdlr(b"vide"), bx(b"minf", &stbl)].concat();
+        let mut moov = mvhd(600, 3600);
+        moov.extend(bx(b"trak", &bx(b"mdia", &video)));
+        moov.extend(bx(b"trak", &bx(b"mdia", &hdlr(b"soun"))));
+        bx(b"moov", &moov)
+    }
+
+    /// An `mdat` of `n` bytes, in the 64-bit size form a camera uses for
+    /// anything past 4 GB.
+    fn mdat64(n: usize) -> Vec<u8> {
+        let mut v = 1u32.to_be_bytes().to_vec();
+        v.extend_from_slice(b"mdat");
+        v.extend_from_slice(&(16 + n as u64).to_be_bytes());
+        v.resize(16 + n, 0);
+        v
+    }
+
+    /// A phone or a camera writes the media first and `moov` last.
+    /// Found 2026-11-16: past the head, the tail read walked from
+    /// whatever byte the last 512 KB began on, never found `moov`, and
+    /// such a video had no duration, so `length:` never found it.
+    #[test]
+    fn an_mp4_with_its_moov_after_the_media_reads_the_moov_where_it_is() {
+        let dir = TempDir::new().unwrap();
+        let media = 3 * 1024 * 1024;
+        let file = [ftyp(b"mp42"), mdat64(media), movie_moov()].concat();
+        let props = read(&dir, "phone.mp4", &file);
+        assert_eq!(
+            props.get(PropertyId::Duration),
+            Some(&PropertyValue::Float(6.0))
+        );
+        assert_eq!(props.get(PropertyId::VideoCodec).cloned(), text("avc1"));
+        assert_eq!(
+            props.get(PropertyId::Resolution).cloned(),
+            text("1920x1080")
+        );
+        assert_eq!(
+            props.get(PropertyId::AudioTracks),
+            Some(&PropertyValue::Int(1))
+        );
+        let bitrate = ((16 + media) as f64 * 8.0 / 6.0) as i64;
+        assert_eq!(
+            props.get(PropertyId::VideoBitrate),
+            Some(&PropertyValue::Int(bitrate))
+        );
+    }
+
+    #[test]
+    fn a_mov_file_names_its_container_qt() {
+        let dir = TempDir::new().unwrap();
+        let props = read(&dir, "take.mov", &[ftyp(b"qt  "), movie_moov()].concat());
+        assert_eq!(props.get(PropertyId::Container).cloned(), text("qt"));
+        assert_eq!(
+            props.get(PropertyId::Duration),
+            Some(&PropertyValue::Float(6.0))
+        );
+    }
+
+    fn ebml_header(doc_type: &[u8]) -> Vec<u8> {
+        ebml_elem(
+            &[0x1A, 0x45, 0xDF, 0xA3],
+            &ebml_elem(&[0x42, 0x82], doc_type),
+        )
+    }
+
+    /// Nine seconds, a video track (`codec`, 1920 × 1080, 23.976 frames
+    /// a second), then an audio track with its own frame duration (21.3
+    /// ms, an AAC frame) as mkvmerge writes it.
+    fn matroska_bytes(doc_type: &[u8], codec: &[u8]) -> Vec<u8> {
+        let mut info = ebml_elem(&[0x2A, 0xD7, 0xB1], &1_000_000u32.to_be_bytes());
+        info.extend(ebml_elem(&[0x44, 0x89], &9_000f64.to_be_bytes()));
+        let video = [
+            ebml_elem(&[0xB0], &[0x07, 0x80]),
+            ebml_elem(&[0xBA], &[0x04, 0x38]),
+        ]
+        .concat();
+        let picture = [
+            ebml_elem(&[0x83], &[1]),
+            ebml_elem(&[0x86], codec),
+            ebml_elem(&[0x23, 0x83, 0xE3], &41_708_333u32.to_be_bytes()),
+            ebml_elem(&[0xE0], &video),
+        ]
+        .concat();
+        let sound = [
+            ebml_elem(&[0x83], &[2]),
+            ebml_elem(&[0x86], b"A_AAC"),
+            ebml_elem(&[0x23, 0x83, 0xE3], &21_333_333u32.to_be_bytes()),
+        ]
+        .concat();
+        let tracks = [ebml_elem(&[0xAE], &picture), ebml_elem(&[0xAE], &sound)].concat();
+        let segment = [
+            ebml_elem(&[0x15, 0x49, 0xA9, 0x66], &info),
+            ebml_elem(&[0x16, 0x54, 0xAE, 0x6B], &tracks),
+        ]
+        .concat();
+        let mut file = ebml_header(doc_type);
+        // The segment is bigger than a one-byte size: a two-byte vint.
+        file.extend_from_slice(&[0x18, 0x53, 0x80, 0x67]);
+        file.extend_from_slice(&(0x4000u16 | segment.len() as u16).to_be_bytes());
+        file.extend(segment);
+        file
+    }
+
+    /// Found 2026-11-16: every WebM said `container:matroska`, so
+    /// `container:webm` found none.
+    #[test]
+    fn webm_and_matroska_each_name_their_own_container() {
+        let dir = TempDir::new().unwrap();
+        let webm = read(&dir, "clip.webm", &matroska_bytes(b"webm", b"V_VP9"));
+        assert_eq!(webm.get(PropertyId::Container).cloned(), text("webm"));
+        assert_eq!(webm.get(PropertyId::VideoCodec).cloned(), text("vp9"));
+        let mkv = read(
+            &dir,
+            "film.mkv",
+            &matroska_bytes(b"matroska", b"V_MPEG4/ISO/AVC"),
+        );
+        assert_eq!(mkv.get(PropertyId::Container).cloned(), text("matroska"));
+    }
+
+    /// The frame rate is the video track's. Found 2026-11-16: an audio
+    /// track after it, with its own frame duration, gave its own rate (an
+    /// AAC track: `framerate:46.875`).
+    #[test]
+    fn the_frame_rate_is_the_video_tracks_not_the_audios() {
+        let dir = TempDir::new().unwrap();
+        let props = read(
+            &dir,
+            "film.mkv",
+            &matroska_bytes(b"matroska", b"V_MPEG4/ISO/AVC"),
+        );
+        let fps = props
+            .get(PropertyId::Framerate)
+            .and_then(PropertyValue::as_f64)
+            .unwrap();
+        assert!((fps - 23.976).abs() < 0.001, "fps was {fps}");
+        assert_eq!(
+            props.get(PropertyId::AudioTracks),
+            Some(&PropertyValue::Int(1))
+        );
+    }
+
+    /// A video cut short (a copy still arriving) says only what its bytes
+    /// say. Every property a cut reports is the whole file's, at every
+    /// length. Found 2026-11-16: every container counted the tracks it
+    /// had not read as none (`audio-tracks:0`); a cut AVI header gave a
+    /// duration of 0 s; a cut Matroska number was read from the bytes it
+    /// kept.
+    #[test]
+    fn a_video_cut_short_never_reports_what_the_whole_file_does_not() {
+        let dir = TempDir::new().unwrap();
+        let mut avih = vec![0u8; 56];
+        avih[0..4].copy_from_slice(&41_708u32.to_le_bytes());
+        avih[16..20].copy_from_slice(&2_400u32.to_le_bytes());
+        avih[24..28].copy_from_slice(&2u32.to_le_bytes());
+        avih[32..36].copy_from_slice(&1_280u32.to_le_bytes());
+        avih[36..40].copy_from_slice(&720u32.to_le_bytes());
+        let mut avi = b"RIFF".to_vec();
+        avi.extend_from_slice(&0u32.to_le_bytes());
+        avi.extend_from_slice(b"AVI avih");
+        avi.extend_from_slice(&(avih.len() as u32).to_le_bytes());
+        avi.extend_from_slice(&avih);
+        for kind in [b"vidsxvid", b"audsms\0\0"] {
+            avi.extend_from_slice(b"strh");
+            avi.extend_from_slice(&64u32.to_le_bytes());
+            avi.extend_from_slice(kind);
+            avi.extend(std::iter::repeat_n(0u8, 56));
+        }
+
+        let fixtures = [
+            (
+                "cut.mp4",
+                [ftyp(b"isom"), movie_moov(), mdat64(64)].concat(),
+            ),
+            (
+                "late.mp4",
+                [ftyp(b"mp42"), mdat64(64), movie_moov()].concat(),
+            ),
+            ("cut.mkv", matroska_bytes(b"matroska", b"V_MPEG4/ISO/AVC")),
+            ("cut.webm", matroska_bytes(b"webm", b"V_VP9")),
+            ("cut.avi", avi),
+        ];
+        for (name, whole) in fixtures {
+            let full = read(&dir, name, &whole);
+            assert!(
+                full.contains(PropertyId::Duration),
+                "{name} whole has a duration"
+            );
+            for len in 0..whole.len() {
+                let p = dir.path().join(name);
+                std::fs::write(&p, &whole[..len]).unwrap();
+                let Ok(part) = extract_path(&p) else {
+                    continue;
+                };
+                for (id, value) in part.iter() {
+                    assert_eq!(
+                        full.get(*id),
+                        Some(value),
+                        "{name} cut to {len} of {} bytes says {} = {value:?}",
+                        whole.len(),
+                        id.key()
+                    );
+                }
+            }
+        }
     }
 }

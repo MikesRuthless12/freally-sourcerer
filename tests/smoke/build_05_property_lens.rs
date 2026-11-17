@@ -111,6 +111,20 @@ fn mp4(seconds: u32) -> Vec<u8> {
     file
 }
 
+/// The same movie as a phone writes it: 600 KB of media first, `moov`
+/// after it, past the 512 KB the extractor reads from the front.
+fn mp4_moov_last(seconds: u32) -> Vec<u8> {
+    let front = mp4(seconds);
+    let (ftyp, moov) = front.split_at(24);
+    let media = 600 * 1024;
+    let mut file = ftyp.to_vec();
+    file.extend_from_slice(&((media + 8) as u32).to_be_bytes());
+    file.extend_from_slice(b"mdat");
+    file.extend(std::iter::repeat_n(0u8, media));
+    file.extend_from_slice(moov);
+    file
+}
+
 fn write(dir: &TempDir, name: &str, bytes: &[u8]) -> PathBuf {
     let p = dir.path().join(name);
     std::fs::write(&p, bytes).unwrap();
@@ -457,6 +471,24 @@ fn length_falls_back_to_the_video_duration_property() {
     // provider wired it answers from SRC-N05's duration.
     assert_eq!(run(&idx, &cache, "length:>3:00"), vec!["feature.mp4"]);
     assert_eq!(run(&idx, &cache, "property:duration<60"), vec!["clip.mp4"]);
+}
+
+/// SRC-N05 end to end, for the videos people actually have: a phone's,
+/// its `moov` after the media. Found 2026-11-16 (Build 4, TASK-009): such
+/// a video had no duration, so `length:` never found it.
+#[test]
+fn a_phone_video_with_its_moov_last_answers_length() {
+    let dir = tempdir().unwrap();
+    let long = write(&dir, "phone-long.mp4", &mp4_moov_last(600));
+    let short = write(&dir, "phone-short.mp4", &mp4_moov_last(12));
+    let (_idx_dir, idx) = index_of(&[&long, &short]);
+    let cache = Arc::new(PropertyCache::new());
+
+    assert_eq!(run(&idx, &cache, "length:>3:00"), vec!["phone-long.mp4"]);
+    assert_eq!(
+        run(&idx, &cache, "property:duration<60"),
+        vec!["phone-short.mp4"]
+    );
 }
 
 // ---------- (6) the toggles --------------------------------------------

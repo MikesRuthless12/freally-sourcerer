@@ -107,22 +107,6 @@ pub(crate) fn read_head(path: &Path, n: usize) -> Result<Vec<u8>, PropertyError>
     Ok(buf)
 }
 
-/// Read at most `n` bytes from the end of a file. RIFF/ZIP-shaped
-/// formats keep their directory at the back.
-pub(crate) fn read_tail(path: &Path, n: usize) -> Result<Vec<u8>, PropertyError> {
-    let mut f = File::open(path).map_err(|e| PropertyError::io(path, e))?;
-    let len = f
-        .seek(SeekFrom::End(0))
-        .map_err(|e| PropertyError::io(path, e))?;
-    let want = n.min(len as usize);
-    f.seek(SeekFrom::End(-(want as i64)))
-        .map_err(|e| PropertyError::io(path, e))?;
-    let mut buf = vec![0u8; want];
-    f.read_exact(&mut buf)
-        .map_err(|e| PropertyError::io(path, e))?;
-    Ok(buf)
-}
-
 /// Read `len` bytes at `at`.
 pub(crate) fn read_at(path: &Path, at: u64, len: usize) -> Result<Vec<u8>, PropertyError> {
     let mut f = File::open(path).map_err(|e| PropertyError::io(path, e))?;
@@ -244,7 +228,6 @@ mod tests {
         let p = dir.path().join("tiny");
         std::fs::write(&p, b"ab").unwrap();
         assert_eq!(read_head(&p, 64).unwrap(), b"ab");
-        assert_eq!(read_tail(&p, 64).unwrap(), b"ab");
         assert_eq!(read_at(&p, 1, 8).unwrap(), b"b");
     }
 }
