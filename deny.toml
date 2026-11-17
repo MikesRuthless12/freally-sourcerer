@@ -81,12 +81,12 @@ exceptions = [
     # The fleet's shared bug-report crate, the owner's own code (Freally MIDI
     # Master's repository, All Rights Reserved).
     { allow = ["LicenseRef-AllRightsReserved"], crate = "freally-report" },
-    # ⚠ MPL-2.0 is not fully permissive (file-level copyleft: whoever ships
-    # it must offer those files' source). Until 2026-11-16 it was allowed for
-    # every crate; now only the crates that already had it, waiting for the
-    # owner's word (Live-To-Do, "needs you"). The audio decoder, the audio
-    # lens and the waveform: symphonia, every part of it.
-    { allow = ["MPL-2.0"], crate = "symphonia" },
+    # MPL-2.0 is not fully permissive (file-level copyleft: whoever ships it
+    # must offer those files' source). Until 2026-11-16 it was allowed for
+    # every crate; now only these, by name. The owner's word, 2026-11-16:
+    # keep them as named exceptions, each one's licence and source link
+    # shipped in THIRD-PARTY-NOTICES.md (TASK-018); no new MPL crate. The
+    # audio decoder, the audio lens and the waveform: symphonia, every part.    { allow = ["MPL-2.0"], crate = "symphonia" },
     { allow = ["MPL-2.0"], crate = "symphonia-bundle-flac" },
     { allow = ["MPL-2.0"], crate = "symphonia-bundle-mp3" },
     { allow = ["MPL-2.0"], crate = "symphonia-codec-aac" },
