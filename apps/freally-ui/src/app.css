@@ -5,6 +5,10 @@
 @import "./theme/tokens.dark.css";
 @import "./theme/tokens.light.css";
 @import "./theme/animations.css";
+/* Freally Oscillate's kit (Build 5.9, TASK-027): its components' stylesheet, and the sections of
+   its controls' sheet this app draws, with only the class prefix changed. */
+@import "./styles/kit.css";
+@import "./styles/controls.css";
 /* The Freally plot kit: the pen every drawing made from data is drawn with
    (synced from Freally Bugs/plot-kit, never edited). After the app's own
    tokens, whose names it follows where the app has them. */
@@ -48,6 +52,18 @@ body {
     opacity: 0;
     transform: translateY(-4px);
   }
+}
+
+/* Said to a screen reader, never shown: a cap's description (Oscillate's `modal.css` rule). */
+.freally-visually-hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
 }
 
 /* Scrollbars in the room's own colours: the thumb a control's edge. */

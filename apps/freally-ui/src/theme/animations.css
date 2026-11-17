@@ -23,5 +23,6 @@ body,
     --kit-t-hover: 0ms;
     --kit-t-open: 0ms;
     --kit-t-close: 0ms;
+    --duration-fast: 0ms;
   }
 }

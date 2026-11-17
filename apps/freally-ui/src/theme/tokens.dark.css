@@ -40,4 +40,14 @@
   --kit-chassis-2: linear-gradient(180deg, #1b221b 0%, #171d17 100%);
   /* ⚠ Light only: brushed aluminium, hairlines far below text contrast. */
   --kit-brush: none;
+
+  /* ⛔ The hardware set's layers, the dark render (`public/ui/hardware/dark/`, copied by
+     `scripts/sync-hardware-art.mjs`): one token per layer, so a theme switch repaints every key
+     with no re-render (Oscillate's `--hw-art-*`; `hardware.test.ts` holds them to the set). */
+  --hw-art-button_atlas: url('/ui/hardware/dark/button_atlas.webp');
+  --hw-art-lamp_off: url('/ui/hardware/dark/lamp_off.webp');
+  --hw-art-lamp_on: url('/ui/hardware/dark/lamp_on.webp');
+  --hw-art-lamp_stop: url('/ui/hardware/dark/lamp_stop.webp');
+  --hw-art-lamp_warn: url('/ui/hardware/dark/lamp_warn.webp');
+  --hw-art-slider_thumb: url('/ui/hardware/dark/slider_thumb.webp');
 }

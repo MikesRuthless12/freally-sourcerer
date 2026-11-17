@@ -57,6 +57,15 @@
   --kit-r-md: 7px; /* wells, displays, menus */
   --kit-r-lg: 10px; /* a window's corners */
 
+  /* ── Oscillate's own names that its kit stylesheet asks for (`src/styles/kit.css`,
+     `controls.css`, Build 5.9, TASK-027), at its values (its `src/styles/tokens.css`). ──── */
+  --space-1: 4px;
+  --radius-control: 6px;
+  --duration-fast: 140ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  /* the rendered key's words: 12 px, the size its 400 × 180 frame was drawn for */
+  --hard-key-type: 0.75rem;
+
   --row-height-compact: 32px;
   --row-height-comfortable: 44px;
   --lens-section-gap: 16px;
