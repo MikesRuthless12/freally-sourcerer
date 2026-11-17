@@ -31,10 +31,10 @@ export default defineConfig({
     { name: "first-run", testMatch: /first-run\.spec\.ts$/ },
     {
       name: "window",
-      testIgnore: /(first-run|last|coverage)\.spec\.ts$/,
+      testIgnore: /(first-run|last|sweep|coverage)\.spec\.ts$/,
       dependencies: ["first-run"]
     },
-    { name: "last", testMatch: /last\.spec\.ts$/, dependencies: ["window"] },
+    { name: "last", testMatch: /(last|sweep)\.spec\.ts$/, dependencies: ["window"] },
     { name: "coverage", testMatch: /coverage\.spec\.ts$/, dependencies: ["last"] }
   ]
 });

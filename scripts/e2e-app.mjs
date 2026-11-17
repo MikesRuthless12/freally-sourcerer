@@ -73,6 +73,30 @@ const ps = (command) =>
     }).stdout ?? ''
   ).trim();
 
+/**
+ * ⛔ **No window but the app's own** (owner, 2026-11-17: *"don't open up
+ * console windows with the app"*): the indexer is a console program, and
+ * started without `CREATE_NO_WINDOW` Windows gave it a console window beside
+ * the app, titled with its path; closing that window ended the indexer and
+ * hung the app. Every visible top-level window named for the indexer, now.
+ */
+const indexerWindows = () =>
+  ps(
+    [
+      'Add-Type -Namespace Leg -Name Windows -MemberDefinition @"',
+      'public delegate bool Each(System.IntPtr w, System.IntPtr l);',
+      '[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool EnumWindows(Each f, System.IntPtr l);',
+      '[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool IsWindowVisible(System.IntPtr w);',
+      '[System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] public static extern int GetWindowText(System.IntPtr w, System.Text.StringBuilder s, int n);',
+      '"@',
+      '$titles = New-Object System.Collections.Generic.List[string]',
+      '[Leg.Windows]::EnumWindows({ param($w, $l) if ([Leg.Windows]::IsWindowVisible($w)) { $s = New-Object System.Text.StringBuilder 512; [void][Leg.Windows]::GetWindowText($w, $s, 512); if ($s.ToString() -match "freally-indexd") { $titles.Add($s.ToString()) } }; $true }, [System.IntPtr]::Zero) | Out-Null',
+      '$titles -join "`n"',
+    ].join('\n'),
+  )
+    .split('\n')
+    .filter(Boolean);
+
 /** A gate's line, as the fleet's CI report reads it (`ci-gates.mjs`). */
 const gateLine = (name, ok, seconds) =>
   console.log(`▶ ${name} … ${ok ? 'pass' : 'fail'} (${seconds.toFixed(1)}s)`);
@@ -233,6 +257,10 @@ let status = 1;
 let keep = true;
 try {
   const started = await app.start();
+  // The indexer is up once the window answers; a console window opens with it.
+  const strays = indexerWindows();
+  gateLine('no window but the app’s own', strays.length === 0, 0);
+  if (strays.length) throw new Error(`a window opened beside the app: ${strays.join('; ')}`);
   mkdirSync(results, { recursive: true });
   for (const file of ['touched.jsonl', 'commands.json', 'report.json'])
     rmSync(join(results, file), { force: true });
@@ -260,6 +288,12 @@ try {
     },
   );
   status = run.status ?? 1;
+  // ...and none after the specs: a restart, a rebuild, a setting.
+  const strayAfter = indexerWindows();
+  if (strayAfter.length) {
+    console.error(`${TOOL}: a window opened beside the app during the run: ${strayAfter.join('; ')}`);
+    status = status || 1;
+  }
   // 6a. The time, every run; the whole leg over its budget is red.
   const took = Date.now() - began;
   gateLine('the specs', status === 0, took / 1000);

@@ -33,7 +33,7 @@ use freally_rpc::rename::{
     RenameItem, RenameRule, RenameStatus, destination_for, is_same_file, perform_moves,
 };
 use serde::Serialize;
-use tauri::State;
+use tauri::{Manager, State};
 
 use super::known_paths::{KnownPaths, Provenance};
 use crate::daemon;
@@ -101,10 +101,18 @@ pub struct RenameOutcome {
 /// Apply the rename. Re-derives every name from the rule — the preview
 /// is a display artifact, not an instruction.
 #[tauri::command]
-pub fn files_rename_apply(
+pub async fn files_rename_apply(
     paths: Vec<String>,
     rule: RenameRule,
-    known: State<'_, KnownPaths>,
+    app: tauri::AppHandle,
+) -> Result<RenameOutcome, String> {
+    super::off_the_window(move || rename_apply(paths, rule, &app.state::<KnownPaths>())).await
+}
+
+fn rename_apply(
+    paths: Vec<String>,
+    rule: RenameRule,
+    known: &KnownPaths,
 ) -> Result<RenameOutcome, String> {
     if paths.len() > MAX_BATCH {
         return Err(format!("selection exceeds {MAX_BATCH} files"));
@@ -401,23 +409,26 @@ fn run_journal_op(id: &str, redo: bool, known: &KnownPaths) -> Result<usize, Str
 }
 
 #[tauri::command]
-pub fn ops_undo(id: String, known: State<'_, KnownPaths>) -> Result<UndoOutcome, String> {
-    let moved = run_journal_op(&id, false, &known)?;
-    Ok(UndoOutcome { moved, id })
+pub async fn ops_undo(id: String, app: tauri::AppHandle) -> Result<UndoOutcome, String> {
+    super::off_the_window(move || {
+        let moved = run_journal_op(&id, false, &app.state::<KnownPaths>())?;
+        Ok(UndoOutcome { moved, id })
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn ops_redo(id: String, known: State<'_, KnownPaths>) -> Result<UndoOutcome, String> {
-    let moved = run_journal_op(&id, true, &known)?;
-    Ok(UndoOutcome { moved, id })
+pub async fn ops_redo(id: String, app: tauri::AppHandle) -> Result<UndoOutcome, String> {
+    super::off_the_window(move || {
+        let moved = run_journal_op(&id, true, &app.state::<KnownPaths>())?;
+        Ok(UndoOutcome { moved, id })
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn ops_list() -> Result<serde_json::Value, String> {
-    let daemon = daemon::require()?;
-    daemon
-        .call("ops.list", serde_json::Value::Null)
-        .map_err(|e| e.to_string())
+pub async fn ops_list() -> Result<serde_json::Value, String> {
+    daemon::ask("ops.list", serde_json::Value::Null).await
 }
 
 #[cfg(test)]

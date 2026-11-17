@@ -31,9 +31,31 @@ pub struct ClientHandle {
 
 pub struct Client;
 
+/// The requests waiting for an answer, and whether the connection has ended,
+/// under one lock: a request is either waiting before the end, and answered
+/// by it, or comes after and is refused at once (found 2026-11-17: a request
+/// written into the pipe of an indexer that had gone was never answered, and
+/// the app's window waited on it for good).
+#[derive(Default)]
+struct Waiting {
+    by_id: HashMap<RequestId, oneshot::Sender<Response>>,
+    ended: bool,
+}
+
+type Pending = Arc<Mutex<Waiting>>;
+
+/// The connection is over, its reading or its writing: every request still
+/// waiting is answered with the transport's end (its sender dropped), and
+/// every later one is refused.
+async fn end(pending: &Pending) {
+    let mut waiting = pending.lock().await;
+    waiting.ended = true;
+    waiting.by_id.clear();
+}
+
 struct Inner {
     next_id: AtomicU64,
-    pending: Arc<Mutex<HashMap<RequestId, oneshot::Sender<Response>>>>,
+    pending: Pending,
     out: mpsc::Sender<Request>,
     notifications: broadcast::Sender<Notification>,
     _bg: JoinHandle<()>,
@@ -87,8 +109,7 @@ impl ClientHandle {
         T: AsyncRead + AsyncWrite + Unpin + Send + 'static,
     {
         let (rd, wr) = split(stream);
-        let pending: Arc<Mutex<HashMap<RequestId, oneshot::Sender<Response>>>> =
-            Arc::new(Mutex::new(HashMap::new()));
+        let pending: Pending = Arc::default();
         let (out_tx, mut out_rx) = mpsc::channel::<Request>(OUTBOUND_QUEUE_CAPACITY);
         let (notif_tx, _) = broadcast::channel::<Notification>(NOTIFICATION_BUS_CAPACITY);
 
@@ -102,7 +123,7 @@ impl ClientHandle {
                         tracing::error!(error = %e, "client serializing request");
                         // Reply locally with InternalError so callers don't
                         // wait forever for a request the wire never saw.
-                        if let Some(tx) = pending_writer.lock().await.remove(&req.id) {
+                        if let Some(tx) = pending_writer.lock().await.by_id.remove(&req.id) {
                             let _ = tx.send(Response::err(
                                 req.id,
                                 crate::jsonrpc::ErrorObject::new(
@@ -116,6 +137,7 @@ impl ClientHandle {
                 };
                 if let Err(e) = writer.write_frame(&payload).await {
                     tracing::warn!(error = %e, "client writer failed");
+                    end(&pending_writer).await;
                     break;
                 }
             }
@@ -143,7 +165,7 @@ impl ClientHandle {
                 };
                 match env {
                     ResponseEnvelope::Response(r) => {
-                        if let Some(tx) = pending_reader.lock().await.remove(&r.id) {
+                        if let Some(tx) = pending_reader.lock().await.by_id.remove(&r.id) {
                             let _ = tx.send(r);
                         }
                     }
@@ -153,17 +175,7 @@ impl ClientHandle {
                     }
                 }
             }
-            // Reader closed → flush all pending callers with a clean
-            // TransportClosed shape.
-            for (id, tx) in pending_reader.lock().await.drain() {
-                let _ = tx.send(Response::err(
-                    id,
-                    crate::jsonrpc::ErrorObject::new(
-                        crate::error::codes::INTERNAL_ERROR,
-                        "transport closed",
-                    ),
-                ));
-            }
+            end(&pending_reader).await;
         });
 
         let bg = tokio::spawn(async move {
@@ -205,10 +217,16 @@ impl ClientHandle {
     pub async fn call_raw(&self, method: &str, params: Value) -> RpcResult<Value> {
         let id = self.inner.next_id.fetch_add(1, Ordering::Relaxed);
         let (tx, rx) = oneshot::channel::<Response>();
-        self.inner.pending.lock().await.insert(id, tx);
+        {
+            let mut waiting = self.inner.pending.lock().await;
+            if waiting.ended {
+                return Err(RpcError::TransportClosed);
+            }
+            waiting.by_id.insert(id, tx);
+        }
         let req = Request::new(id, method, params);
         if self.inner.out.send(req).await.is_err() {
-            self.inner.pending.lock().await.remove(&id);
+            self.inner.pending.lock().await.by_id.remove(&id);
             return Err(RpcError::TransportClosed);
         }
         let resp = match rx.await {

@@ -3,19 +3,21 @@
 use crate::daemon;
 
 #[tauri::command]
-pub fn index_state() -> Result<freally_rpc::IndexState, String> {
+pub async fn index_state() -> Result<freally_rpc::IndexState, String> {
     let daemon = daemon::require()?;
     daemon
-        .call("index.state", serde_json::Value::Null)
+        .ask("index.state", serde_json::Value::Null)
+        .await
         .map_err(|e| e.to_string())
 }
 
 /// SRC-M13 — per-volume live-journaling health plus the advisor's output.
 #[tauri::command]
-pub fn index_health() -> Result<freally_rpc::IndexHealth, String> {
+pub async fn index_health() -> Result<freally_rpc::IndexHealth, String> {
     let daemon = daemon::require()?;
     daemon
-        .call("index.health", serde_json::Value::Null)
+        .ask("index.health", serde_json::Value::Null)
+        .await
         .map_err(|e| e.to_string())
 }
 
@@ -27,33 +29,37 @@ pub fn index_health() -> Result<freally_rpc::IndexHealth, String> {
 /// tree into every CI matrix entry). The TypeScript side owns the
 /// schema, exactly as it does for the settings extras.
 #[tauri::command]
-pub fn index_permissions() -> Result<serde_json::Value, String> {
+pub async fn index_permissions() -> Result<serde_json::Value, String> {
     let daemon = daemon::require()?;
     daemon
-        .call("index.permissions", serde_json::Value::Null)
+        .ask("index.permissions", serde_json::Value::Null)
+        .await
         .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn index_verify() -> Result<(), String> {
+pub async fn index_verify() -> Result<(), String> {
     let daemon = daemon::require()?;
     daemon
-        .call_void("index.verify", serde_json::Value::Null)
+        .ask_void("index.verify", serde_json::Value::Null)
+        .await
         .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn index_compact() -> Result<(), String> {
+pub async fn index_compact() -> Result<(), String> {
     let daemon = daemon::require()?;
     daemon
-        .call_void("index.compact", serde_json::Value::Null)
+        .ask_void("index.compact", serde_json::Value::Null)
+        .await
         .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn index_rebuild() -> Result<(), String> {
+pub async fn index_rebuild() -> Result<(), String> {
     let daemon = daemon::require()?;
     daemon
-        .call_void("index.rebuild", serde_json::Value::Null)
+        .ask_void("index.rebuild", serde_json::Value::Null)
+        .await
         .map_err(|e| e.to_string())
 }

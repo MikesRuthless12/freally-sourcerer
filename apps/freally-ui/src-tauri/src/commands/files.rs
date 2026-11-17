@@ -6,7 +6,7 @@
 //! response for unsupported types.
 
 use serde::Serialize;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_opener::OpenerExt;
 
@@ -174,7 +174,11 @@ pub fn files_copy_name(
 }
 
 #[tauri::command]
-pub fn files_delete(paths: Vec<String>, known: State<'_, KnownPaths>) -> Result<(), String> {
+pub async fn files_delete(paths: Vec<String>, app: AppHandle) -> Result<(), String> {
+    super::off_the_window(move || delete(paths, &app.state::<KnownPaths>())).await
+}
+
+fn delete(paths: Vec<String>, known: &KnownPaths) -> Result<(), String> {
     // Destructive, so it demands a **daemon-attested** hit rather than the
     // read gate above. `files_whitelist_user_chosen` is reachable from the
     // webview with an arbitrary string, so accepting the weaker level here

@@ -855,8 +855,19 @@ fn validate_and_clamp(s: &mut SettingsState) -> Result<(), String> {
 /// extractor mode / memory budget / time budget / auto-include-volume
 /// flags take effect live.
 #[tauri::command]
-pub fn settings_apply_to_daemon(state: SettingsState) -> Result<(), String> {
+pub async fn settings_apply_to_daemon(state: SettingsState) -> Result<(), String> {
     let daemon = crate::daemon::require()?;
+    let payload = daemon_payload(&state);
+    daemon
+        .ask_void("settings.apply", serde_json::Value::Object(payload))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// What the indexer is told of the settings: the fields that change what
+/// it reads (Build 5, TASK-016: pinned by tests, the database rows off by
+/// default and Privacy Mode turning the property lens off).
+fn daemon_payload(state: &SettingsState) -> serde_json::Map<String, serde_json::Value> {
     let extras = &state.extras;
     let lens_content = extras.get("lens_content");
     let volumes_config = extras.get("volumes_config");
@@ -910,18 +921,23 @@ pub fn settings_apply_to_daemon(state: SettingsState) -> Result<(), String> {
     // SRC-N01. The property lens lives in the daemon, so its toggles
     // have to cross the wire — a switched-off group that never reached
     // the daemon would keep answering queries.
-    if let Some(lens) = extras.get("lens_property") {
-        // Privacy mode turns the lens off wholesale: it reads inside
-        // files, which is exactly what privacy mode is about.
-        let enabled = !state.privacy_mode
-            && lens
-                .get("enabled")
-                .and_then(|v| v.as_bool())
-                .unwrap_or(true);
-        payload.insert(
-            "property_lens_enabled".into(),
-            serde_json::Value::Bool(enabled),
-        );
+    //
+    // Privacy mode turns the lens off wholesale: it reads inside files,
+    // which is exactly what privacy mode is about. Sent whether or not the
+    // lens has settings saved (found 2026-11-17 proving TASK-016: a
+    // settings file from before the lens has none, and Privacy Mode then
+    // said nothing, leaving the lens reading).
+    let lens = extras.get("lens_property");
+    let flag = |key: &str| lens.and_then(|l| l.get(key)).and_then(|v| v.as_bool());
+    payload.insert(
+        "property_lens_enabled".into(),
+        serde_json::Value::Bool(!state.privacy_mode && flag("enabled").unwrap_or(true)),
+    );
+    payload.insert(
+        "property_sqlite_row_peek".into(),
+        serde_json::Value::Bool(!state.privacy_mode && flag("sqlite_row_peek").unwrap_or(false)),
+    );
+    if let Some(lens) = lens {
         payload.insert(
             "property_groups_disabled".into(),
             lens.get("disabled_groups")
@@ -937,24 +953,86 @@ pub fn settings_apply_to_daemon(state: SettingsState) -> Result<(), String> {
                     .into(),
             ),
         );
-        payload.insert(
-            "property_sqlite_row_peek".into(),
-            serde_json::Value::Bool(
-                !state.privacy_mode
-                    && lens
-                        .get("sqlite_row_peek")
-                        .and_then(|v| v.as_bool())
-                        .unwrap_or(false),
-            ),
+    }
+    payload
+}
+
+#[cfg(test)]
+mod payload_tests {
+    use super::*;
+
+    fn with_lens_property(mut state: SettingsState, lens: serde_json::Value) -> SettingsState {
+        state.extras.insert("lens_property".into(), lens);
+        state
+    }
+
+    #[test]
+    fn the_database_rows_ship_off() {
+        let payload = daemon_payload(&SettingsState::defaults());
+        assert_eq!(
+            payload.get("property_sqlite_row_peek"),
+            Some(&serde_json::json!(false))
+        );
+        assert_eq!(
+            payload.get("property_lens_enabled"),
+            Some(&serde_json::json!(true))
         );
     }
-    daemon
-        .call_void("settings.apply", serde_json::Value::Object(payload))
-        .map_err(|e| e.to_string())
+
+    #[test]
+    fn switching_the_database_rows_on_reaches_the_indexer() {
+        let state = with_lens_property(
+            SettingsState::defaults(),
+            serde_json::json!({ "enabled": true, "sqlite_row_peek": true }),
+        );
+        assert_eq!(
+            daemon_payload(&state).get("property_sqlite_row_peek"),
+            Some(&serde_json::json!(true))
+        );
+    }
+
+    #[test]
+    fn privacy_mode_turns_the_property_lens_and_the_rows_off() {
+        let mut state = with_lens_property(
+            SettingsState::defaults(),
+            serde_json::json!({ "enabled": true, "sqlite_row_peek": true }),
+        );
+        state.privacy_mode = true;
+        let payload = daemon_payload(&state);
+        assert_eq!(
+            payload.get("property_lens_enabled"),
+            Some(&serde_json::json!(false))
+        );
+        assert_eq!(
+            payload.get("property_sqlite_row_peek"),
+            Some(&serde_json::json!(false))
+        );
+    }
+
+    #[test]
+    fn privacy_mode_turns_the_lens_off_even_with_no_lens_settings_saved() {
+        // A settings file from before the property lens has no entry for it:
+        // Privacy Mode must still switch the lens off, not leave it reading.
+        let mut state = SettingsState::defaults();
+        state.extras.remove("lens_property");
+        state.privacy_mode = true;
+        let payload = daemon_payload(&state);
+        assert_eq!(
+            payload.get("property_lens_enabled"),
+            Some(&serde_json::json!(false))
+        );
+        assert_eq!(
+            payload.get("property_sqlite_row_peek"),
+            Some(&serde_json::json!(false))
+        );
+    }
 }
 
 #[tauri::command]
-pub fn settings_reset(app: tauri::AppHandle, store: State<'_, SettingsStore>) -> SettingsState {
+pub async fn settings_reset(
+    app: tauri::AppHandle,
+    store: State<'_, SettingsStore>,
+) -> Result<SettingsState, String> {
     let next = SettingsState::defaults();
     let chord_changed = {
         let mut guard = store.state.lock().unwrap();
@@ -969,10 +1047,10 @@ pub fn settings_reset(app: tauri::AppHandle, store: State<'_, SettingsStore>) ->
     if chord_changed && let Err(e) = crate::hotkey::register(&app, &next.hotkey) {
         tracing::warn!("global hotkey `{}` registration failed: {e}", next.hotkey);
     }
-    if let Err(e) = settings_apply_to_daemon(next.clone()) {
+    if let Err(e) = settings_apply_to_daemon(next.clone()).await {
         tracing::warn!("the default settings did not reach the indexer: {e}");
     }
-    next
+    Ok(next)
 }
 
 /// Maximum nesting the merge helper will descend before treating the

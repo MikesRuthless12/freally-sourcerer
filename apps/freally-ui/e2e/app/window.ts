@@ -61,6 +61,8 @@ async function appPage(browser: Browser, timeoutMs = 60_000): Promise<Page> {
 interface Guard {
   errors: string[];
   worked: Set<string>;
+  /** Bridge calls that took over a second, each as `command ms`. */
+  slow: string[];
   fresh: () => void;
 }
 
@@ -120,6 +122,7 @@ function record(): void {
   const saying = (alert: Element) => (alert.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 200);
   const guard: Guard = {
     errors: [],
+    slow: [],
     worked: new Set(JSON.parse(sessionStorage.getItem("e2e.worked") ?? "[]") as string[]),
     fresh: () => {
       banners.clear();
@@ -127,6 +130,28 @@ function record(): void {
     }
   };
   window.__e2eGuard = guard;
+  // Every bridge call timed: one over a second is named, a benchmark of the
+  // app's own waits (2026-11-17: a slow Apply froze nothing visible, and
+  // nothing said which call was slow).
+  const timeBridge = () => {
+    const internals = window.__TAURI_INTERNALS__ as
+      | (NonNullable<Window["__TAURI_INTERNALS__"]> & { __timed?: boolean })
+      | undefined;
+    if (!internals || internals.__timed) return;
+    const call = internals.invoke.bind(internals);
+    internals.invoke = async (cmd: string, args?: unknown) => {
+      const began = performance.now();
+      try {
+        return await call(cmd, args);
+      } finally {
+        const ms = performance.now() - began;
+        if (ms > 1000) guard.slow.push(`${cmd} ${Math.round(ms)} ms`);
+      }
+    };
+    internals.__timed = true;
+  };
+  timeBridge();
+  addEventListener("DOMContentLoaded", timeBridge, { once: true });
   addEventListener("error", (e) => guard.errors.push(`exception: ${e.message}`));
   addEventListener("unhandledrejection", (e) => {
     const reason = (e.reason as { message?: string } | undefined)?.message ?? String(e.reason);
@@ -511,7 +536,7 @@ export const test = base.extend<{ window: Page; guard: void }, { app: void }>({
         .evaluate(() => {
           const guard = window.__e2eGuard;
           if (!guard) return null;
-          const out = { errors: guard.errors.splice(0), worked: [...guard.worked] };
+          const out = { errors: guard.errors.splice(0), worked: [...guard.worked], slow: guard.slow.splice(0) };
           guard.worked.clear();
           sessionStorage.removeItem("e2e.worked");
           return out;
@@ -520,6 +545,10 @@ export const test = base.extend<{ window: Page; guard: void }, { app: void }>({
       if (recorded) {
         // The page raises an uncaught exception once to the recorder and once to CDP.
         for (const error of recorded.errors) if (!errors.includes(error)) errors.push(error);
+        if (recorded.slow.length) {
+          testInfo.annotations.push({ type: "slow bridge call", description: recorded.slow.join(", ") });
+          console.log(`  slow bridge calls in "${testInfo.title}": ${recorded.slow.join(", ")}`);
+        }
         mkdirSync(dirname(TOUCHED), { recursive: true });
         appendFileSync(
           TOUCHED,

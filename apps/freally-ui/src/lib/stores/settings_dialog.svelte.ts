@@ -24,6 +24,8 @@ import { excludesStore } from "./excludes.svelte";
 import { networkStore } from "./network.svelte";
 import { customExtractorsStore } from "./custom_extractors.svelte";
 import { historyStore } from "./history.svelte";
+import { themeStore } from "./theme.svelte";
+import { applyFontsAndColors } from "./fonts_apply.svelte";
 
 export type PanelId =
   | "general.ui"
@@ -147,19 +149,29 @@ class SettingsDialogModel {
     return this.dirtyPanels.size > 0;
   }
 
+  /// Saving: the panels are inert meanwhile (found 2026-11-17 by the app
+  /// leg's sweep: an edit made while a slow Apply was saving had its change
+  /// mark wiped when the Apply finished, and could never be applied).
+  saving = $state(false);
+
   /// Persist all dirty panels in one shot. Each store owns its own
   /// `flush()` that calls into IPC; we just clear the dirty set after.
   async apply(): Promise<void> {
-    // Settings store handles UI-side persistence; calls flow into the
-    // daemon for index-affecting fields via apply hooks.
-    await settingsStore.flush();
-    await volumesStore.flush();
-    await foldersStore.flush();
-    await excludesStore.flush();
-    await networkStore.flush();
-    await customExtractorsStore.flush();
-    await historyStore.flush();
-    this.dirtyPanels = new Set();
+    this.saving = true;
+    try {
+      // Settings store handles UI-side persistence; calls flow into the
+      // daemon for index-affecting fields via apply hooks.
+      await settingsStore.flush();
+      await volumesStore.flush();
+      await foldersStore.flush();
+      await excludesStore.flush();
+      await networkStore.flush();
+      await customExtractorsStore.flush();
+      await historyStore.flush();
+      this.dirtyPanels = new Set();
+    } finally {
+      this.saving = false;
+    }
   }
 
   async ok(): Promise<void> {
@@ -169,6 +181,11 @@ class SettingsDialogModel {
 
   rollback(): void {
     settingsStore.rollback();
+    // The theme and the fonts are shown the moment they are chosen; shown
+    // again as they are now (found 2026-11-17: Cancel left the window in
+    // the theme it had just cancelled).
+    themeStore.set(settingsStore.state.theme);
+    applyFontsAndColors();
     volumesStore.rollback();
     foldersStore.rollback();
     excludesStore.rollback();
@@ -186,6 +203,16 @@ class SettingsDialogModel {
   /// Reset just the active panel to defaults (per Restore-Defaults
   /// button). Each panel maps to one or more store-level resets.
   async resetPanel(p: PanelId): Promise<void> {
+    this.saving = true;
+    try {
+      await this.resetPanelStores(p);
+    } finally {
+      this.saving = false;
+    }
+    this.markClean(p);
+  }
+
+  private async resetPanelStores(p: PanelId): Promise<void> {
     switch (p) {
       case "general.ui":
       case "general.home":
@@ -234,7 +261,6 @@ class SettingsDialogModel {
         // About has no editable state; the button is disabled there.
         break;
     }
-    this.markClean(p);
   }
 
   openDialog(open: boolean) {
@@ -255,11 +281,12 @@ class SettingsDialogModel {
       void networkStore.hydrate();
       void customExtractorsStore.hydrate();
       void historyStore.hydrate();
-    } else {
-      // Closing without applying means the user clicked Cancel /
-      // pressed Esc. The cancel() / ok() entrypoints already cleared
-      // dirtyPanels.
-      this.dirtyPanels = new Set();
+    } else if (this.dirty) {
+      // Closed with changes not applied: Escape, or the window's own close.
+      // That is Cancel, as in any dialog (found 2026-11-17: it only forgot
+      // which panels had changed, so the app ran on with the change unsaved,
+      // and the next Apply anywhere saved it). OK and Cancel arrive clean.
+      this.rollback();
     }
   }
 }

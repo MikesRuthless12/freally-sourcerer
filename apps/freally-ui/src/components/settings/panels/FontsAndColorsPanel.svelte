@@ -3,6 +3,7 @@
   import { settingsStore } from "../../../lib/stores/settings.svelte";
   import { settingsDialog } from "../../../lib/stores/settings_dialog.svelte";
   import { applyFontsAndColors } from "../../../lib/stores/fonts_apply.svelte";
+  import * as fontsIpc from "../../../lib/ipc/fonts";
   import Section from "../controls/Section.svelte";
   import NumberInput from "../controls/NumberInput.svelte";
   import Checkbox from "../controls/Checkbox.svelte";
@@ -14,8 +15,8 @@
     RgbColor
   } from "../../../lib/ipc/types";
 
-  // Curated fallback list — used when the Local Font Access API isn't
-  // available or rejects. Covers the common cross-OS families so the
+  // Curated fallback list — used where the app cannot ask the system
+  // for its installed fonts (`fonts_installed` answers none). Covers the common cross-OS families so the
   // dropdown is never empty.
   const CURATED_FONTS = [
     "default",
@@ -48,24 +49,16 @@
   let fontOptions = $state<string[]>(CURATED_FONTS);
 
   onMount(async () => {
-    // window.queryLocalFonts() enumerates every installed system font.
-    // Supported by the Tauri 2 WebView2 runtime on Windows; on macOS /
-    // Linux it may be gated or absent — fall back to the curated list.
-    type FontFace = { family: string };
-    const q = (window as unknown as {
-      queryLocalFonts?: () => Promise<FontFace[]>;
-    }).queryLocalFonts;
-    if (typeof q !== "function") return;
+    // The installed families, from the app (the system's own list), never
+    // from the webview: window.queryLocalFonts() opened a browser prompt,
+    // "http://tauri.localhost wants to use the fonts on your computer"
+    // (found 2026-11-17 by the owner). Where the app cannot ask the system,
+    // the curated list stays.
     try {
-      const fonts = await q();
-      const families = Array.from(new Set(fonts.map((f) => f.family))).sort((a, b) =>
-        a.localeCompare(b),
-      );
-      if (families.length > 0) {
-        fontOptions = ["default", ...families];
-      }
+      const families = await fontsIpc.installed();
+      if (families.length > 0) fontOptions = ["default", ...families];
     } catch {
-      // Permission denied or unsupported — keep the curated list.
+      // Keep the curated list.
     }
   });
 

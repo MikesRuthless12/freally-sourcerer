@@ -172,6 +172,7 @@ impl Daemon {
         // instead, so the inherited handles would only be noise.
         command.stdout(Stdio::inherit());
         command.stderr(Stdio::inherit());
+        without_console_window(&mut command);
         let child = command
             .spawn()
             .map_err(|e| anyhow::anyhow!("failed to spawn `{}`: {e}", bin.display()))?;
@@ -255,6 +256,46 @@ impl Daemon {
         let _: serde_json::Value = self.call(method, params)?;
         Ok(())
     }
+
+    /// [`call`](Self::call) for a command: awaited, so it never holds the
+    /// window's thread while the indexer works (found 2026-11-17: every
+    /// command that asked the indexer was synchronous, which Tauri runs on
+    /// the window's own thread, and the window stopped responding whenever
+    /// the indexer was busy). A plain function returning the future, so it
+    /// can be `#[track_caller]` and keep the fault's line.
+    #[track_caller]
+    pub fn ask<P, R>(
+        &self,
+        method: &'static str,
+        params: P,
+    ) -> impl std::future::Future<Output = Result<R, freally_rpc::RpcError>> + Send + 'static + use<P, R>
+    where
+        P: serde::Serialize + Send + 'static,
+        R: for<'de> serde::Deserialize<'de> + Send + 'static,
+    {
+        let at = std::panic::Location::caller();
+        let client = self.client.clone();
+        async move {
+            client
+                .call(method, params)
+                .await
+                .inspect_err(|error| crate::report::indexer_failed(error, at))
+        }
+    }
+
+    /// [`ask`](Self::ask), for an answer that carries nothing.
+    #[track_caller]
+    pub fn ask_void<P>(
+        &self,
+        method: &'static str,
+        params: P,
+    ) -> impl std::future::Future<Output = Result<(), freally_rpc::RpcError>> + Send + 'static + use<P>
+    where
+        P: serde::Serialize + Send + 'static,
+    {
+        let asked = self.ask::<P, serde_json::Value>(method, params);
+        async move { asked.await.map(|_| ()) }
+    }
 }
 
 impl Drop for Daemon {
@@ -280,6 +321,50 @@ fn pick_socket(app: &AppHandle) -> SocketPath {
     // SRC-M17 — a portable instance binds its own endpoint so it never
     // collides with an installed one, or with a second stick.
     freally_rpc::portable::socket_path().unwrap_or_else(default_socket_path)
+}
+
+/// The indexer asked from a command, awaited (never on the window's thread),
+/// its error as the words the page shows. The fault keeps the command's line.
+#[track_caller]
+pub fn ask<T>(
+    method: &'static str,
+    params: serde_json::Value,
+) -> impl std::future::Future<Output = Result<T, String>> + Send + 'static
+where
+    T: for<'de> serde::Deserialize<'de> + Send + 'static,
+{
+    let asked = match require() {
+        Ok(daemon) => Ok(daemon.ask::<_, T>(method, params)),
+        Err(e) => Err(e),
+    };
+    async move { asked?.await.map_err(|e| e.to_string()) }
+}
+
+/// [`ask`], for an answer that carries nothing.
+#[track_caller]
+pub fn ask_void(
+    method: &'static str,
+    params: serde_json::Value,
+) -> impl std::future::Future<Output = Result<(), String>> + Send + 'static {
+    let asked = ask::<serde_json::Value>(method, params);
+    async move { asked.await.map(|_| ()) }
+}
+
+/// The indexer is a console program, and the app has no console of its own
+/// to lend it: Windows opened it a console window beside the app, and
+/// closing that window ended the indexer (found 2026-11-17 on the app leg's
+/// release app). Started with none; its handles still reach the app's
+/// console in a dev build, and a portable copy's indexer writes its own log.
+/// Proved by the app leg, which fails on any window named for the indexer.
+fn without_console_window(command: &mut Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    #[cfg(not(windows))]
+    let _ = command;
 }
 
 /// Locate the `freally-indexd` executable. Order:

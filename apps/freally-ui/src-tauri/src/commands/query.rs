@@ -121,7 +121,7 @@ fn search_params(
 }
 
 #[tauri::command]
-pub fn query_run(
+pub async fn query_run(
     source: String,
     filter: Option<String>,
     strict_everything: Option<bool>,
@@ -151,7 +151,8 @@ pub fn query_run(
     // the property cache for this query.
     params["property_columns"] = serde_json::json!(property_columns.unwrap_or_default());
     let res: freally_rpc::QueryRunHandle = daemon
-        .call("query.run", params)
+        .ask("query.run", params)
+        .await
         .map_err(|e| e.to_string())?;
     Ok(QueryRunHandle { handle: res.handle })
 }
@@ -162,7 +163,7 @@ pub fn query_run(
 /// the same set: the match mode changes what matched, so a summary
 /// computed under a different one would describe a different search.
 #[tauri::command]
-pub fn query_stats(
+pub async fn query_stats(
     source: String,
     filter: Option<String>,
     strict_everything: Option<bool>,
@@ -178,25 +179,28 @@ pub fn query_stats(
         natural_sort,
     )?;
     daemon
-        .call("query.stats", params)
+        .ask("query.stats", params)
+        .await
         .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn query_cancel(handle: String) -> Result<(), String> {
+pub async fn query_cancel(handle: String) -> Result<(), String> {
     let daemon = daemon::require()?;
     daemon
-        .call_void("query.cancel", serde_json::json!({ "handle": handle }))
+        .ask_void("query.cancel", serde_json::json!({ "handle": handle }))
+        .await
         .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn query_lens_timings(handle: String) -> Result<freally_rpc::LensTimings, String> {
+pub async fn query_lens_timings(handle: String) -> Result<freally_rpc::LensTimings, String> {
     let daemon = daemon::require()?;
     daemon
-        .call(
+        .ask(
             "query.lens_timings",
             serde_json::json!({ "handle": handle }),
         )
+        .await
         .map_err(|e| e.to_string())
 }

@@ -344,7 +344,10 @@ pub fn run() {
                                 .lock()
                                 .unwrap_or_else(|p| p.into_inner())
                                 .clone();
-                            if let Err(e) = commands::settings::settings_apply_to_daemon(saved) {
+                            // A plain thread, not the async runtime's: it may wait here.
+                            if let Err(e) = tauri::async_runtime::block_on(
+                                commands::settings::settings_apply_to_daemon(saved),
+                            ) {
                                 tracing::warn!("the saved settings did not reach the indexer: {e}");
                             }
                         }
@@ -410,6 +413,9 @@ pub fn run() {
             commands::query::query_parse,
             // SRC-M20 regex builder — same engine as the executor.
             commands::regex_test::regex_test,
+            // Options › Fonts & Colors: the installed families, from the
+            // system, so the page never asks the webview (a browser prompt).
+            commands::fonts::fonts_installed,
             // Daemon-routed query lifecycle.
             commands::query::query_run,
             commands::query::query_cancel,

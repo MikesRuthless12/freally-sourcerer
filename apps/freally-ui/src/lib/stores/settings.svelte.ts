@@ -407,6 +407,11 @@ class SettingsStore {
     try {
       const sent = await ipc.set(this.state as unknown as Partial<SettingsState>);
       this.state = { ...FALLBACK, ...sent };
+      // What is saved is what Cancel goes back to, as the excludes and
+      // history stores do (found 2026-11-17: Apply then Cancel put the
+      // running app back to the values Options opened with, while the
+      // applied ones stayed on disk).
+      this.snapshot();
       // Fan out index-affecting fields to the daemon via settings.apply.
       await this.applyToDaemon();
     } catch (e) {
@@ -435,6 +440,10 @@ class SettingsStore {
   async reset() {
     try {
       this.state = { ...FALLBACK, ...(await ipc.reset()) };
+      // Saved at once, so Cancel keeps it (found 2026-11-17 by the app
+      // leg's sweep: Cancel put the old settings back in the app, and the
+      // next Apply wrote them over the defaults).
+      this.snapshot();
     } catch (e) {
       // Restore Defaults is a button the user pressed. Leaving the old
       // values on screen with no message reads as "these *are* the

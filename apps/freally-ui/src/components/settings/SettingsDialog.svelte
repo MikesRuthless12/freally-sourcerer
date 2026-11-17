@@ -59,7 +59,7 @@
   </header>
   <div class="body">
     <SettingsTreeNav />
-    <main class="pane">
+    <main class="pane" inert={settingsDialog.saving} aria-busy={settingsDialog.saving}>
       {#if settingsDialog.selected === "general.ui"}
         <UIPanel />
       {:else if settingsDialog.selected === "general.home"}

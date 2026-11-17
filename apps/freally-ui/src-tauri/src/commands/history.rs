@@ -3,25 +3,28 @@
 use crate::daemon;
 
 #[tauri::command]
-pub fn history_get() -> Result<serde_json::Value, String> {
+pub async fn history_get() -> Result<serde_json::Value, String> {
     let daemon = daemon::require()?;
     daemon
-        .call("history.get", serde_json::Value::Null)
+        .ask("history.get", serde_json::Value::Null)
+        .await
         .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn history_set(update: serde_json::Value) -> Result<(), String> {
+pub async fn history_set(update: serde_json::Value) -> Result<(), String> {
     let daemon = daemon::require()?;
     daemon
-        .call_void("history.set", update)
+        .ask_void("history.set", update)
+        .await
         .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn history_clear() -> Result<(), String> {
+pub async fn history_clear() -> Result<(), String> {
     let daemon = daemon::require()?;
     daemon
-        .call_void("history.clear", serde_json::Value::Null)
+        .ask_void("history.clear", serde_json::Value::Null)
+        .await
         .map_err(|e| e.to_string())
 }

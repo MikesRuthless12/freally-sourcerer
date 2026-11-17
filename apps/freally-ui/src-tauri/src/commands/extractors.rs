@@ -6,10 +6,11 @@ use serde::Deserialize;
 use crate::daemon;
 
 #[tauri::command]
-pub fn extractors_list() -> Result<Vec<freally_rpc::ExtractorInfo>, String> {
+pub async fn extractors_list() -> Result<Vec<freally_rpc::ExtractorInfo>, String> {
     let daemon = daemon::require()?;
     daemon
-        .call("extractors.list", serde_json::Value::Null)
+        .ask("extractors.list", serde_json::Value::Null)
+        .await
         .map_err(|e| e.to_string())
 }
 
@@ -20,12 +21,13 @@ pub struct SetModeArgs {
 }
 
 #[tauri::command]
-pub fn extractors_set_mode(args: SetModeArgs) -> Result<(), String> {
+pub async fn extractors_set_mode(args: SetModeArgs) -> Result<(), String> {
     let daemon = daemon::require()?;
     daemon
-        .call_void(
+        .ask_void(
             "extractors.set_mode",
             serde_json::json!({ "id": args.id, "mode": args.mode }),
         )
+        .await
         .map_err(|e| e.to_string())
 }
