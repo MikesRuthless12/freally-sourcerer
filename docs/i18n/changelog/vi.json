@@ -4,6 +4,7 @@
   "changelog.76b048429a4b": "**[mọi nền tảng]** **Trợ giúp › Giới thiệu › Thông báo bên thứ ba** ghi công mọi thư viện và gói mà Sourcerer được xây dựng trên đó, kèm giấy phép, tác giả và nguồn gốc của từng thứ; danh sách được viết từ những gì thực sự được phát hành và kiểm tra ở mỗi lần build.",
   "changelog.2a6141e43be0": "Đã thay đổi",
   "changelog.6fec4c991c1c": "**[mọi nền tảng]** **Tên thuộc tính giờ hiển thị bằng ngôn ngữ của ứng dụng.** Các cột, menu cột và phần thống kê gọi tên từng thuộc tính trong 73 thuộc tính bằng cả 18 ngôn ngữ; trước nay chúng đều hiện bằng tiếng Anh ở mọi nơi.",
+  "changelog.9f5ab7e1ff6d": "**[mọi nền tảng]** **Cửa sổ không còn tự truy cập được bất kỳ địa chỉ web nào.** Hai địa chỉ GitHub còn sót từ một lần kiểm tra cập nhật cũ đã bị gỡ khỏi chính sách bảo mật của nó. Tự mình, Sourcerer chỉ lên mạng để hỏi có phiên bản mới hơn không, đúng như trang web của nó nói, và giờ mỗi lần build đều kiểm tra điều đó vẫn đúng.",
   "changelog.1246fc93bca0": "Đã sửa",
   "changelog.5654df724f99": "**[mọi nền tảng]** **PDF được bảo vệ bằng mật khẩu không còn nói rằng nó có 0 trang.** Không có mật khẩu thì không đọc được trang lẫn thông tin của nó, nên lăng kính thuộc tính giờ không nói gì về nó cả.",
   "changelog.9565fafb5575": "**[Windows]** **Chương trình không có chữ ký giờ là `signature:unsigned`, không bao giờ là `invalid`.** Chính bước kiểm tra của Windows từ chối thẳng một số chương trình không ký, và lời từ chối đó bị hiểu thành một chữ ký thất bại.",

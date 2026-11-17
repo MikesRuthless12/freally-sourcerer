@@ -4,6 +4,7 @@
   "changelog.76b048429a4b": "**[alle Plattformen]** **Hilfe › Über › Hinweise zu Drittanbietern** nennt jede Bibliothek und jedes Paket, auf denen Sourcerer aufbaut, jeweils mit Lizenz, Autoren und Heimat, geschrieben aus dem, was tatsächlich ausgeliefert wird, und bei jedem Build geprüft.",
   "changelog.2a6141e43be0": "Geändert",
   "changelog.6fec4c991c1c": "**[alle Plattformen]** **Eigenschaftsnamen erscheinen jetzt in der Sprache der App.** Die Spalten, das Spaltenmenü und die Statistik benennen jede der 73 Eigenschaften in allen 18 Sprachen; bisher standen sie überall auf Englisch da.",
+  "changelog.9f5ab7e1ff6d": "**[alle Plattformen]** **Das Fenster kann von sich aus keine Webadresse mehr erreichen.** Zwei GitHub-Adressen aus einer früheren Update-Prüfung sind aus seiner Sicherheitsrichtlinie entfernt. Von sich aus geht Sourcerer nur online, um zu fragen, ob es eine neuere Version gibt, wie es seine Website sagt, und jeder Build prüft jetzt, dass das so bleibt.",
   "changelog.1246fc93bca0": "Behoben",
   "changelog.5654df724f99": "**[alle Plattformen]** **Ein passwortgeschütztes PDF behauptet nicht mehr, 0 Seiten zu haben.** Ohne sein Passwort lassen sich weder seine Seiten noch seine Angaben lesen, also sagt die Eigenschaften-Lupe jetzt gar nichts darüber.",
   "changelog.9565fafb5575": "**[Windows]** **Ein Programm ohne Signatur ist jetzt `signature:unsigned`, nie `invalid`.** Die eigene Prüfung von Windows wies manche unsignierten Programme rundweg ab, und die Ablehnung wurde als fehlgeschlagene Signatur gelesen.",

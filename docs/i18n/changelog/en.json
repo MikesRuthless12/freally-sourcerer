@@ -4,6 +4,7 @@
   "changelog.76b048429a4b": "**[all platforms]** **Help › About › Third-party notices** credits every library and package Sourcerer is built on, each with its licence, its authors and its home, written from what actually ships and checked at every build.",
   "changelog.2a6141e43be0": "Changed",
   "changelog.6fec4c991c1c": "**[all platforms]** **Property names now read in the app's language.** The columns, the column menu and the statistics name each of the 73 properties in all 18 languages; they read in English everywhere until now.",
+  "changelog.9f5ab7e1ff6d": "**[all platforms]** **The window can no longer reach any web address by itself.** Two GitHub addresses left over from an earlier update check are gone from its security policy. On its own, Sourcerer goes online only to ask whether there is a newer version, as its website says, and every build now checks that this stays true.",
   "changelog.1246fc93bca0": "Fixed",
   "changelog.5654df724f99": "**[all platforms]** **A password-protected PDF no longer says it has 0 pages.** Without its password its pages and its details cannot be read, so the property lens now says nothing about it at all.",
   "changelog.9565fafb5575": "**[Windows]** **A program with no signature is now `signature:unsigned`, never `invalid`.** Windows' own check refused some unsigned programs outright, and the refusal was read as a signature that had failed.",

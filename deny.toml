@@ -120,6 +120,22 @@ license-files = [
 multiple-versions = "warn"
 wildcards = "warn"
 highlight = "all"
+# Build 5, TASK-019: the site says the app goes online on its own for one
+# thing, to ask whether there is a newer version. The updater is the one
+# HTTP client in what ships: the indexer and the `freally` command carry
+# none, and nothing else in the app may bring one in.
+deny = [
+  # `tauri` depends on it only on Android and iOS (its dev-server proxy);
+  # Sourcerer ships for the desktop.
+  { crate = "reqwest", wrappers = ["tauri-plugin-updater", "tauri"], reason = "the updater's HTTP client, and no one else's" },
+  { crate = "hyper", wrappers = ["reqwest", "hyper-util", "hyper-rustls"], reason = "only under the updater's reqwest" },
+  { crate = "ureq", reason = "no HTTP client but the updater's" },
+  { crate = "attohttpc", reason = "no HTTP client but the updater's" },
+  { crate = "isahc", reason = "no HTTP client but the updater's" },
+  { crate = "curl", reason = "no HTTP client but the updater's" },
+  { crate = "minreq", reason = "no HTTP client but the updater's" },
+  { crate = "surf", reason = "no HTTP client but the updater's" },
+]
 
 [sources]
 unknown-registry = "deny"

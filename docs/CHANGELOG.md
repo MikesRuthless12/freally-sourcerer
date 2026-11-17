@@ -18,6 +18,11 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 - **[all platforms]** **Property names now read in the app's language.** The
   columns, the column menu and the statistics name each of the 73 properties
   in all 18 languages; they read in English everywhere until now.
+- **[all platforms]** **The window can no longer reach any web address by
+  itself.** Two GitHub addresses left over from an earlier update check are
+  gone from its security policy. On its own, Sourcerer goes online only to
+  ask whether there is a newer version, as its website says, and every
+  build now checks that this stays true.
 
 ### Fixed
 

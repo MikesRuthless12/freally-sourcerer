@@ -4,6 +4,7 @@
   "changelog.76b048429a4b": "**[tutte le piattaforme]** **Aiuto › Informazioni › Note di terze parti** riconosce ogni libreria e pacchetto su cui è costruito Sourcerer, ciascuno con la sua licenza, i suoi autori e la sua origine, scritto da ciò che viene davvero distribuito e verificato a ogni build.",
   "changelog.2a6141e43be0": "Modifiche",
   "changelog.6fec4c991c1c": "**[tutte le piattaforme]** **I nomi delle proprietà appaiono ora nella lingua dell'app.** Le colonne, il menu delle colonne e le statistiche nominano ciascuna delle 73 proprietà in tutte le 18 lingue; finora apparivano in inglese ovunque.",
+  "changelog.9f5ab7e1ff6d": "**[tutte le piattaforme]** **La finestra non può più raggiungere da sola alcun indirizzo web.** Due indirizzi GitHub rimasti da un precedente controllo degli aggiornamenti sono stati tolti dalla sua politica di sicurezza. Da solo, Sourcerer va online soltanto per chiedere se c'è una versione più recente, come dice il suo sito, e ogni build ora verifica che resti così.",
   "changelog.1246fc93bca0": "Correzioni",
   "changelog.5654df724f99": "**[tutte le piattaforme]** **Un PDF protetto da password non dice più di avere 0 pagine.** Senza la sua password non se ne possono leggere né le pagine né i dati, quindi la lente delle proprietà ora non ne dice nulla.",
   "changelog.9565fafb5575": "**[Windows]** **Un programma senza firma ora è `signature:unsigned`, mai `invalid`.** Il controllo di Windows stesso rifiutava in blocco alcuni programmi non firmati, e il rifiuto veniva letto come una firma fallita.",
