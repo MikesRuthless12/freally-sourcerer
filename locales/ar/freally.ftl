@@ -1124,3 +1124,7 @@ property-genre = النوع
 property-year = السنة
 property-track = رقم المقطع
 property-composer = الملحّن
+property-loop = حلقة
+property-root-note = النغمة الأساسية
+property-tempo = الإيقاع
+property-beats = النبضات

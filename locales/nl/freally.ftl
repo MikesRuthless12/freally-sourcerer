@@ -1124,3 +1124,7 @@ property-genre = Genre
 property-year = Jaar
 property-track = Nummer
 property-composer = Componist
+property-loop = Loop
+property-root-note = Grondtoon
+property-tempo = Tempo
+property-beats = Tellen

@@ -1124,3 +1124,7 @@ property-genre = Gatunek
 property-year = Rok
 property-track = Nr utworu
 property-composer = Kompozytor
+property-loop = Pętla
+property-root-note = Dźwięk podstawowy
+property-tempo = Tempo
+property-beats = Uderzenia

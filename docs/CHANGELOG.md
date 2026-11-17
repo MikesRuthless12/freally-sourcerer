@@ -16,6 +16,11 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
   would expect, and an MP3's numbered genres, like `(17)`, read as their
   names. Settings › Lenses › Properties has a new group, music, to turn
   them off.
+- **[all platforms]** **Sample packs: `loop:`, `root-note:`, `tempo:` and
+  `beats:`.** A WAV's sampler and ACID chunks say whether it loops or is a
+  one-shot, its root note, its tempo and how many beats it holds:
+  `loop:yes tempo:120` finds a pack's 120 BPM loops, `root-note:a3` its
+  samples rooted on A3. Read from the file's header, never played.
 - **[all platforms]** **`peak:`, `channels:` and `bit-depth:` for audio.**
   `peak:>-1` finds files that come close to clipping, `channels:2` the
   stereo ones and `bit-depth:24` the 24-bit ones; the first two come from

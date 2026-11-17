@@ -1124,3 +1124,7 @@ property-genre = Tür
 property-year = Yıl
 property-track = Parça
 property-composer = Besteci
+property-loop = Döngü
+property-root-note = Kök nota
+property-tempo = Tempo
+property-beats = Vuruşlar

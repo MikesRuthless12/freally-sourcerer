@@ -1124,3 +1124,7 @@ property-genre = Thể loại
 property-year = Năm
 property-track = Số bài
 property-composer = Nhà soạn nhạc
+property-loop = Vòng lặp
+property-root-note = Nốt gốc
+property-tempo = Nhịp độ
+property-beats = Số phách

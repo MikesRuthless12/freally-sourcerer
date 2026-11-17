@@ -1124,3 +1124,7 @@ property-genre = Genre
 property-year = Tahun
 property-track = Trek
 property-composer = Komposer
+property-loop = Loop
+property-root-note = Nada dasar
+property-tempo = Tempo
+property-beats = Ketukan

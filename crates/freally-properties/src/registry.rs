@@ -272,6 +272,13 @@ properties! {
     Year             => "year",              Int,   Music;
     Track            => "track",             Int,   Music;
     Composer         => "composer",          Text,  Music;
+
+    // ---- SRC-N16B: sample-pack chunks (Build 6, TASK-036B) ----
+    // A WAV's `smpl` and `acid` chunks, read from the header.
+    Loop             => "loop",              Bool,  Music;
+    RootNote         => "root-note",         Text,  Music;
+    Tempo            => "tempo",             Float, Music;
+    Beats            => "beats",             Int,   Music;
 }
 
 impl PropertyId {

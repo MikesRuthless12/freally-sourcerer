@@ -81,6 +81,7 @@
     {"id":"property-mail","what":"The property lens on mail: from: and attachment-count: from a message's headers and parts, the attachment never decoded (Build 5, TASK-016)"},
     {"id":"property-music","what":"Music tags (Build 6, TASK-034): artist:, album:, title: (a quoted value with a space), genre: (ID3v1 numbered genres by name), year:, track: and composer: from an MP3's ID3 tag, read from the header"},
     {"id":"audio-peak-channels","what":"peak: and channels: from what the audio lens measures, bit-depth: from an audio file's header (Build 6, TASK-036A)"},
+    {"id":"property-sample-pack","what":"A sample pack's WAV chunks (smpl, acid) answer loop:, root-note:, tempo: and beats: (Build 6, TASK-036B)"},
     {"id":"commands","what":"Every bridge command driven by a spec, or listed in commandsNotDriven with why"}
   ],
   "byHand": {},

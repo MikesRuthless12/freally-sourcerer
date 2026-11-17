@@ -1124,3 +1124,7 @@ property-genre = ジャンル
 property-year = 年
 property-track = トラック番号
 property-composer = 作曲者
+property-loop = ループ
+property-root-note = ルート音
+property-tempo = テンポ
+property-beats = 拍数

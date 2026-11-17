@@ -120,7 +120,12 @@ test("narrowed to Audio, the columns are a song's tags, and they sort @auto-layo
     // Sorted by artist, the tagged song first and the untagged tones after.
     await filenameLens(page).getByRole("button", { name: sortBy("Artist") }).click();
     await expect.poll(async () => (await shown(page))[0]).toBe("srcfx-note-g.mp3");
-    expect((await shown(page)).sort()).toEqual(["srcfx-note-g.mp3", "srcfx-tone-3s.wav", "srcfx-tone-long.wav"]);
+    expect((await shown(page)).sort()).toEqual([
+      "srcfx-note-g.mp3",
+      "srcfx-pad-loop.wav",
+      "srcfx-tone-3s.wav",
+      "srcfx-tone-long.wav"
+    ]);
   } finally {
     // Back to every kind, whatever happened (see @auto-layout).
     for (const kind of ALL_KINDS) {

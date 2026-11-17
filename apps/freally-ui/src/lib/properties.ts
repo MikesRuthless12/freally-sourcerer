@@ -150,7 +150,12 @@ export const PROPERTIES: PropertySpec[] = [
   { key: "genre", kind: "text", group: "music" },
   { key: "year", kind: "int", group: "music" },
   { key: "track", kind: "int", group: "music" },
-  { key: "composer", kind: "text", group: "music" }
+  { key: "composer", kind: "text", group: "music" },
+  // SRC-N16B — sample-pack chunks (Build 6, TASK-036B)
+  { key: "loop", kind: "bool", group: "music" },
+  { key: "root-note", kind: "text", group: "music" },
+  { key: "tempo", kind: "float", group: "music" },
+  { key: "beats", kind: "int", group: "music" }
 ];
 
 const BY_KEY = new Map(PROPERTIES.map((p) => [p.key, p]));

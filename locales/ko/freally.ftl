@@ -1124,3 +1124,7 @@ property-genre = 장르
 property-year = 연도
 property-track = 트랙 번호
 property-composer = 작곡가
+property-loop = 루프
+property-root-note = 루트 음
+property-tempo = 템포
+property-beats = 비트 수

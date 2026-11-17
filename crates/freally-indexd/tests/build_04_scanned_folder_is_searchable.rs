@@ -648,3 +648,73 @@ fn peak_channels_and_bit_depth_answer_over_the_wire() {
         vec![tone.clone(), vec![], tone.clone(), vec![], tone, vec![]]
     );
 }
+
+/// Build 6, TASK-036B (SRC-N16B): a sample pack's own chunks answer
+/// `loop:`, `root-note:`, `tempo:` and `beats:` over the wire: a looped
+/// pad (`smpl` with one loop, middle C; `acid` at 128 BPM over 8 beats)
+/// and a one-shot (`acid` with its one-shot flag).
+#[test]
+fn sample_pack_chunks_answer_over_the_wire() {
+    fn with_chunks(mut bytes: Vec<u8>, chunks: &[(&[u8; 4], Vec<u8>)]) -> Vec<u8> {
+        for (id, body) in chunks {
+            bytes.extend_from_slice(*id);
+            bytes.extend_from_slice(&(body.len() as u32).to_le_bytes());
+            bytes.extend_from_slice(body);
+        }
+        let riff = (bytes.len() - 8) as u32;
+        bytes[4..8].copy_from_slice(&riff.to_le_bytes());
+        bytes
+    }
+    fn acid(flags: u32, root: u16, beats: u32, tempo: f32) -> Vec<u8> {
+        let mut b = flags.to_le_bytes().to_vec();
+        b.extend_from_slice(&root.to_le_bytes());
+        b.extend_from_slice(&[0, 0, 0, 0, 0, 0]);
+        b.extend_from_slice(&beats.to_le_bytes());
+        b.extend_from_slice(&[4, 0, 4, 0]);
+        b.extend_from_slice(&tempo.to_le_bytes());
+        b
+    }
+    let mut smpl = Vec::new();
+    for field in [0u32, 0, 22_675, 60, 0, 0, 0, 1, 0] {
+        smpl.extend_from_slice(&field.to_le_bytes());
+    }
+    smpl.extend_from_slice(&[0u8; 24]);
+    let files = tempdir().unwrap();
+    std::fs::write(
+        files.path().join("srcfx-pad-loop.wav"),
+        with_chunks(
+            wav(1.0, 44_100, 16),
+            &[(b"smpl", smpl), (b"acid", acid(0x02, 60, 8, 128.0))],
+        ),
+    )
+    .unwrap();
+    std::fs::write(
+        files.path().join("srcfx-kick.wav"),
+        with_chunks(wav(0.5, 44_100, 16), &[(b"acid", acid(0x01, 0, 1, 0.0))]),
+    )
+    .unwrap();
+    let found = over_the_wire(
+        "sample-pack",
+        files.path(),
+        2,
+        false,
+        &[
+            "srcfx loop:yes",
+            "srcfx loop:no",
+            "srcfx root-note:c4",
+            "srcfx tempo:128",
+            "srcfx beats:>4",
+        ],
+    );
+    let pad = vec!["srcfx-pad-loop.wav".to_string()];
+    assert_eq!(
+        found,
+        vec![
+            pad.clone(),
+            vec!["srcfx-kick.wav".to_string()],
+            pad.clone(),
+            pad.clone(),
+            pad
+        ]
+    );
+}

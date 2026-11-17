@@ -1124,3 +1124,7 @@ property-genre = Жанр
 property-year = Рік
 property-track = Номер треку
 property-composer = Композитор
+property-loop = Петля
+property-root-note = Основний тон
+property-tempo = Темп
+property-beats = Долі

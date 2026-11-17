@@ -18,8 +18,9 @@ test("a modifier narrows by extension @search-modifier", async ({ window: page }
 });
 
 test("the audio lens answers length: from the sound itself @audio-lens", async ({ window: page }) => {
-  expect(await found(page, "srcfx length:>3:00")).toEqual(["srcfx-tone-long.wav"]);
-  expect(await found(page, "srcfx length:<0:10")).toEqual(["srcfx-tone-3s.wav"]);
+  // The tones by name: the leg's song (Build 6) and sample pad are short too.
+  expect(await found(page, "srcfx-tone length:>3:00")).toEqual(["srcfx-tone-long.wav"]);
+  expect(await found(page, "srcfx-tone length:<0:10")).toEqual(["srcfx-tone-3s.wav"]);
 });
 
 test("the property lens answers width: and orientation: from the picture's header @property-lens", async ({
@@ -89,12 +90,25 @@ test("what the audio lens measures answers peak: and channels:, the header bit-d
   // Build 6, TASK-036A: both tones are mono at half scale (about -6 dBFS);
   // the 3 s one is 16-bit, the long one 8-bit.
   const tones = ["srcfx-tone-3s.wav", "srcfx-tone-long.wav"];
-  expect((await found(page, "srcfx ext:wav channels:1")).sort()).toEqual(tones);
-  expect(await found(page, "srcfx ext:wav channels:2")).toEqual([]);
-  expect((await found(page, "srcfx ext:wav peak:<-3")).sort()).toEqual(tones);
-  expect(await found(page, "srcfx ext:wav peak:>-3")).toEqual([]);
-  expect(await found(page, "srcfx ext:wav bit-depth:16")).toEqual(["srcfx-tone-3s.wav"]);
-  expect(await found(page, "srcfx ext:wav bit-depth:8")).toEqual(["srcfx-tone-long.wav"]);
+  expect((await found(page, "srcfx-tone channels:1")).sort()).toEqual(tones);
+  expect(await found(page, "srcfx-tone channels:2")).toEqual([]);
+  expect((await found(page, "srcfx-tone peak:<-3")).sort()).toEqual(tones);
+  expect(await found(page, "srcfx-tone peak:>-3")).toEqual([]);
+  expect(await found(page, "srcfx-tone bit-depth:16")).toEqual(["srcfx-tone-3s.wav"]);
+  expect(await found(page, "srcfx-tone bit-depth:8")).toEqual(["srcfx-tone-long.wav"]);
+});
+
+test("a sample pack's chunks answer loop:, root-note:, tempo: and beats: @property-sample-pack", async ({
+  window: page
+}) => {
+  // Build 6, TASK-036B: a WAV's `smpl` and `acid` chunks, after its audio.
+  const pad = ["srcfx-pad-loop.wav"];
+  expect(await found(page, "srcfx loop:yes")).toEqual(pad);
+  expect(await found(page, "srcfx root-note:c4")).toEqual(pad);
+  expect(await found(page, "srcfx tempo:128")).toEqual(pad);
+  expect(await found(page, "srcfx beats:8")).toEqual(pad);
+  // The plain tones carry no chunk, so they are neither loops nor one-shots.
+  expect(await found(page, "srcfx loop:no")).toEqual([]);
 });
 
 test("a video's duration answers property:duration @video-duration", async ({ window: page }) => {

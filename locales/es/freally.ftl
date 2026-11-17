@@ -1124,3 +1124,7 @@ property-genre = Género
 property-year = Año
 property-track = Pista
 property-composer = Compositor
+property-loop = Bucle
+property-root-note = Nota raíz
+property-tempo = Tempo
+property-beats = Tiempos

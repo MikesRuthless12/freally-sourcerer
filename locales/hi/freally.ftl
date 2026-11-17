@@ -1124,3 +1124,7 @@ property-genre = शैली
 property-year = वर्ष
 property-track = ट्रैक
 property-composer = संगीतकार
+property-loop = लूप
+property-root-note = मूल स्वर
+property-tempo = टेम्पो
+property-beats = बीट

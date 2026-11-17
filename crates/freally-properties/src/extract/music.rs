@@ -18,23 +18,31 @@ use crate::extract::ExtractOpts;
 use crate::map::PropertyMap;
 use crate::registry::PropertyId;
 
-pub(crate) fn extract(path: &Path, _opts: &ExtractOpts) -> Result<PropertyMap, PropertyError> {
+pub(crate) fn extract(path: &Path, opts: &ExtractOpts) -> Result<PropertyMap, PropertyError> {
+    let mut props = PropertyMap::new();
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+    // Build 6, TASK-036B: a sample's loop, root note, tempo and beats, from
+    // a WAV's own chunks. First, so a WAV the tag reader refuses keeps them.
+    if ext.eq_ignore_ascii_case("wav") || ext.eq_ignore_ascii_case("wave") {
+        sampler_chunks(path, opts, &mut props);
+    }
+
     let file = std::fs::File::open(path).map_err(|e| PropertyError::io(path, e))?;
     let source = MediaSourceStream::new(Box::new(file), Default::default());
     let mut hint = Hint::new();
-    if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
-        hint.with_extension(ext);
-    }
-    let mut probed = symphonia::default::get_probe()
-        .format(
-            &hint,
-            source,
-            &FormatOptions::default(),
-            &MetadataOptions::default(),
-        )
-        .map_err(|e| PropertyError::malformed("audio", path, e.to_string()))?;
+    hint.with_extension(ext);
+    let probed = symphonia::default::get_probe().format(
+        &hint,
+        source,
+        &FormatOptions::default(),
+        &MetadataOptions::default(),
+    );
+    let mut probed = match probed {
+        Ok(probed) => probed,
+        Err(_) if !props.is_empty() => return Ok(props),
+        Err(e) => return Err(PropertyError::malformed("audio", path, e.to_string())),
+    };
 
-    let mut props = PropertyMap::new();
     // The container's own tags first; then a tag found ahead of it (an
     // ID3v2 before an MP3's frames), which fills only what is still empty.
     if let Some(revision) = probed.format.metadata().current() {
@@ -61,6 +69,102 @@ pub(crate) fn extract(path: &Path, _opts: &ExtractOpts) -> Result<PropertyMap, P
         }
     }
     Ok(props)
+}
+
+/// SRC-N16B. Walk a WAV's RIFF chunks for `smpl` (a sampler's loops and
+/// MIDI unity note) and `acid` (one-shot or loop, root note, beats,
+/// tempo), seeking past every other chunk, `data` above all: samplers
+/// write `smpl` after the audio, so the walk never reads a sample.
+fn sampler_chunks(path: &Path, opts: &ExtractOpts, props: &mut PropertyMap) {
+    use std::io::{Read, Seek, SeekFrom};
+
+    /// More than any real WAV carries; a file that claims more is lying.
+    const MAX_CHUNKS: usize = 256;
+    let Ok(mut file) = std::fs::File::open(path) else {
+        return;
+    };
+    let mut riff = [0u8; 12];
+    if file.read_exact(&mut riff).is_err() || &riff[0..4] != b"RIFF" || &riff[8..12] != b"WAVE" {
+        return;
+    }
+    let (mut loops, mut unity_note, mut acid) = (None::<u32>, None::<u32>, None::<[u8; 24]>);
+    for _ in 0..MAX_CHUNKS {
+        if opts.expired() {
+            break;
+        }
+        let mut head = [0u8; 8];
+        if file.read_exact(&mut head).is_err() {
+            break;
+        }
+        let size = u32::from_le_bytes([head[4], head[5], head[6], head[7]]);
+        let padded = u64::from(size) + u64::from(size % 2);
+        match &head[0..4] {
+            b"smpl" if size >= 36 => {
+                let mut body = [0u8; 36];
+                if file.read_exact(&mut body).is_err() {
+                    break;
+                }
+                let field =
+                    |i: usize| u32::from_le_bytes([body[i], body[i + 1], body[i + 2], body[i + 3]]);
+                unity_note = Some(field(12));
+                loops = Some(field(28));
+                if file.seek(SeekFrom::Current(padded as i64 - 36)).is_err() {
+                    break;
+                }
+            }
+            b"acid" if size >= 24 => {
+                let mut body = [0u8; 24];
+                if file.read_exact(&mut body).is_err() {
+                    break;
+                }
+                acid = Some(body);
+                if file.seek(SeekFrom::Current(padded as i64 - 24)).is_err() {
+                    break;
+                }
+            }
+            _ => {
+                if file.seek(SeekFrom::Current(padded as i64)).is_err() {
+                    break;
+                }
+            }
+        }
+    }
+
+    let one_shot = acid.map(|a| a[0] & 0x01 != 0);
+    let looped = match (loops, one_shot) {
+        (Some(n), _) if n > 0 => Some(true),
+        (_, Some(one_shot)) => Some(!one_shot),
+        (Some(_), None) => Some(false),
+        (None, None) => None,
+    };
+    if let Some(looped) = looped {
+        props.insert(PropertyId::Loop, looped);
+    }
+    // The sampler's note first; ACID's only when its "root note set" flag is.
+    let acid_root = acid
+        .filter(|a| a[0] & 0x02 != 0)
+        .map(|a| u32::from(u16::from_le_bytes([a[4], a[5]])));
+    if let Some(name) = unity_note.or(acid_root).and_then(note_name) {
+        props.insert_text(PropertyId::RootNote, name);
+    }
+    if let Some(a) = acid {
+        let beats = u32::from_le_bytes([a[12], a[13], a[14], a[15]]);
+        let tempo = f32::from_le_bytes([a[20], a[21], a[22], a[23]]);
+        if beats > 0 {
+            props.insert(PropertyId::Beats, i64::from(beats));
+        }
+        if tempo.is_finite() && tempo > 0.0 {
+            props.insert(PropertyId::Tempo, f64::from(tempo));
+        }
+    }
+}
+
+/// MIDI note → its name, middle C (60) as `C4`.
+fn note_name(midi: u32) -> Option<String> {
+    const NAMES: [&str; 12] = [
+        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
+    ];
+    (midi <= 127).then(|| format!("{}{}", NAMES[(midi % 12) as usize], midi as i64 / 12 - 1))
 }
 
 /// The tags SRC-N16 searches, first value wins.
@@ -465,6 +569,88 @@ mod tests {
         }
         // TASK-036A: `bit-depth:` answers for audio too, from the same read.
         assert_eq!(int(&props, PropertyId::BitDepth), Some(16));
+    }
+
+    /// A WAV with `extra` chunks appended after its `data`, where samplers
+    /// usually write `smpl` (Build 6, TASK-036B).
+    fn wav_with(extra: &[(&[u8; 4], Vec<u8>)]) -> Vec<u8> {
+        let mut bytes = wav(&[]);
+        for (id, body) in extra {
+            bytes.extend_from_slice(*id);
+            bytes.extend_from_slice(&(body.len() as u32).to_le_bytes());
+            bytes.extend_from_slice(body);
+            if body.len() % 2 == 1 {
+                bytes.push(0);
+            }
+        }
+        let riff = (bytes.len() - 8) as u32;
+        bytes[4..8].copy_from_slice(&riff.to_le_bytes());
+        bytes
+    }
+
+    /// `smpl`: nine u32 fields (the MIDI unity note fourth, the loop count
+    /// eighth), then 24 bytes per loop.
+    fn smpl(unity_note: u32, loops: u32) -> Vec<u8> {
+        let mut b = Vec::new();
+        for field in [0, 0, 22_675, unity_note, 0, 0, 0, loops, 0] {
+            b.extend_from_slice(&u32::to_le_bytes(field));
+        }
+        b.resize(b.len() + 24 * loops as usize, 0);
+        b
+    }
+
+    /// `acid`: flags, root note, two unknowns, beats, meter, tempo.
+    fn acid(one_shot: bool, root: u16, beats: u32, tempo: f32) -> Vec<u8> {
+        let mut b = Vec::new();
+        let flags: u32 = u32::from(one_shot) | 0x02;
+        b.extend_from_slice(&flags.to_le_bytes());
+        b.extend_from_slice(&root.to_le_bytes());
+        b.extend_from_slice(&0u16.to_le_bytes());
+        b.extend_from_slice(&0f32.to_le_bytes());
+        b.extend_from_slice(&beats.to_le_bytes());
+        b.extend_from_slice(&4u16.to_le_bytes());
+        b.extend_from_slice(&4u16.to_le_bytes());
+        b.extend_from_slice(&tempo.to_le_bytes());
+        b
+    }
+
+    fn boolean(props: &PropertyMap, id: PropertyId) -> Option<bool> {
+        match props.get(id) {
+            Some(PropertyValue::Bool(b)) => Some(*b),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn a_looped_sample_says_so_and_names_its_root_note() {
+        let (_dir, path) = written("pad-loop.wav", &wav_with(&[(b"smpl", smpl(60, 1))]));
+        let props = extract(&path, &ExtractOpts::default()).unwrap();
+        assert_eq!(boolean(&props, PropertyId::Loop), Some(true));
+        assert_eq!(text(&props, PropertyId::RootNote), Some("C4"));
+    }
+
+    #[test]
+    fn an_acid_one_shot_gives_its_tempo_and_beats() {
+        let (_dir, path) = written(
+            "kick-one-shot.wav",
+            &wav_with(&[(b"acid", acid(true, 61, 4, 120.0))]),
+        );
+        let props = extract(&path, &ExtractOpts::default()).unwrap();
+        assert_eq!(boolean(&props, PropertyId::Loop), Some(false));
+        assert_eq!(text(&props, PropertyId::RootNote), Some("C#4"));
+        assert_eq!(int(&props, PropertyId::Beats), Some(4));
+        match props.get(PropertyId::Tempo) {
+            Some(PropertyValue::Float(t)) => assert!((t - 120.0).abs() < 1e-6, "{t}"),
+            other => panic!("no tempo: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_plain_wav_says_nothing_about_looping() {
+        let (_dir, path) = written("plain.wav", &wav(&[]));
+        let props = extract(&path, &ExtractOpts::default()).unwrap();
+        assert_eq!(props.get(PropertyId::Loop), None);
+        assert_eq!(props.get(PropertyId::RootNote), None);
     }
 
     #[test]

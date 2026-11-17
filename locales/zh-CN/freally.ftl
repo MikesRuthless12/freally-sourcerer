@@ -1124,3 +1124,7 @@ property-genre = 流派
 property-year = 年份
 property-track = 音轨号
 property-composer = 作曲者
+property-loop = 循环
+property-root-note = 根音
+property-tempo = 速度
+property-beats = 拍数

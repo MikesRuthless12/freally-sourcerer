@@ -39,6 +39,8 @@ export const FIXTURE = {
   mail: 'srcfx-engine-letter.eml',
   // Music (Build 6, TASK-034): an MP3's ID3 tag, `artist:` and the rest.
   song: 'srcfx-note-g.mp3',
+  // A sample pack's pad (Build 6, TASK-036B): `loop:`, `root-note:`, `tempo:`.
+  pad: 'srcfx-pad-loop.wav',
 };
 
 /** A message with one attachment, its bytes never decoded to answer. */
@@ -161,6 +163,31 @@ function png(w, h) {
 }
 
 /** A PCM WAV of `seconds` of a 440 Hz tone, mono, at `rate` and `bits`. */
+/** A WAV with `chunks` after its audio, where samplers write `smpl`:
+ *  `smpl` (one loop, middle C) and `acid` (128 BPM over 8 beats). */
+function samplePad() {
+  const smpl = Buffer.alloc(36 + 24);
+  smpl.writeUInt32LE(22_675, 8);
+  smpl.writeUInt32LE(60, 12);
+  smpl.writeUInt32LE(1, 28);
+  const acid = Buffer.alloc(24);
+  acid.writeUInt32LE(0x02, 0);
+  acid.writeUInt16LE(60, 4);
+  acid.writeUInt32LE(8, 12);
+  acid.writeUInt16LE(4, 16);
+  acid.writeUInt16LE(4, 18);
+  acid.writeFloatLE(128, 20);
+  const chunk = (id, body) => {
+    const head = Buffer.alloc(8);
+    head.write(id, 0, 'latin1');
+    head.writeUInt32LE(body.length, 4);
+    return Buffer.concat([head, body]);
+  };
+  const out = Buffer.concat([wav(1, 44_100, 16), chunk('smpl', smpl), chunk('acid', acid)]);
+  out.writeUInt32LE(out.length - 8, 4);
+  return out;
+}
+
 function wav(seconds, rate, bits) {
   const frames = Math.round(seconds * rate);
   const bytes = bits / 8;
@@ -239,6 +266,7 @@ export function writeFixtures(dir) {
     [FIXTURE.x64Exe]: pe(0x8664),
     [FIXTURE.archive]: zip({ 'one.txt': 'alpha\n', 'two.txt': 'bravo\n', 'three.txt': 'charlie\n' }),
     [FIXTURE.mail]: EML,
+    [FIXTURE.pad]: samplePad(),
     [FIXTURE.song]: mp3({
       TPE1: 'Ada Lovelace',
       TALB: 'Analytical',
