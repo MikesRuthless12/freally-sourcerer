@@ -11,7 +11,7 @@
 //!   whether or not this build can sign a report: the guard asks after every
 //!   test, and anything new fails it, naming the fault and where.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, VecDeque};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// A sentence only this module holds: the leg looks for it in each binary.
@@ -20,6 +20,7 @@ pub const MARK: &str = "the app leg's own door, never in a shipped build";
 static HANDLED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
 static FAULTS: Mutex<Vec<SeenFault>> = Mutex::new(Vec::new());
 static OPENED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+static DIALOGS: Mutex<VecDeque<serde_json::Value>> = Mutex::new(VecDeque::new());
 
 fn locked<T>(m: &'static Mutex<T>) -> MutexGuard<'static, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
@@ -57,6 +58,21 @@ pub fn saw(error_type: &str, shown: &str, at: &str) {
 /// leg, never opened on the owner's screen.
 pub fn opened(what: &str) {
     locked(&OPENED).push(what.to_owned());
+}
+
+/// The answer the next native dialog the backend would open gives, as the
+/// leg queued it (`e2e_answer_dialog`): a path or `null` for a file dialog
+/// (`null` is Cancel), `true` or `false` for a question. A dialog asked with
+/// nothing queued is the leg's error, never a window on the owner's screen.
+pub fn dialog_answer() -> Result<serde_json::Value, String> {
+    locked(&DIALOGS)
+        .pop_front()
+        .ok_or_else(|| "the app leg queued no answer for this dialog".to_owned())
+}
+
+#[tauri::command]
+pub fn e2e_answer_dialog(answer: serde_json::Value) {
+    locked(&DIALOGS).push_back(answer);
 }
 
 #[tauri::command]

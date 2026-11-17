@@ -521,6 +521,19 @@ pub(crate) fn kept_by_the_leg(what: &str) -> bool {
 pub(crate) fn kept_by_the_leg(_what: &str) -> bool {
     false
 }
+
+/// In the build the leg drives, the answer to a native dialog the backend
+/// would open (a file to pick or save, a question), from the leg's queue
+/// (`e2e.rs`); `None` everywhere else, and the real dialog opens.
+#[cfg(feature = "e2e")]
+pub(crate) fn dialog_kept_by_the_leg() -> Option<Result<serde_json::Value, String>> {
+    Some(e2e::dialog_answer())
+}
+
+#[cfg(not(feature = "e2e"))]
+pub(crate) fn dialog_kept_by_the_leg() -> Option<Result<serde_json::Value, String>> {
+    None
+}
 /// The app's commands, as Tauri calls them: in every shipped build, the
 /// handler itself. In the app leg's build (feature `e2e`) every command
 /// handled is noted for the leg, and the leg's own doors answer first.
@@ -539,6 +552,7 @@ fn handled<R: tauri::Runtime>(
         f
     }
     let doors = typed::<R, _>(tauri::generate_handler![
+        e2e::e2e_answer_dialog,
         e2e::e2e_commands,
         e2e::e2e_faults,
         e2e::e2e_mark,

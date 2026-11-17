@@ -20,6 +20,24 @@ use tauri_plugin_dialog::DialogExt;
 use super::known_paths::KnownPaths;
 use crate::report;
 
+/// The path picked in the dialog `open` shows, or `None` for Cancel. In the
+/// app leg's build the leg answers instead (`crate::dialog_kept_by_the_leg`),
+/// so no dialog opens on the owner's screen; never in a shipped build.
+fn picked(
+    open: impl FnOnce() -> Option<tauri_plugin_dialog::FilePath>,
+) -> Result<Option<std::path::PathBuf>, String> {
+    if let Some(answer) = crate::dialog_kept_by_the_leg() {
+        return Ok(answer?.as_str().map(std::path::PathBuf::from));
+    }
+    open()
+        .map(|chosen| {
+            chosen
+                .into_path()
+                .map_err(|e| format!("dialog returned a path we cannot use: {e}"))
+        })
+        .transpose()
+}
+
 /// Refuse to import a file larger than this. An `.efu` of a full 5M-file
 /// volume is roughly 500 MB; anything past this cap is not a file list
 /// someone meant to open, and parsing it would balloon the UI process.
@@ -83,7 +101,7 @@ pub async fn file_list_export(
     }
     // Safe to block: `#[tauri::command] async fn` runs off the main
     // thread, which is the plugin's requirement for the blocking API.
-    let Some(chosen) = dialog.blocking_save_file() else {
+    let Some(target) = picked(move || dialog.blocking_save_file())? else {
         return Ok(ExportSummary {
             saved: false,
             written: 0,
@@ -91,9 +109,6 @@ pub async fn file_list_export(
             lossy: false,
         });
     };
-    let target = chosen
-        .into_path()
-        .map_err(|e| format!("dialog returned a path we cannot use: {e}"))?;
     let path_str = target.to_string_lossy().into_owned();
 
     // Record the dialog result so the rest of the app can act on this
@@ -127,16 +142,13 @@ pub async fn file_list_import(
     for (name, extensions) in IMPORT_FILTERS {
         dialog = dialog.add_filter(*name, extensions);
     }
-    let Some(chosen) = dialog.blocking_pick_file() else {
+    let Some(source) = picked(move || dialog.blocking_pick_file())? else {
         return Ok(ImportSummary {
             opened: false,
             name: String::new(),
             entries: Vec::new(),
         });
     };
-    let source = chosen
-        .into_path()
-        .map_err(|e| format!("dialog returned a path we cannot use: {e}"))?;
     let path_str = source.to_string_lossy().into_owned();
     known.whitelist_user_chosen(&path_str);
 

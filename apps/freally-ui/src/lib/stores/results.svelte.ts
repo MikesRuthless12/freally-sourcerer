@@ -211,6 +211,9 @@ class ResultsStore {
       selectionStore.clear();
       this.timings = null;
       this.lastQueryMs = 0;
+      // Finished, as a daemon search is when its done arrives (found
+      // 2026-11-17: a search a file list answered was never counted).
+      this.doneCount += 1;
       return;
     }
     // Cancel + drop the previous in-flight handle so the daemon doesn't
@@ -222,6 +225,8 @@ class ResultsStore {
       this.batches = [];
       this.timings = null;
       this.lastQueryMs = 0;
+      // Nothing to ask, and finished all the same.
+      this.doneCount += 1;
       return;
     }
     await this.ensureListeners();

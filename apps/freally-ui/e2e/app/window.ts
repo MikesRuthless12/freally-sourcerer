@@ -335,6 +335,15 @@ export async function openedSoFar(page: Page): Promise<{ cmd: string; args: Reco
 export async function answerDialogs(_page: Page, ...answers: unknown[]): Promise<void> {
   dialogAnswers.push(...answers);
 }
+/**
+ * The answers the next native dialogs the app's backend opens give (File ›
+ * Open File List…, Export Results…, a question it asks), in order: a path,
+ * `null` for Cancel, `true`/`false`. The e2e build's own door (`e2e.rs`);
+ * one asked with none queued fails the command, never shows a window.
+ */
+export async function answerAppDialogs(page: Page, ...answers: unknown[]): Promise<void> {
+  for (const answer of answers) await invoke(page, "e2e_answer_dialog", { answer });
+}
 interface SeenFault {
   error_type: string;
   shown: string;
