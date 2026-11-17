@@ -33,10 +33,10 @@ describe("Oscillate's kit, number for number", () => {
     for (const file of ["kit.css", "controls.css"]) expect(rules(OURS(file)).filter((r) => /\.oscillate-/.test(r)), file).toEqual([]);
   });
 
-  it("the command key, the slider and the text button are all there", () => {
+  it("the on/off switch, the command key, the slider and the text button are all there", () => {
     const ours = rules(OURS("controls.css")).join("\n");
-    for (const cls of [".freally-hard-button", ".freally-hard-button-label", ".freally-hard-range", ".freally-textbutton"]) expect(ours).toContain(cls);
-    expect(ours).not.toMatch(/freally-(knob|fader|meter|toggle|hard-toggle)\b/);
+    for (const cls of [".freally-toggle", ".freally-toggle-knob", ".freally-hard-button", ".freally-hard-button-label", ".freally-hard-range", ".freally-textbutton"]) expect(ours).toContain(cls);
+    expect(ours).not.toMatch(/freally-(knob|fader|meter|hard-toggle)\b/);
   });
 
   it.skipIf(!here)("kit.css is Oscillate's, rule for rule, in its order", () => {

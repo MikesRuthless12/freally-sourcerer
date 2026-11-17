@@ -17,7 +17,8 @@
  *
  * ⚠ **Only the pieces this app draws** (TASK-023's inventory, after Freally Oscillate's): the
  * rendered key (`button`: one main key per panel), the slider's thumb (`slider`: the preview's
- * seek and volume) and the state lamp (`lamp`: the LED beside a word). **All of each piece's
+ * seek and volume), the state lamp (`lamp`: the LED beside a word) and the on/off switch's track
+ * and knob (`switch`: every on/off setting, as Oscillate's Settings have it; TASK-029). **All of each piece's
  * states**: its files are the ones `hardware.json` names for it, so a state the set gains comes
  * with the next sync. `hardware.json` (the anchors) is copied whole. A piece this app takes up
  * later (the meter, TASK-031F; a knob, TASK-031E) joins `PIECES`.
@@ -46,7 +47,7 @@ export const DEST = join(ROOT, 'apps', 'freally-ui', 'public', 'ui', 'hardware')
 /** The two variants, one per theme (owner, 2026-10-06: light and dark only). */
 export const VARIANTS = ['dark', 'light'];
 /** The pieces of the set this app draws (TASK-023). */
-export const PIECES = ['button', 'slider', 'lamp'];
+export const PIECES = ['button', 'slider', 'lamp', 'switch'];
 const ANCHORS = 'hardware.json';
 const MANIFEST = 'manifest.json';
 

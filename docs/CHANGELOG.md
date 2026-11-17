@@ -49,6 +49,11 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ### Changed
 
+- **[all platforms]** **Freally's on/off switch and sliders.** Every setting
+  that is on or off is now the Freally switch, with its knob, its lit track
+  and the word On or Off pressed into it. The preview player's position and
+  volume are the Freally slider, its groove lit up to the thumb, and its loop
+  a cap with a light that shows when it is on.
 - **[all platforms]** **Freally's keys, text buttons and caps.** Each dialog's
   one main action is now the rendered Freally key (OK, Rename, Next, Finish,
   Close), the same width everywhere; every lesser action is a text button in

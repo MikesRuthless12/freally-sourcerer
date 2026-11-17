@@ -34,16 +34,16 @@ describe('the hardware art', () => {
   });
 
   it('holds only the pieces this app draws, and every state of each', () => {
-    assert.deepEqual(PIECES, ['button', 'slider', 'lamp']);
+    assert.deepEqual(PIECES, ['button', 'slider', 'lamp', 'switch']);
     for (const variant of VARIANTS) {
       const anchors = JSON.parse(readFileSync(join(DEST, variant, 'hardware.json'), 'utf8'));
       const want = piecesFiles(anchors).map((name) => `${variant}/${name}`);
       const have = manifest().files.map((file) => file.path).filter((path) => path.startsWith(`${variant}/`));
       assert.deepEqual(have, want);
       // the lamp's four states, the key's atlas and the thumb
-      for (const name of ['lamp_off.webp', 'lamp_on.webp', 'lamp_warn.webp', 'lamp_stop.webp', 'button_atlas.webp', 'slider_thumb.webp'])
+      for (const name of ['lamp_off.webp', 'lamp_on.webp', 'lamp_warn.webp', 'lamp_stop.webp', 'button_atlas.webp', 'slider_thumb.webp', 'switch_track_on.webp', 'switch_track_off.webp', 'switch_knob.webp', 'switch_knob_shadow.webp'])
         assert.ok(want.includes(`${variant}/${name}`), `${variant}/${name}`);
-      assert.ok(!want.some((path) => /knob|fader|switch|toggle|meter/.test(path)), 'a piece this app does not draw');
+      assert.ok(!want.some((path) => /knob_atlas|knob_pointer|fader|toggle|meter/.test(path)), 'a piece this app does not draw');
     }
   });
 

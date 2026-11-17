@@ -11,7 +11,8 @@ import { expect, found, openOptions, restartApp, test } from "./window";
 /** Options › Properties: the image property group switched to `on`, then OK. */
 async function imageGroup(page: Page, on: boolean): Promise<void> {
   const options = await openOptions(page, "Properties");
-  const image = options.getByRole("checkbox", { name: /^image \(\d+\)$/ });
+  // the hardware set's on/off switch since Build 5.9 (TASK-029)
+  const image = options.getByRole("switch", { name: /^image \(\d+\)$/ });
   await image.setChecked(on);
   await options.getByRole("button", { name: "OK", exact: true }).click();
   await expect(options).toBeHidden();

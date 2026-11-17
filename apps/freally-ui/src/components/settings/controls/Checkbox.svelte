@@ -1,4 +1,9 @@
 <script lang="ts">
+  // An Options row that is on or off. ⛔ Drawn as the hardware set's on/off switch (Build 5.9,
+  // TASK-029), as Oscillate's Settings draw theirs: `hardware/Switch.svelte`. The name stays, so the
+  // 112 rows that use it say what they did.
+  import Switch from "../../hardware/Switch.svelte";
+
   interface Props {
     label: string;
     checked: boolean;
@@ -10,48 +15,4 @@
   let { label, checked, onChange, disabled = false, id, description }: Props = $props();
 </script>
 
-<label class="checkbox" class:disabled>
-  <input
-    type="checkbox"
-    {id}
-    {disabled}
-    checked={checked}
-    aria-label={label}
-    aria-describedby={description ? `${id}-desc` : undefined}
-    onchange={(e) => onChange((e.currentTarget as HTMLInputElement).checked)}
-  />
-  <span class="text">{label}</span>
-  {#if description}
-    <span id={`${id}-desc`} class="desc">{description}</span>
-  {/if}
-</label>
-
-<style>
-  .checkbox {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    padding: 4px 0;
-    cursor: pointer;
-    color: var(--text-primary);
-    font-size: 13px;
-  }
-  .checkbox.disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-  input[type="checkbox"] {
-    margin-top: 2px;
-    cursor: inherit;
-  }
-  .text {
-    flex: 1;
-    line-height: 1.4;
-  }
-  .desc {
-    color: var(--text-secondary);
-    font-size: 12px;
-    margin-left: 24px;
-    display: block;
-  }
-</style>
+<Switch {label} {checked} {onChange} {disabled} {id} {description} />

@@ -12,6 +12,8 @@
   import { t } from "../../lib/i18n/t";
   import WaveScreen from "../plot/WaveScreen.svelte";
   import IconButton from "../kit/IconButton.svelte";
+  import Range from "../hardware/Range.svelte";
+  import IconToggle from "../kit/IconToggle.svelte";
 
   interface Props {
     path: string;
@@ -132,33 +134,26 @@
     <div class="transport">
       <IconButton label={t("media-play-pause")} onclick={() => (paused = !paused)} size="sm">{#snippet icon()}<span aria-hidden="true">{paused ? "▶" : "⏸"}</span>{/snippet}</IconButton>
       <span class="time">{clock(position)}</span>
-      <input
-        type="range"
-        class="seek"
-        min="0"
+      <!-- The set's slider (Build 5.9, TASK-029): the rendered thumb, the groove lit to the place. -->
+      <Range
+        min={0}
         max={duration || 0}
         step="0.01"
-        bind:value={position}
+        value={position}
+        oninput={(e) => (position = Number(e.currentTarget.value))}
         aria-label={t("media-seek")}
+        style="flex: 1; min-width: 40px"
       />
       <span class="time">{clock(duration)}</span>
-      <button
-        type="button"
-        class="toggle"
-        class:on={loop}
-        aria-pressed={loop}
-        onclick={() => (loop = !loop)}
-        title={t("media-loop")}
-        aria-label={t("media-loop")}>↺</button
-      >
-      <input
-        type="range"
-        class="volume"
-        min="0"
-        max="1"
+      <IconToggle label={t("media-loop")} on={loop} onChange={(next) => (loop = next)} size="sm">{#snippet icon()}<span aria-hidden="true">↺</span>{/snippet}</IconToggle>
+      <Range
+        min={0}
+        max={1}
         step="0.01"
-        bind:value={volume}
+        value={volume}
+        oninput={(e) => (volume = Number(e.currentTarget.value))}
         aria-label={t("media-volume")}
+        style="width: 64px"
       />
     </div>
   {/if}
@@ -187,30 +182,9 @@
     align-items: center;
     gap: 6px;
   }
-  .toggle {
-    min-width: 26px;
-    height: 24px;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    background: none;
-    color: var(--text-primary);
-    cursor: pointer;
-    font-size: 12px;
-  }
-  .toggle.on {
-    border-color: var(--accent-cyan);
-    color: var(--accent-cyan);
-  }
   .time {
     color: var(--text-secondary);
     font: 11px/1 var(--font-mono);
     min-width: 34px;
-  }
-  .seek {
-    flex: 1;
-    min-width: 40px;
-  }
-  .volume {
-    width: 64px;
   }
 </style>

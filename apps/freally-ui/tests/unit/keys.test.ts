@@ -66,8 +66,7 @@ const TOGGLES_FOR_031B: Record<string, string[]> = {
   "search-bar/SearchBar.svelte": ["tool"],
   "settings/panels/ExcludePanel.svelte": ["{pressed}"],
   "statusbar/StatusBar.svelte": ["theme-pip"],
-  "sidebar/Sidebar.svelte": ["{pressed}"],
-  "preview/MediaPlayer.svelte": ["toggle"]
+  "sidebar/Sidebar.svelte": ["{pressed}"]
 };
 
 /** A button's place in the lists above: its static classes, `{pressed}` for `aria-pressed`, `-` for none. */

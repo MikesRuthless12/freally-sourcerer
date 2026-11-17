@@ -28,7 +28,8 @@ describe("Options › HTTPS Server", () => {
     // button's own test, report.test.ts.)
     vi.spyOn(networkStore, "regenToken").mockRejectedValue(new Error("the store is locked"));
     const { container } = render(HttpsServerPanel);
-    await fireEvent.click(container.querySelector("button")!);
+    // the panel's one text button: its on/off rows are buttons too since the switch (TASK-029)
+    await fireEvent.click(container.querySelector("button.freally-textbutton")!);
     await settle();
     expect(toast(container)).toContain("the store is locked");
   });
@@ -38,7 +39,8 @@ describe("Options › HTTPS Server", () => {
     vi.spyOn(networkStore, "regenToken").mockResolvedValue();
     vi.spyOn(networkStore, "startHttps").mockRejectedValue(new Error("port 8443 is taken"));
     const { container } = render(HttpsServerPanel);
-    await fireEvent.click(container.querySelector("button")!);
+    // the panel's one text button: its on/off rows are buttons too since the switch (TASK-029)
+    await fireEvent.click(container.querySelector("button.freally-textbutton")!);
     await settle();
     expect(toast(container)).toContain("Token rotated");
     await fireEvent.click(container.querySelector("#ns-running")!);

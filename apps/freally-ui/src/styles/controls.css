@@ -1,9 +1,152 @@
 /*
  * ⛔ Freally Oscillate's `src/styles/controls.css`, only the sections this app draws (Build 5.9,
- * TASK-027): the command key, the slider and the text button. Each section as Oscillate wrote it, with only the
+ * TASK-027, TASK-029): the on/off switch, the command key, the slider and the text button. Each section as Oscillate wrote it, with only the
  * class prefix changed (`oscillate-` to `freally-`); `hardware-parity.test.ts` holds every rule to
  * Oscillate's, declaration for declaration.
  */
+
+/* ── The toggle ────────────────────────────────────────────────────────────*/
+.freally-toggle-row,
+.freally-field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-2);
+}
+
+.freally-toggle-text,
+.freally-field-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.freally-toggle-label,
+.freally-field-label {
+  color: var(--color-text);
+  font-size: calc(var(--text-body) * var(--ui-type-scale));
+}
+
+.freally-toggle-description,
+.freally-field-description {
+  color: var(--color-text-2);
+  font-size: calc(var(--text-small) * var(--ui-type-scale));
+}
+
+/* ⛔⛔ **The on/off switch is Freally Flipcopy's** (owner, 2026-10-06): the
+ * pill track is the playbook's render, on or off, stretched by its middle (its
+ * rounded ends kept, a 9-slice); the knob slides from one end to the other
+ * over its own rendered shadow; the word is pressed into the free side.
+ * ⚠ A picture of a physical object: on is to the right in every language. */
+.freally-toggle {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  min-height: var(--hit-target-min);
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  direction: ltr;
+}
+
+.freally-toggle-body {
+  position: relative;
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: flex-end;
+  block-size: var(--switch-h);
+  min-inline-size: calc(var(--switch-h) * 2.2);
+  /* room for the knob at the start, where it rests when off */
+  padding-inline: calc(var(--switch-h) * var(--switch-knob-share) / 2 + 2px) 3px;
+  border-style: solid;
+  border-width: 0 calc(var(--switch-h) * var(--switch-end));
+  border-image-source: var(--hw-art-switch_track_off);
+  border-image-slice: 0 var(--switch-slice) fill;
+  border-image-width: 0 calc(var(--switch-h) * var(--switch-end));
+  border-image-repeat: stretch;
+}
+
+.freally-toggle[aria-checked='true'] .freally-toggle-body {
+  justify-content: flex-start;
+  padding-inline: 3px calc(var(--switch-h) * var(--switch-knob-share) / 2 + 2px);
+  border-image-source: var(--hw-art-switch_track_on);
+}
+
+.freally-toggle:focus-visible {
+  outline: none;
+}
+
+.freally-toggle:focus-visible .freally-toggle-body {
+  border-radius: calc(var(--switch-h) / 2);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* the knob: its shadow's frame, the knob drawn in the middle of it; its centre
+ * on the pill's end — the padding box's start when off, its end when on */
+.freally-toggle-knob {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0;
+  inline-size: calc(var(--switch-h) * var(--switch-shadow-share));
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background:
+    var(--hw-art-switch_knob) center /
+      calc(var(--switch-knob-share) / var(--switch-shadow-share) * 100%) no-repeat,
+    var(--hw-art-switch_knob_shadow) center / 100% 100% no-repeat;
+  pointer-events: none;
+  transition: inset-inline-start var(--duration-fast) var(--ease-standard);
+}
+
+.freally-toggle[aria-checked='true'] .freally-toggle-knob {
+  inset-inline-start: 100%;
+}
+
+/* ⚠ The words sit on a backing the colour of the track's centre: invisible on
+ * the render, and what the contrast gate measures the word against. */
+.freally-toggle-words {
+  display: grid;
+  padding-inline: 2px;
+  border-radius: 2px;
+  background-color: var(--switch-unlit);
+}
+
+.freally-toggle[aria-checked='true'] .freally-toggle-words {
+  background-color: var(--switch-lit);
+}
+
+.freally-toggle-word {
+  grid-area: 1 / 1;
+  justify-self: center;
+  color: var(--switch-word-off);
+  text-shadow: 0 -1px 0 var(--switch-word-off-shade);
+  font-size: calc(var(--switch-h) * 0.4);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.freally-toggle-word[data-shown='false'] {
+  visibility: hidden;
+}
+
+.freally-toggle[aria-checked='true'] .freally-toggle-word {
+  color: var(--switch-word-on);
+  text-shadow: 0 1px 0 var(--switch-word-on-light);
+}
+
+.freally-toggle:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
 
 /* ── The command key ───────────────────────────────────────────────────────
  * ⛔⛔ Freally Flipcopy's key, exactly (owner, 2026-10-06): the playbook's

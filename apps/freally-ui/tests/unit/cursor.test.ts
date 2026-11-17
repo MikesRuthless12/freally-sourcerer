@@ -49,8 +49,10 @@ describe("what the ring stands in for", () => {
         /(?<![-\w])cursor\s*:\s*([^;!}"]+)/g
       ))
         asked.add(m[1].trim());
-    // the results' column splitter, and the disabled controls
-    for (const known of ["col-resize", "not-allowed", "pointer"]) expect(asked).toContain(known);
+    // the results' column splitter, and what can be pressed. ⚠ A disabled control is the kit's
+    // since Build 5.9 (TASK-027 to 029): dimmed, with the arrow (`cursor: default`), as Oscillate's
+    // are; no style of the app's asks for `not-allowed` any more.
+    for (const known of ["col-resize", "pointer", "default"]) expect(asked).toContain(known);
     for (const value of asked) {
       if (["default", "pointer", "auto", "inherit", "none"].includes(value)) continue;
       expect(cursorKind(value, false), value).toBe("native");

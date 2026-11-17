@@ -47,4 +47,10 @@
   --hw-art-lamp_stop: url('/ui/hardware/light/lamp_stop.webp');
   --hw-art-lamp_warn: url('/ui/hardware/light/lamp_warn.webp');
   --hw-art-slider_thumb: url('/ui/hardware/light/slider_thumb.webp');
+  --hw-art-switch_knob: url('/ui/hardware/light/switch_knob.webp');
+  --hw-art-switch_knob_shadow: url('/ui/hardware/light/switch_knob_shadow.webp');
+  --hw-art-switch_track_off: url('/ui/hardware/light/switch_track_off.webp');
+  --hw-art-switch_track_on: url('/ui/hardware/light/switch_track_on.webp');
+  --switch-lit: #cfff6c;
+  --switch-unlit: #caced2;
 }

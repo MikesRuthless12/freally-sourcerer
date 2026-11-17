@@ -60,6 +60,12 @@
   /* ── Oscillate's own names that its kit stylesheet asks for (`src/styles/kit.css`,
      `controls.css`, Build 5.9, TASK-027), at its values (its `src/styles/tokens.css`). ──── */
   --space-1: 4px;
+  --space-2: 8px;
+  --space-4: 16px;
+  --text-body: 0.9375rem;
+  --text-small: 0.8125rem;
+  --ui-type-scale: 1;
+  --hit-target-min: 24px;
   --radius-control: 6px;
   --duration-fast: 140ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);

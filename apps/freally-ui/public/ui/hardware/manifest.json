@@ -7,7 +7,8 @@
   "pieces": [
     "button",
     "slider",
-    "lamp"
+    "lamp",
+    "switch"
   ],
   "files": [
     {
@@ -46,6 +47,26 @@
       "sha256": "ebc5fd91c6103e22e49fea856a8a771a887887632bd14089cd8d14141a060800"
     },
     {
+      "path": "dark/switch_knob.webp",
+      "bytes": 2550,
+      "sha256": "7796aa87a158297838e37420fac3c9683c40e8b77a2a3985ade0624fd15a1d1a"
+    },
+    {
+      "path": "dark/switch_knob_shadow.webp",
+      "bytes": 4670,
+      "sha256": "30699467c911119aaa012993ed521bc7bbef4fb27dd9c9e09e6973daca83ae4a"
+    },
+    {
+      "path": "dark/switch_track_off.webp",
+      "bytes": 5264,
+      "sha256": "016a43fb41dfb8f6ef2d8561ac36ccffc8bd63ab11b051124b957c3e00713397"
+    },
+    {
+      "path": "dark/switch_track_on.webp",
+      "bytes": 6348,
+      "sha256": "de30c7a0e2a691ee0e4681f8366081bfc270cb8be75b45b891a0193d5669ccd3"
+    },
+    {
       "path": "light/button_atlas.webp",
       "bytes": 66024,
       "sha256": "76dad73d613ebcc7cf887e4f0e8ea3242b938cf9c83bbf0eee517e3d595780e7"
@@ -79,6 +100,26 @@
       "path": "light/slider_thumb.webp",
       "bytes": 1958,
       "sha256": "c5badb4ecd816799b743283c4eaa776525bff8102d5364f04383b1fa55bdf12a"
+    },
+    {
+      "path": "light/switch_knob.webp",
+      "bytes": 2302,
+      "sha256": "29978c4511b80e662fd7a385b500e9b74d5c319ca79125c5c45cd1a290d3597c"
+    },
+    {
+      "path": "light/switch_knob_shadow.webp",
+      "bytes": 4670,
+      "sha256": "30699467c911119aaa012993ed521bc7bbef4fb27dd9c9e09e6973daca83ae4a"
+    },
+    {
+      "path": "light/switch_track_off.webp",
+      "bytes": 5264,
+      "sha256": "b1a231091aa126312d24a3ae71d51f4ab4df0b9ae648aa41729a569c9eb4a580"
+    },
+    {
+      "path": "light/switch_track_on.webp",
+      "bytes": 5748,
+      "sha256": "452c9221dec98cda5dfe7fd10af3d2e277f9e02e385ececdb684eecfd417b879"
     }
   ]
 }

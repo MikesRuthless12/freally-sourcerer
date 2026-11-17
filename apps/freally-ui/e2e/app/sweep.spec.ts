@@ -37,7 +37,8 @@ const TEXT: Record<string, string> = {
 const OWN = /^settings\.(recent_searches|window_state|window)(\.|$)/;
 
 const CONTROLS =
-  "input[type=checkbox], input[type=number], input[type=text], input[type=color], input:not([type]), select, textarea";
+  // an on/off row is the hardware set's switch since Build 5.9 (TASK-029): worked as a checkbox was
+  "[role=switch], input[type=checkbox], input[type=number], input[type=text], input[type=color], input:not([type]), select, textarea";
 
 type Backend = Record<string, unknown>;
 
@@ -120,7 +121,13 @@ async function sweep(page: Page, options: Locator, panel: string): Promise<Swept
     await at.evaluate((el, key) => el.setAttribute("data-sweep", key), id);
     const control = pane.locator(`[data-sweep="${id}"]`);
     const kind = await control.evaluate((el) =>
-      el.tagName === "SELECT" ? "select" : el.tagName === "TEXTAREA" ? "text" : (el as HTMLInputElement).type || "text"
+      el.getAttribute("role") === "switch"
+        ? "checkbox"
+        : el.tagName === "SELECT"
+          ? "select"
+          : el.tagName === "TEXTAREA"
+            ? "text"
+            : (el as HTMLInputElement).type || "text"
     );
     const before = await backend(page);
     /** The paths the first change reached. */
