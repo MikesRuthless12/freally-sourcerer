@@ -7,7 +7,7 @@ import { dismiss, options, pick, row, search } from './steps';
  * ⛔⛔ THE FEATURE VIDEOS: ONE SILENT ENGLISH CLIP PER DOCUMENTATION SECTION, FILMED IN THE REAL
  * APP (Build 5.9, TASK-031; MIDI Master's way, the owner's word: "the "Real app" for features that
  * are in my documentation for where to click"). Each test is one section of
- * `docs/documentation.html`, named by its id, its clip `docs/media/<id>.webm` with a poster beside
+ * `docs/documentation.html`, named by its id, its clip `docs/demos/<id>.webm` with a poster beside
  * it. The release app, the shipped build without test doors, on the app leg's scratch profile and
  * its own fixture files (`srcfx-*`, made by the leg: never a person's files).
  *
@@ -133,7 +133,7 @@ tour('drives', 'volumes and file lists', async ({ page, director, camera }) => {
 
 tour('health', 'Index Health', async ({ page, director, camera }) => {
   await pick(page, director, 'Tools', 'Index maintenance', 'Index Health…');
-  await expect(page.getByRole('dialog', { name: /Index health/i })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /Index health/i })).toBeVisible({ timeout: 20_000 });
   await director.hold(1100);
   camera.poster();
   await dismiss(director);

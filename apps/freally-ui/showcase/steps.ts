@@ -22,10 +22,22 @@ export async function pick(page: Page, director: Director, menu: string, ...path
   await director.click(
     page.getByRole('navigation', { name: 'Main menu' }).getByRole('button', { name: menu, exact: true }),
   );
+  let parent: Locator | null = null;
   for (const [i, label] of path.entries()) {
     const item = menuItem(page, label).last();
-    if (i < path.length - 1) await director.point(item, 450);
-    else await director.click(item);
+    // ⚠ Into a submenu across its parent's row first, then to the item, each straight: the
+    // bowed glide from the parent to an item below cut the parent menu's next row, which closed
+    // the submenu under the hand (2026-11-17: the Index Health tour pressed nothing).
+    if (parent) {
+      const from = await parent.boundingBox();
+      const to = await item.boundingBox();
+      if (from && to) await director.moveTo({ x: to.x + 12, y: from.y + from.height / 2 }, undefined, { straight: true });
+      await director.moveTo(item, undefined, { straight: true });
+    }
+    if (i < path.length - 1) {
+      await director.point(item, 450);
+      parent = item;
+    } else await director.click(item);
   }
 }
 

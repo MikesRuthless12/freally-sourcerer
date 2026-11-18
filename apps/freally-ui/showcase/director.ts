@@ -482,8 +482,12 @@ export class Director {
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   }
 
-  /** Glide to `target`: an eased path with a slight bow, like a hand. */
-  async moveTo(target: Locator | Point, ms?: number): Promise<void> {
+  /**
+   * Glide to `target`: an eased path with a slight bow, like a hand. `straight`: no bow, for a
+   * path that must stay on one row (into a submenu, whose parent menu closes it the moment the
+   * hand crosses another of its rows).
+   */
+  async moveTo(target: Locator | Point, ms?: number, { straight = false } = {}): Promise<void> {
     const to = 'x' in target ? target : await this.centre(target);
     const from = this.at;
     const dx = to.x - from.x;
@@ -491,7 +495,7 @@ export class Director {
     const distance = Math.hypot(dx, dy);
     if (distance < 1) return;
     const duration = ms ?? Math.min(1100, Math.max(380, 260 + distance * 0.6));
-    const bow = Math.min(60, distance * 0.08);
+    const bow = straight ? 0 : Math.min(60, distance * 0.08);
     const nx = -dy / distance;
     const ny = dx / distance;
     const start = Date.now();
