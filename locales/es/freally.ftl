@@ -178,6 +178,10 @@ settings-view-selection-rect = Rectángulo de selección
 settings-view-audio-badges = Mostrar distintivos de LUFS / códec / duración en las filas de audio
 settings-view-similarity-score = Mostrar la puntuación de similitud MinHash en las filas de similitud
 settings-view-preview-pane = Panel de vista previa
+settings-view-hover-preview = Mostrar una vista previa al pasar el puntero
+settings-view-hover-delay = La vista previa al pasar se abre tras
+settings-view-hover-delay-option = { NUMBER($seconds, minimumFractionDigits: 2) } s
+settings-view-hover-sound = La vista previa al pasar reproduce el sonido
 
 # §8.7 General → Context Menu.
 settings-context-menu-visibility = Visibilidad

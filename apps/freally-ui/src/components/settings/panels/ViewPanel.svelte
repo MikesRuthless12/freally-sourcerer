@@ -5,6 +5,7 @@
   import Checkbox from "../controls/Checkbox.svelte";
   import Dropdown from "../controls/Dropdown.svelte";
   import { t } from "../../../lib/i18n/t";
+  import { PEEK_DELAYS_MS, peekDelayMs } from "../../../lib/stores/hover_peek.svelte";
   import type { SettingsState } from "../../../lib/ipc/types";
 
   function patch<K extends keyof SettingsState>(key: K, value: SettingsState[K]) {
@@ -59,6 +60,16 @@
     value={settingsStore.state.preview_pane}
     options={[ { value: "right", label: t("opt-right-default") }, { value: "bottom", label: t("opt-bottom") }, { value: "off", label: t("opt-off") } ]}
     onChange={(v) => patch("preview_pane", v)} />
+  <Checkbox id="vw-hover-preview" label={t("settings-view-hover-preview")}
+    checked={settingsStore.state.hover_preview} onChange={(v) => patch("hover_preview", v)} />
+  <Dropdown id="vw-hover-delay" label={t("settings-view-hover-delay")}
+    value={String(peekDelayMs(settingsStore.state.hover_preview_delay_ms))}
+    options={PEEK_DELAYS_MS.map((ms) => ({ value: String(ms), label: t("settings-view-hover-delay-option", { seconds: ms / 1000 }) }))}
+    disabled={!settingsStore.state.hover_preview}
+    onChange={(v) => patch("hover_preview_delay_ms", Number(v))} />
+  <Checkbox id="vw-hover-sound" label={t("settings-view-hover-sound")}
+    checked={settingsStore.state.hover_preview_sound} disabled={!settingsStore.state.hover_preview}
+    onChange={(v) => patch("hover_preview_sound", v)} />
 </Section>
 
 <style>

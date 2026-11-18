@@ -178,6 +178,10 @@ settings-view-selection-rect = 選択矩形
 settings-view-audio-badges = オーディオ行に LUFS／コーデック／長さのバッジを表示
 settings-view-similarity-score = 類似度行に MinHash 類似度スコアを表示
 settings-view-preview-pane = プレビューペイン
+settings-view-hover-preview = ホバーでプレビューを表示
+settings-view-hover-delay = ホバープレビューが開くまで
+settings-view-hover-delay-option = { NUMBER($seconds, minimumFractionDigits: 2) } 秒
+settings-view-hover-sound = ホバープレビューで音声を再生
 
 # §8.7 General → Context Menu.
 settings-context-menu-visibility = 表示状態

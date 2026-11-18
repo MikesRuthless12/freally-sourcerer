@@ -178,6 +178,10 @@ settings-view-selection-rect = Persegi panjang pilihan
 settings-view-audio-badges = Tampilkan lencana LUFS / codec / durasi pada baris audio
 settings-view-similarity-score = Tampilkan skor kemiripan MinHash pada baris kemiripan
 settings-view-preview-pane = Panel pratinjau
+settings-view-hover-preview = Tampilkan pratinjau saat diarahkan
+settings-view-hover-delay = Pratinjau saat diarahkan terbuka setelah
+settings-view-hover-delay-option = { NUMBER($seconds, minimumFractionDigits: 2) } dtk
+settings-view-hover-sound = Pratinjau saat diarahkan memutar suara
 
 # §8.7 General → Context Menu.
 settings-context-menu-visibility = Visibilitas

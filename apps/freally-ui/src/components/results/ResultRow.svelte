@@ -130,20 +130,18 @@
     contextMenuStore.openAt(ev, hit);
   }
 
-  // The hover preview (the owner, 2026-11-17): the pointer resting on the name, and only the name,
-  // opens a square beside it after three seconds. A folder, or a file on a drive that is not
-  // plugged in, has nothing to read.
-  // ⚠ Heard on the row (an option), not on the name's own span, which has no role to carry them.
+  // The hover preview: the pointer resting on the file's entry, any cell of its row, opens a
+  // square beside it after a second and a half (the owner, 2026-11-18: "if you hover over a
+  // file's entry for more than 1.5 seconds, then it gets a preview"). A folder, or a file on a
+  // drive that is not plugged in, has nothing to read.
   const peekable = $derived(!isDir && !hit.volume_offline);
-  const nameCellOf = (node: EventTarget | null) =>
-    node instanceof Element ? node.closest(".cell.name") : null;
-  function onPointerOnName(ev: PointerEvent) {
-    if (!peekable || !nameCellOf(ev.target)) return;
+  function onPointerOnEntry(ev: PointerEvent) {
+    if (!peekable) return;
     hoverPeekStore.rest({ path: hit.path, name: hit.name, ext: hit.ext ?? "" }, ev.clientX, ev.clientY);
   }
   function onPointerOut(ev: PointerEvent) {
-    const name = nameCellOf(ev.target);
-    if (peekable && name && !name.contains(ev.relatedTarget as Node | null)) hoverPeekStore.leave();
+    const row = ev.currentTarget as Element;
+    if (peekable && !row.contains(ev.relatedTarget as Node | null)) hoverPeekStore.leave();
   }
 
   async function onKey(ev: KeyboardEvent) {
@@ -171,8 +169,8 @@
   ondblclick={onDoubleClick}
   oncontextmenu={onContextMenu}
   onkeydown={onKey}
-  onpointerover={onPointerOnName}
-  onpointermove={onPointerOnName}
+  onpointerover={onPointerOnEntry}
+  onpointermove={onPointerOnEntry}
   onpointerout={onPointerOut}
 >
   {#each cols as col (col.id)}

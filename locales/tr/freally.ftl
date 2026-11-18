@@ -178,6 +178,10 @@ settings-view-selection-rect = Seçim dikdörtgeni
 settings-view-audio-badges = Ses satırlarında LUFS / codec / uzunluk rozetlerini göster
 settings-view-similarity-score = Benzerlik satırlarında MinHash benzerlik puanını göster
 settings-view-preview-pane = Önizleme bölmesi
+settings-view-hover-preview = Üzerine gelince önizleme göster
+settings-view-hover-delay = Üzerine gelince önizleme şu sürede açılır
+settings-view-hover-delay-option = { NUMBER($seconds, minimumFractionDigits: 2) } sn
+settings-view-hover-sound = Üzerine gelince önizleme sesi çalar
 
 # §8.7 General → Context Menu.
 settings-context-menu-visibility = Görünürlük

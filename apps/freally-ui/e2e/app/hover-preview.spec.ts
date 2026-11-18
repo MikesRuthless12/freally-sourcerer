@@ -5,9 +5,11 @@ import { expect, found, test } from "./window";
 /**
  * ⛔ The hover preview (the owner, 2026-11-17): *"when hovering over a file's name for more than 3
  * seconds, can you open a square prevoiewer to the right of the mouse that previews the text,
- * image, video, whatever it is if it is previewable"*. On the release app, with the leg's own
- * files: a text file's words and a picture, each in a square to the right of the pointer, opened
- * at three seconds and not before, and gone once the pointer has left.
+ * image, video, whatever it is if it is previewable"*; and 2026-11-18: a second's rest on a file's
+ * entry (Options › View: 0.25 to 1.5 s, or no preview), a sound or a video playing from the start
+ * with its sound, its waveform and the time out of the total, nothing to press. On the release
+ * app, with the leg's own files: a text file's words, a picture and a sound, each in a square to
+ * the right of the pointer, opened at a second and not before, and gone once the pointer has left.
  */
 
 const square = (page: Page) => page.getByTestId("hover-peek");
@@ -23,12 +25,12 @@ async function restOnName(page: Page, file: RegExp): Promise<{ x: number; y: num
   return { ...at, afterMs: Date.now() - began };
 }
 
-test("a file's name rested on for 3 seconds opens a square preview beside the pointer @hover-preview", async ({ window: page }, info) => {
+test("a file's entry rested on for a second opens a square preview beside the pointer @hover-preview", async ({ window: page }, info) => {
   test.setTimeout(60_000);
 
   expect(await found(page, "srcfx-notes")).toEqual(["srcfx-notes-alpha.txt"]);
   const text = await restOnName(page, /srcfx-notes-alpha/);
-  expect(text.afterMs, "not before three seconds").toBeGreaterThanOrEqual(2_900);
+  expect(text.afterMs, "not before a second").toBeGreaterThanOrEqual(950);
   await expect(square(page)).toContainText("alpha bravo charlie");
   const box = (await square(page).boundingBox())!;
   expect(Math.abs(box.width - box.height), "square").toBeLessThanOrEqual(1);
@@ -60,6 +62,25 @@ test("a file's name rested on for 3 seconds opens a square preview beside the po
   await info.attach("hover-preview-picture", { body: await page.screenshot(), contentType: "image/png" });
 
   // A key closes it at once.
+  await page.keyboard.press("Shift");
+  await expect(square(page)).toHaveCount(0);
+
+  // A sound plays at once, from the start, with its waveform and the time out of the total, and
+  // nothing in the square to press (the owner, 2026-11-18). The leg's page is muted
+  // (`--mute-audio`), so "with its sound" is the element's own: not muted.
+  expect(await found(page, "srcfx-tone-3s")).toEqual(["srcfx-tone-3s.wav"]);
+  await restOnName(page, /srcfx-tone-3s/);
+  const audio = square(page).locator("audio");
+  await expect(audio).toHaveCount(1);
+  await expect
+    .poll(() => audio.evaluate((a: HTMLAudioElement) => !a.paused && !a.muted && a.currentTime > 0), {
+      message: "playing, with its sound, from the start"
+    })
+    .toBe(true);
+  await expect(square(page).locator(".plot-wave-peak"), "its waveform").toBeVisible();
+  await expect(square(page).getByTestId("peek-time")).toHaveText(/^0:0\d \/ 0:03$/);
+  await expect(square(page).locator("button, input, [role=slider], [role=button]")).toHaveCount(0);
+  await info.attach("hover-preview-sound", { body: await page.screenshot(), contentType: "image/png" });
   await page.keyboard.press("Shift");
   await expect(square(page)).toHaveCount(0);
   await page.mouse.move(search.x + 40, search.y + search.height / 2, { steps: 2 });

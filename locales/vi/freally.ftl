@@ -178,6 +178,10 @@ settings-view-selection-rect = Khung chọn
 settings-view-audio-badges = Hiện huy hiệu LUFS / codec / độ dài trên hàng âm thanh
 settings-view-similarity-score = Hiện điểm tương đồng MinHash trên hàng tương đồng
 settings-view-preview-pane = Khung xem trước
+settings-view-hover-preview = Hiện xem trước khi di chuột
+settings-view-hover-delay = Xem trước khi di chuột mở sau
+settings-view-hover-delay-option = { NUMBER($seconds, minimumFractionDigits: 2) } giây
+settings-view-hover-sound = Xem trước khi di chuột phát âm thanh
 
 # §8.7 General → Context Menu.
 settings-context-menu-visibility = Hiển thị

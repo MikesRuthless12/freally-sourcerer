@@ -19,11 +19,8 @@
     path: string;
     name: string;
     kind: "audio" | "video";
-    /** In the hover preview: a video plays at once and loops, its sound at nothing until the
-     *  volume is raised (the owner, 2026-11-18: *"playing in real-time"*; a rest never blares). */
-    peek?: boolean;
   }
-  let { path, name, kind, peek = false }: Props = $props();
+  let { path, name, kind }: Props = $props();
 
   let src = $state<string | null>(null);
   // THE FLEET DISPLAY — three states, and the screen draws each as it is:
@@ -54,9 +51,6 @@
     paused = true;
     position = 0;
     duration = 0;
-    const watching = peek && kind === "video";
-    loop = watching;
-    if (watching) volume = 0;
 
     void (async () => {
       // Started together, not in sequence: the byte read and the
@@ -95,7 +89,7 @@
   });
 </script>
 
-<div class="player" class:peek>
+<div class="player">
   {#if error}
     <p class="hint">{error}</p>
     <button type="button" class="freally-link" onclick={() => void files.open(path)}>
@@ -109,7 +103,6 @@
       <video
         {src}
         class="video"
-        autoplay={peek}
         bind:paused
         bind:currentTime={position}
         bind:duration
@@ -183,17 +176,6 @@
     max-height: 240px;
     background: var(--video-ground);
     border-radius: 4px;
-  }
-  /* In the hover preview the video takes the square, its controls under it. */
-  .player.peek {
-    flex: 1;
-    min-height: 0;
-  }
-  .player.peek .video {
-    flex: 1;
-    min-height: 0;
-    max-height: none;
-    object-fit: contain;
   }
   .transport {
     display: flex;

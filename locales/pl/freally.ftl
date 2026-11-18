@@ -178,6 +178,10 @@ settings-view-selection-rect = Prostokąt zaznaczenia
 settings-view-audio-badges = Pokaż plakietki LUFS / kodeka / długości w wierszach dźwięku
 settings-view-similarity-score = Pokaż wynik podobieństwa MinHash w wierszach podobieństwa
 settings-view-preview-pane = Panel podglądu
+settings-view-hover-preview = Pokazuj podgląd po najechaniu
+settings-view-hover-delay = Podgląd po najechaniu otwiera się po
+settings-view-hover-delay-option = { NUMBER($seconds, minimumFractionDigits: 2) } s
+settings-view-hover-sound = Podgląd po najechaniu odtwarza dźwięk
 
 # §8.7 General → Context Menu.
 settings-context-menu-visibility = Widoczność

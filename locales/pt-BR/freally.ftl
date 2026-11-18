@@ -178,6 +178,10 @@ settings-view-selection-rect = Retângulo de seleção
 settings-view-audio-badges = Mostrar selos de LUFS / codec / duração nas linhas de áudio
 settings-view-similarity-score = Mostrar pontuação de similaridade MinHash nas linhas de similaridade
 settings-view-preview-pane = Painel de prévia
+settings-view-hover-preview = Mostrar uma prévia ao passar o mouse
+settings-view-hover-delay = A prévia ao passar o mouse abre após
+settings-view-hover-delay-option = { NUMBER($seconds, minimumFractionDigits: 2) } s
+settings-view-hover-sound = A prévia ao passar o mouse toca o som
 
 # §8.7 General → Context Menu.
 settings-context-menu-visibility = Visibilidade

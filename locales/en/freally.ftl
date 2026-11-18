@@ -178,6 +178,10 @@ settings-view-selection-rect = Selection rectangle
 settings-view-audio-badges = Show LUFS / codec / length badges on audio rows
 settings-view-similarity-score = Show MinHash similarity score on similarity rows
 settings-view-preview-pane = Preview pane
+settings-view-hover-preview = Show a preview on hover
+settings-view-hover-delay = Hover preview opens after
+settings-view-hover-delay-option = { NUMBER($seconds, minimumFractionDigits: 2) } s
+settings-view-hover-sound = Hover preview plays sound
 
 # §8.7 General → Context Menu.
 settings-context-menu-visibility = Visibility

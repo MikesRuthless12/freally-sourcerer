@@ -1,16 +1,17 @@
 <script lang="ts">
-  // ⛔ THE HOVER PREVIEW (the owner, 2026-11-17): the square beside the pointer once it has rested
-  // on a result's name for three seconds (`hover_peek.svelte.ts` says when, and where).
+  // ⛔ THE HOVER PREVIEW (the owner, 2026-11-17 and -18): the square beside the pointer once it has
+  // rested on a result's entry for a second and a half (`hover_peek.svelte.ts` says when, and where).
   //
   // Not a third preview: it asks `files.preview`, as the preview pane and Quick Look do, so a
-  // format that shows in one shows here; audio and video get the pane's own player. What can't be
-  // previewed opens nothing at all: no square that only says so.
+  // format that shows in one shows here. A sound or a video plays in a player of its own
+  // (`PeekPlayer.svelte`): from the start, with sound, nothing to press. What can't be previewed
+  // opens nothing at all: no square that only says so.
   import { hoverPeekStore, placeBeside } from "../../lib/stores/hover_peek.svelte";
   import * as files from "../../lib/ipc/files";
   import { mediaKind } from "../../lib/ipc/media";
   import { t } from "../../lib/i18n/t";
   import type { PreviewPayload } from "../../lib/ipc/types";
-  import MediaPlayer from "./MediaPlayer.svelte";
+  import PeekPlayer from "./PeekPlayer.svelte";
 
   let payload = $state<PreviewPayload | null>(null);
   let square = $state<HTMLElement | null>(null);
@@ -92,7 +93,7 @@
     <div class="name" title={target.path}>{target.name}</div>
     <div class="body">
       {#if media}
-        <MediaPlayer path={target.path} name={target.name} kind={media} peek />
+        <PeekPlayer path={target.path} name={target.name} kind={media} />
       {:else if text !== null}
         <pre class="text">{text}</pre>
       {:else if picture !== null}

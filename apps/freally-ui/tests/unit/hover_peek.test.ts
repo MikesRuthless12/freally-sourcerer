@@ -1,13 +1,15 @@
 // ⛔ The hover preview (the owner, 2026-11-17): *"when hovering over a file's name for more than 3
 // seconds, can you open a square prevoiewer to the right of the mouse that previews the text,
-// image, video, whatever it is if it is previewable"*.
+// image, video, whatever it is if it is previewable"*; and on 2026-11-18: 1.5 s on a file's entry,
+// a sound or a video playing from the start with its sound, its waveform and timeline, nothing to
+// press.
 //
 // Pinned here, each a way it goes wrong unseen:
-//   * it opens at 3 s of rest on a name, not before, and never for a pointer that left;
+//   * it opens at 1 s of rest on an entry (0.25 to 1.5 s in Options), not before, and never for a pointer that left;
 //   * it is square, to the right of the pointer, to its left where the window ends, never past an edge;
 //   * it stays while the pointer crosses into it, and goes when the pointer leaves both;
-//   * it shows text, a picture, or the media player, and nothing at all for what can't be previewed;
-//   * a result row's name starts it, and only the name: no other cell does.
+//   * it shows text, a picture, or a sound or video playing, and nothing at all for what can't be previewed;
+//   * any cell of a result's entry starts it.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
@@ -15,14 +17,17 @@ import { flushSync } from "svelte";
 
 import {
   HOVER_PEEK_MS,
+  PEEK_DELAYS_MS,
   PEEK_GAP,
   PEEK_GRACE_MS,
   PEEK_MARGIN,
   PEEK_SIDE,
   hoverPeekStore,
+  peekDelayMs,
   placeBeside
 } from "../../src/lib/stores/hover_peek.svelte";
 import { setIpcMock } from "../../src/lib/ipc/client";
+import { settingsStore } from "../../src/lib/stores/settings.svelte";
 import type { PreviewPayload, QueryHit } from "../../src/lib/ipc/types";
 import HoverPeek from "../../src/components/preview/HoverPeek.svelte";
 import ResultRow from "../../src/components/results/ResultRow.svelte";
@@ -50,6 +55,22 @@ describe("where the square goes", () => {
 
   // The owner, 2026-11-18: *"it needs to be like twice the size for the preview because you need to
   // be able to read the text and actually see the image or video or gif playing in real-time"*.
+  // "i think the default value should be in the middle with the ability to change it, like 1.00"
+  it("opens after a second of rest unless Options says otherwise (the owner, 2026-11-18)", () => {
+    expect(HOVER_PEEK_MS).toBe(1000);
+  });
+
+  // The owner, 2026-11-18: *"you should also be able to adjust the preview window time in settings
+  // from 0.25 seconds to 1.5 seconds before the preview opens in 0.25 second intervals"*.
+  it("the wait Options can set: a quarter second to a second and a half, in quarter seconds", () => {
+    expect(PEEK_DELAYS_MS).toEqual([250, 500, 750, 1000, 1250, 1500]);
+    expect(peekDelayMs(undefined)).toBe(1000);
+    expect(peekDelayMs(100)).toBe(250);
+    expect(peekDelayMs(9000)).toBe(1500);
+    expect(peekDelayMs(600)).toBe(500);
+    expect(peekDelayMs(700)).toBe(750);
+  });
+
   it("twice the first square, 640 px, where the window has room", () => {
     expect(PEEK_SIDE).toBe(640);
     expect(placeBeside({ x: 300, y: 400 }, VIEW).side).toBe(640);
@@ -82,7 +103,7 @@ describe("when it opens and closes", () => {
     vi.useRealTimers();
   });
 
-  it("after 3 seconds of rest on a name, not before, where the pointer is then", () => {
+  it("after a second of rest on an entry, not before, where the pointer is then", () => {
     hoverPeekStore.rest(notes, 100, 100);
     hoverPeekStore.rest(notes, 140, 110);
     vi.advanceTimersByTime(HOVER_PEEK_MS - 1);
@@ -90,6 +111,34 @@ describe("when it opens and closes", () => {
     vi.advanceTimersByTime(1);
     expect(hoverPeekStore.target?.path).toBe(notes.path);
     expect(hoverPeekStore.at).toEqual({ x: 140, y: 110 });
+  });
+
+  // The owner, 2026-11-18: *"there should also be a setting for show no preview, in case the end
+  // users don't want it whatsoever"*.
+  it("never, with Options' hover preview off", () => {
+    const was = settingsStore.state.hover_preview;
+    settingsStore.state.hover_preview = false;
+    try {
+      hoverPeekStore.rest(notes, 100, 100);
+      vi.advanceTimersByTime(HOVER_PEEK_MS * 3);
+      expect(hoverPeekStore.target).toBeNull();
+    } finally {
+      settingsStore.state.hover_preview = was;
+    }
+  });
+
+  it("after the wait Options sets, when it sets one", () => {
+    const was = settingsStore.state.hover_preview_delay_ms;
+    settingsStore.state.hover_preview_delay_ms = 500;
+    try {
+      hoverPeekStore.rest(notes, 100, 100);
+      vi.advanceTimersByTime(499);
+      expect(hoverPeekStore.target).toBeNull();
+      vi.advanceTimersByTime(1);
+      expect(hoverPeekStore.target?.path).toBe(notes.path);
+    } finally {
+      settingsStore.state.hover_preview_delay_ms = was;
+    }
   });
 
   it("never, for a pointer that left the name first", () => {
@@ -100,13 +149,13 @@ describe("when it opens and closes", () => {
     expect(hoverPeekStore.target).toBeNull();
   });
 
-  it("another name starts its own 3 seconds", () => {
+  it("another entry starts its own wait", () => {
     hoverPeekStore.rest(notes, 100, 100);
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(HOVER_PEEK_MS - 500);
     hoverPeekStore.rest(photo, 100, 130);
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(HOVER_PEEK_MS - 500);
     expect(hoverPeekStore.target).toBeNull();
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(500);
     expect(hoverPeekStore.target?.path).toBe(photo.path);
   });
 
@@ -198,27 +247,91 @@ describe("what it shows", () => {
     expect(screen.queryByTestId("hover-peek")).toBeNull();
   });
 
-  it("the media player for audio and video, as the preview pane plays them", async () => {
+  it("a sound or a video gets the square's own player", async () => {
     render(HoverPeek);
     await openOn({ path: "C:\\fx\\srcfx-note-g.mp3", name: "srcfx-note-g.mp3", ext: "mp3" });
     const square = await screen.findByTestId("hover-peek");
-    expect(square.querySelector(".player")).not.toBeNull();
+    expect(square.querySelector(".peek-player")).not.toBeNull();
     expect(calls).not.toContain("files_preview");
   });
 
-  // The owner, 2026-11-18: a video *"playing in real-time"* in the square. It starts at once and
-  // loops, its sound at nothing until the volume is raised: a rest on a name never blares.
-  it("a video plays at once, looping, its sound at nothing", async () => {
+  // The owner, 2026-11-18: a sound or a video in the square *"should just start from the beginning
+  // and play"*, *"with sound … unless you specifically ask it not to"*, with *"the waveform and the
+  // timeline … but you should not be able to ffwd, rwd, or stop or pause"*, *"the time on the file
+  // out of the total"*.
+  const clip = { path: "C:\\fx\\srcfx-clip.mp4", name: "srcfx-clip.mp4", ext: "mp4" };
+  const tone = { path: "C:\\fx\\srcfx-tone-3s.wav", name: "srcfx-tone-3s.wav", ext: "wav" };
+  const wave = {
+    peaks: [0.5, 0.8, 0.4],
+    highs: [0.5, 0.8, 0.4],
+    lows: [-0.5, -0.7, -0.4],
+    body: [0.3, 0.5, 0.2],
+    duration_ms: 3000,
+    codec: "wav",
+    sample_rate: 48000,
+    channels: 1,
+    lufs_integrated: -14
+  };
+  const answering = (waveform: unknown) =>
+    setIpcMock(async <T,>(cmd: string): Promise<T> => {
+      calls.push(cmd);
+      if (cmd === "media_bytes") return new ArrayBuffer(4) as T;
+      if (cmd === "media_waveform") return waveform as T;
+      return undefined as T;
+    });
+  const nothingToPress = (square: HTMLElement) =>
+    expect(square.querySelectorAll("button, input, [role=slider], [role=button], .wave-seek")).toHaveLength(0);
+
+  it("a video plays at once from the start, with its sound, once; nothing to press; the time out of the total", async () => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:test", revokeObjectURL: () => {} }));
+    answering(wave);
     render(HoverPeek);
-    await openOn({ path: "C:\\fx\\srcfx-clip.mp4", name: "srcfx-clip.mp4", ext: "mp4" });
+    await openOn(clip);
     const square = await screen.findByTestId("hover-peek");
     await vi.waitFor(() => expect(square.querySelector("video")).not.toBeNull());
     const video = square.querySelector("video")!;
     expect(video.autoplay, "plays at once").toBe(true);
-    expect(video.loop, "loops").toBe(true);
-    expect(video.volume, "its sound at nothing").toBe(0);
+    expect(video.muted, "with its sound").toBe(false);
+    expect(video.loop, "once").toBe(false);
+    expect(video.controls, "no controls of its own").toBe(false);
+    await vi.waitFor(() => expect(square.querySelector(".plot-wave-peak"), "its waveform").not.toBeNull());
+    expect(square.querySelector('[data-testid="peek-time"]')?.textContent?.trim()).toMatch(/^0:00 \/ \d+:\d\d$/);
+    nothingToPress(square);
     vi.unstubAllGlobals();
+  });
+
+  it("a sound plays at once with its waveform and the time out of the total; nothing to press", async () => {
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:test", revokeObjectURL: () => {} }));
+    answering(wave);
+    render(HoverPeek);
+    await openOn(tone);
+    const square = await screen.findByTestId("hover-peek");
+    await vi.waitFor(() => expect(square.querySelector("audio")).not.toBeNull());
+    const audio = square.querySelector("audio")!;
+    expect(audio.autoplay).toBe(true);
+    expect(audio.muted).toBe(false);
+    expect(audio.loop).toBe(false);
+    await vi.waitFor(() => expect(square.querySelector(".plot-wave-peak")).not.toBeNull());
+    expect(square.querySelector('[data-testid="peek-time"]')?.textContent?.trim()).toMatch(/^0:00 \/ \d+:\d\d$/);
+    nothingToPress(square);
+    vi.unstubAllGlobals();
+  });
+
+  it("with Options' hover-preview sound off, it plays without sound", async () => {
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:test", revokeObjectURL: () => {} }));
+    answering(wave);
+    const was = settingsStore.state.hover_preview_sound;
+    settingsStore.state.hover_preview_sound = false;
+    try {
+      render(HoverPeek);
+      await openOn(tone);
+      const square = await screen.findByTestId("hover-peek");
+      await vi.waitFor(() => expect(square.querySelector("audio")).not.toBeNull());
+      expect(square.querySelector("audio")!.muted).toBe(true);
+    } finally {
+      settingsStore.state.hover_preview_sound = was;
+      vi.unstubAllGlobals();
+    }
   });
 
   it("nothing at all for what can't be previewed", async () => {
@@ -270,25 +383,25 @@ describe("what starts it", () => {
     vi.restoreAllMocks();
   });
 
-  it("the pointer on a row's name, and off it; no other cell", async () => {
+  // The owner, 2026-11-18: *"if you hover over a file's entry for more than 1.5 seconds, then it
+  // gets a preview"*: the whole row, every cell of it, not the name alone.
+  it("the pointer anywhere on a file's entry, and off it", async () => {
     const rest = vi.spyOn(hoverPeekStore, "rest");
     const leave = vi.spyOn(hoverPeekStore, "leave");
     const { container } = render(ResultRow, { hit });
-    const name = container.querySelector(".cell.name")!;
-    const others = [...container.querySelectorAll(".cell:not(.name)")];
-    expect(others.length).toBeGreaterThan(0);
-    await fireEvent.pointerOver(name, { clientX: 40, clientY: 12 });
-    expect(rest).toHaveBeenCalledWith({ path: hit.path, name: hit.name, ext: "txt" }, 40, 12);
-    // within the name (onto its own icon or a marked word) is still the name
-    await fireEvent.pointerOut(name, { relatedTarget: name.firstElementChild ?? name });
-    expect(leave).not.toHaveBeenCalled();
-    await fireEvent.pointerOut(name, { relatedTarget: others[0] });
-    expect(leave).toHaveBeenCalledTimes(1);
-    rest.mockClear();
-    for (const other of others) {
-      await fireEvent.pointerOver(other);
-      await fireEvent.pointerMove(other);
+    const row = container.querySelector('[role="option"]')!;
+    const cells = [...container.querySelectorAll(".cell")];
+    expect(cells.length).toBeGreaterThan(1);
+    for (const cell of cells) {
+      rest.mockClear();
+      await fireEvent.pointerMove(cell, { clientX: 40, clientY: 12 });
+      expect(rest, cell.className).toHaveBeenCalledWith({ path: hit.path, name: hit.name, ext: "txt" }, 40, 12);
     }
-    expect(rest).not.toHaveBeenCalled();
+    // from one cell to another is still the entry
+    await fireEvent.pointerOut(cells[0]!, { relatedTarget: cells[1]! });
+    expect(leave).not.toHaveBeenCalled();
+    await fireEvent.pointerOut(cells[0]!, { relatedTarget: document.body });
+    expect(leave).toHaveBeenCalledTimes(1);
+    expect(row.contains(cells[0]!)).toBe(true);
   });
 });

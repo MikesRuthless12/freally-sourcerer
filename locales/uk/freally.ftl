@@ -178,6 +178,10 @@ settings-view-selection-rect = Прямокутник виділення
 settings-view-audio-badges = Показувати значки LUFS / кодека / тривалості в аудіорядках
 settings-view-similarity-score = Показувати оцінку подібності MinHash у рядках подібності
 settings-view-preview-pane = Панель попереднього перегляду
+settings-view-hover-preview = Показувати попередній перегляд під курсором
+settings-view-hover-delay = Попередній перегляд під курсором відкривається через
+settings-view-hover-delay-option = { NUMBER($seconds, minimumFractionDigits: 2) } с
+settings-view-hover-sound = Попередній перегляд під курсором відтворює звук
 
 # §8.7 General → Context Menu.
 settings-context-menu-visibility = Видимість

@@ -178,6 +178,10 @@ settings-view-selection-rect = चयन आयत
 settings-view-audio-badges = ऑडियो पंक्तियों पर LUFS / कोडेक / अवधि बैज दिखाएँ
 settings-view-similarity-score = समानता पंक्तियों पर MinHash समानता स्कोर दिखाएँ
 settings-view-preview-pane = पूर्वावलोकन फलक
+settings-view-hover-preview = होवर पर पूर्वावलोकन दिखाएँ
+settings-view-hover-delay = होवर पूर्वावलोकन इतने समय बाद खुलता है
+settings-view-hover-delay-option = { NUMBER($seconds, minimumFractionDigits: 2) } से.
+settings-view-hover-sound = होवर पूर्वावलोकन आवाज़ चलाता है
 
 # §8.7 General → Context Menu.
 settings-context-menu-visibility = दृश्यता

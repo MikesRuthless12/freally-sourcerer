@@ -178,6 +178,10 @@ settings-view-selection-rect = مستطيل التحديد
 settings-view-audio-badges = إظهار شارات LUFS / المرمّز / المدة على صفوف الصوت
 settings-view-similarity-score = إظهار درجة تشابه MinHash على صفوف التشابه
 settings-view-preview-pane = جزء المعاينة
+settings-view-hover-preview = إظهار معاينة عند التمرير
+settings-view-hover-delay = تُفتح معاينة التمرير بعد
+settings-view-hover-delay-option = { NUMBER($seconds, minimumFractionDigits: 2) } ث
+settings-view-hover-sound = تشغّل معاينة التمرير الصوت
 
 # §8.7 General → Context Menu.
 settings-context-menu-visibility = الظهور

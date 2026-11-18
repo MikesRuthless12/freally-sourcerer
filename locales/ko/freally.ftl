@@ -178,6 +178,10 @@ settings-view-selection-rect = 선택 사각형
 settings-view-audio-badges = 오디오 행에 LUFS / 코덱 / 길이 배지 표시
 settings-view-similarity-score = 유사도 행에 MinHash 유사도 점수 표시
 settings-view-preview-pane = 미리보기 창
+settings-view-hover-preview = 마우스를 올리면 미리보기 표시
+settings-view-hover-delay = 호버 미리보기가 열리기까지
+settings-view-hover-delay-option = { NUMBER($seconds, minimumFractionDigits: 2) }초
+settings-view-hover-sound = 호버 미리보기에서 소리 재생
 
 # §8.7 General → Context Menu.
 settings-context-menu-visibility = 표시 여부

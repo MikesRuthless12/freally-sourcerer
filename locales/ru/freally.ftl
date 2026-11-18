@@ -178,6 +178,10 @@ settings-view-selection-rect = Прямоугольник выделения
 settings-view-audio-badges = Показывать метки LUFS / кодека / длительности в аудиострoках
 settings-view-similarity-score = Показывать оценку сходства MinHash в строках сходства
 settings-view-preview-pane = Панель предпросмотра
+settings-view-hover-preview = Показывать предпросмотр при наведении
+settings-view-hover-delay = Предпросмотр при наведении открывается через
+settings-view-hover-delay-option = { NUMBER($seconds, minimumFractionDigits: 2) } с
+settings-view-hover-sound = Предпросмотр при наведении воспроизводит звук
 
 # §8.7 General → Context Menu.
 settings-context-menu-visibility = Видимость

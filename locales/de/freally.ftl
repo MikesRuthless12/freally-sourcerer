@@ -178,6 +178,10 @@ settings-view-selection-rect = Auswahlrechteck
 settings-view-audio-badges = LUFS-/Codec-/Längen-Badges in Audiozeilen anzeigen
 settings-view-similarity-score = MinHash-Ähnlichkeitswert in Ähnlichkeitszeilen anzeigen
 settings-view-preview-pane = Vorschaubereich
+settings-view-hover-preview = Vorschau beim Darüberfahren zeigen
+settings-view-hover-delay = Hover-Vorschau öffnet nach
+settings-view-hover-delay-option = { NUMBER($seconds, minimumFractionDigits: 2) } s
+settings-view-hover-sound = Hover-Vorschau spielt Ton ab
 
 # §8.7 General → Context Menu.
 settings-context-menu-visibility = Sichtbarkeit

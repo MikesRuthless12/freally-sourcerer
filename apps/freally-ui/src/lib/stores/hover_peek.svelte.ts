@@ -1,15 +1,31 @@
 // ⛔ THE HOVER PREVIEW (the owner, 2026-11-17): *"when hovering over a file's name for more than 3
 // seconds, can you open a square prevoiewer to the right of the mouse that previews the text,
-// image, video, whatever it is if it is previewable"*.
+// image, video, whatever it is if it is previewable"*. And on 2026-11-18: *"if you hover over a
+// file's entry for more than 1.5 seconds, then it gets a preview"*, the wait adjustable from 0.25 to
+// 1.5 s in Options › View, 1 s unless changed.
 //
-// The pointer resting on a result's name for `HOVER_PEEK_MS` opens a square beside it, to the
-// right of the pointer (to its left where the window ends), showing the file as the preview pane
-// would. It stays while the pointer is on the name or in the square itself (so a video can be
-// played), and goes when the pointer leaves both, after a moment to cross the gap between them.
+// The pointer resting on a result's entry (its row, any cell of it) for `HOVER_PEEK_MS` opens a
+// square beside it, to the right of the pointer (to its left where the window ends), showing the
+// file as the preview pane would. It stays while the pointer is on the entry or in the square
+// itself, and goes when the pointer leaves both, after a moment to cross the gap between them.
 // A press, a key or the wheel anywhere else closes it at once (`HoverPeek.svelte`).
 
-/** How long the pointer rests on a name before the square opens, ms. */
-export const HOVER_PEEK_MS = 3000;
+import { settingsStore } from "./settings.svelte";
+
+/** How long the pointer rests on an entry before the square opens, ms, unless Options says otherwise:
+ *  the middle of the range (the owner, 2026-11-18: "the default value should be in the middle … like 1.00"). */
+export const HOVER_PEEK_MS = 1000;
+
+/** The waits Options › View offers (the owner, 2026-11-18: "from 0.25 seconds to 1.5 seconds …
+ *  in 0.25 second intervals"), ms. */
+export const PEEK_DELAYS_MS = [250, 500, 750, 1000, 1250, 1500];
+
+/** The wait a saved setting asks for, as one of `PEEK_DELAYS_MS`: the nearest, and the usual one
+ *  when it says none (the settings file is the person's to edit). */
+export function peekDelayMs(saved: unknown): number {
+  if (typeof saved !== "number" || !Number.isFinite(saved)) return HOVER_PEEK_MS;
+  return PEEK_DELAYS_MS.reduce((best, d) => (Math.abs(d - saved) < Math.abs(best - saved) ? d : best));
+}
 
 /** The square's side, CSS px, when the window has room for it: big enough to read the words and to
  *  watch a picture, a video or a GIF play (the owner, 2026-11-18: *"twice the size"*). */
@@ -66,10 +82,12 @@ class HoverPeekStore {
   private closing: ReturnType<typeof setTimeout> | undefined;
 
   /**
-   * The pointer is on `target`'s name, at (`x`, `y`). The first time, the wait starts; moving on
-   * the same name only says where the pointer is now. Another name starts its own wait.
+   * The pointer is on `target`'s entry, at (`x`, `y`). The first time, the wait starts; moving on
+   * the same entry only says where the pointer is now. Another entry starts its own wait.
    */
   rest(target: PeekTarget, x: number, y: number): void {
+    // Off in Options › View: no preview at all (the owner, 2026-11-18).
+    if (settingsStore.state.hover_preview === false) return;
     clearTimeout(this.closing);
     this.last = { x, y };
     if (this.target?.path === target.path || this.waiting?.path === target.path) return;
@@ -79,7 +97,7 @@ class HoverPeekStore {
       this.target = this.waiting;
       this.at = this.last;
       this.waiting = null;
-    }, HOVER_PEEK_MS);
+    }, peekDelayMs(settingsStore.state.hover_preview_delay_ms));
   }
 
   /** The pointer left the name, or the square: it closes unless the pointer reaches the other. */

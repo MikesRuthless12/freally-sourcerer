@@ -178,6 +178,10 @@ settings-view-selection-rect = 框选矩形
 settings-view-audio-badges = 在音频行显示 LUFS / 编解码器 / 时长标记
 settings-view-similarity-score = 在相似度行显示 MinHash 相似度得分
 settings-view-preview-pane = 预览窗格
+settings-view-hover-preview = 悬停时显示预览
+settings-view-hover-delay = 悬停预览打开前等待
+settings-view-hover-delay-option = { NUMBER($seconds, minimumFractionDigits: 2) } 秒
+settings-view-hover-sound = 悬停预览播放声音
 
 # §8.7 General → Context Menu.
 settings-context-menu-visibility = 可见性

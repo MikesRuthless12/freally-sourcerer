@@ -400,6 +400,10 @@ fn phase_12_default_extras() -> HashMap<String, serde_json::Value> {
         ("show_lufs_codec_length_badges", true.into()),
         ("show_minhash_similarity_score", true.into()),
         ("preview_pane", "right".into()),
+        // The hover preview (the owner, 2026-11-18): on, after 1 s, with its sound.
+        ("hover_preview", true.into()),
+        ("hover_preview_delay_ms", 1000.into()),
+        ("hover_preview_sound", true.into()),
         // §8.7 Context Menu — defaults populate every entry as `show`
         // with an empty command-string macro; the user sets specifics.
         ("context_menu", context_menu_defaults()),

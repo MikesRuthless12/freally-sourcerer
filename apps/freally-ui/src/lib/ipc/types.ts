@@ -757,6 +757,11 @@ export interface SettingsState {
   show_lufs_codec_length_badges: boolean;
   show_minhash_similarity_score: boolean;
   preview_pane: PreviewPaneChoice;
+  /** The hover preview (the owner, 2026-11-18): shown at all; the rest it waits for, ms (250 to
+   *  1500 in quarter seconds); a sound or a video played with its sound. */
+  hover_preview: boolean;
+  hover_preview_delay_ms: number;
+  hover_preview_sound: boolean;
 
   // ---- General → Context Menu (§8.7) ----
   context_menu: ContextMenuConfig;

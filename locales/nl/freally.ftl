@@ -178,6 +178,10 @@ settings-view-selection-rect = Selectierechthoek
 settings-view-audio-badges = LUFS-/codec-/lengte-indicatoren op audiorijen tonen
 settings-view-similarity-score = MinHash-gelijkenisscore op gelijkenisrijen tonen
 settings-view-preview-pane = Voorbeeldvenster
+settings-view-hover-preview = Een voorbeeld tonen bij zweven
+settings-view-hover-delay = Zweefvoorbeeld opent na
+settings-view-hover-delay-option = { NUMBER($seconds, minimumFractionDigits: 2) } s
+settings-view-hover-sound = Zweefvoorbeeld speelt geluid af
 
 # §8.7 General → Context Menu.
 settings-context-menu-visibility = Zichtbaarheid

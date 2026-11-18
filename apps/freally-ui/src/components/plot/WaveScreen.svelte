@@ -35,7 +35,9 @@
     /** Where playback stands, and how long the track is, in seconds. */
     position: number;
     duration: number;
-    onSeek: (seconds: number) => void;
+    /** A press on the picture moves playback there; none, and the picture is only shown (the
+     *  hover preview: "you should not be able to ffwd, rwd, or stop or pause", 2026-11-18). */
+    onSeek?: (seconds: number) => void;
   }
   let { name, waveform, position, duration, onSeek }: Props = $props();
 
@@ -112,7 +114,7 @@
   /** A press on the picture: playback goes to that share of the track. */
   function seek(ev: MouseEvent) {
     const box = plotBox(frame);
-    if (!(duration > 0) || !band || !box || !(box.width > 0)) return;
+    if (!onSeek || !(duration > 0) || !band || !box || !(box.width > 0)) return;
     onSeek(Math.min(1, Math.max(0, (ev.clientX - box.left) / box.width)) * duration);
   }
 </script>
@@ -122,7 +124,7 @@
        reader's way; a press on the picture is the pointer's. -->
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="wave-frame" class:wave-seek={band !== null} bind:this={frame} onclick={seek}>
+  <div class="wave-frame" class:wave-seek={band !== null && onSeek !== undefined} bind:this={frame} onclick={seek}>
     {#if !band}
       <Waiting {width} height={HEIGHT} words={t("preview-loading")} />
     {:else}

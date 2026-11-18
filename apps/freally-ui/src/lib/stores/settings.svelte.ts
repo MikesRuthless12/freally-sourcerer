@@ -130,6 +130,9 @@ const FALLBACK: SettingsState = {
   show_lufs_codec_length_badges: true,
   show_minhash_similarity_score: true,
   preview_pane: "right",
+  hover_preview: true,
+  hover_preview_delay_ms: 1000,
+  hover_preview_sound: true,
   // §8.7
   context_menu: {
     open_folders: { visibility: "show", command: "" },
@@ -326,7 +329,10 @@ const PANEL_KEYS: Record<PanelId, (keyof SettingsState)[]> = {
     "selection_rectangle",
     "show_lufs_codec_length_badges",
     "show_minhash_similarity_score",
-    "preview_pane"
+    "preview_pane",
+    "hover_preview",
+    "hover_preview_delay_ms",
+    "hover_preview_sound"
   ],
   "general.context_menu": ["context_menu"],
   "general.custom_commands": ["custom_commands"],
