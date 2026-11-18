@@ -48,7 +48,9 @@ test("the indexer, ended, is started again by the app and answers @indexer-resta
         .filter({ hasText: /transport closed|connection/i })
         .waitFor({ timeout: 3_000 })
         .then(() => true, () => false);
-      await count.click();
+      // Closed as a person closes it: Esc (the popover's scrim covers the count, as it should).
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog", { name: "Result statistics" })).toHaveCount(0);
       if (!failed) await expect.poll(() => indexerOf(appProcessId()), { timeout: 30_000 }).toBeGreaterThan(0);
     }
     expect(failed, "the statistics failed while the indexer was gone").toBe(true);

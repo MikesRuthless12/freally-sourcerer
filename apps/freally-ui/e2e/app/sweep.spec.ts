@@ -216,7 +216,13 @@ test("Options › Search swept @options-search", ({ window }, i) => panel(window
 test("Options › Results swept @options-results", ({ window }, i) => panel(window, "Results", i));
 test("Options › View swept @options-view", ({ window }, i) => panel(window, "View", i));
 test("Options › Context Menu swept @options-context-menu", ({ window }, i) => panel(window, "Context Menu", i));
-test("Options › Fonts & Colors swept @options-fonts-colors", ({ window }, i) => panel(window, "Fonts & Colors", i));
+test("Options › Fonts & Colors swept @options-fonts-colors", ({ window }, i) => {
+  // Every installed font family, each applied and read back: hundreds of them since the panel
+  // lists the system's own (TASK-031C). 1.5 min on a quiet machine, past 2 beside another
+  // session's build (2026-11-18): three times the usual time.
+  test.slow();
+  return panel(window, "Fonts & Colors", i);
+});
 test("Options › History swept @options-history", ({ window }, i) => panel(window, "History", i));
 test("Options › Indexes swept @options-indexes", ({ window }, i) => panel(window, "(top-level)", i));
 test("Options › Exclude swept @options-exclude", ({ window }, i) => panel(window, "Exclude", i));
