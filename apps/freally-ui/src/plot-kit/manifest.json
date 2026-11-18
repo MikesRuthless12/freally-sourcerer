@@ -1,13 +1,13 @@
 {
-  "version": "a159299d41b1",
+  "version": "fabe12902c5f",
   "layers": {
-    "core": "fe835cb07863",
+    "core": "b1935af5beed",
     "css": "6025d1789ff6",
     "svelte": "073bcfbcf8df"
   },
   "files": {
-    "core/plot.d.ts": "fd4930765046e391134563f2ae375e3e0ff64dc041dbc15445773bbdf08110f9",
-    "core/plot.js": "e8c74a1dc0a1e8e2ebc0b71b36c774935a280b3d97182bd1571ee226601d981d",
+    "core/plot.d.ts": "a8be97b498150d476ade2cafb88ea7df4b0a7caae9c4e31436f0c52c99680b86",
+    "core/plot.js": "53fbb2c9ead83686f68c6cf2af9de439bde6b3d54b03532aaff4803aaec0e894",
     "css/plot.css": "2747c8e357ac87c608d7984146036545d00a41ac330b6278813d4503d31e742c",
     "svelte/BarsAcross.svelte": "fabc132a45659afd6308817950c75bfd9b273c1dd270fe97e8e98eeb58335ba2",
     "svelte/BarsUp.svelte": "7ee11a87eba45bf97ff93eab33e2d8720f48cb57ad3e60c73b1b048fca390f2c",
