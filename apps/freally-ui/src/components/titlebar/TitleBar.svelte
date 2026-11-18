@@ -66,7 +66,15 @@
 </script>
 
 <header class="titlebar" data-tauri-drag-region data-testid="titlebar">
-  <img class="icon" src="/app-icons/freally-sourcerer.png" alt="" width="16" height="16" data-tauri-drag-region />
+  <img
+    class="icon"
+    src="/app-icons/freally-sourcerer.png"
+    alt=""
+    width="16"
+    height="16"
+    draggable="false"
+    data-tauri-drag-region
+  />
   <span class="name" data-tauri-drag-region>Freally Sourcerer</span>
   <span class="grow" data-tauri-drag-region></span>
   <div class="controls">

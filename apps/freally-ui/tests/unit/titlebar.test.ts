@@ -76,6 +76,10 @@ describe("the bar", () => {
     const bar = screen.getByTestId("titlebar");
     expect(bar.hasAttribute("data-tauri-drag-region")).toBe(true);
     expect(screen.getByText("Freally Sourcerer").hasAttribute("data-tauri-drag-region")).toBe(true);
+    // the icon moves the window too, and never starts a drag of its own picture
+    const icon = bar.querySelector("img")!;
+    expect(icon.hasAttribute("data-tauri-drag-region")).toBe(true);
+    expect(icon.getAttribute("draggable")).toBe("false");
     // ⚠ Tauri starts the drag only from the element that carries the mark itself, so a button
     // inside the bar is clickable as long as it has none of its own.
     const buttons = [...bar.querySelectorAll("button")];
