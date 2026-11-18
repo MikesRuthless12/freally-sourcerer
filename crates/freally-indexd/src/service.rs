@@ -922,31 +922,33 @@ async fn index_renamed(svc: &IndexdService, params: Value) -> Result<Value, RpcE
             "at most {MAX_RENAMED} moves at once"
         )));
     }
-    let targets: std::collections::HashSet<&str> = p.items.iter().map(|i| i.to.as_str()).collect();
-    let events: Vec<freally_journal::JournalEvent> = p
-        .items
-        .iter()
-        .filter(|i| {
-            let old_free =
-                std::fs::symlink_metadata(&i.from).is_err() || targets.contains(i.from.as_str());
-            old_free && std::fs::symlink_metadata(&i.to).is_ok()
-        })
-        .map(|i| freally_journal::JournalEvent::Rename {
-            old_path: std::path::PathBuf::from(&i.from),
-            new_path: std::path::PathBuf::from(&i.to),
-        })
-        .collect();
-    let applied = events.len();
-    if applied > 0 {
-        let index = svc.state.index.clone();
-        tokio::task::spawn_blocking(move || {
+    let index = svc.state.index.clone();
+    // The disk asked off the async workers: up to two looks a move, 20,000 for a full batch.
+    let applied = tokio::task::spawn_blocking(move || {
+        let targets: std::collections::HashSet<&str> =
+            p.items.iter().map(|i| i.to.as_str()).collect();
+        let events: Vec<freally_journal::JournalEvent> = p
+            .items
+            .iter()
+            .filter(|i| {
+                let old_free = std::fs::symlink_metadata(&i.from).is_err()
+                    || targets.contains(i.from.as_str());
+                old_free && std::fs::symlink_metadata(&i.to).is_ok()
+            })
+            .map(|i| freally_journal::JournalEvent::Rename {
+                old_path: std::path::PathBuf::from(&i.from),
+                new_path: std::path::PathBuf::from(&i.to),
+            })
+            .collect();
+        if !events.is_empty() {
             index.apply(&events)?;
-            index.commit()
-        })
-        .await
-        .map_err(|e| RpcError::Other(e.to_string()))?
-        .map_err(|e| RpcError::Other(e.to_string()))?;
-    }
+            index.commit()?;
+        }
+        Ok::<usize, freally_index::IndexError>(events.len())
+    })
+    .await
+    .map_err(|e| RpcError::Other(e.to_string()))?
+    .map_err(|e| RpcError::Other(e.to_string()))?;
     Ok(json!({ "applied": applied }))
 }
 

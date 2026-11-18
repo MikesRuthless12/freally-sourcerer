@@ -402,10 +402,13 @@ impl Index {
     }
 
     /// A walk of `root` is over and found `seen` (each by [`Index::file_id`]):
-    /// every row under `root` it did not find is a file gone since the last
-    /// walk, and is forgotten and committed. Rows under `spared` (what the
-    /// walk could not read this time: still there, unseen) and rows outside
-    /// `root` stay. Returns how many were forgotten.
+    /// every row under `root` it did not find, and the disk no longer holds,
+    /// is a file gone since the last walk, and is forgotten and committed.
+    /// Rows under `spared` (what the walk could not read this time: still
+    /// there, unseen), rows outside `root`, and a file the disk still holds
+    /// (made while the walk ran, and added by the live watcher after the walk
+    /// had passed its folder: found 2026-11-18) stay. Returns how many were
+    /// forgotten.
     ///
     /// ⛔ After [`Index::finalize_bootstrap`], which rebuilds the store from
     /// every document, a gone file's old one too (found 2026-11-17 by the app
@@ -422,6 +425,7 @@ impl Index {
             if path.starts_with(root)
                 && !seen.contains(&derive_file_id(path))
                 && !spared.iter().any(|s| path.starts_with(s))
+                && matches!(std::fs::symlink_metadata(path), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
             {
                 gone.push(JournalEvent::Delete {
                     path: path.to_path_buf(),
@@ -887,6 +891,44 @@ mod tests {
 
         let cands = idx.name_index().candidates("report");
         assert!(cands.contains(&want), "trigram candidates miss {want}");
+    }
+
+    /// ⛔ A rescan's walk forgets only what the disk no longer holds (found 2026-11-18 reviewing
+    /// TASK-031C: the live watcher runs beside a rescan, so a file made in a folder the walk had
+    /// already passed was added by the watcher, never seen by the walk, and forgotten at its end).
+    #[test]
+    fn a_walk_forgets_only_what_is_gone_from_the_disk() {
+        let dir = tempdir().unwrap();
+        let idx = Index::open(&dir.path().join("index")).unwrap();
+        let root = dir.path().join("files");
+        std::fs::create_dir_all(&root).unwrap();
+        let seen_by_the_walk = root.join("seen.txt");
+        let made_during_the_walk = root.join("made-during-the-walk.txt");
+        let gone = root.join("gone.txt");
+        std::fs::write(&seen_by_the_walk, b"a").unwrap();
+        std::fs::write(&made_during_the_walk, b"b").unwrap();
+        let create = |path: &Path| JournalEvent::Create {
+            path: path.to_path_buf(),
+            size: 1,
+            mtime_ns: 0,
+            ctime_ns: 0,
+            attrs: 0,
+        };
+        idx.apply(&[
+            create(&seen_by_the_walk),
+            create(&made_during_the_walk),
+            create(&gone),
+        ])
+        .unwrap();
+        idx.commit().unwrap();
+
+        let seen: std::collections::HashSet<i64> = [Index::file_id(&seen_by_the_walk)].into();
+        assert_eq!(
+            idx.forget_unseen_under(&root, &seen, &[]).unwrap(),
+            1,
+            "only the file gone from the disk"
+        );
+        assert_eq!(idx.store().count().unwrap(), 2);
     }
 
     #[test]

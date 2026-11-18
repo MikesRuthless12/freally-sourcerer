@@ -34,6 +34,7 @@ import * as fileLists from "./ipc/file_lists";
 import * as indexIpc from "./ipc/index_api";
 import { t } from "./i18n/t";
 import { HELP_URLS, openHelp } from "./help_links";
+import { folderOf } from "./util/path";
 
 let booted = false;
 let keyboardBound = false;
@@ -432,7 +433,7 @@ function registerHandlers() {
   // name alone, the same as Filename, and Path copied the full name.
   registry.register("edit.advanced.copy_full_name", async () => files.copyPath(selectedPaths()));
   registry.register("edit.advanced.copy_path", async () =>
-    files.copyText(selectedPaths().map((p) => p.replace(/[\\/][^\\/]*$/, "")).join("\n"))
+    files.copyText(selectedPaths().map(folderOf).join("\n"))
   );
   registry.register("edit.advanced.copy_filename", async () => files.copyName(selectedPaths()));
   registry.register("edit.advanced.copy_as_json", async () => {

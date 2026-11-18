@@ -102,6 +102,28 @@ impl Launch {
         without_console_window(&mut command);
         command.spawn()
     }
+
+    /// The indexer started again in `slot`, the old one ended first; `false`, and nothing started,
+    /// once the app is stopping. Checked under the slot's lock, which [`stop_on_exit`] takes after
+    /// it has said so (found 2026-11-18 reviewing TASK-031C: an indexer that went just as the app
+    /// closed was started again after the exit had taken the old one, and outlived the app).
+    fn respawn(
+        &self,
+        slot: &parking_lot::Mutex<Option<Child>>,
+        stopping: &AtomicBool,
+    ) -> std::io::Result<bool> {
+        let mut slot = slot.lock();
+        if stopping.load(Ordering::SeqCst) {
+            return Ok(false);
+        }
+        if let Some(mut old) = slot.take() {
+            // Gone already; reaped, so no handle to a dead process is kept.
+            let _ = old.kill();
+            let _ = old.wait();
+        }
+        *slot = Some(self.spawn()?);
+        Ok(true)
+    }
 }
 
 /// Every notification the indexer sends, re-emitted as a Tauri event for the
@@ -257,16 +279,12 @@ impl Daemon {
     /// again as it was started, or an installed one connected to again.
     async fn start_again(&self, app: &AppHandle) -> anyhow::Result<()> {
         if let Some(launch) = &self.launch {
-            let old = self._child.lock().take();
-            if let Some(mut old) = old {
-                // Gone already; reaped, so no handle to a dead process is kept.
-                let _ = old.kill();
-                let _ = old.wait();
-            }
-            let child = launch
-                .spawn()
+            let started = launch
+                .respawn(&self._child, &self.stopping)
                 .map_err(|e| anyhow::anyhow!("failed to spawn `{}`: {e}", launch.bin.display()))?;
-            *self._child.lock() = Some(child);
+            if !started {
+                return Ok(());
+            }
         }
         let client = connect_when_up(&self.socket).await?;
         forward_notifications(&self.runtime, app, &client);
@@ -465,6 +483,21 @@ mod exit_tests {
             "waited {:?}",
             began.elapsed()
         );
+    }
+
+    /// ⛔ Once the app is stopping, its indexer is never started again: started after the exit
+    /// had taken the old one, it would outlive the app (found 2026-11-18 reviewing TASK-031C).
+    /// A program that does not exist: had it been started, the start would have failed.
+    #[test]
+    fn an_app_that_is_stopping_never_starts_its_indexer_again() {
+        let launch = super::Launch {
+            bin: "srcfx-no-such-indexer".into(),
+            args: Vec::new(),
+        };
+        let slot = parking_lot::Mutex::new(None);
+        let stopping = std::sync::atomic::AtomicBool::new(true);
+        assert!(!launch.respawn(&slot, &stopping).expect("nothing started"));
+        assert!(slot.lock().is_none());
     }
 }
 

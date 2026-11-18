@@ -10,6 +10,15 @@ export function baseName(path: string): string {
   return i >= 0 ? path.slice(i + 1) : path;
 }
 
+/** The folder a file is in, either separator: Edit › Advanced › Copy Path. A file at the root of a
+ *  disk is in the root itself, `/` or `C:\`, never an empty line or the drive's current folder. */
+export function folderOf(path: string): string {
+  const i = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
+  if (i < 0) return path;
+  const folder = path.slice(0, i);
+  return folder === "" || /^[A-Za-z]:$/.test(folder) ? path.slice(0, i + 1) : folder;
+}
+
 /** Extension without the dot, in its original case, or "" when there is
  *  none. A leading dot is not an extension (`.bashrc` has none), and a
  *  dot in a *folder* name doesn't become the file's extension.
