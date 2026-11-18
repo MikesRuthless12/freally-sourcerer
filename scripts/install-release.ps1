@@ -43,9 +43,9 @@ $Name = 'Freally Sourcerer'
 # What an installed copy is called in Windows' list of programs: this name, or
 # the old one releases up to 0.23.2 used beside it.
 $Names = @('Freally Sourcerer', 'Freally')
-# Sourcerer's programs, closed by name. ⛔ Never 'freally-ui' by name alone: Freally File Manager's
-# program is called that, and so was Sourcerer's up to 0.23.2 (an older copy's is closed below, from
-# its own install folder only).
+# Sourcerer's programs, closed by name. ⛔ Never 'freally-ui' by name alone: it was Sourcerer's up
+# to 0.23.2 and Freally File Manager's until its own rename (2026-11-18), so a freally-ui may be
+# either app's (an older Sourcerer's is closed below, from its own install folder only).
 $Processes = @('freally-sourcerer', 'freally-indexd')
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 
@@ -161,7 +161,7 @@ foreach ($name in $Processes) {
   }
 }
 # An older copy (up to 0.23.2) ran as freally-ui: closed only where it runs from that copy's own
-# install folder, never File Manager's freally-ui.
+# install folder, never another app's freally-ui.
 $folders = @($older | ForEach-Object { $_.InstallLocation } | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('') + '' })
 foreach ($running in @(Get-Process -Name 'freally-ui' -ErrorAction SilentlyContinue)) {
   $path = $running.Path

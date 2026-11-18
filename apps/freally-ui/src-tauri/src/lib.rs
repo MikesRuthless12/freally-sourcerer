@@ -224,8 +224,8 @@ mod single_instance {
     mod tests {
         use super::*;
 
-        /// ⛔ The program is `freally-sourcerer.exe` since 2026-11-18 (Freally File Manager's is
-        /// `freally-ui.exe`): the copies looked for are named as this one is, never by a fixed name.
+        /// ⛔ The program is `freally-sourcerer.exe` since 2026-11-18 (Freally File Manager's was
+        /// `freally-ui.exe` too): the copies looked for are named as this one is, never by a fixed name.
         #[test]
         fn the_copies_looked_for_are_named_as_this_program_is() {
             assert!(by_name("freally-sourcerer.exe", "freally-sourcerer.exe"));

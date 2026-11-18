@@ -46,7 +46,7 @@ describe('the release folder', () => {
   };
 
   it('carries the app and both sidecars', () => {
-    // Renamed from freally-ui (the owner, 2026-11-18): Freally File Manager's is freally-ui too,
+    // Renamed from freally-ui (the owner, 2026-11-18): Freally File Manager's was freally-ui too,
     // and each installer closed the other app by that name.
     assert.deepEqual(APP_FILES, ['freally-sourcerer', 'freally-indexd', 'freally']);
   });

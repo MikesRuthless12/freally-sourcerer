@@ -15,8 +15,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 path = "src/lib.rs"
 
 [[bin]]
-# Not freally-ui: Freally File Manager's program is called that, and each app's installer closed
-# the other by its name (renamed 2026-11-18, the owner's word).
+# Not freally-ui: Freally File Manager's program was called that too, and each app's installer
+# closed the other by its name (renamed 2026-11-18, the owner's word).
 name = "freally-sourcerer"
 path = "src/main.rs"
 
