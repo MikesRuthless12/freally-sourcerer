@@ -4,7 +4,7 @@ Freally Sourcerer is built on the work of others. This file credits every third-
 
 It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`; a gate fails when it no longer matches what ships.
 
-## Rust crates (870)
+## Rust crates (867)
 
 | Name | Version | Licence | Authors | Home |
 |---|---|---|---|---|
@@ -377,7 +377,6 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | ndk-sys | 0.6.0+11769913 | MIT OR Apache-2.0 | The Rust Windowing contributors | https://github.com/rust-mobile/ndk |
 | new_debug_unreachable | 1.0.6 | MIT | Matt Brubeck, Jonathan Reem | https://github.com/mbrubeck/rust-debug-unreachable |
 | nix | 0.30.1 | MIT | The nix-rust Project Developers | https://github.com/nix-rust/nix |
-| nix | 0.31.4 | MIT |  | https://github.com/nix-rust/nix |
 | nix | 0.32.0 | MIT |  | https://github.com/nix-rust/nix |
 | nom | 7.1.3 | MIT |  | https://github.com/Geal/nom |
 | nom | 8.0.0 | MIT |  | https://github.com/rust-bakery/nom |
@@ -696,7 +695,6 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | try-lock | 0.2.5 | MIT | Sean McArthur | https://github.com/seanmonstar/try-lock |
 | ttf-parser | 0.25.1 | MIT OR Apache-2.0 | Caleb Maclennan, Laurenz Stampfl, Yevhenii Reizner, خالد حسني (Khaled Hosny) | https://github.com/harfbuzz/ttf-parser |
 | type1-encoding-parser | 0.1.1 | MIT | Jeff Muizelaar | https://github.com/jrmuizel/type1-encoding-parser |
-| typed-path | 0.12.3 | MIT OR Apache-2.0 | Chip Senkbeil | https://github.com/chipsenkbeil/typed-path |
 | typed-path | 0.13.0 | MIT OR Apache-2.0 | Chip Senkbeil | https://github.com/chipsenkbeil/typed-path |
 | typeid | 1.0.3 | MIT OR Apache-2.0 | David Tolnay | https://github.com/dtolnay/typeid |
 | typenum | 1.20.0 | MIT OR Apache-2.0 | Paho Lurie-Gregg, Andre Bogus | https://github.com/paholg/typenum |
@@ -862,7 +860,6 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | zerotrie | 0.2.4 | Unicode-3.0 | The ICU4X Project Developers | https://github.com/unicode-org/icu4x |
 | zerovec | 0.11.6 | Unicode-3.0 | The ICU4X Project Developers | https://github.com/unicode-org/icu4x |
 | zerovec-derive | 0.11.3 | Unicode-3.0 | Manish Goregaokar | https://github.com/unicode-org/icu4x |
-| zip | 9.0.1 | MIT | Mathijs van de Nes, Marli Frost, Ryan Levick, Chris Hennick | https://github.com/zip-rs/zip2 |
 | zip | 9.6.1 | MIT | Mathijs van de Nes, Marli Frost, Ryan Levick, Chris Hennick | https://github.com/zip-rs/zip2 |
 | zlib-rs | 0.6.3 | Zlib |  | https://github.com/trifectatechfoundation/zlib-rs |
 | zlib-rs | 0.6.6 | Zlib |  | https://github.com/trifectatechfoundation/zlib-rs |

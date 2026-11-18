@@ -257,7 +257,10 @@ mod single_instance {
                 me
             ));
             // nor a portable copy elsewhere, nor another indexer
-            assert!(!is_this_apps(Path::new(r"E:\Sourcerer\freally-sourcerer.exe"), me));
+            assert!(!is_this_apps(
+                Path::new(r"E:\Sourcerer\freally-sourcerer.exe"),
+                me
+            ));
             assert!(!is_this_apps(
                 Path::new(r"E:\Sourcerer\freally-indexd.exe"),
                 me

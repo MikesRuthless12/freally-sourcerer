@@ -31,6 +31,12 @@ yanked = "warn"
 # zbus_names, zvariant_derive, folded into zbus 6; they come in through zbus
 # 5 under tauri-plugin-opener 2.7 (Linux, opening files over D-Bus), and only
 # its 3.0 alpha moves to zbus 6. Drop each when its parent moves.
+#
+# RUSTSEC-2026-0543 (2026-11-18, Build 4's closeout): chrono unmaintained,
+# every version, no safe upgrade. It comes in only through lopdf 0.42 (the
+# PDF lens, and pdf-extract above it), for a PDF's dates; nothing of ours
+# names it. A maintenance signal, not a vulnerability. Drop it when lopdf
+# moves to jiff or time.
 ignore = [
     "RUSTSEC-2026-0192",
     "RUSTSEC-2026-0206",
@@ -38,6 +44,7 @@ ignore = [
     "RUSTSEC-2026-0370",
     "RUSTSEC-2026-0371",
     "RUSTSEC-2026-0372",
+    "RUSTSEC-2026-0543",
 ]
 
 [licenses]
@@ -86,7 +93,8 @@ exceptions = [
     # every crate; now only these, by name. The owner's word, 2026-11-16:
     # keep them as named exceptions, each one's licence and source link
     # shipped in THIRD-PARTY-NOTICES.md (TASK-018); no new MPL crate. The
-    # audio decoder, the audio lens and the waveform: symphonia, every part.    { allow = ["MPL-2.0"], crate = "symphonia" },
+    # audio decoder, the audio lens and the waveform: symphonia, every part.
+    { allow = ["MPL-2.0"], crate = "symphonia" },
     { allow = ["MPL-2.0"], crate = "symphonia-bundle-flac" },
     { allow = ["MPL-2.0"], crate = "symphonia-bundle-mp3" },
     { allow = ["MPL-2.0"], crate = "symphonia-codec-aac" },
