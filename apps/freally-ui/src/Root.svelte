@@ -22,7 +22,10 @@
 </div>
 
 <style>
+  /* ⛔ From the page (#app's 100%), never the window (100vh): under View › Zoom 100vh stays the
+     window's height while the page shrinks by the zoom, and the overflow let focus scroll the
+     title bar out of reach (the owner, 2026-11-18). */
   .below-title {
-    height: calc(100vh - var(--titlebar-height));
+    height: calc(100% - var(--titlebar-height));
   }
 </style>

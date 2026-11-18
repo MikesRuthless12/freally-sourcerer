@@ -62,6 +62,18 @@ describe("the window", () => {
     expect(bar).toBeLessThan(root.indexOf("<App"));
     expect(bar).toBeLessThan(root.indexOf("<EulaGate"));
   });
+
+  // ⛔ The owner, 2026-11-18: *"if i resized the app enough that it lost it's titlebar and i couldn't
+  // get it back"*. Under View › Zoom, `100vh` stays the window's height while the page it sits in
+  // shrinks by the zoom, so what is below the bar overflowed `body` (at 110 % and 900 × 600, by
+  // 55 px); `body` cannot be scrolled by hand (`overflow: hidden`) but focus scrolls it, and the
+  // bar went up and out for good. Sized from its parent, it zooms with everything else.
+  it("sizes what is below the bar from the page, never the window, so a zoom never pushes the bar out", () => {
+    const root = read("src", "Root.svelte").replace(/\/\*[\s\S]*?\*\//g, "");
+    const below = root.match(/\.below-title\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(below).toMatch(/height:\s*calc\(100%\s*-\s*var\(--titlebar-height\)\)/);
+    expect(root).not.toMatch(/\d+(vh|dvh|svh|lvh)\b/);
+  });
 });
 
 describe("the bar", () => {

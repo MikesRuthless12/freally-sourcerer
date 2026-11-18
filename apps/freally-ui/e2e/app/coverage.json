@@ -22,7 +22,7 @@
     {"id":"settings-survive-restart","what":"A setting the indexer acts on (a property group off) survives the app's restart: told again at startup"},
     {"id":"view-panes","what":"View â€º Sidebar, Status Bar and Preview hide and show their panes, the settings saying so"},
     {"id":"view-theme","what":"View â€º Theme: light, dark and system, on the page and in the settings"},
-    {"id":"view-zoom","what":"View â€º Zoom in, out and reset scale the whole page"},
+    {"id":"view-zoom","what":"View › Zoom in, out and reset scale the whole page, and zoomed the page never outgrows the window, so focus never scrolls the title bar out of reach (owner, 2026-11-18)"},
     {"id":"view-window-size","what":"View â€º Window Size: Small, Medium, Large and Auto Fit resize the window and keep the size"},
     {"id":"view-on-top","what":"View â€º On Top: never, always, while searching"},
     {"id":"view-details","what":"View â€º Details lays the results out in rows"},

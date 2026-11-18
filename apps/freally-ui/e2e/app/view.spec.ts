@@ -49,6 +49,19 @@ test("View › Zoom in, out and reset scale the whole page @view-zoom", async ({
   expect(await zoom()).toBeCloseTo(1, 2);
   await pick(page, "View", "Zoom", "Zoom In");
   await expect.poll(zoom).toBeCloseTo(1.1, 2);
+  // ⛔ The owner, 2026-11-18: the title bar lost after resizing, for good. Zoomed, the page is never
+  // taller than the window, so focus moving through it never scrolls the bar out of reach.
+  for (let i = 0; i < 15; i += 1) await page.keyboard.press("Tab");
+  const reach = await page.evaluate(() => {
+    const over = (el: Element) => el.scrollHeight - el.clientHeight;
+    return {
+      over: Math.max(over(document.documentElement), over(document.body)),
+      scrolled: document.documentElement.scrollTop + document.body.scrollTop,
+      barTop: Math.round(document.querySelector('[data-testid="titlebar"]')!.getBoundingClientRect().top)
+    };
+  });
+  expect(reach).toEqual({ over: 0, scrolled: 0, barTop: 0 });
+  await page.keyboard.press("Escape");
   await pick(page, "View", "Zoom", "Zoom Out");
   await pick(page, "View", "Zoom", "Zoom Out");
   await expect.poll(zoom).toBeCloseTo(0.9, 2);
