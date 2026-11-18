@@ -435,6 +435,29 @@ const kill = (pid: number) =>
   spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
 
 /**
+ * ⛔ The ended window's WebView2 processes let go of this copy's `Data/webview` on their own time,
+ * and a new app started while one still holds it cannot make its window: WebView2 refuses a
+ * second browser on the same folder started with other arguments (each launch here draws its own
+ * DevTools port), "the requested resource is in use" (found 2026-11-18, the old window had just
+ * played sounds in the hover preview). Waited for, and ended if they outstay 20 s.
+ */
+async function webviewsGone(appDir: string): Promise<void> {
+  const folder = join(appDir, "Data", "webview").replaceAll("'", "''");
+  const query = `Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -like '*${folder}*' }`;
+  const left = () =>
+    spawnSync("powershell", ["-NoProfile", "-Command", `@(${query}).Count`], {
+      encoding: "utf8",
+      windowsHide: true
+    }).stdout.trim();
+  for (const deadline = Date.now() + 20_000; left() !== "0" && Date.now() < deadline; )
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  spawnSync("powershell", ["-NoProfile", "-Command", `${query} | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }`], {
+    stdio: "ignore",
+    windowsHide: true
+  });
+}
+
+/**
  * ⛔ **The app closed and started again on the same `Data/`** — what a person
  * does between two sittings, and the only way to prove something survives it
  * (a setting the indexer must be told again at startup). The page that comes
@@ -463,8 +486,9 @@ export async function restartApp(): Promise<Page> {
   kill(appPid);
   for (const deadline = Date.now() + 10_000; alive() && Date.now() < deadline; )
     await new Promise((resolve) => setTimeout(resolve, 100));
-  // the ended tree lets go of `Data/` a moment after it is gone
+  // the ended tree lets go of `Data/` a moment after it is gone, its window's browser in its own time
   await new Promise((resolve) => setTimeout(resolve, 1500));
+  await webviewsGone(dirname(exe));
 
   let last = "never started";
   for (let attempt = 1; attempt <= 4; attempt++) {

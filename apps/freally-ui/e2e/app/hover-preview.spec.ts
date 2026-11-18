@@ -77,7 +77,7 @@ test("a file's entry rested on for a second opens a square preview beside the po
       message: "playing, with its sound, from the start"
     })
     .toBe(true);
-  await expect(square(page).locator(".plot-wave-peak"), "its waveform").toBeVisible();
+  await expect(square(page).locator(".plot-wave-peak").first(), "its waveform").toBeVisible();
   await expect(square(page).getByTestId("peek-time")).toHaveText(/^0:0\d \/ 0:03$/);
   await expect(square(page).locator("button, input, [role=slider], [role=button]")).toHaveCount(0);
   await info.attach("hover-preview-sound", { body: await page.screenshot(), contentType: "image/png" });
@@ -94,7 +94,7 @@ test("a file's entry rested on for a second opens a square preview beside the po
       message: "the AIFF playing"
     })
     .toBe(true);
-  await expect(square(page).locator(".plot-wave-peak"), "its waveform").toBeVisible();
+  await expect(square(page).locator(".plot-wave-peak").first(), "its waveform").toBeVisible();
   await expect(square(page).getByTestId("peek-time")).toHaveText(/^0:0\d \/ 0:02$/);
   await page.keyboard.press("Shift");
   await expect(square(page)).toHaveCount(0);
