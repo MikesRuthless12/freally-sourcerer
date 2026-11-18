@@ -81,12 +81,12 @@ fn init_tracing() {
 }
 
 /// Single-instance enforcement: end any other running copy of *this* app —
-/// the same `freally-ui.exe`, by its full path, and the `freally-indexd.exe`
+/// the same program (`freally-sourcerer.exe`), by its full path, and the `freally-indexd.exe`
 /// beside it — before this one boots, so the new launch can take ownership
 /// of the tantivy writer lock + the RPC pipe.
 ///
 /// ⛔ By path, never by image name (found 2026-11-16, Build 4): Freally File
-/// Manager's binary is also `freally-ui.exe`, and `taskkill /IM` ended it
+/// Manager's binary was named as Sourcerer's (`freally-ui.exe`), and `taskkill /IM` ended it
 /// too, whatever it was in the middle of.
 #[cfg(windows)]
 fn kill_other_freally_instances() {
@@ -149,7 +149,14 @@ mod single_instance {
         same(path, me) || same(path, &me.with_file_name("freally-indexd.exe"))
     }
 
-    /// Every running `freally-ui.exe` and `freally-indexd.exe`, with the full
+    /// Whether a process image named `name` may be one of this app's: its own program, named as
+    /// `me_name` is, or its indexer.
+    pub(crate) fn by_name(name: &str, me_name: &str) -> bool {
+        (!me_name.is_empty() && name.eq_ignore_ascii_case(me_name))
+            || name.eq_ignore_ascii_case("freally-indexd.exe")
+    }
+
+    /// Every running process named as this app's program or its indexer, with the full
     /// path of the file it runs (a process whose path cannot be read is left
     /// out: it is not one this user can end anyway).
     #[cfg(windows)]
@@ -166,6 +173,10 @@ mod single_instance {
         use windows::core::PWSTR;
 
         let mut found = Vec::new();
+        let me_name = std::env::current_exe()
+            .ok()
+            .and_then(|me| me.file_name().map(|n| n.to_string_lossy().into_owned()))
+            .unwrap_or_default();
         // SAFETY: a process snapshot read with its own entry struct, sized as
         // the API asks; every handle opened here is closed here.
         unsafe {
@@ -180,8 +191,7 @@ mod single_instance {
             while more {
                 let len = entry.szExeFile.iter().position(|&c| c == 0).unwrap_or(0);
                 let name = String::from_utf16_lossy(&entry.szExeFile[..len]);
-                if (name.eq_ignore_ascii_case("freally-ui.exe")
-                    || name.eq_ignore_ascii_case("freally-indexd.exe"))
+                if by_name(&name, &me_name)
                     && let Ok(process) = OpenProcess(
                         PROCESS_QUERY_LIMITED_INFORMATION,
                         false,
@@ -214,13 +224,26 @@ mod single_instance {
     mod tests {
         use super::*;
 
+        /// ⛔ The program is `freally-sourcerer.exe` since 2026-11-18 (Freally File Manager's is
+        /// `freally-ui.exe`): the copies looked for are named as this one is, never by a fixed name.
+        #[test]
+        fn the_copies_looked_for_are_named_as_this_program_is() {
+            assert!(by_name("freally-sourcerer.exe", "freally-sourcerer.exe"));
+            assert!(by_name("FREALLY-SOURCERER.EXE", "freally-sourcerer.exe"));
+            assert!(by_name("freally-indexd.exe", "freally-sourcerer.exe"));
+            assert!(
+                !by_name("freally-ui.exe", "freally-sourcerer.exe"),
+                "File Manager's"
+            );
+        }
+
         #[test]
         fn only_this_apps_own_files_are_its_own() {
-            let me = Path::new(r"C:\Program Files\Freally Sourcerer\freally-ui.exe");
+            let me = Path::new(r"C:\Program Files\Freally Sourcerer\freally-sourcerer.exe");
             assert!(is_this_apps(me, me));
             // the same file, as Windows spells it in another case
             assert!(is_this_apps(
-                Path::new(r"c:\program files\freally sourcerer\FREALLY-UI.EXE"),
+                Path::new(r"c:\program files\freally sourcerer\FREALLY-SOURCERER.EXE"),
                 me
             ));
             // its own indexer, beside it
@@ -228,13 +251,13 @@ mod single_instance {
                 Path::new(r"C:\Program Files\Freally Sourcerer\freally-indexd.exe"),
                 me
             ));
-            // ⛔ Freally File Manager's binary has the same name: never this app's.
+            // ⛔ Freally File Manager's program (Sourcerer's old name): never this app's.
             assert!(!is_this_apps(
                 Path::new(r"C:\Program Files\Freally File Manager\freally-ui.exe"),
                 me
             ));
             // nor a portable copy elsewhere, nor another indexer
-            assert!(!is_this_apps(Path::new(r"E:\Sourcerer\freally-ui.exe"), me));
+            assert!(!is_this_apps(Path::new(r"E:\Sourcerer\freally-sourcerer.exe"), me));
             assert!(!is_this_apps(
                 Path::new(r"E:\Sourcerer\freally-indexd.exe"),
                 me

@@ -1,6 +1,6 @@
 [package]
 name = "freally-ui"
-version = "0.23.2"
+version = "0.24.0"
 edition = "2024"
 rust-version = "1.95"
 license = "LicenseRef-MikeWeaver-Proprietary-AllRightsReserved"
@@ -15,7 +15,9 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 path = "src/lib.rs"
 
 [[bin]]
-name = "freally-ui"
+# Not freally-ui: Freally File Manager's program is called that, and each app's installer closed
+# the other by its name (renamed 2026-11-18, the owner's word).
+name = "freally-sourcerer"
 path = "src/main.rs"
 
 [features]

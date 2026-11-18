@@ -46,7 +46,9 @@ describe('the release folder', () => {
   };
 
   it('carries the app and both sidecars', () => {
-    assert.deepEqual(APP_FILES, ['freally-ui', 'freally-indexd', 'freally']);
+    // Renamed from freally-ui (the owner, 2026-11-18): Freally File Manager's is freally-ui too,
+    // and each installer closed the other app by that name.
+    assert.deepEqual(APP_FILES, ['freally-sourcerer', 'freally-indexd', 'freally']);
   });
 
   it('sums every file but the sums and the install log, by its path inside', () => {
@@ -60,7 +62,7 @@ describe('the release folder', () => {
         `${sha('setup')}  Freally Sourcerer_0.24.0_x64-setup.exe`,
         `${sha('freally')}  app/freally.exe`,
         `${sha('freally-indexd')}  app/freally-indexd.exe`,
-        `${sha('freally-ui')}  app/freally-ui.exe`,
+        `${sha('freally-sourcerer')}  app/freally-sourcerer.exe`,
       ]
         .sort((a, b) => a.slice(66).localeCompare(b.slice(66)))
         .join('\n') + '\n',

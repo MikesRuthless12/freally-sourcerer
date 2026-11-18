@@ -36,7 +36,9 @@ import { versions } from './version.mjs';
 const TOOL = 'release-local';
 const SHELL_TARGET = join(ROOT, 'apps', 'freally-ui', 'src-tauri', 'target', 'release');
 /** What the release app's own folder holds: the app and its two sidecars. */
-export const APP_FILES = ['freally-ui', 'freally-indexd', 'freally'];
+// The app's program is freally-sourcerer (renamed from freally-ui on 2026-11-18: Freally File
+// Manager's is freally-ui too, and each installer closed the other by that name).
+export const APP_FILES = ['freally-sourcerer', 'freally-indexd', 'freally'];
 
 const git = (...args) => spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' }).stdout?.trim() ?? '';
 

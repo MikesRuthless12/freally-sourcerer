@@ -2,7 +2,7 @@
 /**
  * ⛔ **The app leg** (`npm run test:e2e:app`; *THE RELEASE APP, END TO END*;
  * the owner, 2026-10-24; Build 4, TASK-005): the REAL app — the release
- * `freally-ui.exe` a person runs, its WebView2 window, its bridge, and the
+ * `freally-sourcerer.exe` a person runs, its WebView2 window, its bridge, and the
  * release `freally-indexd.exe` it starts — driven by Playwright over the Chrome
  * DevTools Protocol, every feature of the app, with the benchmarks where speed
  * is the feature. Freally MIDI Master's leg, ported (the owner, 2026-11-16:
@@ -203,8 +203,8 @@ if (whole) {
 // 3. The builds.
 const built = join(legDir, 'build');
 mkdirSync(built, { recursive: true });
-const e2eExe = join(built, 'freally-ui.exe');
-const shipped = join(shellTargetDir(), 'release', 'freally-ui.exe');
+const e2eExe = join(built, 'freally-sourcerer.exe');
+const shipped = join(shellTargetDir(), 'release', 'freally-sourcerer.exe');
 const indexer = join(targetDir(), 'release', 'freally-indexd.exe');
 if (!argv.includes('--built')) {
   step('the production interface', 'pnpm run build', UI);

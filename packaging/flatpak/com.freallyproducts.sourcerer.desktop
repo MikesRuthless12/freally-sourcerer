@@ -2,7 +2,7 @@
 Type=Application
 Name=Freally Sourcerer
 Comment=One search. Every source. Every OS.
-Exec=freally-ui %U
+Exec=freally-sourcerer %U
 Icon=com.freallyproducts.sourcerer
 Terminal=false
 Categories=Utility;FileTools;

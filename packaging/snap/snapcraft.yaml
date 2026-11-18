@@ -32,5 +32,5 @@ parts:
 
 apps:
   freally-sourcerer:
-    command: usr/bin/freally-ui
+    command: usr/bin/freally-sourcerer
     desktop: usr/share/applications/com.freallyproducts.sourcerer.desktop

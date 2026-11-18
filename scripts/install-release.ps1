@@ -43,7 +43,10 @@ $Name = 'Freally Sourcerer'
 # What an installed copy is called in Windows' list of programs: this name, or
 # the old one releases up to 0.23.2 used beside it.
 $Names = @('Freally Sourcerer', 'Freally')
-$Processes = @('freally-ui', 'freally-indexd')
+# Sourcerer's programs, closed by name. ⛔ Never 'freally-ui' by name alone: Freally File Manager's
+# program is called that, and so was Sourcerer's up to 0.23.2 (an older copy's is closed below, from
+# its own install folder only).
+$Processes = @('freally-sourcerer', 'freally-indexd')
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 
 $script:Lines = New-Object System.Collections.Generic.List[string]
@@ -154,6 +157,16 @@ if ($WhatIf) {
 foreach ($name in $Processes) {
   foreach ($running in @(Get-Process -Name $name -ErrorAction SilentlyContinue)) {
     Say "install-release: closing $name ($($running.Id))"
+    Stop-Process -Id $running.Id -Force -ErrorAction SilentlyContinue
+  }
+}
+# An older copy (up to 0.23.2) ran as freally-ui: closed only where it runs from that copy's own
+# install folder, never File Manager's freally-ui.
+$folders = @($older | ForEach-Object { $_.InstallLocation } | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('') + '' })
+foreach ($running in @(Get-Process -Name 'freally-ui' -ErrorAction SilentlyContinue)) {
+  $path = $running.Path
+  if ($path -and @($folders | Where-Object { $path.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0) {
+    Say "install-release: closing the older copy's freally-ui ($($running.Id))"
     Stop-Process -Id $running.Id -Force -ErrorAction SilentlyContinue
   }
 }

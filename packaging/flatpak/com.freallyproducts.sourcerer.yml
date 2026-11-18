@@ -3,7 +3,7 @@ app-id: com.freallyproducts.sourcerer
 runtime: org.gnome.Platform
 runtime-version: '46'
 sdk: org.gnome.Sdk
-command: freally-ui
+command: freally-sourcerer
 separate-locales: false
 
 finish-args:
@@ -29,7 +29,7 @@ modules:
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra /app/bin/apply_extra
-      - install -Dm755 freally-ui.sh /app/bin/freally-ui
+      - install -Dm755 freally-sourcerer.sh /app/bin/freally-sourcerer
       - install -Dm644 com.freallyproducts.sourcerer.metainfo.xml /app/share/metainfo/com.freallyproducts.sourcerer.metainfo.xml
       - install -Dm644 com.freallyproducts.sourcerer.desktop /app/share/applications/com.freallyproducts.sourcerer.desktop
     sources:
@@ -45,9 +45,9 @@ modules:
           - tar xf data.tar.gz
           - rm -f freally.deb debian-binary control.tar.* data.tar.*
       - type: script
-        dest-filename: freally-ui.sh
+        dest-filename: freally-sourcerer.sh
         commands:
-          - exec /app/extra/usr/bin/freally-ui "$@"
+          - exec /app/extra/usr/bin/freally-sourcerer "$@"
       - type: file
         path: com.freallyproducts.sourcerer.metainfo.xml
       - type: file

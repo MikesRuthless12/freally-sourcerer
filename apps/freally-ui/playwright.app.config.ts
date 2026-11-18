@@ -3,7 +3,7 @@ import { defineConfig } from "@playwright/test";
 /**
  * ⛔ **The app leg** (`npm run test:e2e:app` at the repo root; *THE RELEASE
  * APP, END TO END*; Build 4, TASK-005): the REAL app — the release
- * `freally-ui.exe` and the `freally-indexd.exe` it starts, its WebView2 window,
+ * `freally-sourcerer.exe` and the `freally-indexd.exe` it starts, its WebView2 window,
  * its bridge — driven over the Chrome DevTools Protocol. `scripts/e2e-app.mjs`
  * builds it with the test doors (`src-tauri/src/e2e.rs`), starts a portable
  * copy with a DevTools port, and points these specs at it (`SRC_CDP`).

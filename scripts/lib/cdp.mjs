@@ -15,7 +15,7 @@
  * `Data/` there, the app binds a pipe of its own, never adopts an installed
  * indexer, registers nothing with Windows, never runs the updater, and never
  * ends another running copy. ⚠ An installed start ends every other
- * `freally-ui.exe` and `freally-indexd.exe` by name: the leg never starts the
+ * `freally-sourcerer.exe` and `freally-indexd.exe` by name: the leg never starts the
  * app without the flag.
  */
 
