@@ -121,6 +121,7 @@ test("narrowed to Audio, the columns are a song's tags, and they sort @auto-layo
     await filenameLens(page).getByRole("button", { name: sortBy("Artist") }).click();
     await expect.poll(async () => (await shown(page))[0]).toBe("srcfx-note-g.mp3");
     expect((await shown(page)).sort()).toEqual([
+      "srcfx-kick-hit.aiff",
       "srcfx-note-g.mp3",
       "srcfx-pad-loop.wav",
       "srcfx-tone-3s.wav",

@@ -41,6 +41,8 @@ export const FIXTURE = {
   song: 'srcfx-note-g.mp3',
   // A sample pack's pad (Build 6, TASK-036B): `loop:`, `root-note:`, `tempo:`.
   pad: 'srcfx-pad-loop.wav',
+  // A sampler's AIFF (2026-11-18): the hover preview plays any sound, this one decoded to a WAV.
+  kick: 'srcfx-kick-hit.aiff',
 };
 
 /** A message with one attachment, its bytes never decoded to answer. */
@@ -208,6 +210,34 @@ function samplePad() {
   return out;
 }
 
+/** A 16-bit mono AIFF of `seconds` of a decaying 60 Hz thump, big-endian, as a sampler writes one. */
+function aiff(seconds, rate) {
+  const frames = Math.round(seconds * rate);
+  const data = Buffer.alloc(8 + frames * 2); // SSND's offset and block size, then the samples
+  for (let i = 0; i < frames; i += 1) {
+    const t = i / rate;
+    data.writeInt16BE(Math.round(Math.sin(2 * Math.PI * 60 * t) * Math.exp(-3 * t) * 0.8 * 32767), 8 + i * 2);
+  }
+  // The rate as an 80-bit extended float: exponent, then the mantissa with its leading one.
+  const exp = 31 - Math.clz32(rate);
+  const rate80 = Buffer.alloc(10);
+  rate80.writeUInt16BE(16383 + exp, 0);
+  rate80.writeBigUInt64BE(BigInt(rate) << BigInt(63 - exp), 2);
+  const comm = Buffer.alloc(18);
+  comm.writeUInt16BE(1, 0); // mono
+  comm.writeUInt32BE(frames, 2);
+  comm.writeUInt16BE(16, 6);
+  rate80.copy(comm, 8);
+  const chunk = (id, body) => {
+    const head = Buffer.alloc(8);
+    head.write(id, 0, 'latin1');
+    head.writeUInt32BE(body.length, 4);
+    return Buffer.concat([head, body]);
+  };
+  const form = Buffer.concat([Buffer.from('AIFF'), chunk('COMM', comm), chunk('SSND', data)]);
+  return chunk('FORM', form);
+}
+
 function wav(seconds, rate, bits) {
   const frames = Math.round(seconds * rate);
   const bytes = bits / 8;
@@ -287,6 +317,7 @@ export function writeFixtures(dir) {
     [FIXTURE.archive]: zip({ 'one.txt': 'alpha\n', 'two.txt': 'bravo\n', 'three.txt': 'charlie\n' }),
     [FIXTURE.mail]: EML,
     [FIXTURE.pad]: samplePad(),
+    [FIXTURE.kick]: aiff(2, 44_100),
     [FIXTURE.song]: mp3({
       TPE1: 'Ada Lovelace',
       TALB: 'Analytical',

@@ -83,5 +83,20 @@ test("a file's entry rested on for a second opens a square preview beside the po
   await info.attach("hover-preview-sound", { body: await page.screenshot(), contentType: "image/png" });
   await page.keyboard.press("Shift");
   await expect(square(page)).toHaveCount(0);
+
+  // A sampler's AIFF, which the webview cannot play from its own bytes: handed over as a WAV,
+  // it plays the same way (the owner, 2026-11-18: "any sound file").
+  expect(await found(page, "srcfx-kick-hit")).toEqual(["srcfx-kick-hit.aiff"]);
+  await restOnName(page, /srcfx-kick-hit/);
+  const kick = square(page).locator("audio");
+  await expect
+    .poll(() => kick.evaluate((a: HTMLAudioElement) => !a.paused && a.currentTime > 0 && a.error === null), {
+      message: "the AIFF playing"
+    })
+    .toBe(true);
+  await expect(square(page).locator(".plot-wave-peak"), "its waveform").toBeVisible();
+  await expect(square(page).getByTestId("peek-time")).toHaveText(/^0:0\d \/ 0:02$/);
+  await page.keyboard.press("Shift");
+  await expect(square(page)).toHaveCount(0);
   await page.mouse.move(search.x + 40, search.y + search.height / 2, { steps: 2 });
 });

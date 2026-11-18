@@ -132,8 +132,22 @@ pub async fn media_bytes(
         ));
     }
 
-    let bytes = tokio::fs::read(&p).await.map_err(|e| e.to_string())?;
+    // A whole read, or a whole decode: off the async workers.
+    let bytes = tokio::task::spawn_blocking(move || playable_bytes(&p))
+        .await
+        .map_err(|e| e.to_string())??;
     Ok(tauri::ipc::Response::new(bytes))
+}
+
+/// What the webview is handed to play: the file's bytes, or, for a sound it cannot play itself
+/// (AIFF), the sound decoded as a WAV.
+fn playable_bytes(path: &std::path::Path) -> Result<Vec<u8>, String> {
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+    if freally_audio::playable::needs_wav(ext) {
+        return freally_audio::playable::decode_to_wav(path, MAX_INLINE_BYTES)
+            .map_err(|e| e.to_string());
+    }
+    std::fs::read(path).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -150,6 +164,27 @@ mod tests {
         // waiting for someone to run the tests.
         const { assert!(MAX_INLINE_BYTES >= 64 * 1024 * 1024) };
         const { assert!(MAX_INLINE_BYTES <= 512 * 1024 * 1024) };
+    }
+
+    /// The owner, 2026-11-18: the hover preview plays "any sound file". An AIFF (a sample pack's
+    /// staple) is decoded to a WAV the webview can play; a sound it plays itself goes as it is.
+    #[test]
+    fn an_aiff_is_handed_over_decoded_and_a_wav_as_it_is() {
+        let dir = tempfile::tempdir().unwrap();
+        let wav = dir.path().join("hit.wav");
+        std::fs::write(&wav, b"not even a sound").unwrap();
+        assert_eq!(
+            playable_bytes(&wav).unwrap(),
+            b"not even a sound",
+            "as it is"
+        );
+        // Not a sound either: handed as it is, the page would get its bytes; decoded, it fails.
+        let aiff = dir.path().join("hit.aiff");
+        std::fs::write(&aiff, b"FORM\0\0\0\x04AIFF").unwrap();
+        assert!(
+            playable_bytes(&aiff).is_err(),
+            "an AIFF goes through the decoder"
+        );
     }
 
     /// The page's `Waveform` (`src/lib/ipc/media.ts`) reads these names:

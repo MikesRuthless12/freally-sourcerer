@@ -49,6 +49,7 @@ pub mod cache;
 pub mod error;
 pub mod measure;
 pub mod peaks;
+pub mod playable;
 pub mod provider;
 
 pub use analyze::{AnalysisOpts, analyze_file, analyze_with_envelope, analyze_with_opts};
