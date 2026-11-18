@@ -122,6 +122,11 @@ tour('preview', 'the preview pane and Quick Look', async ({ page, director, came
   await director.hold(1100);
   camera.poster();
   await pick(page, director, 'View', 'Preview');
+  // The hover preview (2026-11-18): three seconds of rest on a name, and the square beside it.
+  await search(page, director, 'srcfx-wide-photo');
+  await director.moveTo(row(page, /srcfx-wide-photo/).locator('.cell.name'));
+  await expect(page.getByTestId('hover-peek')).toBeVisible({ timeout: 6_000 });
+  await director.hold(1600);
 });
 
 tour('drives', 'volumes and file lists', async ({ page, director, camera }) => {

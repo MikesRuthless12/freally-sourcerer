@@ -48,6 +48,23 @@ describe("where the square goes", () => {
     expect(placeBeside({ x: 300, y: 795 }, VIEW).top).toBe(800 - PEEK_MARGIN - PEEK_SIDE);
   });
 
+  // The owner, 2026-11-18: *"it needs to be like twice the size for the preview because you need to
+  // be able to read the text and actually see the image or video or gif playing in real-time"*.
+  it("twice the first square, 640 px, where the window has room", () => {
+    expect(PEEK_SIDE).toBe(640);
+    expect(placeBeside({ x: 300, y: 400 }, VIEW).side).toBe(640);
+  });
+
+  // Found 2026-11-18 in the app leg's photograph: the bar Sourcerer draws is part of the page, and
+  // the square near the top slid under it, its name hidden. The square stays below the bar.
+  it("never under the title bar the app draws", () => {
+    const at = placeBeside({ x: 300, y: 60 }, { ...VIEW, top: 32 });
+    expect(at.top).toBe(32 + PEEK_MARGIN);
+    const short = placeBeside({ x: 300, y: 60 }, { width: 1280, height: 600, top: 32 });
+    expect(short.side).toBe(600 - 32 - 2 * PEEK_MARGIN);
+    expect(short.top + short.side).toBeLessThanOrEqual(600 - PEEK_MARGIN);
+  });
+
   it("smaller in a window too small for the whole square, and still square", () => {
     const at = placeBeside({ x: 100, y: 100 }, { width: 900, height: 240 });
     expect(at.side).toBe(240 - 2 * PEEK_MARGIN);
@@ -157,12 +174,51 @@ describe("what it shows", () => {
     expect(square.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,AAAA");
   });
 
+  // ⛔ Found by the owner, 2026-11-18, watching the app leg: a picture that will not draw (the leg's
+  // header-only PNG; on a person's disk, a damaged one) showed the browser's broken picture and its
+  // name. Unseen until it has drawn, and nothing at all if it never does.
+  it("a picture is unseen until it has drawn", async () => {
+    answer = { kind: "image", data_url: "data:image/png;base64,AAAA" };
+    render(HoverPeek);
+    await openOn(photo);
+    const square = await screen.findByTestId("hover-peek");
+    expect(square.classList.contains("drawing"), "unseen while it draws").toBe(true);
+    await fireEvent.load(square.querySelector("img")!);
+    flushSync();
+    expect(square.classList.contains("drawing"), "seen once drawn").toBe(false);
+  });
+
+  it("a picture that will not draw opens nothing", async () => {
+    answer = { kind: "image", data_url: "data:image/png;base64,AAAA" };
+    render(HoverPeek);
+    await openOn(photo);
+    const square = await screen.findByTestId("hover-peek");
+    await fireEvent.error(square.querySelector("img")!);
+    flushSync();
+    expect(screen.queryByTestId("hover-peek")).toBeNull();
+  });
+
   it("the media player for audio and video, as the preview pane plays them", async () => {
     render(HoverPeek);
     await openOn({ path: "C:\\fx\\srcfx-note-g.mp3", name: "srcfx-note-g.mp3", ext: "mp3" });
     const square = await screen.findByTestId("hover-peek");
     expect(square.querySelector(".player")).not.toBeNull();
     expect(calls).not.toContain("files_preview");
+  });
+
+  // The owner, 2026-11-18: a video *"playing in real-time"* in the square. It starts at once and
+  // loops, its sound at nothing until the volume is raised: a rest on a name never blares.
+  it("a video plays at once, looping, its sound at nothing", async () => {
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:test", revokeObjectURL: () => {} }));
+    render(HoverPeek);
+    await openOn({ path: "C:\\fx\\srcfx-clip.mp4", name: "srcfx-clip.mp4", ext: "mp4" });
+    const square = await screen.findByTestId("hover-peek");
+    await vi.waitFor(() => expect(square.querySelector("video")).not.toBeNull());
+    const video = square.querySelector("video")!;
+    expect(video.autoplay, "plays at once").toBe(true);
+    expect(video.loop, "loops").toBe(true);
+    expect(video.volume, "its sound at nothing").toBe(0);
+    vi.unstubAllGlobals();
   });
 
   it("nothing at all for what can't be previewed", async () => {

@@ -14,11 +14,22 @@
 
   let payload = $state<PreviewPayload | null>(null);
   let square = $state<HTMLElement | null>(null);
+  // A picture is unseen until it has drawn, and opens nothing if it never does (found by the owner,
+  // 2026-11-18: a picture that would not decode showed the browser's broken picture and its name).
+  let drawn = $state(false);
+  let broken = $state(false);
 
   const target = $derived(hoverPeekStore.target);
   const media = $derived(target ? mediaKind(target.ext) : null);
+  // Below the title bar the app draws: it is part of the page, and above everything in it.
   const place = $derived(
-    hoverPeekStore.at ? placeBeside(hoverPeekStore.at, { width: innerWidth, height: innerHeight }) : null
+    hoverPeekStore.at
+      ? placeBeside(hoverPeekStore.at, {
+          width: innerWidth,
+          height: innerHeight,
+          top: document.querySelector('[data-testid="titlebar"]')?.getBoundingClientRect().bottom ?? 0
+        })
+      : null
   );
   const text = $derived(payload?.kind === "text" && payload.text ? payload.text : null);
   const picture = $derived(payload?.kind === "image" && payload.data_url ? payload.data_url : null);
@@ -28,6 +39,8 @@
   $effect(() => {
     const shown = target;
     payload = null;
+    drawn = false;
+    broken = false;
     if (!shown || mediaKind(shown.ext)) return;
     let cancelled = false;
     void (async () => {
@@ -65,10 +78,11 @@
   });
 </script>
 
-{#if target && place && (media || text !== null || picture !== null)}
+{#if target && place && (media || text !== null || (picture !== null && !broken))}
   <aside
     bind:this={square}
     class="peek"
+    class:drawing={picture !== null && !drawn}
     aria-label={t("hover-preview-label", { name: target.name })}
     data-testid="hover-peek"
     style="left: {place.left}px; top: {place.top}px; width: {place.side}px; height: {place.side}px;"
@@ -78,11 +92,11 @@
     <div class="name" title={target.path}>{target.name}</div>
     <div class="body">
       {#if media}
-        <MediaPlayer path={target.path} name={target.name} kind={media} />
+        <MediaPlayer path={target.path} name={target.name} kind={media} peek />
       {:else if text !== null}
         <pre class="text">{text}</pre>
       {:else if picture !== null}
-        <img src={picture} alt={target.name} />
+        <img src={picture} alt={target.name} onload={() => (drawn = true)} onerror={() => (broken = true)} />
       {/if}
     </div>
   </aside>
@@ -104,13 +118,16 @@
     backdrop-filter: var(--glass-blur);
     animation: kit-open var(--kit-t-open) var(--kit-ease);
   }
+  .peek.drawing {
+    visibility: hidden;
+  }
   .name {
     flex: none;
     padding: 6px 10px;
     background: var(--kit-chassis-2);
     border-bottom: 1px solid var(--border);
     color: var(--text-primary);
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -127,8 +144,8 @@
   .text {
     margin: 0;
     font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 1.45;
+    font-size: 14px;
+    line-height: 1.5;
     color: var(--text-primary);
     white-space: pre-wrap;
     word-break: break-word;

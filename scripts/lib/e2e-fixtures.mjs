@@ -11,7 +11,7 @@
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { crc32 } from 'node:zlib';
+import { crc32, deflateSync } from 'node:zlib';
 
 /** Every fixture, by what the specs call it: its path under the folder. */
 export const FIXTURE = {
@@ -152,14 +152,34 @@ function docx() {
   });
 }
 
-/** A PNG header: the signature, IHDR, and an IDAT (no pixels are needed). */
+/** A real PNG, `w` × `h`: a gradient from the dark ground to Freally green, drawn by any viewer
+ *  (the owner, 2026-11-18, watching the hover preview: the old header-only one, with no pixels, drew
+ *  as a broken picture). Every row the same, so it squeezes to a few kilobytes. */
 function png(w, h) {
-  const v = [];
-  const u32 = (n) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
-  v.push(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
-  v.push(...u32(13), ...Buffer.from('IHDR'), ...u32(w), ...u32(h), 8, 2, 0, 0, 0, 0, 0, 0, 0);
-  v.push(...u32(4), ...Buffer.from('IDAT'), 0, 0, 0, 0, 0, 0, 0, 0);
-  return Buffer.from(v);
+  const chunk = (type, data) => {
+    const out = Buffer.alloc(12 + data.length);
+    out.writeUInt32BE(data.length, 0);
+    out.write(type, 4, 'latin1');
+    data.copy(out, 8);
+    out.writeUInt32BE(crc32(out.subarray(4, 8 + data.length)), 8 + data.length);
+    return out;
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(w, 0);
+  header.writeUInt32BE(h, 4);
+  header[8] = 8; // 8 bits a channel
+  header[9] = 2; // RGB
+  const row = Buffer.alloc(1 + w * 3); // filter 0, then the pixels
+  for (let x = 0; x < w; x++) {
+    const f = x / Math.max(1, w - 1);
+    row.set([0x10 + f * (0x79 - 0x10), 0x14 + f * (0xd9 - 0x14), 0x10 + f * (0x20 - 0x10)].map(Math.round), 1 + x * 3);
+  }
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(Buffer.concat(Array.from({ length: h }, () => row)))),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
 }
 
 /** A PCM WAV of `seconds` of a 440 Hz tone, mono, at `rate` and `bits`. */

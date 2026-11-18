@@ -9,10 +9,12 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 ### Added
 
 - **[all platforms]** **A preview where the pointer rests.** Rest the
-  pointer on a file's name in the results for three seconds and a small
-  square opens beside it, with the file's text, its picture, or a player
-  for audio and video. It closes when the pointer moves away, or at a
-  click or a key; a file that can't be previewed opens nothing.
+  pointer on a file's name in the results for three seconds and a large
+  square opens beside it: the file's text, big enough to read; its
+  picture, a GIF playing as it does; a video, playing at once with its
+  sound down until you raise it; or a player for audio. It closes when
+  the pointer moves away, or at a click or a key; a file that can't be
+  previewed, or a picture that won't draw, opens nothing.
 - **[all platforms]** **Its own title bar, light and dark.** Sourcerer
   draws its title bar itself now, in the colours of the theme you choose,
   so it turns light with the rest of the window. Minimize, maximize and

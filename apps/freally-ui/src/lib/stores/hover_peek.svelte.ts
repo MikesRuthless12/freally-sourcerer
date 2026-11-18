@@ -11,8 +11,9 @@
 /** How long the pointer rests on a name before the square opens, ms. */
 export const HOVER_PEEK_MS = 3000;
 
-/** The square's side, CSS px, when the window has room for it. */
-export const PEEK_SIDE = 320;
+/** The square's side, CSS px, when the window has room for it: big enough to read the words and to
+ *  watch a picture, a video or a GIF play (the owner, 2026-11-18: *"twice the size"*). */
+export const PEEK_SIDE = 640;
 
 /** Between the pointer and the square, and between the square and the window's edges, CSS px. */
 export const PEEK_GAP = 16;
@@ -40,13 +41,16 @@ export interface PeekTarget {
  */
 export function placeBeside(
   pointer: Point,
-  view: { width: number; height: number },
+  // `top`: where the page below the title bar the app draws begins (found 2026-11-18: the square
+  // near the top slid under the bar, its name hidden).
+  view: { width: number; height: number; top?: number },
   side = PEEK_SIDE
 ): { side: number; left: number; top: number } {
-  const s = Math.max(0, Math.min(side, view.width - 2 * PEEK_MARGIN, view.height - 2 * PEEK_MARGIN));
+  const ceiling = (view.top ?? 0) + PEEK_MARGIN;
+  const s = Math.max(0, Math.min(side, view.width - 2 * PEEK_MARGIN, view.height - ceiling - PEEK_MARGIN));
   const right = pointer.x + PEEK_GAP;
   const left = right + s <= view.width - PEEK_MARGIN ? right : Math.max(PEEK_MARGIN, pointer.x - PEEK_GAP - s);
-  const top = Math.min(Math.max(PEEK_MARGIN, pointer.y - s / 2), view.height - PEEK_MARGIN - s);
+  const top = Math.min(Math.max(ceiling, pointer.y - s / 2), view.height - PEEK_MARGIN - s);
   return { side: s, left, top };
 }
 

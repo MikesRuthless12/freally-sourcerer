@@ -32,7 +32,13 @@ test("a file's name rested on for 3 seconds opens a square preview beside the po
   await expect(square(page)).toContainText("alpha bravo charlie");
   const box = (await square(page).boundingBox())!;
   expect(Math.abs(box.width - box.height), "square").toBeLessThanOrEqual(1);
+  // Twice the first square (the owner, 2026-11-18), as much of it as the window holds.
+  const view = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
+  expect(box.width, "640 px, or the window's most").toBeGreaterThanOrEqual(Math.min(640, view.w - 16, view.h - 16) - 1);
   expect(box.x, "to the right of the pointer").toBeGreaterThan(text.x);
+  // Below the title bar the app draws, never under it (found 2026-11-18 in this leg's photograph).
+  const bar = (await page.getByTestId("titlebar").boundingBox())!;
+  expect(box.y, "below the title bar").toBeGreaterThanOrEqual(bar.y + bar.height);
   await info.attach("hover-preview-text", { body: await page.screenshot(), contentType: "image/png" });
 
   // The pointer away from the name and the square: gone.
@@ -44,6 +50,13 @@ test("a file's name rested on for 3 seconds opens a square preview beside the po
   expect(await found(page, "srcfx-wide-photo")).toEqual(["srcfx-wide-photo.png"]);
   await restOnName(page, /srcfx-wide-photo/);
   await expect(square(page).locator("img")).toBeVisible();
+  // Drawn, not the browser's broken picture (found by the owner, 2026-11-18).
+  expect(
+    await square(page)
+      .locator("img")
+      .evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+    "the picture drew"
+  ).toBe(true);
   await info.attach("hover-preview-picture", { body: await page.screenshot(), contentType: "image/png" });
 
   // A key closes it at once.
