@@ -37,28 +37,36 @@ test("the indexer, ended, is started again by the app and answers @indexer-resta
   // ⚠ The app starts its indexer again within a fraction of a second, so the statistics may
   // answer instead: ended again, up to three times.
   const count = page.getByTestId("result-count");
-  let failed = false;
-  for (let attempt = 0; attempt < 3 && !failed; attempt++) {
-    const pid = indexerOf(appProcessId());
-    if (pid > 0) spawnSync("taskkill", ["/PID", String(pid), "/F"], { stdio: "ignore", windowsHide: true });
-    await count.click();
-    failed = await page
-      .locator("p.error")
-      .filter({ hasText: /transport closed|connection/i })
-      .waitFor({ timeout: 3_000 })
-      .then(() => true, () => false);
-    await count.click();
-    if (!failed) await expect.poll(() => indexerOf(appProcessId()), { timeout: 30_000 }).toBeGreaterThan(0);
-  }
-  expect(failed, "the statistics failed while the indexer was gone").toBe(true);
-  await expect(page.getByRole("button", { name: /report/i })).toHaveCount(0);
+  await test.step("the statistics fail while the indexer is gone", async () => {
+    let failed = false;
+    for (let attempt = 0; attempt < 3 && !failed; attempt++) {
+      const pid = indexerOf(appProcessId());
+      if (pid > 0) spawnSync("taskkill", ["/PID", String(pid), "/F"], { stdio: "ignore", windowsHide: true });
+      await count.click();
+      failed = await page
+        .locator("p.error")
+        .filter({ hasText: /transport closed|connection/i })
+        .waitFor({ timeout: 3_000 })
+        .then(() => true, () => false);
+      await count.click();
+      if (!failed) await expect.poll(() => indexerOf(appProcessId()), { timeout: 30_000 }).toBeGreaterThan(0);
+    }
+    expect(failed, "the statistics failed while the indexer was gone").toBe(true);
+    await expect(page.getByRole("button", { name: /report/i })).toHaveCount(0);
+  });
 
   // Started again, a new process, and answering: no restart of the app, no rescan asked.
-  await expect.poll(() => indexerOf(appProcessId()), { timeout: 30_000 }).not.toBe(before);
-  await expect
-    .poll(() => found(page, "srcfx-notes").catch(() => [] as string[]), { timeout: 30_000 })
-    .toEqual(["srcfx-notes-alpha.txt"]);
+  await test.step("a new indexer", async () => {
+    await expect.poll(() => indexerOf(appProcessId()), { timeout: 30_000 }).not.toBe(before);
+  });
+  await test.step("search answers again", async () => {
+    await expect
+      .poll(() => found(page, "srcfx-notes").catch(() => [] as string[]), { timeout: 30_000 })
+      .toEqual(["srcfx-notes-alpha.txt"]);
+  });
   // …and told the saved settings again (the indexer keeps none across its own start): the
   // property lens still answers as Options says.
-  expect(await found(page, "srcfx width:>1500")).toEqual(["srcfx-wide-photo.png"]);
+  await test.step("the saved settings told again", async () => {
+    expect(await found(page, "srcfx width:>1500")).toEqual(["srcfx-wide-photo.png"]);
+  });
 });
