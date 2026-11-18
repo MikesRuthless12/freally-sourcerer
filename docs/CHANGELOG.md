@@ -8,6 +8,12 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 
+- **[all platforms]** **Its own title bar, light and dark.** Sourcerer
+  draws its title bar itself now, in the colours of the theme you choose,
+  so it turns light with the rest of the window. Minimize, maximize and
+  close are where they always were, and you move the window by its bar as
+  before; double-click it to fill the screen. The Freally pointer, the ring
+  and its dot, now shows up there too.
 - **[Windows, Linux]** **Sourcerer opens with its own intro.** Its magnifying
   glass lifts off the icon and searches a field of samples, finding one on
   every beat of its own trap phrase, and lands home on the last chord: under

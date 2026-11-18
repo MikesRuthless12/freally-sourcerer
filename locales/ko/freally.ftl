@@ -1141,3 +1141,9 @@ eula-thanks = 읽어 주셔서 감사합니다.
 eula-agree = 동의함
 eula-decline = 거부 후 종료
 eula-error = 동의를 저장할 수 없습니다: { $error }
+
+## The title bar the app draws (the owner, 2026-11-17: the ring on it, and its colour with light and dark)
+titlebar-minimize = 최소화
+titlebar-maximize = 최대화
+titlebar-restore = 이전 크기로 복원
+titlebar-close = 닫기

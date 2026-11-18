@@ -1141,3 +1141,9 @@ eula-thanks = Okuduğunuz için teşekkürler.
 eula-agree = Kabul Ediyorum
 eula-decline = Reddet ve Çık
 eula-error = Kabul kaydedilemedi: { $error }
+
+## The title bar the app draws (the owner, 2026-11-17: the ring on it, and its colour with light and dark)
+titlebar-minimize = Simge durumuna küçült
+titlebar-maximize = Ekranı kapla
+titlebar-restore = Önceki boyut
+titlebar-close = Kapat

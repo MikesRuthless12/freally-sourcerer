@@ -25,6 +25,12 @@
   --text-secondary: var(--color-text-2);
   --border: var(--color-border);
 
+  /* The title bar the app draws (`TitleBar.svelte`; the owner, 2026-11-17), as tall as Oscillate's;
+     its ✕ under the pointer is the desktop's red, white on it, in both themes. */
+  --titlebar-height: 32px;
+  --color-window-close: #c42b1c;
+  --color-window-close-ink: #ffffff;
+
   /* The orange, cyan and violet accents give way to Freally green: green as a word, a line, a
      ring, or a fill under the ground's own ink (`--bg-canvas`), which reads on it in both. */
   --accent-cyan: var(--color-primary-ink);

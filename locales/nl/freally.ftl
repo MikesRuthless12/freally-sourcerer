@@ -1141,3 +1141,9 @@ eula-thanks = Bedankt voor het lezen.
 eula-agree = Ik ga akkoord
 eula-decline = Weigeren & afsluiten
 eula-error = Kon acceptatie niet opslaan: { $error }
+
+## The title bar the app draws (the owner, 2026-11-17: the ring on it, and its colour with light and dark)
+titlebar-minimize = Minimaliseren
+titlebar-maximize = Maximaliseren
+titlebar-restore = Vorig formaat
+titlebar-close = Sluiten

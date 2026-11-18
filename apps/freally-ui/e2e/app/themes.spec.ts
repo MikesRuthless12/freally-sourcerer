@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { Locator, Page, TestInfo } from "@playwright/test";
 
-import { expect, openOptions, pick, test } from "./window";
+import { expect, openOptions, pick, test, themeTo } from "./window";
 
 /**
  * ⛔ Every screen in the dark theme, the light, and right to left (Build 5.9, TASK-030; the Freally
@@ -17,13 +17,6 @@ import { expect, openOptions, pick, test } from "./window";
 const AR_LOCALE_ROW = /^settings-node-locale = (.+)$/m.exec(readFileSync("../../locales/ar/freally.ftl", "utf8"))![1]!.trim();
 
 const html = (page: Page) => page.locator("html");
-
-/** The status bar's pip pressed until the window shows `want`. */
-async function themeTo(page: Page, want: "dark" | "light"): Promise<void> {
-  const pip = page.locator(".theme-pip");
-  for (let i = 0; i < 3 && (await html(page).getAttribute("data-theme")) !== want; i += 1) await pip.click();
-  await expect(html(page)).toHaveAttribute("data-theme", want);
-}
 
 async function shot(page: Page, info: TestInfo, name: string): Promise<void> {
   await info.attach(name, { body: await page.screenshot(), contentType: "image/png" });

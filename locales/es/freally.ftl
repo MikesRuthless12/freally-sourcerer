@@ -1141,3 +1141,9 @@ eula-thanks = Gracias por leer.
 eula-agree = Acepto
 eula-decline = Rechazar y salir
 eula-error = No se pudo registrar la aceptación: { $error }
+
+## The title bar the app draws (the owner, 2026-11-17: the ring on it, and its colour with light and dark)
+titlebar-minimize = Minimizar
+titlebar-maximize = Maximizar
+titlebar-restore = Restaurar
+titlebar-close = Cerrar

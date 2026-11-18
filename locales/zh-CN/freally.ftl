@@ -1141,3 +1141,9 @@ eula-thanks = 感谢阅读。
 eula-agree = 我同意
 eula-decline = 拒绝并退出
 eula-error = 无法保存接受记录：{ $error }
+
+## The title bar the app draws (the owner, 2026-11-17: the ring on it, and its colour with light and dark)
+titlebar-minimize = 最小化
+titlebar-maximize = 最大化
+titlebar-restore = 向下还原
+titlebar-close = 关闭

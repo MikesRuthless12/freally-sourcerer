@@ -217,6 +217,14 @@ const allowedIn = (testInfo: TestInfo): RegExp[] =>
     return kept ? [new RegExp(kept[1]!, kept[2])] : [];
   });
 
+/** The status bar's pip pressed until the window shows `want`, the person's own way. */
+export async function themeTo(page: Page, want: "dark" | "light"): Promise<void> {
+  const html = page.locator("html");
+  const pip = page.locator(".theme-pip");
+  for (let i = 0; i < 3 && (await html.getAttribute("data-theme")) !== want; i += 1) await pip.click();
+  await expect(html).toHaveAttribute("data-theme", want);
+}
+
 /** A command of the app's, called as the page calls it: the real bridge. */
 export async function invoke<T>(page: Page, cmd: string, args?: Record<string, unknown>): Promise<T> {
   return page.evaluate(

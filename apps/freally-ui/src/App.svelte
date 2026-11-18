@@ -133,7 +133,8 @@
     display: flex;
     flex-direction: column;
     width: 100%;
-    height: 100vh;
+    /* the window below the title bar the app draws (`Root.svelte`) */
+    height: 100%;
     background: var(--bg-canvas);
     color: var(--text-primary);
   }

@@ -1141,3 +1141,9 @@ eula-thanks = Terima kasih telah membaca.
 eula-agree = Saya Setuju
 eula-decline = Tolak & Keluar
 eula-error = Tidak dapat menyimpan persetujuan: { $error }
+
+## The title bar the app draws (the owner, 2026-11-17: the ring on it, and its colour with light and dark)
+titlebar-minimize = Minimalkan
+titlebar-maximize = Maksimalkan
+titlebar-restore = Pulihkan
+titlebar-close = Tutup

@@ -1141,3 +1141,9 @@ eula-thanks = Cảm ơn bạn đã đọc.
 eula-agree = Tôi đồng ý
 eula-decline = Từ chối & Thoát
 eula-error = Không thể lưu chấp nhận: { $error }
+
+## The title bar the app draws (the owner, 2026-11-17: the ring on it, and its colour with light and dark)
+titlebar-minimize = Thu nhỏ
+titlebar-maximize = Phóng to
+titlebar-restore = Khôi phục
+titlebar-close = Đóng

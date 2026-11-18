@@ -44,6 +44,10 @@ const KIT_CLASSES = ["freally-textbutton", "freally-link"];
 /** Rows, never controls to a person (MASTER: menu items, tree rows, column grips keep their rows). */
 const ROWS: Record<string, { classes: string[]; why: string }> = {
   "menu/MenuBar.svelte": { classes: ["root-btn", "submenu-trigger", "item"], why: "the menu bar's menus and their items" },
+  "titlebar/TitleBar.svelte": {
+    classes: ["control", "control close"],
+    why: "− □ ✕, the window's own controls, drawn as the system's are (Oscillate's WindowControls)"
+  },
   "results/ResultContextMenu.svelte": { classes: ["-"], why: "the result menu's items" },
   "bookmarks/BookmarksDropdown.svelte": { classes: ["bm-trigger", "bm-item"], why: "the Bookmarks menu and its items" },
   "results/ColumnHeaderRow.svelte": { classes: ["item"], why: "the column menu's items" },
