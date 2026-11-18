@@ -1153,3 +1153,6 @@ titlebar-minimize = Minimize
 titlebar-maximize = Maximize
 titlebar-restore = Restore Down
 titlebar-close = Close
+
+## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
+hover-preview-label = Preview of { $name }

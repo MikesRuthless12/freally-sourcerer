@@ -43,6 +43,7 @@
   "docs.portable.mac": "On macOS, the <code>Data</code> folder is made beside the app, not inside it, because writing inside an app breaks its signature.",
   "docs.portable.p1": "To run Sourcerer from a USB stick, put an empty file named <code>portable.flag</code> beside the app, or start it with <code>--portable</code>. The index, settings, bookmarks and logs then live in a <code>Data</code> folder beside the app, and nothing is registered with the computer: no background service, no link handler and no updater. Update a portable copy by replacing its folder.",
   "docs.portable.title": "Portable mode",
+  "docs.preview.hover": "Rest the pointer on a file's name for three seconds and a small square preview opens beside it: the text, the picture, or a player for audio and video. It closes when the pointer moves away, or at a click or a key.",
   "docs.preview.mac": "On macOS, Quick Look also offers to open a file in the system's own Quick Look, for formats the system can show and Sourcerer cannot.",
   "docs.preview.pane": "<strong>View → Preview</strong> (<kbd>Alt+P</kbd>) shows the selected file beside the results: pictures, text and code, and documents.",
   "docs.preview.play": "Audio and video play in the pane, with play and pause, seeking, looping and volume. Audio draws a waveform you can click, with its codec, sample rate, channels and loudness beneath it.",

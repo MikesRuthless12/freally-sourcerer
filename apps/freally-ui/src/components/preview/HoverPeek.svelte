@@ -1,0 +1,144 @@
+<script lang="ts">
+  // ⛔ THE HOVER PREVIEW (the owner, 2026-11-17): the square beside the pointer once it has rested
+  // on a result's name for three seconds (`hover_peek.svelte.ts` says when, and where).
+  //
+  // Not a third preview: it asks `files.preview`, as the preview pane and Quick Look do, so a
+  // format that shows in one shows here; audio and video get the pane's own player. What can't be
+  // previewed opens nothing at all: no square that only says so.
+  import { hoverPeekStore, placeBeside } from "../../lib/stores/hover_peek.svelte";
+  import * as files from "../../lib/ipc/files";
+  import { mediaKind } from "../../lib/ipc/media";
+  import { t } from "../../lib/i18n/t";
+  import type { PreviewPayload } from "../../lib/ipc/types";
+  import MediaPlayer from "./MediaPlayer.svelte";
+
+  let payload = $state<PreviewPayload | null>(null);
+  let square = $state<HTMLElement | null>(null);
+
+  const target = $derived(hoverPeekStore.target);
+  const media = $derived(target ? mediaKind(target.ext) : null);
+  const place = $derived(
+    hoverPeekStore.at ? placeBeside(hoverPeekStore.at, { width: innerWidth, height: innerHeight }) : null
+  );
+  const text = $derived(payload?.kind === "text" && payload.text ? payload.text : null);
+  const picture = $derived(payload?.kind === "image" && payload.data_url ? payload.data_url : null);
+
+  // The file's preview, asked once it opens. The trust the pane takes from a click, taken here from
+  // three seconds of rest on the name: the person chose this row.
+  $effect(() => {
+    const shown = target;
+    payload = null;
+    if (!shown || mediaKind(shown.ext)) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        await files.whitelistUserChosen(shown.path).catch(() => {});
+        const answer = await files.preview(shown.path);
+        if (!cancelled) payload = answer;
+      } catch {
+        // nothing to show, and the square stays closed
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  // A press or the wheel anywhere but the square, any key, or the window losing focus: closed now,
+  // and a wait still running stopped too. A click on a name is not a rest: the square never pops
+  // up three seconds after someone clicked a row and kept the mouse still.
+  $effect(() => {
+    const outside = (e: Event) => {
+      if (!(square && e.target instanceof Node && square.contains(e.target))) hoverPeekStore.close();
+    };
+    const close = () => hoverPeekStore.close();
+    addEventListener("pointerdown", outside, true);
+    addEventListener("wheel", outside, { capture: true, passive: true });
+    addEventListener("keydown", close, true);
+    addEventListener("blur", close);
+    return () => {
+      removeEventListener("pointerdown", outside, true);
+      removeEventListener("wheel", outside, { capture: true });
+      removeEventListener("keydown", close, true);
+      removeEventListener("blur", close);
+    };
+  });
+</script>
+
+{#if target && place && (media || text !== null || picture !== null)}
+  <aside
+    bind:this={square}
+    class="peek"
+    aria-label={t("hover-preview-label", { name: target.name })}
+    data-testid="hover-peek"
+    style="left: {place.left}px; top: {place.top}px; width: {place.side}px; height: {place.side}px;"
+    onpointerenter={() => hoverPeekStore.keep()}
+    onpointerleave={() => hoverPeekStore.leave()}
+  >
+    <div class="name" title={target.path}>{target.name}</div>
+    <div class="body">
+      {#if media}
+        <MediaPlayer path={target.path} name={target.name} kind={media} />
+      {:else if text !== null}
+        <pre class="text">{text}</pre>
+      {:else if picture !== null}
+        <img src={picture} alt={target.name} />
+      {/if}
+    </div>
+  </aside>
+{/if}
+
+<style>
+  /* Quick Look's glass, at a peek's size; above the results, below every dialog. */
+  .peek {
+    position: fixed;
+    z-index: 55;
+    display: flex;
+    flex-direction: column;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--kit-r-lg);
+    box-shadow: var(--kit-raise);
+    overflow: hidden;
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    animation: kit-open var(--kit-t-open) var(--kit-ease);
+  }
+  .name {
+    flex: none;
+    padding: 6px 10px;
+    background: var(--kit-chassis-2);
+    border-bottom: 1px solid var(--border);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .body {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+  }
+  .text {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--text-primary);
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow: hidden;
+  }
+  img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    margin: auto;
+    display: block;
+  }
+</style>

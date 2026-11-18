@@ -1147,3 +1147,6 @@ titlebar-minimize = 최소화
 titlebar-maximize = 최대화
 titlebar-restore = 이전 크기로 복원
 titlebar-close = 닫기
+
+## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
+hover-preview-label = { $name } 미리보기

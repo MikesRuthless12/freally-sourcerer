@@ -10,6 +10,7 @@
   import * as files from "../../lib/ipc/files";
   import { formatBytes, formatClock, formatDateMs } from "../../lib/util/format";
   import { queryStore } from "../../lib/stores/query.svelte";
+  import { hoverPeekStore } from "../../lib/stores/hover_peek.svelte";
   import { matchSegments, termsFromTokens } from "../../lib/util/match_marks";
   import { t } from "../../lib/i18n/t";
 
@@ -129,6 +130,22 @@
     contextMenuStore.openAt(ev, hit);
   }
 
+  // The hover preview (the owner, 2026-11-17): the pointer resting on the name, and only the name,
+  // opens a square beside it after three seconds. A folder, or a file on a drive that is not
+  // plugged in, has nothing to read.
+  // ⚠ Heard on the row (an option), not on the name's own span, which has no role to carry them.
+  const peekable = $derived(!isDir && !hit.volume_offline);
+  const nameCellOf = (node: EventTarget | null) =>
+    node instanceof Element ? node.closest(".cell.name") : null;
+  function onPointerOnName(ev: PointerEvent) {
+    if (!peekable || !nameCellOf(ev.target)) return;
+    hoverPeekStore.rest({ path: hit.path, name: hit.name, ext: hit.ext ?? "" }, ev.clientX, ev.clientY);
+  }
+  function onPointerOut(ev: PointerEvent) {
+    const name = nameCellOf(ev.target);
+    if (peekable && name && !name.contains(ev.relatedTarget as Node | null)) hoverPeekStore.leave();
+  }
+
   async function onKey(ev: KeyboardEvent) {
     if (ev.key === "Enter") {
       if (ev.metaKey || ev.ctrlKey) await files.reveal(hit.path);
@@ -154,6 +171,9 @@
   ondblclick={onDoubleClick}
   oncontextmenu={onContextMenu}
   onkeydown={onKey}
+  onpointerover={onPointerOnName}
+  onpointermove={onPointerOnName}
+  onpointerout={onPointerOut}
 >
   {#each cols as col (col.id)}
     <span class="cell {col.id}" style="width: {col.width_px}px;">

@@ -1147,3 +1147,6 @@ titlebar-minimize = Thu nhỏ
 titlebar-maximize = Phóng to
 titlebar-restore = Khôi phục
 titlebar-close = Đóng
+
+## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
+hover-preview-label = Xem trước { $name }

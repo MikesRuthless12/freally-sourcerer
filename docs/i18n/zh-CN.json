@@ -242,6 +242,7 @@
   "docs.preview.pane": "<strong>视图 → 预览</strong>（<kbd>Alt+P</kbd>）会在结果旁显示所选文件：图片、文本和代码，以及文档。",
   "docs.preview.play": "音频和视频在窗格中播放，支持播放和暂停、跳转、循环和音量。音频会绘制一条可点击的波形，下方显示其编解码器、采样率、声道和响度。",
   "docs.preview.quickLook": "<kbd>Space</kbd> 打开快速查看，即覆盖在窗口上的大预览。打开时方向键仍可继续在结果间移动，按 <kbd>Space</kbd> 或 <kbd>Esc</kbd> 关闭。",
+  "docs.preview.hover": "将指针在文件名上停留三秒，旁边就会打开一个小的方形预览：文本、图片，或音频和视频的播放器。指针移开，或者点击、按键时，它就会关闭。",
   "docs.preview.mac": "在 macOS 上，快速查看还会提供用系统自带的快速查看打开文件的选项，适用于系统能显示而 Sourcerer 不能显示的格式。",
   "docs.drives.unplugged": "拔出驱动器后，其上已建立索引的一切仍可搜索。它的结果带有一个显示驱动器名称的标记，因此也能回答某个文件在哪个驱动器上；<code>volume:</code> 可按名称搜索单个驱动器。驱动器重新连接时即使换了盘符或挂载点，仍能被识别。",
   "docs.drives.lists": "<strong>文件 → 导出结果…</strong>（<kbd>Ctrl+S</kbd>）可将结果保存为 Everything 的 <code>.efu</code> 文件列表、CSV、纯文本、由其中音频文件组成的 M3U 播放列表，或供脚本使用的 NDJSON。<strong>文件 → 打开文件列表…</strong>（<kbd>Ctrl+O</kbd>）会在某个列表（包括 Everything 的列表）中搜索，而不是在索引中搜索，直到你选择<strong>关闭文件列表</strong>。",

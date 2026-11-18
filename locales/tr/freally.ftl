@@ -1147,3 +1147,6 @@ titlebar-minimize = Simge durumuna küçült
 titlebar-maximize = Ekranı kapla
 titlebar-restore = Önceki boyut
 titlebar-close = Kapat
+
+## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
+hover-preview-label = { $name } önizlemesi

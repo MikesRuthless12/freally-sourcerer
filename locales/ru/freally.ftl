@@ -1147,3 +1147,6 @@ titlebar-minimize = Свернуть
 titlebar-maximize = Развернуть
 titlebar-restore = Свернуть в окно
 titlebar-close = Закрыть
+
+## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
+hover-preview-label = Предпросмотр: { $name }

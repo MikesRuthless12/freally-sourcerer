@@ -1147,3 +1147,6 @@ titlebar-minimize = 最小化
 titlebar-maximize = 最大化
 titlebar-restore = 向下还原
 titlebar-close = 关闭
+
+## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
+hover-preview-label = { $name } 的预览

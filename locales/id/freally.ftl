@@ -1147,3 +1147,6 @@ titlebar-minimize = Minimalkan
 titlebar-maximize = Maksimalkan
 titlebar-restore = Pulihkan
 titlebar-close = Tutup
+
+## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
+hover-preview-label = Pratinjau { $name }

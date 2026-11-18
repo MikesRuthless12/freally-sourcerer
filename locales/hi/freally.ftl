@@ -1147,3 +1147,6 @@ titlebar-minimize = छोटा करें
 titlebar-maximize = बड़ा करें
 titlebar-restore = पुनर्स्थापित करें
 titlebar-close = बंद करें
+
+## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
+hover-preview-label = { $name } का पूर्वावलोकन
