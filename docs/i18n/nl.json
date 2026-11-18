@@ -242,7 +242,7 @@
   "docs.preview.pane": "<strong>Beeld → Voorbeeld</strong> (<kbd>Alt+P</kbd>) toont het geselecteerde bestand naast de resultaten: afbeeldingen, tekst en code, en documenten.",
   "docs.preview.play": "Audio en video spelen af in het paneel, met afspelen en pauzeren, zoeken, herhalen en volume. Bij audio verschijnt een golfvorm waarop je kunt klikken, met de codec, samplefrequentie, kanalen en luidheid eronder.",
   "docs.preview.quickLook": "<kbd>Space</kbd> opent Snelle weergave, een groot voorbeeld boven het venster. De pijltjestoetsen blijven door de resultaten lopen terwijl het open is, en <kbd>Space</kbd> of <kbd>Esc</kbd> sluit het.",
-  "docs.preview.hover": "Laat de aanwijzer drie seconden op de naam van een bestand rusten en ernaast opent een groot vierkant voorbeeld: de tekst, groot genoeg om te lezen; de afbeelding, met een GIF die gewoon afspeelt; een video, die meteen speelt met het geluid zacht tot je het harder zet; of een speler voor audio. Het sluit wanneer de aanwijzer weggaat, of bij een klik of een toets.",
+  "docs.preview.hover": "Laat de aanwijzer een seconde op de vermelding van een bestand rusten en ernaast opent een groot vierkant voorbeeld: de tekst, groot genoeg om te lezen; de afbeelding, met een GIF die afspeelt; een geluid of een video, vanaf het begin afgespeeld met geluid, met de golfvorm en de tijd van het totaal, zonder iets om op te drukken. Het sluit wanneer de aanwijzer weggaat, of bij een klik of een toets. Opties › Weergave stelt de wachttijd in, van een kwart seconde tot anderhalve seconde, zet het geluid uit of zet het voorbeeld uit.",
   "docs.preview.mac": "Op macOS biedt Snelle weergave ook aan om een bestand te openen in de Snelle weergave van macOS zelf, voor formaten die het systeem wel kan tonen en Sourcerer niet.",
   "docs.drives.unplugged": "Als je een schijf loskoppelt, blijft alles wat erop geïndexeerd is doorzoekbaar. De resultaten krijgen een badge met de naam van de schijf, zodat ze ook beantwoorden op welke schijf een bestand staat, en <code>volume:</code> doorzoekt één schijf op naam. Een schijf die terugkomt met een andere letter of een ander koppelpunt, wordt nog steeds herkend.",
   "docs.drives.lists": "<strong>Bestand → Resultaten exporteren…</strong> (<kbd>Ctrl+S</kbd>) slaat de resultaten op als bestandslijst <code>.efu</code> van Everything, als CSV, platte tekst, een M3U-afspeellijst van de audiobestanden, of NDJSON voor een script. <strong>Bestand → Bestandslijst openen…</strong> (<kbd>Ctrl+O</kbd>) zoekt in een lijst, ook die van Everything, in plaats van in de index, tot je <strong>Bestandslijst sluiten</strong> kiest.",
@@ -277,5 +277,18 @@
   "site.tagline": "Eén zoekopdracht. Elke bron. Elk besturingssysteem.",
   "hero.headline": "<span class=\"hl-muted\">Eén zoekopdracht.</span> <span class=\"hl-bright\">Elke bron. Elk besturingssysteem.</span>",
   "featuresPage.compare.summaryTitle": "Kort gezegd",
-  "featuresPage.compare.theyWinTitle": "Waar zij winnen"
+  "featuresPage.compare.theyWinTitle": "Waar zij winnen",
+  "docs.start.demo": "Typ een paar letters en de resultaten staan er al, per lens gegroepeerd, voordat je klaar bent met typen.",
+  "docs.search.demo": "Een naam, dan een jokerteken, en F5 om opnieuw te zoeken.",
+  "docs.lenses.demo": "Elke lens antwoordt in een eigen sectie, met hoe lang het duurde.",
+  "docs.syntax.demo": "Een modifier verkleint de lijst, en de bouwer voor reguliere expressies test een patroon op de namen op het scherm.",
+  "docs.filters.demo": "Een snelfilter beperkt de resultaten tot één soort bestand, en een tweede klik heft het op.",
+  "docs.bookmarks.demo": "Bladwijzers ordenen bewaart de zoekopdrachten die je hebt opgeslagen.",
+  "docs.results.demo": "Klik met rechts op een resultaat voor alles wat je ermee kunt doen.",
+  "docs.rename.demo": "Hernoemen toont elke oude en nieuwe naam voordat er iets aan de schijf verandert.",
+  "docs.preview.demo": "Het voorbeeldvenster toont het gekozen bestand; laat de aanwijzer een seconde op de vermelding van een bestand rusten en ernaast opent het grote vierkant.",
+  "docs.drives.demo": "Opties › Volumes toont elke schijf die Sourcerer kent, aangesloten of niet.",
+  "docs.health.demo": "Indexstatus toont per bewaakte plek of wijzigingen live binnenkomen en hoe ver de index achterloopt.",
+  "docs.settings.demo": "Opties opent met een boom van panelen, met OK, Annuleren en Toepassen onderaan.",
+  "docs.language.demo": "Kies een taal en het hele venster schakelt meteen om; Annuleren zet het terug."
 }

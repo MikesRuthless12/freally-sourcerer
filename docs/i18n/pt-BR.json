@@ -242,7 +242,7 @@
   "docs.preview.pane": "<strong>Exibir → Prévia</strong> (<kbd>Alt+P</kbd>) mostra o arquivo selecionado ao lado dos resultados: imagens, texto e código, e documentos.",
   "docs.preview.play": "Áudio e vídeo tocam no painel, com reproduzir e pausar, busca, repetição e volume. O áudio desenha uma forma de onda clicável, com codec, taxa de amostragem, canais e loudness logo abaixo.",
   "docs.preview.quickLook": "<kbd>Space</kbd> abre a Visualização rápida, uma prévia grande sobre a janela. As setas continuam navegando pelos resultados enquanto ela está aberta, e <kbd>Space</kbd> ou <kbd>Esc</kbd> a fecham.",
-  "docs.preview.hover": "Deixe o ponteiro três segundos sobre o nome de um arquivo e uma grande prévia quadrada abre ao lado: o texto, grande o bastante para ler; a imagem, com um GIF se mexendo; um vídeo, que toca na hora com o som baixo até você aumentar; ou um player para áudio. Ela fecha quando o ponteiro se afasta, ou com um clique ou uma tecla.",
+  "docs.preview.hover": "Deixe o ponteiro um segundo sobre a entrada de um arquivo e uma grande prévia quadrada abre ao lado: o texto, grande o bastante para ler; a imagem, com um GIF se mexendo; um som ou um vídeo, tocando desde o início com o som, sua forma de onda e o tempo sobre o total, sem nada para apertar. Ela fecha quando o ponteiro se afasta, ou com um clique ou uma tecla. Opções › Exibir ajusta a espera, de um quarto de segundo a um segundo e meio, desliga o som ou desliga a prévia.",
   "docs.preview.mac": "No macOS, a Visualização rápida também oferece abrir o arquivo na Visualização rápida do próprio sistema, para formatos que o sistema consegue mostrar e o Sourcerer não.",
   "docs.drives.unplugged": "Quando você desconecta uma unidade, tudo o que foi indexado nela continua pesquisável. Os resultados dela trazem um selo com o nome da unidade, então também respondem em qual unidade um arquivo está, e <code>volume:</code> pesquisa uma unidade pelo nome. Uma unidade que volta com outra letra ou outro ponto de montagem continua sendo reconhecida.",
   "docs.drives.lists": "<strong>Arquivo → Exportar resultados…</strong> (<kbd>Ctrl+S</kbd>) salva os resultados como lista de arquivos <code>.efu</code> do Everything, CSV, texto simples, uma playlist M3U dos arquivos de áudio ou NDJSON para um script. <strong>Arquivo → Abrir lista de arquivos…</strong> (<kbd>Ctrl+O</kbd>) pesquisa dentro de uma lista, inclusive as do Everything, em vez do índice, até você escolher <strong>Fechar lista de arquivos</strong>.",
@@ -277,5 +277,18 @@
   "site.tagline": "Uma busca. Todas as fontes. Todos os sistemas.",
   "hero.headline": "<span class=\"hl-muted\">Uma busca.</span> <span class=\"hl-bright\">Todas as fontes. Todos os sistemas.</span>",
   "featuresPage.compare.summaryTitle": "Em resumo",
-  "featuresPage.compare.theyWinTitle": "Onde eles ganham"
+  "featuresPage.compare.theyWinTitle": "Onde eles ganham",
+  "docs.start.demo": "Digite algumas letras e os resultados já estão lá, agrupados por lente, antes de você terminar de digitar.",
+  "docs.search.demo": "Um nome, depois um curinga, e F5 para buscar de novo.",
+  "docs.lenses.demo": "Cada lente responde na própria seção, com o tempo que levou.",
+  "docs.syntax.demo": "Um modificador restringe a lista, e o construtor de expressões regulares testa um padrão nos nomes da tela.",
+  "docs.filters.demo": "Um filtro rápido restringe os resultados a um tipo de arquivo, e um segundo clique o tira.",
+  "docs.bookmarks.demo": "Organizar favoritos guarda as buscas que você salvou.",
+  "docs.results.demo": "Clique com o botão direito num resultado para tudo o que dá para fazer com ele.",
+  "docs.rename.demo": "Renomear mostra cada nome antigo e novo antes de qualquer coisa tocar o disco.",
+  "docs.preview.demo": "O painel de prévia mostra o arquivo escolhido; deixe o ponteiro um segundo sobre a entrada de um arquivo e o quadrado grande abre ao lado.",
+  "docs.drives.demo": "Opções › Volumes lista cada unidade que o Sourcerer conhece, conectada ou não.",
+  "docs.health.demo": "Saúde do índice mostra, para cada local observado, se as mudanças chegam ao vivo e quanto o índice está atrasado.",
+  "docs.settings.demo": "Opções abre numa árvore de painéis, com OK, Cancelar e Aplicar no rodapé.",
+  "docs.language.demo": "Escolha um idioma e a janela inteira muda na hora; Cancelar volta ao que era."
 }

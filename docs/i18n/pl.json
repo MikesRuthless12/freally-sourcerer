@@ -242,7 +242,7 @@
   "docs.preview.pane": "<strong>Widok → Podgląd</strong> (<kbd>Alt+P</kbd>) pokazuje zaznaczony plik obok wyników: obrazy, tekst i kod oraz dokumenty.",
   "docs.preview.play": "Audio i wideo odtwarzają się w panelu, z odtwarzaniem i pauzą, przewijaniem, zapętleniem i głośnością. Dla audio rysowany jest przebieg fali, który można klikać, a pod nim kodek, częstotliwość próbkowania, kanały i głośność.",
   "docs.preview.quickLook": "<kbd>Space</kbd> otwiera Szybki podgląd — duży podgląd nad oknem. Strzałki nadal przesuwają po wynikach, gdy jest otwarty, a <kbd>Space</kbd> lub <kbd>Esc</kbd> go zamyka.",
-  "docs.preview.hover": "Zatrzymaj wskaźnik na nazwie pliku przez trzy sekundy, a obok otworzy się duży kwadratowy podgląd: tekst, na tyle duży, że da się go czytać; obraz, z animowanym GIF-em; wideo, które od razu się odtwarza, wyciszone, dopóki nie podgłośnisz; albo odtwarzacz audio. Zamyka się, gdy wskaźnik się odsunie, albo po kliknięciu lub naciśnięciu klawisza.",
+  "docs.preview.hover": "Zatrzymaj wskaźnik na pozycji pliku przez sekundę, a obok otworzy się duży kwadratowy podgląd: tekst, na tyle duży, że da się go czytać; obraz, z animowanym GIF-em; dźwięk lub wideo, odtwarzane od początku z dźwiękiem, z falą dźwiękową i czasem z całości, bez niczego do naciśnięcia. Zamyka się, gdy wskaźnik się odsunie, albo po kliknięciu lub naciśnięciu klawisza. Opcje › Widok ustawiają czas oczekiwania, od ćwierć sekundy do półtorej sekundy, wyłączają dźwięk albo cały podgląd.",
   "docs.preview.mac": "W macOS Szybki podgląd oferuje też otwarcie pliku w systemowym Szybkim podglądzie macOS, dla formatów, które system potrafi wyświetlić, a Sourcerer nie.",
   "docs.drives.unplugged": "Gdy odłączysz dysk, wszystko, co na nim zindeksowano, nadal można przeszukiwać. Jego wyniki mają plakietkę z nazwą dysku, więc odpowiadają też na pytanie, na którym dysku jest plik, a <code>volume:</code> przeszukuje jeden dysk po jego nazwie. Dysk, który wróci pod inną literą lub w innym punkcie montowania, nadal zostanie rozpoznany.",
   "docs.drives.lists": "<strong>Plik → Eksportuj wyniki…</strong> (<kbd>Ctrl+S</kbd>) zapisuje wyniki jako listę plików <code>.efu</code> Everything, CSV, zwykły tekst, playlistę M3U z plikami audio lub NDJSON dla skryptu. <strong>Plik → Otwórz listę plików…</strong> (<kbd>Ctrl+O</kbd>) przeszukuje listę, także listę Everything, zamiast indeksu, dopóki nie wybierzesz <strong>Zamknij listę plików</strong>.",
@@ -277,5 +277,18 @@
   "site.tagline": "Jedno wyszukiwanie. Każde źródło. Każdy system.",
   "hero.headline": "<span class=\"hl-muted\">Jedno wyszukiwanie.</span> <span class=\"hl-bright\">Każde źródło. Każdy system.</span>",
   "featuresPage.compare.summaryTitle": "W skrócie",
-  "featuresPage.compare.theyWinTitle": "Gdzie wygrywają"
+  "featuresPage.compare.theyWinTitle": "Gdzie wygrywają",
+  "docs.start.demo": "Wpisz kilka liter, a wyniki są już na miejscu, pogrupowane według soczewki, zanim skończysz pisać.",
+  "docs.search.demo": "Nazwa, potem symbol wieloznaczny i F5, by wyszukać ponownie.",
+  "docs.lenses.demo": "Każda soczewka odpowiada we własnej sekcji, wraz z czasem, jaki jej to zajęło.",
+  "docs.syntax.demo": "Modyfikator zawęża listę, a kreator wyrażeń regularnych sprawdza wzorzec na nazwach widocznych na ekranie.",
+  "docs.filters.demo": "Szybki filtr zawęża wyniki do jednego rodzaju plików, a drugie kliknięcie go zdejmuje.",
+  "docs.bookmarks.demo": "Porządkowanie zakładek przechowuje zapisane wyszukiwania.",
+  "docs.results.demo": "Kliknij wynik prawym przyciskiem, by zobaczyć wszystko, co możesz z nim zrobić.",
+  "docs.rename.demo": "Zmiana nazw pokazuje każdą starą i nową nazwę, zanim cokolwiek dotknie dysku.",
+  "docs.preview.demo": "Panel podglądu pokazuje wybrany plik; zatrzymaj wskaźnik na pozycji pliku przez sekundę, a obok otworzy się duży kwadrat.",
+  "docs.drives.demo": "Opcje › Woluminy wymieniają każdy dysk, który Sourcerer zna, podłączony czy nie.",
+  "docs.health.demo": "Stan indeksu pokazuje dla każdego obserwowanego miejsca, czy zmiany docierają na bieżąco i jak bardzo indeks jest w tyle.",
+  "docs.settings.demo": "Opcje otwierają się drzewem paneli, z OK, Anuluj i Zastosuj u dołu.",
+  "docs.language.demo": "Wybierz język, a całe okno od razu się przełączy; Anuluj przywraca poprzedni."
 }

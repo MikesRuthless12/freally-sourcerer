@@ -206,19 +206,55 @@ function installCursor(accentFallback: string) {
   path.setAttribute('stroke-width', '1.4');
   path.setAttribute('stroke-linejoin', 'round');
   svg.appendChild(path);
+  // Over a text field the app hands the pointer to the system's I-beam (the owner, 2026-11-17:
+  // "it only needs to make the I beam over the search textbox"): the stand-in is that I-beam,
+  // never an arrow (found 2026-11-18 in the first clips: an arrow drawn over the search box).
+  const beam = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  beam.setAttribute('d', 'M8.5 3 H11 Q12 3 12 4 Q12 3 13 3 H15.5 M12 4 V20 M8.5 21 H11 Q12 21 12 20 Q12 21 13 21 H15.5');
+  beam.setAttribute('fill', 'none');
+  beam.setAttribute('stroke', '#ffffff');
+  beam.setAttribute('stroke-width', '1.6');
+  beam.setAttribute('stroke-linecap', 'round');
+  beam.style.display = 'none';
+  const beamEdge = beam.cloneNode() as SVGPathElement;
+  beamEdge.setAttribute('stroke', '#0b0e0b');
+  beamEdge.setAttribute('stroke-width', '3.4');
+  // The dark edge under the white stroke, as the arrow's outline is.
+  svg.appendChild(beamEdge);
+  svg.appendChild(beam);
   cursor.appendChild(svg);
   layer.appendChild(cursor);
 
   let x = 0;
   let y = 0;
+  let text = false;
   const place = () => {
-    cursor.style.transform = `translate(${x - 3}px, ${y - 2}px)`;
+    // The arrow's tip is its hotspot; the I-beam's middle is.
+    cursor.style.transform = text ? `translate(${x - 14}px, ${y - 14}px)` : `translate(${x - 3}px, ${y - 2}px)`;
   };
   document.addEventListener(
     'mousemove',
     (event) => {
       x = event.clientX;
       y = event.clientY;
+      // The cursor kit's own rule (`cursorKind`): `auto` over a field typing goes into is the
+      // system's I-beam, as is an asked-for `text`.
+      const el = event.target instanceof Element ? event.target : null;
+      const asked = el ? getComputedStyle(el).cursor : '';
+      const typing =
+        !!el &&
+        ((el as HTMLElement).isContentEditable ||
+          el.localName === 'textarea' ||
+          (el.localName === 'input' &&
+            !['button', 'checkbox', 'radio', 'range', 'color', 'file', 'submit', 'reset', 'image', 'hidden'].includes(
+              (el as HTMLInputElement).type,
+            )));
+      const nowText = asked === 'text' || asked === 'vertical-text' || (asked === 'auto' && typing);
+      if (nowText !== text) {
+        text = nowText;
+        path.style.display = text ? 'none' : '';
+        beam.style.display = beamEdge.style.display = text ? '' : 'none';
+      }
       place();
     },
     { capture: true, passive: true },

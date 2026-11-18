@@ -242,7 +242,7 @@
   "docs.preview.pane": "<strong>Xem → Xem trước</strong> (<kbd>Alt+P</kbd>) hiển thị tệp đang chọn bên cạnh kết quả: ảnh, văn bản và mã, và tài liệu.",
   "docs.preview.play": "Âm thanh và video phát ngay trong khung, với phát và tạm dừng, tua, lặp lại và âm lượng. Âm thanh vẽ ra một dạng sóng mà bạn có thể nhấp vào, kèm codec, tần số lấy mẫu, số kênh và độ to bên dưới.",
   "docs.preview.quickLook": "<kbd>Space</kbd> mở Xem nhanh, một bản xem trước lớn phủ lên cửa sổ. Các phím mũi tên vẫn di chuyển qua kết quả khi nó đang mở, và <kbd>Space</kbd> hoặc <kbd>Esc</kbd> đóng nó lại.",
-  "docs.preview.hover": "Để con trỏ trên tên một tệp trong ba giây và một ô xem trước vuông lớn mở ra bên cạnh: văn bản, đủ lớn để đọc; hình ảnh, ảnh GIF thì chuyển động; video, phát ngay với âm thanh tắt cho đến khi bạn tăng lên; hoặc trình phát cho âm thanh. Ô đó đóng lại khi con trỏ rời đi, hoặc khi bạn nhấp chuột hay nhấn phím.",
+  "docs.preview.hover": "Để con trỏ trên mục của một tệp trong một giây và một ô xem trước vuông lớn mở ra bên cạnh: văn bản, đủ lớn để đọc; hình ảnh, ảnh GIF thì chuyển động; âm thanh hoặc video, phát từ đầu kèm tiếng, với dạng sóng và thời gian trên tổng thời lượng, không có gì để bấm. Ô đó đóng lại khi con trỏ rời đi, hoặc khi bạn nhấp chuột hay nhấn phím. Tùy chọn › Xem đặt thời gian chờ, từ một phần tư giây đến một giây rưỡi, tắt tiếng, hoặc tắt xem trước.",
   "docs.preview.mac": "Trên macOS, Xem nhanh còn đề nghị mở tệp bằng Xem nhanh của chính macOS, cho những định dạng mà hệ thống hiển thị được còn Sourcerer thì không.",
   "docs.drives.unplugged": "Khi bạn rút một ổ đĩa ra, mọi thứ đã được lập chỉ mục trên nó vẫn tìm kiếm được. Kết quả của nó mang một nhãn ghi tên ổ đĩa, nên chúng cũng cho biết một tệp nằm trên ổ nào, và <code>volume:</code> tìm trên một ổ đĩa theo tên của nó. Một ổ đĩa quay lại với ký tự ổ hoặc điểm gắn kết khác vẫn được nhận ra.",
   "docs.drives.lists": "<strong>Tệp → Xuất kết quả…</strong> (<kbd>Ctrl+S</kbd>) lưu kết quả dưới dạng danh sách tệp <code>.efu</code> của Everything, CSV, văn bản thuần, một danh sách phát M3U gồm các tệp âm thanh, hoặc NDJSON cho tập lệnh. <strong>Tệp → Mở danh sách tệp…</strong> (<kbd>Ctrl+O</kbd>) tìm bên trong một danh sách, kể cả danh sách của Everything, thay vì trong chỉ mục, cho đến khi bạn chọn <strong>Đóng danh sách tệp</strong>.",
@@ -277,5 +277,18 @@
   "site.tagline": "Một lần tìm. Mọi nguồn. Mọi hệ điều hành.",
   "hero.headline": "<span class=\"hl-muted\">Một lần tìm.</span> <span class=\"hl-bright\">Mọi nguồn. Mọi hệ điều hành.</span>",
   "featuresPage.compare.summaryTitle": "Tóm lại",
-  "featuresPage.compare.theyWinTitle": "Họ hơn ở đâu"
+  "featuresPage.compare.theyWinTitle": "Họ hơn ở đâu",
+  "docs.start.demo": "Gõ vài chữ cái là kết quả đã có, nhóm theo lăng kính, trước cả khi bạn gõ xong.",
+  "docs.search.demo": "Một cái tên, rồi một ký tự đại diện, và F5 để tìm lại.",
+  "docs.lenses.demo": "Mỗi lăng kính trả lời trong phần riêng của nó, kèm thời gian đã mất.",
+  "docs.syntax.demo": "Một bộ lọc thu hẹp danh sách, và trình tạo biểu thức chính quy thử một mẫu trên các tên đang hiển thị.",
+  "docs.filters.demo": "Bộ lọc nhanh thu hẹp kết quả về một loại tệp, và nhấp lần nữa để bỏ nó.",
+  "docs.bookmarks.demo": "Sắp xếp dấu trang giữ các tìm kiếm bạn đã lưu.",
+  "docs.results.demo": "Nhấp chuột phải vào một kết quả để thấy mọi việc bạn có thể làm với nó.",
+  "docs.rename.demo": "Đổi tên hiện mọi tên cũ và mới trước khi bất cứ thứ gì chạm vào ổ đĩa.",
+  "docs.preview.demo": "Ngăn xem trước hiện tệp đã chọn; để con trỏ trên mục của một tệp một giây và ô vuông lớn mở ra bên cạnh.",
+  "docs.drives.demo": "Tùy chọn › Ổ đĩa liệt kê mọi ổ Sourcerer biết, dù đang cắm hay không.",
+  "docs.health.demo": "Tình trạng chỉ mục cho thấy, với mỗi nơi được theo dõi, thay đổi có đến tức thì không và chỉ mục chậm bao xa.",
+  "docs.settings.demo": "Tùy chọn mở ra với một cây các bảng, và OK, Hủy, Áp dụng ở dưới cùng.",
+  "docs.language.demo": "Chọn một ngôn ngữ và cả cửa sổ đổi ngay; Hủy sẽ trả lại như cũ."
 }

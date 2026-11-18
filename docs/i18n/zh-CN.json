@@ -242,7 +242,7 @@
   "docs.preview.pane": "<strong>视图 → 预览</strong>（<kbd>Alt+P</kbd>）会在结果旁显示所选文件：图片、文本和代码，以及文档。",
   "docs.preview.play": "音频和视频在窗格中播放，支持播放和暂停、跳转、循环和音量。音频会绘制一条可点击的波形，下方显示其编解码器、采样率、声道和响度。",
   "docs.preview.quickLook": "<kbd>Space</kbd> 打开快速查看，即覆盖在窗口上的大预览。打开时方向键仍可继续在结果间移动，按 <kbd>Space</kbd> 或 <kbd>Esc</kbd> 关闭。",
-  "docs.preview.hover": "将指针在文件名上停留三秒，旁边就会打开一个大的方形预览：大到能读的文本；图片，GIF 照常播放；视频，立即播放，声音调低，直到你调高；或音频的播放器。指针移开，或者点击、按键时，它就会关闭。",
+  "docs.preview.hover": "将指针在文件条目上停留一秒，旁边就会打开一个大的方形预览：大到能读的文本；图片，GIF 照常播放；声音或视频，从头开始带声音播放，并显示波形和“当前时间 / 总时长”，没有任何可按的东西。指针移开，或者点击、按键时，它就会关闭。在“选项 › 视图”中可以设置等待时间（四分之一秒到一秒半），关闭声音，或关闭预览。",
   "docs.preview.mac": "在 macOS 上，快速查看还会提供用系统自带的快速查看打开文件的选项，适用于系统能显示而 Sourcerer 不能显示的格式。",
   "docs.drives.unplugged": "拔出驱动器后，其上已建立索引的一切仍可搜索。它的结果带有一个显示驱动器名称的标记，因此也能回答某个文件在哪个驱动器上；<code>volume:</code> 可按名称搜索单个驱动器。驱动器重新连接时即使换了盘符或挂载点，仍能被识别。",
   "docs.drives.lists": "<strong>文件 → 导出结果…</strong>（<kbd>Ctrl+S</kbd>）可将结果保存为 Everything 的 <code>.efu</code> 文件列表、CSV、纯文本、由其中音频文件组成的 M3U 播放列表，或供脚本使用的 NDJSON。<strong>文件 → 打开文件列表…</strong>（<kbd>Ctrl+O</kbd>）会在某个列表（包括 Everything 的列表）中搜索，而不是在索引中搜索，直到你选择<strong>关闭文件列表</strong>。",
@@ -277,5 +277,18 @@
   "site.tagline": "一次搜索。所有来源。所有系统。",
   "hero.headline": "<span class=\"hl-muted\">一次搜索。</span><span class=\"hl-bright\">所有来源。所有系统。</span>",
   "featuresPage.compare.summaryTitle": "简而言之",
-  "featuresPage.compare.theyWinTitle": "它们胜出之处"
+  "featuresPage.compare.theyWinTitle": "它们胜出之处",
+  "docs.start.demo": "输入几个字母，结果就已按镜头分组出现，还没等你输完。",
+  "docs.search.demo": "先输入名称，再用通配符，按 F5 重新搜索。",
+  "docs.lenses.demo": "每个镜头在各自的分区中给出结果，并显示所用时间。",
+  "docs.syntax.demo": "修饰符缩小列表，正则表达式构建器则用屏幕上的名称测试模式。",
+  "docs.filters.demo": "快速筛选器把结果限定为一种文件，再点一次即可取消。",
+  "docs.bookmarks.demo": "“整理书签”保存你存下的搜索。",
+  "docs.results.demo": "右键点击结果，即可看到能对它做的所有操作。",
+  "docs.rename.demo": "“重命名”会在动磁盘之前先列出每个旧名和新名。",
+  "docs.preview.demo": "预览窗格显示所选文件；把指针在文件条目上停留一秒，旁边就会打开大方框。",
+  "docs.drives.demo": "“选项 › 卷”列出 Sourcerer 认识的每个驱动器，无论是否接入。",
+  "docs.health.demo": "“索引健康”会为每个受监视的位置显示变更是否实时到达，以及索引落后多少。",
+  "docs.settings.demo": "“选项”打开时是一棵面板树，底部有“确定”“取消”和“应用”。",
+  "docs.language.demo": "选择一种语言，整个窗口立即切换；“取消”会恢复原样。"
 }

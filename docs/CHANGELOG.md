@@ -9,12 +9,18 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 ### Added
 
 - **[all platforms]** **A preview where the pointer rests.** Rest the
-  pointer on a file's name in the results for three seconds and a large
+  pointer on a file's entry in the results for a second and a large
   square opens beside it: the file's text, big enough to read; its
-  picture, a GIF playing as it does; a video, playing at once with its
-  sound down until you raise it; or a player for audio. It closes when
-  the pointer moves away, or at a click or a key; a file that can't be
-  previewed, or a picture that won't draw, opens nothing.
+  picture, a GIF playing; a sound or a video, playing from the start
+  with its sound, its waveform and the time out of the total, with
+  nothing to press. It closes when the pointer moves away, or at a click
+  or a key; a file that can't be previewed, or a picture that won't
+  draw, opens nothing. Options › View sets the wait (a quarter of a
+  second to a second and a half), the sound, or no preview at all.
+- **[all platforms]** **AIFF samples play.** A sampler's AIFF now plays
+  in the preview pane, Quick Look and the hover preview, as any other
+  sound does: the window cannot play one itself, so Sourcerer hands it
+  over as a WAV.
 - **[all platforms]** **Its own title bar, light and dark.** Sourcerer
   draws its title bar itself now, in the colours of the theme you choose,
   so it turns light with the rest of the window. Minimize, maximize and
@@ -134,7 +140,7 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
   off.** With settings saved before the property lens existed, switching
   Privacy Mode on left the lens reading inside files.
 
-## [0.24.0] — 2026-11-17 — Build 4 · Property lens: images and video
+## [0.24.0] — 2026-11-18 — Build 4 · Property lens: images and video
 
 ### Changed
 
@@ -541,6 +547,16 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
   the first request after the indexer had gone was never answered at all.
   Requests are answered off the window's thread now, and a gone indexer is
   said so.
+- **[all platforms]** **A file made while its folder was being rescanned is
+  kept.** Rescan Now forgets the files gone since the last walk; a file made
+  during the walk, in a folder the walk had already passed, was forgotten with
+  them until it next changed. Only what the disk no longer holds is forgotten
+  now.
+- **[all platforms]** **The indexer no longer outlives an app closed just as
+  it stopped.** If the indexer stopped in the moment Sourcerer was closing,
+  the app could start it again after it had closed, and it ran on with no app.
+- **[all platforms]** **Edit › Advanced › Copy Path at the root of a disk**
+  copies the root, `/` or `C:\`, never an empty line or `C:`.
 
 ### Security
 

@@ -242,7 +242,7 @@
   "docs.preview.pane": "<strong>보기 → 미리보기</strong>(<kbd>Alt+P</kbd>)는 선택한 파일을 결과 옆에 보여 줍니다: 그림, 텍스트와 코드, 문서.",
   "docs.preview.play": "오디오와 비디오는 미리보기 창에서 재생되며, 재생·일시정지, 탐색, 반복, 음량을 조절할 수 있습니다. 오디오는 클릭할 수 있는 파형을 그리고, 그 아래에 코덱, 샘플 레이트, 채널, 라우드니스를 표시합니다.",
   "docs.preview.quickLook": "<kbd>Space</kbd>를 누르면 창 위에 큰 미리보기인 훑어보기가 열립니다. 열려 있는 동안에도 화살표 키로 결과를 계속 이동할 수 있고, <kbd>Space</kbd>나 <kbd>Esc</kbd>로 닫습니다.",
-  "docs.preview.hover": "파일 이름 위에 포인터를 3초 동안 두면 그 옆에 큰 정사각형 미리보기가 열립니다. 읽을 수 있을 만큼 큰 텍스트, 그림(GIF는 움직입니다), 바로 재생되며 볼륨을 올릴 때까지 소리가 나지 않는 비디오, 또는 오디오용 플레이어가 나옵니다. 포인터가 벗어나거나 클릭하거나 키를 누르면 닫힙니다.",
+  "docs.preview.hover": "파일 항목 위에 포인터를 1초 동안 두면 그 옆에 큰 정사각형 미리보기가 열립니다. 읽을 수 있을 만큼 큰 텍스트, 그림(GIF는 움직입니다), 처음부터 소리와 함께 재생되는 소리나 비디오와 그 파형, 전체 길이 중 경과 시간이 나오며, 누를 것은 아무것도 없습니다. 포인터가 벗어나거나 클릭하거나 키를 누르면 닫힙니다. 옵션 › 보기에서 기다리는 시간을 0.25초부터 1.5초까지 정하거나, 소리를 끄거나, 미리보기를 끌 수 있습니다.",
   "docs.preview.mac": "macOS에서는 시스템은 보여 줄 수 있지만 Sourcerer는 보여 줄 수 없는 형식을 위해, 훑어보기에서 시스템 자체의 훑어보기로 파일을 열 수도 있습니다.",
   "docs.drives.unplugged": "드라이브를 분리해도 그 드라이브에서 색인한 모든 것은 계속 검색됩니다. 결과에는 드라이브 이름이 적힌 배지가 붙어 파일이 어느 드라이브에 있는지도 알려 주며, <code>volume:</code>으로 드라이브 이름을 지정해 한 드라이브만 검색할 수 있습니다. 다른 드라이브 문자나 마운트 지점으로 다시 연결된 드라이브도 같은 드라이브로 인식합니다.",
   "docs.drives.lists": "<strong>파일 → 결과 내보내기…</strong>(<kbd>Ctrl+S</kbd>)는 결과를 Everything의 <code>.efu</code> 파일 목록, CSV, 일반 텍스트, 오디오 파일의 M3U 재생 목록, 또는 스크립트용 NDJSON으로 저장합니다. <strong>파일 → 파일 목록 열기…</strong>(<kbd>Ctrl+O</kbd>)는 <strong>파일 목록 닫기</strong>를 선택할 때까지 색인 대신 목록(Everything의 목록 포함) 안에서 검색합니다.",
@@ -277,5 +277,18 @@
   "site.tagline": "한 번의 검색으로. 모든 소스를. 모든 OS에서.",
   "hero.headline": "<span class=\"hl-muted\">한 번의 검색으로.</span> <span class=\"hl-bright\">모든 소스를. 모든 OS에서.</span>",
   "featuresPage.compare.summaryTitle": "한마디로",
-  "featuresPage.compare.theyWinTitle": "그들이 앞서는 점"
+  "featuresPage.compare.theyWinTitle": "그들이 앞서는 점",
+  "docs.start.demo": "몇 글자만 입력하면 입력을 마치기도 전에 결과가 렌즈별로 묶여 나타납니다.",
+  "docs.search.demo": "이름, 그다음 와일드카드, 그리고 F5로 다시 검색.",
+  "docs.lenses.demo": "각 렌즈가 저마다의 구역에서, 걸린 시간과 함께 답합니다.",
+  "docs.syntax.demo": "수식어가 목록을 좁히고, 정규식 빌더는 화면의 이름들에 패턴을 시험합니다.",
+  "docs.filters.demo": "빠른 필터는 결과를 한 종류의 파일로 좁히고, 한 번 더 누르면 풀립니다.",
+  "docs.bookmarks.demo": "책갈피 정리에서 저장한 검색을 관리합니다.",
+  "docs.results.demo": "결과를 오른쪽 클릭하면 그것으로 할 수 있는 모든 것이 나옵니다.",
+  "docs.rename.demo": "이름 바꾸기는 디스크를 건드리기 전에 모든 옛 이름과 새 이름을 보여 줍니다.",
+  "docs.preview.demo": "미리보기 창에 선택한 파일이 나오고, 파일 항목 위에 포인터를 1초 두면 그 옆에 큰 정사각형이 열립니다.",
+  "docs.drives.demo": "옵션 › 볼륨에는 Sourcerer가 아는 모든 드라이브가 연결 여부와 상관없이 나옵니다.",
+  "docs.health.demo": "인덱스 상태는 감시하는 곳마다 변경이 실시간으로 오는지, 인덱스가 얼마나 뒤처졌는지 보여 줍니다.",
+  "docs.settings.demo": "옵션은 패널 트리로 열리며, 아래쪽에 확인, 취소, 적용이 있습니다.",
+  "docs.language.demo": "언어를 고르면 창 전체가 곧바로 바뀌고, 취소하면 원래대로 돌아갑니다."
 }

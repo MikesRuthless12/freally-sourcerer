@@ -242,7 +242,7 @@
   "docs.preview.pane": "<strong>Görünüm → Önizleme</strong> (<kbd>Alt+P</kbd>) seçili dosyayı sonuçların yanında gösterir: resimler, metin ve kod ile belgeler.",
   "docs.preview.play": "Ses ve video bölmede çalınır; oynatma ve duraklatma, sarma, döngü ve ses düzeyi denetimleri vardır. Ses için tıklanabilen bir dalga biçimi çizilir ve altında kodeği, örnekleme hızı, kanalları ve ses yüksekliği gösterilir.",
   "docs.preview.quickLook": "<kbd>Space</kbd>, pencerenin üzerinde büyük bir önizleme olan Hızlı Bakış'ı açar. O açıkken ok tuşları sonuçlar arasında gezinmeyi sürdürür; <kbd>Space</kbd> ya da <kbd>Esc</kbd> onu kapatır.",
-  "docs.preview.hover": "İmleci bir dosyanın adı üzerinde üç saniye tutun, yanında büyük kare bir önizleme açılır: okunacak kadar büyük metin; resim, GIF ise oynar; hemen başlayan, siz açana dek sesi kısık bir video; ya da ses için bir oynatıcı. İmleç uzaklaşınca, bir tıklamada ya da bir tuşa basınca kapanır.",
+  "docs.preview.hover": "İmleci bir dosyanın girdisi üzerinde bir saniye tutun, yanında büyük kare bir önizleme açılır: okunacak kadar büyük metin; resim, GIF ise oynar; baştan, sesiyle çalan bir ses ya da video, dalga biçimi ve toplamın içinden geçen süreyle, basılacak hiçbir şey olmadan. İmleç uzaklaşınca, bir tıklamada ya da bir tuşa basınca kapanır. Seçenekler › Görünüm bekleme süresini çeyrek saniyeden bir buçuk saniyeye ayarlar, sesi ya da önizlemeyi kapatır.",
   "docs.preview.mac": "macOS'ta Hızlı Bakış, sistemin gösterebildiği ama Sourcerer'ın gösteremediği biçimler için bir dosyayı sistemin kendi Hızlı Bakış'ında açmayı da önerir.",
   "docs.drives.unplugged": "Bir sürücüyü çıkardığınızda, onun üzerinde dizinlenen her şey aranabilir kalır. Sonuçları sürücünün adını taşıyan bir rozet içerir; böylece bir dosyanın hangi sürücüde olduğu sorusunu da yanıtlar ve <code>volume:</code> tek bir sürücüde adıyla arama yapar. Başka bir harf ya da bağlama noktasıyla geri gelen bir sürücü yine tanınır.",
   "docs.drives.lists": "<strong>Dosya → Sonuçları Dışa Aktar…</strong> (<kbd>Ctrl+S</kbd>) sonuçları Everything'in <code>.efu</code> dosya listesi, CSV, düz metin, ses dosyalarından bir M3U çalma listesi ya da bir betik için NDJSON olarak kaydeder. <strong>Dosya → Dosya Listesi Aç…</strong> (<kbd>Ctrl+O</kbd>), siz <strong>Dosya Listesini Kapat</strong> seçeneğini seçene kadar dizin yerine bir listenin — Everything'inkiler dahil — içinde arar.",
@@ -277,5 +277,18 @@
   "site.tagline": "Tek arama. Her kaynak. Her işletim sistemi.",
   "hero.headline": "<span class=\"hl-muted\">Tek arama.</span> <span class=\"hl-bright\">Her kaynak. Her işletim sistemi.</span>",
   "featuresPage.compare.summaryTitle": "Kısacası",
-  "featuresPage.compare.theyWinTitle": "Onların üstün olduğu yerler"
+  "featuresPage.compare.theyWinTitle": "Onların üstün olduğu yerler",
+  "docs.start.demo": "Birkaç harf yazın; siz yazmayı bitirmeden sonuçlar, merceğe göre gruplanmış olarak oradadır.",
+  "docs.search.demo": "Bir ad, ardından bir joker karakter ve yeniden aramak için F5.",
+  "docs.lenses.demo": "Her mercek, ne kadar sürdüğüyle birlikte kendi bölümünde yanıt verir.",
+  "docs.syntax.demo": "Bir değiştirici listeyi daraltır; düzenli ifade oluşturucu bir kalıbı ekrandaki adlarla dener.",
+  "docs.filters.demo": "Hızlı filtre sonuçları tek bir dosya türüne indirir; ikinci tıklama onu kaldırır.",
+  "docs.bookmarks.demo": "Yer İmlerini Düzenle, kaydettiğiniz aramaları saklar.",
+  "docs.results.demo": "Bir sonuca sağ tıklayın; onunla yapabileceğiniz her şey orada.",
+  "docs.rename.demo": "Yeniden Adlandır, diske dokunmadan önce her eski ve yeni adı gösterir.",
+  "docs.preview.demo": "Önizleme bölmesi seçili dosyayı gösterir; imleci bir dosyanın girdisi üzerinde bir saniye tutun, yanında büyük kare açılır.",
+  "docs.drives.demo": "Seçenekler › Birimler, takılı olsun olmasın Sourcerer’ın bildiği her sürücüyü listeler.",
+  "docs.health.demo": "Dizin Durumu, izlenen her yer için değişikliklerin canlı gelip gelmediğini ve dizinin ne kadar geride olduğunu gösterir.",
+  "docs.settings.demo": "Seçenekler bir panel ağacıyla açılır; altında Tamam, İptal ve Uygula vardır.",
+  "docs.language.demo": "Bir dil seçin, tüm pencere hemen değişir; İptal eskisine döndürür."
 }

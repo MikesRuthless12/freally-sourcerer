@@ -242,7 +242,7 @@
   "docs.preview.pane": "<strong>Tampilan → Pratinjau</strong> (<kbd>Alt+P</kbd>) menampilkan berkas yang dipilih di samping hasil: gambar, teks dan kode, serta dokumen.",
   "docs.preview.play": "Audio dan video diputar di panel, dengan putar dan jeda, seek, pengulangan, dan volume. Audio menggambar waveform yang dapat diklik, dengan codec, sample rate, kanal, dan kenyaringannya di bawahnya.",
   "docs.preview.quickLook": "<kbd>Space</kbd> membuka Lihat Cepat, pratinjau besar di atas jendela. Tombol panah tetap menelusuri hasil selama pratinjau terbuka, dan <kbd>Space</kbd> atau <kbd>Esc</kbd> menutupnya.",
-  "docs.preview.hover": "Diamkan penunjuk di atas nama berkas selama tiga detik dan pratinjau persegi besar terbuka di sampingnya: teksnya, cukup besar untuk dibaca; gambarnya, GIF ikut bergerak; video, langsung diputar dengan suara senyap sampai Anda menaikkannya; atau pemutar untuk audio. Pratinjau itu tertutup saat penunjuk bergerak pergi, atau saat Anda mengeklik atau menekan tombol.",
+  "docs.preview.hover": "Diamkan penunjuk di atas entri berkas selama satu detik dan pratinjau persegi besar terbuka di sampingnya: teksnya, cukup besar untuk dibaca; gambarnya, GIF ikut bergerak; suara atau video, diputar dari awal dengan suaranya, bentuk gelombangnya, dan waktu dari total durasinya, tanpa apa pun untuk ditekan. Pratinjau itu tertutup saat penunjuk bergerak pergi, atau saat Anda mengeklik atau menekan tombol. Opsi › Tampilan mengatur lama tunggu, dari seperempat detik sampai satu setengah detik, mematikan suara, atau mematikan pratinjau.",
   "docs.preview.mac": "Di macOS, Lihat Cepat juga menawarkan untuk membuka berkas di Lihat Cepat milik macOS sendiri, untuk format yang dapat ditampilkan sistem tetapi tidak dapat ditampilkan Sourcerer.",
   "docs.drives.unplugged": "Saat Anda mencabut sebuah drive, semua yang terindeks di dalamnya tetap dapat dicari. Hasilnya membawa lencana berisi nama drive, sehingga hasil itu juga menjawab di drive mana sebuah berkas berada, dan <code>volume:</code> mencari di satu drive berdasarkan namanya. Drive yang kembali dengan huruf atau titik mount yang berbeda tetap dikenali.",
   "docs.drives.lists": "<strong>Berkas → Ekspor Hasil…</strong> (<kbd>Ctrl+S</kbd>) menyimpan hasil sebagai daftar berkas <code>.efu</code> milik Everything, CSV, teks polos, playlist M3U berisi berkas audio, atau NDJSON untuk skrip. <strong>Berkas → Buka Daftar Berkas…</strong> (<kbd>Ctrl+O</kbd>) mencari di dalam sebuah daftar, termasuk milik Everything, alih-alih di indeks, sampai Anda memilih <strong>Tutup Daftar Berkas</strong>.",
@@ -277,5 +277,18 @@
   "site.tagline": "Satu pencarian. Setiap sumber. Setiap OS.",
   "hero.headline": "<span class=\"hl-muted\">Satu pencarian.</span> <span class=\"hl-bright\">Setiap sumber. Setiap OS.</span>",
   "featuresPage.compare.summaryTitle": "Singkatnya",
-  "featuresPage.compare.theyWinTitle": "Di mana mereka unggul"
+  "featuresPage.compare.theyWinTitle": "Di mana mereka unggul",
+  "docs.start.demo": "Ketik beberapa huruf dan hasilnya sudah muncul, dikelompokkan per lensa, sebelum Anda selesai mengetik.",
+  "docs.search.demo": "Sebuah nama, lalu karakter pengganti, dan F5 untuk mencari lagi.",
+  "docs.lenses.demo": "Setiap lensa menjawab di bagiannya sendiri, beserta berapa lama waktunya.",
+  "docs.syntax.demo": "Sebuah pengubah mempersempit daftar, dan pembuat ekspresi reguler menguji pola pada nama-nama di layar.",
+  "docs.filters.demo": "Filter cepat mempersempit hasil ke satu jenis berkas, dan klik kedua mengangkatnya.",
+  "docs.bookmarks.demo": "Atur Markah menyimpan pencarian yang Anda simpan.",
+  "docs.results.demo": "Klik kanan sebuah hasil untuk semua yang bisa Anda lakukan dengannya.",
+  "docs.rename.demo": "Ganti Nama menampilkan setiap nama lama dan baru sebelum apa pun menyentuh disk.",
+  "docs.preview.demo": "Panel pratinjau menampilkan berkas yang dipilih; diamkan penunjuk di atas entri berkas selama satu detik dan persegi besar terbuka di sampingnya.",
+  "docs.drives.demo": "Opsi › Volume mencantumkan setiap drive yang dikenal Sourcerer, tersambung atau tidak.",
+  "docs.health.demo": "Kesehatan Indeks menunjukkan, untuk setiap tempat yang dipantau, apakah perubahan tiba langsung dan seberapa jauh indeks tertinggal.",
+  "docs.settings.demo": "Opsi terbuka dengan pohon panel, dengan OK, Batal, dan Terapkan di bagian bawah.",
+  "docs.language.demo": "Pilih bahasa dan seluruh jendela langsung berganti; Batal mengembalikannya."
 }
