@@ -38,6 +38,25 @@ pub const MAX_INLINE_BYTES: u64 = 192 * 1024 * 1024;
 /// and still costs about 3 KB on the wire.
 const WAVEFORM_BUCKETS: usize = 800;
 
+/// How long the preview's waveform may decode before it gives up (Build 5.9's review). A hover
+/// rests on a long film as readily as on a sample: without a budget the whole of its sound track
+/// was decoded, every time, and nothing stopped it once the pointer moved on. Past the budget the
+/// page draws no waveform and the sound still plays.
+const WAVEFORM_TIME_BUDGET: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// The waveform and the badges from one decode, given up after `budget`.
+fn decode(
+    path: &std::path::Path,
+    budget: std::time::Duration,
+) -> Result<(freally_audio::AudioAttributes, freally_audio::WaveEnvelope), freally_audio::AudioError>
+{
+    freally_audio::analyze_with_envelope(
+        path,
+        WAVEFORM_BUCKETS,
+        freally_audio::AnalysisOpts::with_time_budget(budget),
+    )
+}
+
 #[derive(Debug, Serialize)]
 pub struct Waveform {
     /// Peak amplitude per bucket, each `0.0..=1.0`.
@@ -77,12 +96,10 @@ pub async fn media_waveform(
     // Decoding is CPU-bound and can run for seconds on a long file;
     // holding the async runtime's worker for that would stall every
     // other command.
-    let (attrs, envelope) = tokio::task::spawn_blocking(move || {
-        freally_audio::analyze_with_envelope(&p, WAVEFORM_BUCKETS)
-    })
-    .await
-    .map_err(|e| format!("waveform task failed: {e}"))?
-    .map_err(|e| e.to_string())?;
+    let (attrs, envelope) = tokio::task::spawn_blocking(move || decode(&p, WAVEFORM_TIME_BUDGET))
+        .await
+        .map_err(|e| format!("waveform task failed: {e}"))?
+        .map_err(|e| e.to_string())?;
 
     Ok(Waveform {
         peaks: envelope.peaks,
@@ -184,6 +201,41 @@ mod tests {
         assert!(
             playable_bytes(&aiff).is_err(),
             "an AIFF goes through the decoder"
+        );
+    }
+
+    /// A WAV of silence, 16-bit PCM.
+    fn silent_wav(rate: u32, channels: u16, secs: u32) -> Vec<u8> {
+        let data = rate * u32::from(channels) * 2 * secs;
+        let mut wav = Vec::with_capacity(44 + data as usize);
+        wav.extend_from_slice(b"RIFF");
+        wav.extend_from_slice(&(36 + data).to_le_bytes());
+        wav.extend_from_slice(b"WAVEfmt ");
+        wav.extend_from_slice(&16u32.to_le_bytes());
+        wav.extend_from_slice(&1u16.to_le_bytes()); // PCM
+        wav.extend_from_slice(&channels.to_le_bytes());
+        wav.extend_from_slice(&rate.to_le_bytes());
+        wav.extend_from_slice(&(rate * u32::from(channels) * 2).to_le_bytes());
+        wav.extend_from_slice(&(channels * 2).to_le_bytes());
+        wav.extend_from_slice(&16u16.to_le_bytes());
+        wav.extend_from_slice(b"data");
+        wav.extend_from_slice(&data.to_le_bytes());
+        wav.resize(44 + data as usize, 0);
+        wav
+    }
+
+    /// Build 5.9's review: the preview's decode keeps a time budget, so a long track or film
+    /// is given up rather than decoded whole (the page then draws no waveform; the sound still
+    /// plays). A minute of sound given 100 ms is `Cancelled`.
+    #[test]
+    fn the_waveform_gives_up_past_its_time_budget() {
+        let dir = tempfile::tempdir().unwrap();
+        let long = dir.path().join("long.wav");
+        std::fs::write(&long, silent_wav(44_100, 2, 60)).unwrap();
+        let err = decode(&long, std::time::Duration::from_millis(100)).unwrap_err();
+        assert!(
+            matches!(err, freally_audio::AudioError::Cancelled),
+            "expected Cancelled, got {err:?}"
         );
     }
 

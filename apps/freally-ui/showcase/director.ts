@@ -834,7 +834,7 @@ async function encode(frames: Frame[], end: number, file: string): Promise<void>
       String(FPS * 2),
       file,
     ],
-    { stdio: ['pipe', 'inherit', 'inherit'] },
+    { stdio: ['pipe', 'inherit', 'inherit'], windowsHide: true },
   );
   const done = new Promise<void>((resolve, reject) => {
     ffmpeg.on('error', reject);

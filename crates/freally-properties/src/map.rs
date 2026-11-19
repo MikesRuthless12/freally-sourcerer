@@ -14,6 +14,9 @@ use serde::{Deserialize, Serialize};
 use crate::registry::{PropertyGroup, PropertyId};
 use crate::value::PropertyValue;
 
+/// The most characters a text property keeps ([`PropertyMap::insert_text`]).
+pub const MAX_TEXT_CHARS: usize = 1024;
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct PropertyMap(BTreeMap<PropertyId, PropertyValue>);
@@ -34,10 +37,19 @@ impl PropertyMap {
     /// trimming. Every text extractor needs this: an OOXML `<dc:creator/>`
     /// and a PDF `/Author ()` both mean "absent", and storing the empty
     /// string would make `author:` match them.
+    ///
+    /// At most [`MAX_TEXT_CHARS`] characters are kept: the text comes out
+    /// of the file, and a tag is bounded only by its decoder (Build 6's
+    /// review: a crafted MP3's megabyte-long artist went whole into the
+    /// cache and every row that shows it).
     pub fn insert_text(&mut self, id: PropertyId, value: impl AsRef<str>) {
         let trimmed = value.as_ref().trim();
         if !trimmed.is_empty() {
-            self.0.insert(id, PropertyValue::Text(trimmed.to_string()));
+            let kept = match trimmed.char_indices().nth(MAX_TEXT_CHARS) {
+                Some((cut, _)) => &trimmed[..cut],
+                None => trimmed,
+            };
+            self.0.insert(id, PropertyValue::Text(kept.to_string()));
         }
     }
 
@@ -113,6 +125,30 @@ mod tests {
         assert_eq!(
             m.get(PropertyId::Title),
             Some(&PropertyValue::Text("Quarterly Report".into()))
+        );
+    }
+
+    /// Build 6's review: a tag is bounded only by the decoder's metadata limit (megabytes), so a
+    /// crafted MP3's artist or a PDF's title was carried whole into the property cache and every
+    /// row and statistic that shows it. A text property keeps its first 1,024 characters, cut on
+    /// a character boundary (a multi-byte character at the cut is never split).
+    #[test]
+    fn insert_text_keeps_at_most_1024_characters() {
+        let mut m = PropertyMap::new();
+        m.insert_text(PropertyId::Artist, "a".repeat(1024 * 1024));
+        assert_eq!(
+            m.get(PropertyId::Artist),
+            Some(&PropertyValue::Text("a".repeat(1024)))
+        );
+        m.insert_text(PropertyId::Title, "é".repeat(2000));
+        assert_eq!(
+            m.get(PropertyId::Title),
+            Some(&PropertyValue::Text("é".repeat(1024)))
+        );
+        m.insert_text(PropertyId::Album, "Note G");
+        assert_eq!(
+            m.get(PropertyId::Album),
+            Some(&PropertyValue::Text("Note G".into()))
         );
     }
 

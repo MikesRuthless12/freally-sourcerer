@@ -133,16 +133,21 @@ pub fn analyze_with_opts(path: &Path, opts: AnalysisOpts) -> Result<AudioAttribu
 /// The envelope is every slice's loudest sample, its highest, its lowest
 /// and its loudness ([`crate::peaks::WaveEnvelope`]): what the preview's
 /// waveform is drawn from, in depth rather than as an outline.
+///
+/// `opts` carries the decode's cancel flag and time budget, as for
+/// [`analyze_with_opts`]: a preview opened on a long track or film gives up
+/// rather than decoding all of it (Build 5.9's review).
 pub fn analyze_with_envelope(
     path: &Path,
     buckets: usize,
+    opts: AnalysisOpts,
 ) -> Result<(AudioAttributes, crate::peaks::WaveEnvelope), AudioError> {
     let mut peaks = None;
     let attrs = analyze_inner(
         path,
         AnalysisOpts {
             peak_buckets: Some(buckets),
-            ..AnalysisOpts::default()
+            ..opts
         },
         &mut peaks,
     )?;
@@ -570,6 +575,25 @@ mod tests {
 
         let opts = AnalysisOpts::with_time_budget(Duration::from_millis(100));
         let err = analyze_with_opts(&path, opts).unwrap_err();
+        assert!(
+            matches!(err, AudioError::Cancelled),
+            "expected Cancelled, got {err:?}"
+        );
+    }
+
+    #[test]
+    fn an_envelope_keeps_its_time_budget() {
+        // Build 5.9's review: the preview's waveform decoded a whole track with
+        // no budget, so a hover on a long film decoded all of its sound and a
+        // dropped hover never stopped it. With a budget, a 60-second WAV given
+        // 100 ms is given up as `Cancelled`, not decoded to its end.
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("long.wav");
+        let samples = sine_wave_s16(0.5, 44_100, 2, 60.0);
+        write_wav_s16(&path, 44_100, 2, &samples).unwrap();
+
+        let opts = AnalysisOpts::with_time_budget(Duration::from_millis(100));
+        let err = analyze_with_envelope(&path, 800, opts).unwrap_err();
         assert!(
             matches!(err, AudioError::Cancelled),
             "expected Cancelled, got {err:?}"
