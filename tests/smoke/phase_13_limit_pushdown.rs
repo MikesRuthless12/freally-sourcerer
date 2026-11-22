@@ -204,6 +204,43 @@ fn the_match_count_is_the_total_not_the_page() {
     assert!(!wide.stats.truncated, "nothing here should hit the cap");
 }
 
+/// And it counts what every part of the query kept, not only the name's.
+///
+/// Found 2026-11-18, filming the query-syntax clip: `srcfx loop:yes`
+/// showed one row and "21 results", the count taken after the name pass,
+/// before the predicates that need the row (size, dates, a song's tags, a
+/// sample's loop) and `dupe:`'s grouping dropped any.
+#[test]
+fn the_match_count_is_what_every_predicate_kept() {
+    let idx = fixture();
+    // `parent:` is answered from the row, not the name buffer: forty rows
+    // are in `b/`. `dupe:` (name and size) finds none, every tied name
+    // differing in size.
+    for (query, kept) in [("item parent:b", 40), ("item dupe:", 0)] {
+        let parsed = parse(query).expect("parses");
+        for limit in [1000, 3] {
+            let rs = execute(
+                &idx,
+                &parsed,
+                ExecOpts {
+                    limit,
+                    ..Default::default()
+                },
+            )
+            .expect("execute");
+            assert_eq!(
+                rs.stats.total_matches, kept,
+                "{query} (limit {limit}): the count"
+            );
+            assert_eq!(
+                rs.rows().len(),
+                kept.min(limit),
+                "{query} (limit {limit}): the page"
+            );
+        }
+    }
+}
+
 /// And the page a small limit returns is the front of the page a large
 /// one returns — the row-id selection must order the same way the full
 /// sort does, or the first three rows would not be the first three.

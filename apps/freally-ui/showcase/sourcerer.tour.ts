@@ -69,6 +69,14 @@ tour('lenses', 'each lens its own section', async ({ page, director, camera }) =
 tour('syntax', 'modifiers, and the regex builder', async ({ page, director, camera }) => {
   await search(page, director, 'ext:txt srcfx');
   await director.hold(900);
+  // Build 6: a song's tags and a sample's loop answer modifiers too (the table's music and
+  // sample-pack rows), read from each file's header.
+  await search(page, director, 'srcfx artist:lovelace');
+  await expect(row(page, /srcfx-note-g\.mp3/)).toBeVisible({ timeout: 30_000 });
+  await director.point(row(page, /srcfx-note-g\.mp3/), 900);
+  await search(page, director, 'srcfx loop:yes');
+  await expect(row(page, /srcfx-pad-loop\.wav/)).toBeVisible({ timeout: 30_000 });
+  await director.point(row(page, /srcfx-pad-loop\.wav/), 900);
   await director.click(page.getByTestId('regex-builder-open'));
   await director.hold(800);
   camera.poster();

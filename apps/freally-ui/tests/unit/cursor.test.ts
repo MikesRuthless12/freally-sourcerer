@@ -90,8 +90,9 @@ describe("where it is mounted", () => {
     expect(firstRender).toBeGreaterThan(-1);
     expect(mounted).toBeLessThan(firstRender);
     const elsewhere = own(/\.(ts|svelte)$/).filter(
-      // the app's entry, and the Freally intro's own window's (`src/splash/entry.ts`)
-      (f) => !/(^|[\\/])(main\.ts|splash[\\/]entry\.ts)$/.test(f) && readFileSync(f, "utf8").includes("mountCursor(")
+      // the app's entry only: the Freally intro's window takes no mouse and mounts none
+      // (the owner, 2026-11-22; `splash_window.test.ts`)
+      (f) => !/(^|[\\/])main\.ts$/.test(f) && readFileSync(f, "utf8").includes("mountCursor(")
     );
     expect(elsewhere).toEqual([]);
   });

@@ -221,7 +221,7 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | foreign-types | 0.5.0 | MIT/Apache-2.0 | Steven Fackler | https://github.com/sfackler/foreign-types |
 | foreign-types-macros | 0.2.3 | MIT/Apache-2.0 | Steven Fackler | https://github.com/sfackler/foreign-types |
 | foreign-types-shared | 0.3.1 | MIT/Apache-2.0 | Steven Fackler | https://github.com/sfackler/foreign-types |
-| form_urlencoded | 1.2.2 | MIT OR Apache-2.0 | The rust-url developers | https://github.com/servo/rust-url |
+| form_urlencoded | 1.2.3 | MIT OR Apache-2.0 | The rust-url developers | https://github.com/servo/rust-url |
 | freally-report | 1.0.0-rc | LicenseRef-AllRightsReserved | Mike Weaver | https://github.com/MikesRuthless12/freally-midi-master |
 | fs4 | 0.13.1 | MIT OR Apache-2.0 | Dan Burkert, Al Liu | https://github.com/al8n/fs4-rs |
 | fsevent-sys | 4.1.0 | MIT | Pierre Baillet | https://github.com/octplane/fsevent-rust/tree/master/fsevent-sys |
@@ -709,7 +709,7 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | unicode-xid | 0.2.6 | MIT OR Apache-2.0 | erick.tryzelaar, kwantam, Manish Goregaokar | https://github.com/unicode-rs/unicode-xid |
 | unsafe-libyaml-norway | 0.2.15 | MIT | Christina Sørensen, David Tolnay | https://github.com/cafkafk/unsafe-libyaml-norway |
 | untrusted | 0.9.0 | ISC | Brian Smith | https://github.com/briansmith/untrusted |
-| url | 2.5.8 | MIT OR Apache-2.0 | The rust-url developers | https://github.com/servo/rust-url |
+| url | 2.5.9 | MIT OR Apache-2.0 | The rust-url developers | https://github.com/servo/rust-url |
 | urlencoding | 2.1.3 | MIT | Kornel, Bertram Truong | https://github.com/kornelski/rust_urlencoding |
 | urlpattern | 0.6.0 | MIT | the Deno authors, crowlKats | https://github.com/denoland/rust-urlpattern |
 | utf-8 | 0.7.6 | MIT OR Apache-2.0 | Simon Sapin | https://github.com/SimonSapin/rust-utf8 |

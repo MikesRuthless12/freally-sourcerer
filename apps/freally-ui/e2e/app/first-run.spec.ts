@@ -1,25 +1,72 @@
-import { expect, FIXTURES, invoke, test } from "./window";
+import { spawnSync } from "node:child_process";
+
+import { appProcessId, expect, FIXTURES, invoke, test } from "./window";
+
+/** The process that owns the top-level window Windows finds under the primary screen's centre. */
+function ownerAtScreenCentre(): number {
+  const script = `Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices;
+public static class Hit {
+  [StructLayout(LayoutKind.Sequential)] public struct Pt { public int X; public int Y; }
+  [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(Pt p);
+  [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h, uint flags);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] public static extern int GetSystemMetrics(int index);
+}
+'@
+$p = New-Object Hit+Pt; $p.X = [int]([Hit]::GetSystemMetrics(0) / 2); $p.Y = [int]([Hit]::GetSystemMetrics(1) / 2)
+$top = [Hit]::GetAncestor([Hit]::WindowFromPoint($p), 2); $id = [uint32]0
+[void][Hit]::GetWindowThreadProcessId($top, [ref]$id); $id`;
+  const out = spawnSync(
+    "powershell",
+    ["-NoProfile", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")],
+    { encoding: "utf8", windowsHide: true }
+  );
+  return Number(out.stdout.trim());
+}
 
 /**
  * The Freally intro (the owner, 2026-11-17: every app opens with its own, a Freally staple): its
  * own transparent window plays Sourcerer's scene and trap beat, then hands over to the app's
  * window. Photographed while it plays, if the leg reaches it in time; proven played through
  * either way, from the app itself, and the app's window shown after it.
+ *
+ * ⛔ It takes no mouse (the owner, 2026-11-22: "ensure that the mouse cursor doesn't change to the
+ * circle with the dot during the intro and that I can still click on other apps while the intro is
+ * going"): while it plays, the window under the screen's centre, where the icon is, is not the
+ * app's, and its page draws no ring. Checked first, while the intro is still there; the run says
+ * whether it was.
  */
-test("the Freally intro plays through and hands over to the app @intro", async ({ window: page }, info) => {
+test("the Freally intro plays through, takes no mouse and hands over to the app @intro", async ({
+  window: page
+}, info) => {
   const splash = page
     .context()
     .browser()
     ?.contexts()
     .flatMap((context) => context.pages())
     .find((p) => /splash\.html/.test(p.url()));
+  let checked = false;
   if (splash && !splash.isClosed()) {
+    const owner = ownerAtScreenCentre();
+    // Only a reading taken while the intro was still open counts (it never opens again).
+    if (!splash.isClosed()) {
+      expect(owner, "a click at the icon goes through the intro to what is beneath").not.toBe(appProcessId());
+      const ring = await splash
+        .evaluate(() => document.documentElement.classList.contains("freally-cursor-on"))
+        .catch(() => null);
+      expect(ring, "the intro's page draws no ring").not.toBe(true);
+      checked = true;
+    }
     const figure = splash.getByTestId("splash-figure");
     await expect(figure).toBeVisible({ timeout: 10_000 }).catch(() => {});
     if (!splash.isClosed()) {
       await info.attach("intro", { body: await splash.screenshot().catch(() => Buffer.alloc(0)), contentType: "image/png" });
     }
   }
+  const said = checked ? "checked while it played" : "NOT CHECKED: the intro had ended before the leg reached it";
+  info.annotations.push({ type: "the intro takes no mouse", description: said });
+  console.log(`  the intro takes no mouse: ${said}`);
   await expect.poll(() => invoke<boolean>(page, "splash_seen"), { timeout: 30_000 }).toBe(true);
   await expect.poll(() => page.evaluate(() => document.visibilityState), { timeout: 15_000 }).toBe("visible");
 });

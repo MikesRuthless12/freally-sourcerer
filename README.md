@@ -5,7 +5,7 @@
 > One search bar that conjures any file from any source on any OS — instant filename, full-text, audio attributes, and fuzzy-name matches, all from the same realtime journal-fed index.
 
 [![license](https://img.shields.io/badge/license-All%20Rights%20Reserved-d33)](LICENSE.md)
-[![version](https://img.shields.io/badge/version-0.24.0-79d920)](#status)
+[![version](https://img.shields.io/badge/version-0.26.0-79d920)](#status)
 [![platforms](https://img.shields.io/badge/platforms-Win%20%7C%20macOS%20%7C%20Linux-success)](#)
 [![rust](https://img.shields.io/badge/rust-2024%20edition-orange)](https://www.rust-lang.org)
 
@@ -156,7 +156,7 @@ tracked in this repository.
 
 ## Status
 
-The current release is **v0.24.0** (18 November 2026), the property lens for pictures and videos, built and tagged; the next, **v0.25.0** (the property lens for documents, programs and packages), is being built. A version that is done is built and tagged, never a download: **there are no downloads before version 1.0.0**, and none is offered anywhere.
+The current release is **v0.26.0** (18 November 2026), built and tagged: the property lens for documents, programs and packages, the app in light and dark in Freally green, and music tags (Builds 5, 5.9 and 6, released together; there was no v0.25.0 of its own). The next, **v0.27.0** (duplicates and disk clean-up), is planned. A version that is done is built and tagged, never a download: **there are no downloads before version 1.0.0**, and none is offered anywhere.
 
 Where every version stands, done and still to come, is on the site: [the road to 1.0](https://freallyproducts.com/freally-sourcerer/). What changed in each is in [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 

@@ -104,6 +104,9 @@ test("a sample pack's chunks answer loop:, root-note:, tempo: and beats: @proper
   // Build 6, TASK-036B: a WAV's `smpl` and `acid` chunks, after its audio.
   const pad = ["srcfx-pad-loop.wav"];
   expect(await found(page, "srcfx loop:yes")).toEqual(pad);
+  // ⛔ and the status bar counts that one row, never every `srcfx` name (found 2026-11-18 filming
+  // the syntax clip: one row and "21 results")
+  await expect(page.getByTestId("result-count")).toHaveText(/(?<!\d)1\W* result\b/);
   expect(await found(page, "srcfx root-note:c4")).toEqual(pad);
   expect(await found(page, "srcfx tempo:128")).toEqual(pad);
   expect(await found(page, "srcfx beats:8")).toEqual(pad);

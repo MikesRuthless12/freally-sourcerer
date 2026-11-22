@@ -891,7 +891,8 @@ fn execute_full(
     stats.name_survivors = survivors_ids.len();
     // What a status bar shows. Distinct from `final_hits`, which is the
     // size of the page, and from `candidates`, which counts rows looked
-    // at rather than rows that matched.
+    // at rather than rows that matched. Counted again below when the
+    // hydrated pass or `dupe:` can drop survivors.
     stats.total_matches = survivors_ids.len();
     stats.truncated = truncated;
 
@@ -977,6 +978,12 @@ fn execute_full(
     } else {
         group_duplicates(&mut rows, &dupe_keys, opts.sort)
     };
+    // Without the pushdown every survivor was hydrated, so what is left
+    // is what every predicate kept. ⛔ Not the name pass's count: found
+    // 2026-11-18, `srcfx loop:yes` showed one row and "21 results".
+    if !push_limit {
+        stats.total_matches = rows.len();
+    }
 
     if opts.limit > 0 && rows.len() > opts.limit {
         rows.truncate(opts.limit);

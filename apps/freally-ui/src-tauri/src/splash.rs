@@ -2,7 +2,8 @@
 //! to start the app as Oscillate does … it will be a "Freally" staple"*): a transparent, frameless
 //! window centred on the screen, nothing else in it, playing Sourcerer's own scene and trap beat
 //! from the fleet's intro engine (`src/intro-kit/`, synced from `Freally Bugs/intro-kit`). The
-//! application's window starts hidden and appears behind it when it ends.
+//! application's window starts hidden and appears behind it when it ends. The window takes no
+//! mouse: clicks go through it to the apps beneath, the system's pointer over it (2026-11-22).
 //!
 //! After Freally Oscillate's (`src-tauri/src/main.rs`: `open_splash`, `splash_finished`,
 //! `SPLASH_MS`): the page hands over when its animation ends, and a watchdog hands over if the
@@ -105,6 +106,7 @@ pub fn open(app: &tauri::AppHandle) -> bool {
     .resizable(false)
     .shadow(false)
     .focused(false)
+    .focusable(false)
     .visible(true);
     // A portable copy keeps its webview's folder in `Data/`, as the main window does.
     if let Some(data) = freally_rpc::portable::data_dir() {
@@ -113,6 +115,15 @@ pub fn open(app: &tauri::AppHandle) -> bool {
     let Ok(window) = builder.build() else {
         return false;
     };
+    // ⛔ The intro takes no mouse (the owner, 2026-11-22: *"ensure that the mouse cursor doesn't
+    // change to the circle with the dot during the intro and that I can still click on other apps
+    // while the intro is going"*): every click and move goes through to whatever is beneath it,
+    // and the pointer over it is that window's own. A window that cannot would hold the whole
+    // screen for the intro's length, so it closes and the app opens at once.
+    if window.set_ignore_cursor_events(true).is_err() {
+        let _ = window.close();
+        return false;
+    }
     // The whole monitor, so the transparent window has no edge anywhere near the icon.
     if let Some(monitor) = window.primary_monitor().ok().flatten() {
         let size = monitor.size();

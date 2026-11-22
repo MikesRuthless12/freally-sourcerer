@@ -6,6 +6,8 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.26.0] — 2026-11-18 — Builds 5, 5.9 and 6 · Documents and programs, light and dark, music tags
+
 ### Added
 
 - **[all platforms]** **A preview where the pointer rests.** Rest the
@@ -32,7 +34,9 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
   every beat of its own trap phrase, and lands home on the last chord: under
   9 seconds, in a window of its own, before the app appears. It plays in full
   the first time; after that, Settings › General › UI › Skip the splash screen
-  turns it off. With reduced motion, the icon shows still and silent.
+  turns it off. With reduced motion, the icon shows still and silent. It
+  never gets in your way: while it plays, clicks go through it to whatever is
+  beneath, and the pointer over it is your system's usual one.
 - **[all platforms]** **The license agreement, first.** The first time it
   starts, Sourcerer shows its End User License Agreement in the same form
   as every Freally app: **I Agree** waits until you have reached the end,
@@ -110,20 +114,6 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ### Fixed
 
-- **[all platforms]** **Closing Sourcerer stops its indexer too.** Closed from
-  its window, Sourcerer left its background indexer running on its own; now
-  the indexer finishes what it was saving and stops with it.
-- **[all platforms]** **Searches answer again after the indexer stops.** If
-  Sourcerer's background indexer ended (a crash, or End task in Task
-  Manager), every search failed until Sourcerer was closed and opened again;
-  now Sourcerer starts it again within seconds, with your settings.
-- **[all platforms]** **Rescan Now forgets deleted files.** A rescanned
-  folder showed its new files but kept the ones deleted since the last scan;
-  now they leave the results. A folder that could not be read during the
-  rescan keeps its files.
-- **[Linux]** **A report keeps every path whole.** Hiding the home folder in a
-  report also cut into other paths that held its name, so `/tmp/root/notes`
-  read `/tmp~/notes`; now only the home itself is written `~`.
 - **[all platforms]** **The "Did you mean" strip has its frame and its link's
   colour.** It asked for three colours that did not exist, so its suggestion
   showed in plain text with no border round it.
@@ -139,6 +129,28 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 - **[all platforms]** **Privacy Mode now always turns the property lens
   off.** With settings saved before the property lens existed, switching
   Privacy Mode on left the lens reading inside files.
+- **[all platforms]** **A long track no longer keeps the preview reading.**
+  The waveform beside a sound or a video now gives up after ten seconds,
+  so resting on a long film or mix no longer reads the whole of its sound,
+  every time, after the pointer has moved on. The sound still plays,
+  without its waveform.
+- **[all platforms]** **The status bar counts what a search found.** With a
+  modifier read from the file itself (`loop:yes`, `artist:`, `dupe:` and
+  the like), it counted every file whose name matched, before the modifier
+  narrowed them, so one row showed beside "21 results". It now counts the
+  rows the search keeps.
+
+### Security
+
+- **[all platforms]** A text property keeps its first 1,024 characters. A
+  tag is bounded only by its decoder, so a crafted file's megabyte-long
+  artist or title was carried whole into the property cache and every
+  result row that shows it.
+- **[all platforms]** `url` 2.5.8 → 2.5.9, closing **RUSTSEC-2026-0592**
+  (a stack overflow in `Url::origin()` on a URL nested in thousands of
+  `blob:` prefixes, which ends the whole process). Transitive, through
+  Tauri and its HTTP client, and semver-compatible; Sourcerer's own code
+  never calls `Url::origin()`. Licence unchanged (MIT OR Apache-2.0).
 
 ## [0.24.0] — 2026-11-18 — Build 4 · Property lens: images and video
 
@@ -557,6 +569,20 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
   the app could start it again after it had closed, and it ran on with no app.
 - **[all platforms]** **Edit › Advanced › Copy Path at the root of a disk**
   copies the root, `/` or `C:\`, never an empty line or `C:`.
+- **[all platforms]** **Closing Sourcerer stops its indexer too.** Closed from
+  its window, Sourcerer left its background indexer running on its own; now
+  the indexer finishes what it was saving and stops with it.
+- **[all platforms]** **Searches answer again after the indexer stops.** If
+  Sourcerer's background indexer ended (a crash, or End task in Task
+  Manager), every search failed until Sourcerer was closed and opened again;
+  now Sourcerer starts it again within seconds, with your settings.
+- **[all platforms]** **Rescan Now forgets deleted files.** A rescanned
+  folder showed its new files but kept the ones deleted since the last scan;
+  now they leave the results. A folder that could not be read during the
+  rescan keeps its files.
+- **[Linux]** **A report keeps every path whole.** Hiding the home folder in a
+  report also cut into other paths that held its name, so `/tmp/root/notes`
+  read `/tmp~/notes`; now only the home itself is written `~`.
 
 ### Security
 

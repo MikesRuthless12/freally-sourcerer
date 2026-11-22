@@ -97,3 +97,26 @@ describe("the Freally intro keeps one schedule", () => {
     }
   });
 });
+
+// ⛔⛔ THE INTRO TAKES NO MOUSE (the owner, 2026-11-22: "ensure that the mouse cursor doesn't change
+// to the circle with the dot during the intro and that I can still click on other apps while the
+// intro is going"). Its window covers the whole monitor, so it lets every click and move through
+// to whatever is beneath it, never takes focus, and its page draws no ring. The release app is
+// held to it in the app leg's `@intro` (the window under the screen's centre is not the intro's).
+describe("the intro takes no mouse", () => {
+  it("its window ignores the cursor from the moment it exists, and never takes focus", () => {
+    const built = RUST.indexOf("builder.build()");
+    const ignored = RUST.indexOf(".set_ignore_cursor_events(true)");
+    expect(built).toBeGreaterThan(-1);
+    expect(ignored, "set_ignore_cursor_events(true) on the intro's window").toBeGreaterThan(built);
+    // before anything else is done with it
+    expect(ignored).toBeLessThan(RUST.indexOf(".set_size("));
+    expect(RUST).toContain(".focused(false)");
+    expect(RUST).toContain(".focusable(false)");
+  });
+
+  it("its page mounts no cursor kit: the pointer over it is the system's", () => {
+    const entry = readFileSync(join(SRC, "splash", "entry.ts"), "utf8");
+    expect(entry).not.toMatch(/cursor-kit|mountCursor/);
+  });
+});
