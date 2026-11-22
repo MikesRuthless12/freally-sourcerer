@@ -761,3 +761,33 @@ fn sample_pack_chunks_answer_over_the_wire() {
         ]
     );
 }
+
+/// SRC-N22 (Build 7, TASK-039): `dupe:content` over the wire. Two copies
+/// of a picture under different names group by their bytes; a third the
+/// same size, apart only past its first 64 KiB, does not. Without the
+/// daemon's content hashes the search would fail and find nothing.
+#[test]
+fn content_duplicates_answer_over_the_wire() {
+    let files = tempdir().unwrap();
+    let photo: Vec<u8> = (0..150_000u32).map(|i| (i % 241) as u8).collect();
+    let mut apart = photo.clone();
+    *apart.last_mut().unwrap() ^= 1;
+    std::fs::write(files.path().join("srcfx-holiday.jpg"), &photo).unwrap();
+    std::fs::write(files.path().join("srcfx-IMG_0042 (copy).jpg"), &photo).unwrap();
+    std::fs::write(files.path().join("srcfx-edited.jpg"), &apart).unwrap();
+    let mut found = over_the_wire(
+        "content-dupes",
+        files.path(),
+        3,
+        false,
+        &["srcfx dupe:content"],
+    );
+    found[0].sort();
+    assert_eq!(
+        found,
+        vec![vec![
+            "srcfx-IMG_0042 (copy).jpg".to_string(),
+            "srcfx-holiday.jpg".to_string()
+        ]]
+    );
+}

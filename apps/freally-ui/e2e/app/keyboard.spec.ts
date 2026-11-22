@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 
 import type { Page } from "@playwright/test";
 
-import { expect, invoke, openOptions, test } from "./window";
+import { expect, invoke, openOptions, restartApp, test } from "./window";
 
 /**
  * Options › Keyboard › Global Hotkey on the real app (TASK-031C; a fixed bug,
@@ -57,4 +57,37 @@ test("the chord the setting names is the one the keyboard fires @hotkey-chord", 
 
   // As it was.
   await setChord(page, "Super+Space");
+});
+
+/**
+ * The intro first, then the app (the owner, 2026-11-18: "it should be the intro, then the app
+ * opens, not open the app and the intro at the same time"; TASK-037A): the hotkey pressed while
+ * the intro plays ends the intro, then shows the app, never the app behind it. Started again, the
+ * app plays its intro again (it has played through, and skipping it is not chosen).
+ */
+test("pressed during the intro, the hotkey ends it and then shows the app @intro-hotkey", async ({
+  window: page
+}) => {
+  test.setTimeout(180_000);
+  await setChord(page, "Ctrl+Alt+Shift+F12");
+  const again = await restartApp();
+  const intro = () =>
+    again
+      .context()
+      .browser()
+      ?.contexts()
+      .flatMap((context) => context.pages())
+      .find((p) => /splash\.html/.test(p.url()) && !p.isClosed());
+  await expect.poll(() => !!intro(), { timeout: 10_000 }).toBe(true);
+  expect(await invoke<boolean>(again, "e2e_main_shown"), "the app's window waits for the intro").toBe(false);
+
+  execFileSync("powershell", [
+    "-NoProfile",
+    "-Command",
+    "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('^%+{F12}')"
+  ]);
+  await expect.poll(() => invoke<boolean>(again, "e2e_main_shown"), { timeout: 5_000 }).toBe(true);
+  expect(intro(), "the intro ended before the app was shown").toBeUndefined();
+
+  await setChord(again, "Super+Space");
 });

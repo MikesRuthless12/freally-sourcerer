@@ -22,12 +22,13 @@
 use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use std::borrow::Cow;
 use std::cell::OnceCell;
 
 use freally_audio::{AudioAttributes, AudioAttributesProvider};
-use freally_index::{DirStats, FileRow, Index};
+use freally_index::{ContentHashes, DirStats, FileRow, Hashed, Index};
 use freally_properties::{PropertyMap, PropertyProvider};
 use freally_similarity::{SimilarityIndex, SimilarityOpts};
 
@@ -78,6 +79,12 @@ pub struct ExecStats {
     /// `candidates` then counts rows re-tested, not rows read out of the
     /// trigram postings.
     pub narrowed: bool,
+    /// SRC-N22, `dupe:content`: how many files had another of their size
+    /// to be compared with.
+    pub content_candidates: usize,
+    /// …and how many of them this pass ran out of time for. Asking again
+    /// carries on; a file that cannot be read is never counted here.
+    pub content_pending: usize,
 }
 
 #[derive(Debug, Clone)]
@@ -93,8 +100,11 @@ pub struct Hit {
 pub struct DupeGroupKey {
     /// Shared file name, when the query grouped by name.
     pub name: Option<String>,
-    /// Shared byte size, when the query grouped by size.
+    /// Shared byte size, when the query grouped by size (or by content,
+    /// which is never without it).
     pub size: Option<u64>,
+    /// True when the members hold the same bytes (`dupe:content`).
+    pub content: bool,
 }
 
 /// One cluster of duplicates (SRC-M07). Members are contiguous in
@@ -482,6 +492,8 @@ pub struct Lenses<'a> {
     /// SRC-M14 — the catalog registry, so `volume:` can be typed as a
     /// drive's name rather than as its id.
     pub catalogs: Option<&'a dyn VolumeCatalogs>,
+    /// SRC-N22 — the content hashes, for `dupe:content`.
+    pub content: Option<&'a dyn ContentHashes>,
 }
 
 /// SRC-N01 entry point — the widest one. Everything else in this module
@@ -612,6 +624,9 @@ fn execute_full(
     // silently returning zero hits with no error.
     if count_dupe_nodes(q.root()) != dupe_keys.len() {
         return Err(QueryError::UnsupportedDupePosition);
+    }
+    if dupe_keys.contains(&DupeKey::Content) && lenses.content.is_none() {
+        return Err(QueryError::ContentHashesUnavailable);
     }
     // With the keys harvested, the `dupe:` nodes have said everything
     // they have to say; strip them so the per-row evaluator never sees
@@ -976,7 +991,7 @@ fn execute_full(
         sort_rows(&mut rows, opts.sort);
         Vec::new()
     } else {
-        group_duplicates(&mut rows, &dupe_keys, opts.sort)
+        group_duplicates(&mut rows, &dupe_keys, opts.sort, lenses.content, &mut stats)
     };
     // Without the pushdown every survivor was hydrated, so what is left
     // is what every predicate kept. ⛔ Not the name pass's count: found
@@ -1100,15 +1115,34 @@ fn strip_dupe_nodes(node: &QueryNode) -> QueryNode {
     }
 }
 
+/// SRC-N22: how long one pass of `dupe:content` may read. What it does
+/// not reach is counted in [`ExecStats::content_pending`], and the next
+/// pass carries on from the kept hashes, so the app asks again until
+/// nothing is left (its status bar shows how far it has got).
+pub const CONTENT_PASS_BUDGET: Duration = Duration::from_millis(1_500);
+
 /// Keep only rows that share their key with at least one other row, and
 /// reorder them so each cluster is contiguous. Directories are dropped:
 /// two folders with the same name and a meaningless `size` are not
 /// duplicate *files*, and reporting them would bury the real hits.
-fn group_duplicates(rows: &mut Vec<FileRow>, keys: &[DupeKey], sort: SortSpec) -> Vec<DupeGroup> {
+fn group_duplicates(
+    rows: &mut Vec<FileRow>,
+    keys: &[DupeKey],
+    sort: SortSpec,
+    content: Option<&dyn ContentHashes>,
+    stats: &mut ExecStats,
+) -> Vec<DupeGroup> {
     let shape = DupeShape::of(keys);
     let mut buckets: HashMap<String, Vec<FileRow>> = HashMap::new();
     for row in rows.drain(..) {
         if is_directory(&row) {
+            continue;
+        }
+        // SRC-N22: bytes are compared only where there are some, on this
+        // machine: never an empty file, a cloud placeholder or a link.
+        if shape.by_content
+            && (row.size == 0 || !freally_index::content_hash::readable_here(row.attrs))
+        {
             continue;
         }
         buckets.entry(shape.key_of(&row)).or_default().push(row);
@@ -1124,9 +1158,22 @@ fn group_duplicates(rows: &mut Vec<FileRow>, keys: &[DupeKey], sort: SortSpec) -
         .collect();
     order.sort();
 
-    let mut groups = Vec::with_capacity(order.len());
-    for key in order {
-        let mut members = buckets.remove(&key).expect("key came from `buckets`");
+    let mut clusters: Vec<Vec<FileRow>> = order
+        .into_iter()
+        .map(|key| buckets.remove(&key).expect("key came from `buckets`"))
+        .collect();
+    if shape.by_content
+        && let Some(hashes) = content
+    {
+        let deadline = Instant::now() + CONTENT_PASS_BUDGET;
+        clusters = clusters
+            .into_iter()
+            .flat_map(|members| split_by_content(members, hashes, deadline, stats))
+            .collect();
+    }
+
+    let mut groups = Vec::with_capacity(clusters.len());
+    for mut members in clusters {
         sort_rows(&mut members, sort);
         groups.push(DupeGroup {
             key: shape.describe(&members[0]),
@@ -1138,12 +1185,68 @@ fn group_duplicates(rows: &mut Vec<FileRow>, keys: &[DupeKey], sort: SortSpec) -
     groups
 }
 
+/// SRC-N22: one cluster of same-size files split into the groups whose
+/// bytes are the same: by the hash of their first 64 KiB, then, for the
+/// heads that agree, by the whole file's (a file no bigger than its head
+/// was read whole already). The same files are asked first on every pass.
+fn split_by_content(
+    mut members: Vec<FileRow>,
+    hashes: &dyn ContentHashes,
+    deadline: Instant,
+    stats: &mut ExecStats,
+) -> Vec<Vec<FileRow>> {
+    use freally_index::content_hash::HEAD_BYTES;
+    stats.content_candidates += members.len();
+    members.sort_by(|a, b| a.path.cmp(&b.path));
+    let size = members[0].size;
+    let mut out = Vec::new();
+    let heads = by_hash(
+        members,
+        |r| hashes.head(&r.path, r.size, r.mtime_ns, deadline),
+        &mut stats.content_pending,
+    );
+    for same_head in heads.into_values().filter(|g| g.len() > 1) {
+        if size <= HEAD_BYTES {
+            out.push(same_head);
+            continue;
+        }
+        let wholes = by_hash(
+            same_head,
+            |r| hashes.full(&r.path, r.size, r.mtime_ns, deadline),
+            &mut stats.content_pending,
+        );
+        out.extend(wholes.into_values().filter(|g| g.len() > 1));
+    }
+    out
+}
+
+/// Rows by their hash, in hash order. A row the time ran out for is
+/// counted in `pending`; one that cannot be read is left out.
+fn by_hash(
+    rows: Vec<FileRow>,
+    mut hash: impl FnMut(&FileRow) -> Hashed,
+    pending: &mut usize,
+) -> std::collections::BTreeMap<freally_index::Digest, Vec<FileRow>> {
+    let mut out: std::collections::BTreeMap<freally_index::Digest, Vec<FileRow>> =
+        Default::default();
+    for row in rows {
+        match hash(&row) {
+            Hashed::Done(digest) => out.entry(digest).or_default().push(row),
+            Hashed::Later => *pending += 1,
+            Hashed::Unreadable => {}
+        }
+    }
+    out
+}
+
 /// Which components a `dupe:` query groups by, resolved once per query
 /// rather than re-walking `keys` for every row.
 #[derive(Debug, Clone, Copy)]
 struct DupeShape {
     by_name: bool,
     by_size: bool,
+    /// SRC-N22: the same bytes, which also means the same size.
+    by_content: bool,
 }
 
 impl DupeShape {
@@ -1155,6 +1258,7 @@ impl DupeShape {
             by_size: keys
                 .iter()
                 .any(|k| matches!(k, DupeKey::Size | DupeKey::NameSize)),
+            by_content: keys.contains(&DupeKey::Content),
         }
     }
 
@@ -1168,7 +1272,7 @@ impl DupeShape {
             key.push_str(&row.name_lower);
         }
         key.push('\u{0}');
-        if self.by_size {
+        if self.by_size || self.by_content {
             let _ = write!(key, "{}", row.size);
         }
         key
@@ -1177,7 +1281,8 @@ impl DupeShape {
     fn describe(self, sample: &FileRow) -> DupeGroupKey {
         DupeGroupKey {
             name: self.by_name.then(|| sample.name.clone()),
-            size: self.by_size.then_some(sample.size),
+            size: (self.by_size || self.by_content).then_some(sample.size),
+            content: self.by_content,
         }
     }
 }

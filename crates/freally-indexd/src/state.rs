@@ -58,6 +58,9 @@ pub struct DaemonState {
     /// SRC-N01 — lazily-extracted file properties, cached against
     /// `mtime_ns` exactly as the audio attributes are.
     pub property_cache: Arc<PropertyCache>,
+    /// SRC-N22 — the content hashes `dupe:content` reads through, kept
+    /// against each file's size and `mtime_ns` like the two caches above.
+    pub content_hashes: Arc<freally_index::ContentHashCache>,
     /// SRC-N15 — the content-lens row peek, shared with the SQLite
     /// extractor inside `pipeline` so the setting takes effect when it
     /// is flipped rather than at the next launch.
@@ -195,6 +198,9 @@ impl DaemonState {
             .clone()
             .unwrap_or_else(|| index.root().join("property-cache.json"));
         let property_cache = Arc::new(PropertyCache::open(&property_cache_path)?);
+        let content_hashes = Arc::new(freally_index::ContentHashCache::open(
+            &index.root().join("content-hashes.json"),
+        ));
         let extractor_registry_root = opts
             .extractor_registry_root
             .clone()
@@ -230,6 +236,7 @@ impl DaemonState {
             index,
             audio_cache,
             property_cache,
+            content_hashes,
             sqlite_row_peek,
             pipeline: RwLock::new(pipeline),
             custom_extractors: RwLock::new(custom_extractors),
@@ -367,6 +374,10 @@ impl DaemonState {
     pub fn flush_property_cache(&self) {
         if let Err(e) = self.property_cache.flush() {
             tracing::warn!(error = %e, "property cache flush failed");
+        }
+        // SRC-N22: the same reasons, the same moment.
+        if let Err(e) = self.content_hashes.flush() {
+            tracing::warn!(error = %e, "content hash cache flush failed");
         }
     }
 }

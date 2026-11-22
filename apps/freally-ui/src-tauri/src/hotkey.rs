@@ -11,7 +11,7 @@
 use std::sync::Mutex;
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, Runtime};
+use tauri::{AppHandle, Emitter, Runtime};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 /// What the last registration did: the chord asked for, and why it could
@@ -43,9 +43,8 @@ pub fn register<R: Runtime>(app: &AppHandle<R>, chord: &str) -> Result<(), Strin
                     if event.state() != ShortcutState::Pressed {
                         return;
                     }
-                    if let Some(window) = app_clone.get_webview_window("main") {
-                        let _ = window.show();
-                        let _ = window.set_focus();
+                    // During the intro: the intro ends, then the app (TASK-037A).
+                    if let Some(window) = crate::splash::bring_forward(&app_clone) {
                         let _ = window.emit("hotkey:fired", fired.as_str());
                     }
                 })

@@ -58,6 +58,11 @@ test("the Freally intro plays through, takes no mouse and hands over to the app 
       expect(ring, "the intro's page draws no ring").not.toBe(true);
       checked = true;
     }
+    // The intro first, then the app (TASK-037A), read from the app. A reading of "shown" counts
+    // against it only if the intro is still open a moment later (its hand-over closes it first).
+    const shownDuring = await invoke<boolean>(page, "e2e_main_shown");
+    await page.waitForTimeout(300);
+    if (!splash.isClosed()) expect(shownDuring, "the app's window waits for the intro").toBe(false);
     const figure = splash.getByTestId("splash-figure");
     await expect(figure).toBeVisible({ timeout: 10_000 }).catch(() => {});
     if (!splash.isClosed()) {
@@ -68,6 +73,7 @@ test("the Freally intro plays through, takes no mouse and hands over to the app 
   info.annotations.push({ type: "the intro takes no mouse", description: said });
   console.log(`  the intro takes no mouse: ${said}`);
   await expect.poll(() => invoke<boolean>(page, "splash_seen"), { timeout: 30_000 }).toBe(true);
+  await expect.poll(() => invoke<boolean>(page, "e2e_main_shown"), { timeout: 15_000 }).toBe(true);
   await expect.poll(() => page.evaluate(() => document.visibilityState), { timeout: 15_000 }).toBe("visible");
 });
 

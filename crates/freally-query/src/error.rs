@@ -74,6 +74,10 @@ pub enum QueryError {
     PropertyProviderUnavailable,
     #[error("property lens: {0}")]
     Property(#[from] freally_properties::PropertyError),
+    #[error(
+        "query uses `dupe:content` but no content hashes were supplied — call execute_with_lenses          with `Lenses.content` set"
+    )]
+    ContentHashesUnavailable,
     #[error("execution cancelled")]
     Cancelled,
 }

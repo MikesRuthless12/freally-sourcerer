@@ -802,6 +802,8 @@ opt-log-trace = İzleme
 # duplicate groups, and the emptiness modifiers.
 # Machine-translated draft — pending the pre-v1.0 reviewer pass.
 dupe-group-summary = { $count } kopya · { $bytes }
+dupe-group-same-contents = Aynı içerik · { $size }
+status-comparing-contents = İçerikler karşılaştırılıyor: { $total } dosyadan { $done } tanesi
 status-file-list = Dosya listesi: { $name }
 status-file-list-truncated = İlk 5.000 kayıt gösteriliyor
 refine-label = Sonuçlar içinde

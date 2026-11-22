@@ -91,6 +91,9 @@ class ResultsStore {
   /** Per-lens match counts from the last `query:done`. Empty until one
    *  arrives, and on a daemon too old to send them. */
   totals = $state<LensTotal[]>([]);
+  /** SRC-N22, `dupe:content`: how far the comparing has got, while files
+   *  are left to compare. The search asks again until none are. */
+  comparing = $state<{ done: number; total: number } | null>(null);
   /** How many searches have finished: the results area carries it, so a
    *  test (or anything else) can wait for the search it started, never
    *  for the list to merely look still. */
@@ -170,6 +173,24 @@ class ResultsStore {
     this.totals = done.totals ?? [];
     this.running = null;
     this.doneCount += 1;
+    this.compareAgain(cur.source);
+  }
+
+  /** SRC-N22: a `dupe:content` pass that ran out of time says how many
+   *  files it did not reach, and is asked again, which carries on from the
+   *  hashes the daemon kept. A pass that made no progress ends it: never a
+   *  search that runs forever. */
+  private compareAgain(source: string) {
+    const total = this.totals.find((t) => t.lens === "filename");
+    const left = total?.compare_left ?? 0;
+    const before = this.comparing;
+    if (left === 0 || (before !== null && left >= before.total - before.done)) {
+      this.comparing = null;
+      return;
+    }
+    const all = total?.to_compare ?? left;
+    this.comparing = { done: all - left, total: all };
+    void this.run(source, { again: true });
   }
 
   /** Takes what arrived early for `handle` (null: nothing is taken), and
@@ -186,19 +207,24 @@ class ResultsStore {
     }
   }
 
-  async run(source: string) {
+  /** `again`: the same search asked again to carry on comparing contents
+   *  (SRC-N22), which keeps what is on screen until its answer comes. */
+  async run(source: string, { again = false }: { again?: boolean } = {}) {
     const my = ++this.seq;
     const propertyColumns = columnsStore.propertyKeys;
     this.askedColumns = propertyColumns;
-    // SRC-M22 — feed the sidebar's Recent list. Fire-and-forget: a
-    // settings write must never delay a keystroke-rate search, and a
-    // failed one is not worth failing the query over.
-    void recentSearchesStore.record(source).catch(() => {});
+    if (!again) {
+      // SRC-M22 — feed the sidebar's Recent list. Fire-and-forget: a
+      // settings write must never delay a keystroke-rate search, and a
+      // failed one is not worth failing the query over.
+      void recentSearchesStore.record(source).catch(() => {});
+      this.comparing = null;
+      this.totals = [];
+    }
     // Drop the previous suggestion before anything else: it belongs to
     // the query being replaced, and leaving it up while the new one
     // runs would offer a correction for a term no longer on screen.
     this.didYouMean = null;
-    this.totals = [];
     // SRC-M03: an imported file list catalogues a volume the daemon
     // has never indexed, so it answers its own queries. Cancel any
     // in-flight daemon work first — a stale batch arriving afterwards
@@ -269,8 +295,10 @@ class ResultsStore {
     // status bar's "N selected" against a set that no longer holds
     // them, while the byte total and the copy verbs — which do filter
     // against the current batches — reported something different.
-    this.batches = [];
-    selectionStore.clear();
+    if (!again) {
+      this.batches = [];
+      selectionStore.clear();
+    }
     this.timings = null;
     this.running = { handle, source, startedAt: t0 };
     this.adoptEarly(handle);

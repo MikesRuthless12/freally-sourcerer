@@ -802,6 +802,8 @@ opt-log-trace = Traza
 # duplicate groups, and the emptiness modifiers.
 # Machine-translated draft — pending the pre-v1.0 reviewer pass.
 dupe-group-summary = { $count } copias · { $bytes }
+dupe-group-same-contents = Mismo contenido · { $size }
+status-comparing-contents = Comparando contenido: { $done } de { $total } archivos
 status-file-list = Lista de archivos: { $name }
 status-file-list-truncated = Mostrando las primeras 5000 entradas
 refine-label = Dentro de resultados

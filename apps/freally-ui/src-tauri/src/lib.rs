@@ -615,6 +615,7 @@ fn handled<R: tauri::Runtime>(
         e2e::e2e_answer_dialog,
         e2e::e2e_commands,
         e2e::e2e_faults,
+        e2e::e2e_main_shown,
         e2e::e2e_mark,
         e2e::e2e_opened
     ]);

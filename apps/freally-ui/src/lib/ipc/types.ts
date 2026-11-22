@@ -256,8 +256,10 @@ export interface FileListEntry {
 export interface HitGroup {
   /** Shared file name, when the query grouped by name. */
   name?: string;
-  /** Shared byte size, when the query grouped by size. */
+  /** Shared byte size, when the query grouped by size (or by content). */
   size?: number;
+  /** SRC-N22: the members hold the same bytes (`dupe:content`). */
+  content?: boolean;
   start: number;
   len: number;
 }
@@ -289,6 +291,10 @@ export interface LensTotal {
   /** True when the search stopped at its candidate ceiling, so `matched`
    *  is a floor. Render `1,000,000+`, not a number that looks exact. */
   truncated: boolean;
+  /** SRC-N22, `dupe:content`: files that had another of their size to
+   *  compare with, and how many this pass ran out of time for. */
+  to_compare?: number;
+  compare_left?: number;
 }
 
 export interface QueryDone {

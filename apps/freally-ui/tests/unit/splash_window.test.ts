@@ -4,8 +4,8 @@
 // `SPLASH_MS`. If two disagree the window closes mid-intro or sits on its last frame. And the
 // intro starts and ends on the icon exactly as it is, under 12 s.
 
-import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { LEAVE_MS as KIT_LEAVE_MS, STILL_MS as KIT_STILL_MS } from "../../src/intro-kit/core/intro.js";
@@ -118,5 +118,44 @@ describe("the intro takes no mouse", () => {
   it("its page mounts no cursor kit: the pointer over it is the system's", () => {
     const entry = readFileSync(join(SRC, "splash", "entry.ts"), "utf8");
     expect(entry).not.toMatch(/cursor-kit|mountCursor/);
+  });
+});
+
+// ⛔⛔ THE INTRO FIRST, THEN THE APP (the owner, 2026-11-18: "it should be the intro, then the app
+// opens, not open the app and the intro at the same time"; "every app should do the same"). The
+// app's window is built hidden and shown by `splash::hand_over`, which closes the intro first. A
+// door that shows the window without asking the intro (the global hotkey, a link to the app)
+// would open the app behind it: each goes through `splash::bring_forward`. The release app is
+// held to it in the app leg's `@intro` and `@intro-hotkey`.
+describe("the intro first, then the app", () => {
+  const shell = resolve("src-tauri", "src");
+  const rust = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory()
+        ? rust(join(dir, entry.name))
+        : entry.name.endsWith(".rs")
+          ? [join(dir, entry.name)]
+          : []
+    );
+
+  it("only the intro's own module shows the app's window", () => {
+    const shows = rust(shell)
+      .filter((file) => !file.endsWith(`${sep}splash.rs`))
+      .flatMap((file) =>
+        readFileSync(file, "utf8")
+          .split(/\r?\n/)
+          .flatMap((line, i) =>
+            /^\s*\/\//.test(line) || !/\.(show|set_focus|unminimize)\(\)/.test(line)
+              ? []
+              : [`${file.slice(shell.length + 1)}:${i + 1}`]
+          )
+      );
+    expect(shows).toEqual([]);
+  });
+
+  it("the hotkey and a link bring the app forward through the intro", () => {
+    for (const door of ["hotkey.rs", "url_protocol.rs"])
+      expect(readFileSync(join(shell, door), "utf8"), door).toContain("splash::bring_forward(");
+    expect(RUST).toMatch(/pub fn bring_forward[^(]*\([^)]*\)[^{]*\{\s*hand_over\(/);
   });
 });

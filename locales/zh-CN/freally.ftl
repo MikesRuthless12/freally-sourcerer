@@ -802,6 +802,8 @@ opt-log-trace = 跟踪
 # duplicate groups, and the emptiness modifiers.
 # Machine-translated draft — pending the pre-v1.0 reviewer pass.
 dupe-group-summary = { $count } 个副本 · { $bytes }
+dupe-group-same-contents = 内容相同 · { $size }
+status-comparing-contents = 正在比较内容：{ $done } / { $total } 个文件
 status-file-list = 文件列表：{ $name }
 status-file-list-truncated = 仅显示前 5000 条
 refine-label = 在结果中

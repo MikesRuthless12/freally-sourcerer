@@ -22,6 +22,7 @@
 
 #![deny(rust_2018_idioms)]
 
+pub mod content_hash;
 pub mod dirstats;
 pub mod error;
 pub mod location;
@@ -48,6 +49,7 @@ use tantivy::{
 };
 use tracing::{debug, warn};
 
+pub use content_hash::{ContentHashCache, ContentHashes, Digest, Hashed};
 pub use dirstats::{ATTR_DIRECTORY, DirCounts, DirStats};
 pub use error::IndexError;
 pub use location::{default_index_root, service_index_root};

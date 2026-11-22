@@ -109,6 +109,17 @@
       <StatsPopover source={statsSource} onClose={() => (statsOpen = false)} />
     {/if}
 
+    {#if resultsStore.comparing}
+      <!-- SRC-N22: `dupe:content` asks again until every file that shares a size has been
+           compared; how far it has got, in words, never a spinner (nothing moves while idle). -->
+      <span class="seg comparing" data-testid="comparing">
+        {t("status-comparing-contents", {
+          done: formatCount(resultsStore.comparing.done),
+          total: formatCount(resultsStore.comparing.total)
+        })}
+      </span>
+    {/if}
+
     {#if settingsStore.state.show_size_in_status_bar && selectionStore.count > 0}
       <span class="seg size">{t("status-selection-size", { size: formatBytes(selectionStore.bytes) })}</span>
     {/if}

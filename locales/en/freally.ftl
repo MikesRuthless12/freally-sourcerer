@@ -801,6 +801,8 @@ opt-log-trace = Trace
 # Open with…, advanced copy verbs, terminal-here + custom commands,
 # duplicate groups, and the emptiness modifiers.
 dupe-group-summary = { $count } copies · { $bytes }
+dupe-group-same-contents = Same contents · { $size }
+status-comparing-contents = Comparing contents: { $done } of { $total } files
 status-file-list = File list: { $name }
 status-file-list-truncated = Showing the first 5,000 entries
 refine-label = Within results

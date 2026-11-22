@@ -1,7 +1,8 @@
 {
   "about": "The app leg's coverage list (scripts/check-app-coverage.mjs): every feature of the app, tagged @<id> by a spec of e2e/app, or in byHand with why no machine can prove it. Build 4, TASK-005 lays it; TASK-031C brings every feature in.",
   "features": [
-    {"id":"intro","what":"The Freally intro: its own transparent window plays Sourcerer's scene and trap beat (the lens searching a field of samples), records that it played through, and hands over to the app's window (owner, 2026-11-17)"},
+    {"id":"intro","what":"The Freally intro: its own transparent window plays Sourcerer's scene and trap beat (the lens searching a field of samples), records that it played through, and hands over to the app's window (owner, 2026-11-17); the app's window shown only once the intro has gone, read from the app (2026-11-18, TASK-037A); the intro takes no mouse: the window under the screen's centre is not the app's while it plays, and its page draws no ring (2026-11-22)"},
+    {"id":"intro-hotkey","what":"Pressed during the intro, the global hotkey ends the intro, then shows the app, never the app behind it; a link to the app goes the same way (TASK-037A)"},
     {"id":"keys","what":"Every rendered key one width (the kit's --hard-key-w), and every key's words, read from the app's own sources, fitting in it in all 18 languages, measured on the real window (Build 5.9, TASK-028)"},
     {"id":"titlebar","what":"The title bar the app draws (owner, 2026-11-17): the ring on it and right below it, the I-beam over the search box only and the ring again once off it, its colour the theme ground in dark and light (photographed), and − □ ✕ each doing what it says"},
     {"id":"themes","what":"Every screen photographed in the dark theme, the light, and right to left (Arabic), each theme proven on the page; the theme by the status bar's pip and the language by Options › Locale, each put back (Build 5.9, TASK-030)"},
@@ -9,6 +10,7 @@
     {"id":"first-run","what":"The first-run wizard: a folder to index, the language, the theme; the folder indexed when it closes"},
     {"id":"search-name","what":"A file found by part of its name, and the result count in the status bar"},
     {"id":"search-modifier","what":"A modifier narrows the results (ext:)"},
+    {"id":"dupe-content","what":"Duplicates by content (SRC-N22, TASK-039): dupe:content groups two copies under other names, in other folders, under one header saying their contents are the same; a file the same size, apart only past its first 64 KiB, is not among them"},
     {"id":"audio-lens","what":"The audio lens: length: answered from the sound itself"},
     {"id":"property-lens","what":"The property lens: width: and orientation: answered from a picture's header"},
     {"id":"video-duration","what":"A video's duration: property:duration"},

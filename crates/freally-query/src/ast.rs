@@ -303,6 +303,9 @@ pub enum DupeKey {
     Name,
     /// `size-dupe:` / `dupe:size` — same byte size.
     Size,
+    /// `dupe:content` — the same bytes (SRC-N22): read through the
+    /// content hashes, only among files of the same size.
+    Content,
 }
 
 impl DupeKey {
@@ -312,6 +315,7 @@ impl DupeKey {
             DupeKey::NameSize => "dupe",
             DupeKey::Name => "name-dupe",
             DupeKey::Size => "size-dupe",
+            DupeKey::Content => "dupe:content",
         }
     }
 }

@@ -802,6 +802,8 @@ opt-log-trace = Trace
 # duplicate groups, and the emptiness modifiers.
 # Machine-translated draft — pending the pre-v1.0 reviewer pass.
 dupe-group-summary = { $count } bản sao · { $bytes }
+dupe-group-same-contents = Cùng nội dung · { $size }
+status-comparing-contents = Đang so sánh nội dung: { $done } trên { $total } tệp
 status-file-list = Danh sách tệp: { $name }
 status-file-list-truncated = Đang hiển thị 5.000 mục đầu tiên
 refine-label = Trong kết quả

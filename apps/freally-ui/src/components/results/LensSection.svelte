@@ -38,7 +38,11 @@
         // other string and number on screen.
         label:
           g.name ??
-          (g.size === undefined ? "" : formatBytes(g.size)),
+          (g.size === undefined
+            ? ""
+            : g.content
+              ? t("dupe-group-same-contents", { size: formatBytes(g.size) })
+              : formatBytes(g.size)),
         // Recomputed from the rows actually shown, so a refinement that
         // drops members can't leave a stale total in the header.
         totalBytes: rows.reduce((n, h) => n + h.size, 0)

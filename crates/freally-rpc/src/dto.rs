@@ -111,6 +111,9 @@ pub struct HitGroup {
     /// Shared byte size, when the query grouped by size.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub size: Option<u64>,
+    /// SRC-N22: the members hold the same bytes (`dupe:content`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub content: bool,
     /// Index of the group's first hit within `QueryBatch::hits`.
     pub start: u32,
     /// How many hits belong to this group.
@@ -158,6 +161,19 @@ pub struct LensTotal {
     /// `matched` is a floor rather than a count. A UI should render
     /// `1 000 000+` rather than a number that looks exact and is not.
     pub truncated: bool,
+    /// SRC-N22, `dupe:content`: how many files had another of their size
+    /// to be compared with…
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub to_compare: u64,
+    /// …and how many this pass ran out of time for. The app asks again
+    /// while any are left, showing how far it has got; a file that cannot
+    /// be read is never left.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub compare_left: u64,
+}
+
+fn is_zero(n: &u64) -> bool {
+    *n == 0
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

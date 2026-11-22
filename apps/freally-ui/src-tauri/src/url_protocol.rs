@@ -9,7 +9,7 @@
 //!
 //! The UI subscribes to `url:opened` and dispatches accordingly.
 
-use tauri::{AppHandle, Emitter, Manager, Runtime};
+use tauri::{AppHandle, Emitter, Runtime};
 use tauri_plugin_deep_link::DeepLinkExt;
 
 pub fn register<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
@@ -47,9 +47,8 @@ pub fn register<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
             if s.len() > 8192 {
                 continue;
             }
-            if let Some(window) = app_clone.get_webview_window("main") {
-                let _ = window.show();
-                let _ = window.set_focus();
+            // During the intro: the intro ends, then the app (TASK-037A).
+            if let Some(window) = crate::splash::bring_forward(&app_clone) {
                 let _ = window.emit("url:opened", s);
             }
         }

@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
-use tauri::{Manager, PhysicalPosition, PhysicalSize};
+use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, Runtime, WebviewWindow};
 
 use crate::commands::settings::{SettingsStore, app_data_root};
 
@@ -144,7 +144,7 @@ pub fn open(app: &tauri::AppHandle) -> bool {
 
 /// Closes the intro's window if it is still open and shows the application. Idempotent: the page
 /// and the watchdog may both call it; the first wins.
-pub fn hand_over(app: &tauri::AppHandle) {
+pub fn hand_over<R: Runtime>(app: &AppHandle<R>) {
     if let Some(splash) = app.get_webview_window(SPLASH_WINDOW) {
         let _ = splash.close();
     }
@@ -154,6 +154,17 @@ pub fn hand_over(app: &tauri::AppHandle) {
         let _ = window.show();
         let _ = window.set_focus();
     }
+}
+
+/// Brings the application's window forward from a door that does not ask the intro (the global
+/// hotkey, a link to the app): during the intro it ends the intro first, then shows the app, never
+/// the app behind it (the owner, 2026-11-18: *"it should be the intro, then the app opens"*).
+pub fn bring_forward<R: Runtime>(app: &AppHandle<R>) -> Option<WebviewWindow<R>> {
+    hand_over(app);
+    let window = app.get_webview_window(MAIN_WINDOW)?;
+    let _ = window.show();
+    let _ = window.set_focus();
+    Some(window)
 }
 
 /// The intro has ended: record it if it played all the way through, then hand over.

@@ -802,6 +802,8 @@ opt-log-trace = Trace
 # duplicate groups, and the emptiness modifiers.
 # Machine-translated draft — pending the pre-v1.0 reviewer pass.
 dupe-group-summary = { $count } Kopien · { $bytes }
+dupe-group-same-contents = Gleicher Inhalt · { $size }
+status-comparing-contents = Inhalte werden verglichen: { $done } von { $total } Dateien
 status-file-list = Dateiliste: { $name }
 status-file-list-truncated = Zeigt die ersten 5.000 Einträge
 refine-label = In Ergebnissen

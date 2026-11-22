@@ -369,6 +369,7 @@ async fn query_stats(svc: &IndexdService, params: Value) -> Result<Value, RpcErr
             audio: Some(svc.state.audio_cache.as_ref()),
             properties: property_provider,
             catalogs: Some(&catalogs),
+            content: Some(svc.state.content_hashes.as_ref()),
             ..freally_query::Lenses::default()
         },
         &query,
@@ -499,6 +500,8 @@ async fn run_query_streaming(
                     lens,
                     matched: 0,
                     truncated: false,
+                    to_compare: 0,
+                    compare_left: 0,
                 },
             ),
         };
@@ -690,6 +693,7 @@ async fn filename_lens_hits(
         audio: Some(state.audio_cache.as_ref()),
         properties: property_provider,
         catalogs: Some(&catalogs),
+        content: Some(state.content_hashes.as_ref()),
         ..freally_query::Lenses::default()
     };
     let result = match narrowing.as_deref_mut() {
@@ -707,6 +711,7 @@ async fn filename_lens_hits(
                 .map(|g| freally_rpc::HitGroup {
                     name: g.key.name.clone(),
                     size: g.key.size,
+                    content: g.key.content,
                     start: g.start as u32,
                     len: g.len as u32,
                 })
@@ -718,6 +723,8 @@ async fn filename_lens_hits(
                 lens: LensId::Filename,
                 matched: rs.stats.total_matches as u64,
                 truncated: rs.stats.truncated,
+                to_compare: rs.stats.content_candidates as u64,
+                compare_left: rs.stats.content_pending as u64,
             };
             (rs.collect(), groups, total)
         }
@@ -735,6 +742,8 @@ async fn filename_lens_hits(
                     lens: LensId::Filename,
                     matched: 0,
                     truncated: false,
+                    to_compare: 0,
+                    compare_left: 0,
                 },
             );
         }

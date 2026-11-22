@@ -9,7 +9,8 @@
 //!   file, a folder, a page — noted, never opened on the owner's screen;
 //! - every fault the app made and every panic it survived (`e2e_faults`),
 //!   whether or not this build can sign a report: the guard asks after every
-//!   test, and anything new fails it, naming the fault and where.
+//!   test, and anything new fails it, naming the fault and where;
+//! - whether the app's window is shown (`e2e_main_shown`): the intro first.
 
 use std::collections::{BTreeSet, VecDeque};
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -93,6 +94,15 @@ pub fn e2e_faults() -> Vec<SeenFault> {
 #[tauri::command]
 pub fn e2e_mark() -> &'static str {
     MARK
+}
+
+/// Whether the application's window is shown, read from the app: the intro first, then the app
+/// (TASK-037A), never guessed from the page.
+#[tauri::command]
+pub fn e2e_main_shown<R: tauri::Runtime>(app: tauri::AppHandle<R>) -> bool {
+    use tauri::Manager;
+    app.get_webview_window(crate::splash::MAIN_WINDOW)
+        .is_some_and(|window| window.is_visible().unwrap_or(false))
 }
 
 #[cfg(test)]

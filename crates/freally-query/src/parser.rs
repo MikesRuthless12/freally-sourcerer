@@ -742,7 +742,19 @@ fn parse_modifier(
             ModifierKind::DescendantCount { op, count }
         }
         // SRC-M07 duplicate family — promoted out of `Reserved`.
-        "dupe" => ModifierKind::Dupe(parse_dupe_key(value, key)?),
+        "dupe" => {
+            let dupe = parse_dupe_key(value, key)?;
+            // SRC-N22: Everything compares names, sizes and dates, never bytes.
+            if opts.strict_everything && dupe == DupeKey::Content {
+                return Err(ParseError::StrictEverythingViolation {
+                    pos,
+                    token: format!("{key}:{value}"),
+                    reason: "`dupe:content` compares bytes, which voidtools' Everything does not"
+                        .into(),
+                });
+            }
+            ModifierKind::Dupe(dupe)
+        }
         // These name their key in the modifier itself, so a value would
         // be a second, contradictory answer. `name-dupe:size` is a
         // plausible slip for `dupe:size`; silently meaning "name" would
@@ -943,10 +955,11 @@ fn parse_dupe_key(value: &str, key: &str) -> Result<DupeKey, ParseError> {
         "" | "name-size" | "namesize" => Ok(DupeKey::NameSize),
         "name" => Ok(DupeKey::Name),
         "size" => Ok(DupeKey::Size),
+        "content" => Ok(DupeKey::Content),
         _ => Err(ParseError::InvalidModifierValue {
             name: key.to_string(),
             value: value.to_string(),
-            reason: "expected one of: name, size, name-size (or bare `dupe:`)".into(),
+            reason: "expected one of: name, size, name-size, content (or bare `dupe:`)".into(),
         }),
     }
 }
@@ -1929,6 +1942,8 @@ mod tests {
             ("dupe:name-size", DupeKey::NameSize),
             ("dupe:name", DupeKey::Name),
             ("dupe:size", DupeKey::Size),
+            ("dupe:content", DupeKey::Content),
+            ("dupe:Content", DupeKey::Content),
             ("name-dupe:", DupeKey::Name),
             ("size-dupe:", DupeKey::Size),
         ] {
@@ -1936,6 +1951,22 @@ mod tests {
                 ModifierKind::Dupe(k) => assert_eq!(k, want, "`{src}`"),
                 k => panic!("`{src}` not Dupe: {k:?}"),
             }
+        }
+    }
+
+    // SRC-N22: Everything compares names, sizes and dates, never bytes.
+    #[test]
+    fn dupe_content_is_not_everything_s() {
+        let strict = ParseOpts {
+            strict_everything: true,
+            ..ParseOpts::default()
+        };
+        assert!(parse_with("dupe:", strict).is_ok());
+        match parse_with("dupe:content", strict) {
+            Err(ParseError::StrictEverythingViolation { token, .. }) => {
+                assert_eq!(token, "dupe:content")
+            }
+            other => panic!("expected StrictEverythingViolation, got {other:?}"),
         }
     }
 
