@@ -192,6 +192,14 @@
           {t("results-offline-badge", { name: hit.volume_label ?? "" })}
         </span>
       {/if}
+      {#if col.id === "name" && hit.lens === "similarity" && settingsStore.state.show_minhash_similarity_score}
+        <!-- Build 7 (TASK-040): how alike the names are, 0 to 1 (Options › View). -->
+        <span class="similarity-badge" data-testid="similarity-score">
+          {t("results-similarity-score", {
+            score: hit.score.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+          })}
+        </span>
+      {/if}
     </span>
   {/each}
 </button>
@@ -215,7 +223,8 @@
     font-size: 13px;
     border-radius: 0;
   }
-  .offline-badge {
+  .offline-badge,
+  .similarity-badge {
     margin-left: 8px;
     padding: 0 6px;
     border-radius: 9px;

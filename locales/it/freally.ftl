@@ -37,6 +37,7 @@ lens-filename = Nome file
 lens-content = Contenuto
 lens-audio = Audio
 lens-similarity = Somiglianza
+lens-similarity-section = Forse intendevi
 
 parse-error-empty = Digita una query per iniziare.
 parse-error-unknown = Sintassi non riconosciuta qui.
@@ -176,7 +177,7 @@ settings-view-update-on-scroll = Aggiorna la visualizzazione subito dopo lo scor
 settings-view-size-format = Formato della dimensione
 settings-view-selection-rect = Rettangolo di selezione
 settings-view-audio-badges = Mostra i badge LUFS / codec / durata sulle righe audio
-settings-view-similarity-score = Mostra il punteggio di somiglianza MinHash sulle righe di somiglianza
+settings-view-similarity-score = Mostra il punteggio di somiglianza sulle righe di somiglianza
 settings-view-preview-pane = Riquadro di anteprima
 settings-view-hover-preview = Mostra un’anteprima al passaggio del puntatore
 settings-view-hover-delay = L’anteprima al passaggio si apre dopo
@@ -917,6 +918,7 @@ health-advice-queue-saturated = La coda delle modifiche per { $root } è quasi p
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = non collegato — { $name }
+results-similarity-score = somiglianza { $score }
 results-offline-badge-title = L’unità che contiene questo file non è collegata. La voce proviene dal catalogo che Freally Sourcerer conserva di quel dispositivo.
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo

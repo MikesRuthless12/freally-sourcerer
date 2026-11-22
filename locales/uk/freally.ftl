@@ -37,6 +37,7 @@ lens-filename = Ім’я файлу
 lens-content = Вміст
 lens-audio = Аудіо
 lens-similarity = Подібність
+lens-similarity-section = Можливо, ви шукаєте
 
 parse-error-empty = Введіть запит, щоб почати.
 parse-error-unknown = Нерозпізнаний синтаксис поблизу.
@@ -176,7 +177,7 @@ settings-view-update-on-scroll = Оновлювати показ одразу п
 settings-view-size-format = Формат розміру
 settings-view-selection-rect = Прямокутник виділення
 settings-view-audio-badges = Показувати значки LUFS / кодека / тривалості в аудіорядках
-settings-view-similarity-score = Показувати оцінку подібності MinHash у рядках подібності
+settings-view-similarity-score = Показувати оцінку подібності в рядках подібності
 settings-view-preview-pane = Панель попереднього перегляду
 settings-view-hover-preview = Показувати попередній перегляд під курсором
 settings-view-hover-delay = Попередній перегляд під курсором відкривається через
@@ -917,6 +918,7 @@ health-advice-queue-saturated = Черга змін для { $root } майже 
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = не під’єднано — { $name }
+results-similarity-score = схожість { $score }
 results-offline-badge-title = Диск із цим файлом не під’єднано. Запис узято з каталогу цього пристрою, збереженого Freally Sourcerer.
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo

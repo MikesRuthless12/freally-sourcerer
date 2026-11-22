@@ -37,6 +37,7 @@ lens-filename = Dosya adı
 lens-content = İçerik
 lens-audio = Ses
 lens-similarity = Benzerlik
+lens-similarity-section = Belki şunu arıyorsunuz
 
 parse-error-empty = Başlamak için bir sorgu yazın.
 parse-error-unknown = Buradaki söz dizimi tanınmadı.
@@ -176,7 +177,7 @@ settings-view-update-on-scroll = Kaydırdıktan hemen sonra ekranı güncelle
 settings-view-size-format = Boyut biçimi
 settings-view-selection-rect = Seçim dikdörtgeni
 settings-view-audio-badges = Ses satırlarında LUFS / codec / uzunluk rozetlerini göster
-settings-view-similarity-score = Benzerlik satırlarında MinHash benzerlik puanını göster
+settings-view-similarity-score = Benzerlik satırlarında benzerlik puanını göster
 settings-view-preview-pane = Önizleme bölmesi
 settings-view-hover-preview = Üzerine gelince önizleme göster
 settings-view-hover-delay = Üzerine gelince önizleme şu sürede açılır
@@ -917,6 +918,7 @@ health-advice-queue-saturated = { $root } için değişiklik kuyruğu neredeyse 
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = çevrimdışı — { $name }
+results-similarity-score = benzerlik { $score }
 results-offline-badge-title = Bu dosyanın bulunduğu sürücü bağlı değil. Kayıt, Freally Sourcerer'ın o aygıt için tuttuğu katalogdan geliyor.
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo

@@ -37,6 +37,7 @@ lens-filename = Bestandsnaam
 lens-content = Inhoud
 lens-audio = Audio
 lens-similarity = Gelijkenis
+lens-similarity-section = Misschien bedoelt u
 
 parse-error-empty = Typ een zoekopdracht om te beginnen.
 parse-error-unknown = Onbekende syntaxis hier in de buurt.
@@ -176,7 +177,7 @@ settings-view-update-on-scroll = Weergave direct bijwerken na scrollen
 settings-view-size-format = Grootteformaat
 settings-view-selection-rect = Selectierechthoek
 settings-view-audio-badges = LUFS-/codec-/lengte-indicatoren op audiorijen tonen
-settings-view-similarity-score = MinHash-gelijkenisscore op gelijkenisrijen tonen
+settings-view-similarity-score = Gelijkenisscore op gelijkenisrijen tonen
 settings-view-preview-pane = Voorbeeldvenster
 settings-view-hover-preview = Een voorbeeld tonen bij zweven
 settings-view-hover-delay = Zweefvoorbeeld opent na
@@ -917,6 +918,7 @@ health-advice-queue-saturated = De wijzigingswachtrij voor { $root } is bijna vo
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = offline — { $name }
+results-similarity-score = gelijkenis { $score }
 results-offline-badge-title = De schijf met dit bestand is niet aangesloten. Het item komt uit Freally Sourcerers catalogus van dat apparaat.
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo

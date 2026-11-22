@@ -15,7 +15,8 @@
     filename: t("lens-filename"),
     content: t("lens-content"),
     audio: t("lens-audio"),
-    similarity: t("lens-similarity")
+    // The README's "You might mean": the names near the one word searched (TASK-040).
+    similarity: t("lens-similarity-section")
   });
 
   const order: LensId[] = ["filename", "content", "audio", "similarity"];

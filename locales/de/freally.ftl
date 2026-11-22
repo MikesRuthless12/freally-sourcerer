@@ -37,6 +37,7 @@ lens-filename = Dateiname
 lens-content = Inhalt
 lens-audio = Audio
 lens-similarity = Ähnlichkeit
+lens-similarity-section = Vielleicht meinten Sie
 
 parse-error-empty = Geben Sie eine Suchanfrage ein, um zu beginnen.
 parse-error-unknown = Unbekannte Syntax in der Nähe.
@@ -176,7 +177,7 @@ settings-view-update-on-scroll = Anzeige sofort nach dem Scrollen aktualisieren
 settings-view-size-format = Größenformat
 settings-view-selection-rect = Auswahlrechteck
 settings-view-audio-badges = LUFS-/Codec-/Längen-Badges in Audiozeilen anzeigen
-settings-view-similarity-score = MinHash-Ähnlichkeitswert in Ähnlichkeitszeilen anzeigen
+settings-view-similarity-score = Ähnlichkeitswert in Ähnlichkeitszeilen anzeigen
 settings-view-preview-pane = Vorschaubereich
 settings-view-hover-preview = Vorschau beim Darüberfahren zeigen
 settings-view-hover-delay = Hover-Vorschau öffnet nach
@@ -917,6 +918,7 @@ health-advice-queue-saturated = Die Änderungswarteschlange für { $root } ist f
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = offline — { $name }
+results-similarity-score = Ähnlichkeit { $score }
 results-offline-badge-title = Das Laufwerk mit dieser Datei ist nicht angeschlossen. Der Eintrag stammt aus Freally Sourcerers Katalog dieses Geräts.
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo

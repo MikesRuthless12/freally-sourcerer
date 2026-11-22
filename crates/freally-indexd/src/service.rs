@@ -357,6 +357,7 @@ async fn query_stats(svc: &IndexdService, params: Value) -> Result<Value, RpcErr
 
     let catalogs = svc.state.catalogs.read().await.clone();
     let property_provider = property_lens(&svc.state);
+    let similar = freally_query::NameSimilarity(svc.state.index.as_ref());
     let opts = freally_query::ExecOpts {
         limit: freally_query::stats::MAX_ROWS,
         match_mode: p.match_mode(),
@@ -366,11 +367,11 @@ async fn query_stats(svc: &IndexdService, params: Value) -> Result<Value, RpcErr
     let result = freally_query::execute_with_lenses(
         svc.state.index.as_ref(),
         freally_query::Lenses {
+            similarity: Some(&similar),
             audio: Some(svc.state.audio_cache.as_ref()),
             properties: property_provider,
             catalogs: Some(&catalogs),
             content: Some(svc.state.content_hashes.as_ref()),
-            ..freally_query::Lenses::default()
         },
         &query,
         opts,
@@ -445,6 +446,7 @@ async fn run_query_streaming(
     let match_mode = p.match_mode();
     let sort = p.sort_spec();
     let parsed = p.parse();
+    let similar_query = parsed.as_ref().ok().and_then(|q| similar_rewrite(&p, q));
     let QueryRunParams {
         source,
         per_lens_limits,
@@ -489,7 +491,16 @@ async fn run_query_streaming(
                 )
                 .await
             }
-            // Other lenses (content / audio / similarity) wait on their
+            (LensId::Similarity, Ok(_)) => {
+                similarity_lens_hits(
+                    &svc.state,
+                    similar_query.as_ref(),
+                    per_lens_limits.as_ref().map(|l| l.similarity).unwrap_or(10),
+                    &property_columns,
+                )
+                .await
+            }
+            // Other lenses (content / audio) wait on their
             // executor wiring; for Phase 12 we surface an empty batch
             // that the UI's lens-grouped renderer treats as "no hits"
             // rather than as an error. Phase 13 lights up these paths.
@@ -512,7 +523,11 @@ async fn run_query_streaming(
             LensId::Audio => timings.audio_ms = elapsed_ms,
             LensId::Similarity => timings.similarity_ms = elapsed_ms,
         }
-        total_hits += hits.len();
+        // SRC-M11's correction is offered when the search found nothing;
+        // names merely like the word (the Similarity lens) are not a find.
+        if lens != LensId::Similarity {
+            total_hits += hits.len();
+        }
         totals.push(LensTotal { lens, ..total });
         let batch = QueryBatch {
             handle: handle.to_string(),
@@ -558,6 +573,100 @@ async fn run_query_streaming(
         ))
         .await;
     timings
+}
+
+/// Build 7 (TASK-040): the Similarity lens's search: the person's own,
+/// its one word asked as `similar:`, so the kinds and filters still hold.
+/// `None` when the search is not one word of three letters or more, the
+/// word appears twice (which occurrence to rewrite is a guess), or the
+/// rewrite does not parse (strict-Everything mode refuses `similar:`).
+fn similar_rewrite(
+    p: &QueryRunParams,
+    query: &freally_query::Query,
+) -> Option<(freally_query::Query, String)> {
+    // A search that groups duplicates asks about the whole result, which
+    // names near a word cannot answer.
+    if freally_query::groups_duplicates(query) {
+        return None;
+    }
+    let term = query.sole_literal_term()?;
+    if p.regex
+        || term.chars().count() < 3
+        || term.contains('"')
+        || p.source.matches(term).count() != 1
+    {
+        return None;
+    }
+    let source = p.source.replacen(term, &format!("similar:\"{term}\""), 1);
+    let opts = freally_query::ParseOpts {
+        strict_everything: p.strict_everything,
+        regex: false,
+    };
+    let q = freally_query::parse_with_filter(&source, &p.filter, opts).ok()?;
+    Some((q, term.to_lowercase()))
+}
+
+/// Build 7 (TASK-040): the Similarity lens, "something like": the names
+/// near the one word searched that the filename lens does not show already
+/// (every name holding the word is there), best first, each scored by its
+/// letter pairs. Asked for none (the lens off or hidden: `limit` 0), it
+/// reads nothing.
+async fn similarity_lens_hits(
+    state: &DaemonState,
+    similar: Option<&(freally_query::Query, String)>,
+    limit: u32,
+    property_columns: &[String],
+) -> (
+    Vec<freally_rpc::QueryHit>,
+    Vec<freally_rpc::HitGroup>,
+    freally_rpc::LensTotal,
+) {
+    let none = |matched: u64| freally_rpc::LensTotal {
+        lens: LensId::Similarity,
+        matched,
+        truncated: false,
+        to_compare: 0,
+        compare_left: 0,
+    };
+    let Some((query, term)) = similar.filter(|_| limit > 0) else {
+        return (Vec::new(), Vec::new(), none(0));
+    };
+    let catalogs = state.catalogs.read().await.clone();
+    let index = state.index.as_ref();
+    let names = freally_query::NameSimilarity(index);
+    let lenses = freally_query::Lenses {
+        similarity: Some(&names),
+        audio: Some(state.audio_cache.as_ref()),
+        properties: property_lens(state),
+        catalogs: Some(&catalogs),
+        content: Some(state.content_hashes.as_ref()),
+    };
+    let opts = freally_query::ExecOpts::default();
+    let rows = match freally_query::execute_with_lenses(index, lenses, query, opts) {
+        Ok(rs) => rs.collect(),
+        Err(e) => {
+            tracing::warn!(error = %e, "similarity lens: the query failed; answered as no matches");
+            return (Vec::new(), Vec::new(), none(0));
+        }
+    };
+    let near: Vec<freally_index::FileRow> = rows
+        .into_iter()
+        .filter(|row| !row.name_lower.contains(term.as_str()))
+        .collect();
+    let matched = near.len() as u64;
+    let wanted: Vec<freally_properties::PropertyId> = property_columns
+        .iter()
+        .filter_map(|k| freally_properties::by_key(k).map(|s| s.id))
+        .collect();
+    let hits = near
+        .into_iter()
+        .take(limit as usize)
+        .map(|row| {
+            let score = freally_similarity::bigram_jaccard(term, &row.name_lower);
+            to_hit(state, &catalogs, row, LensId::Similarity, score, &wanted)
+        })
+        .collect();
+    (hits, Vec::new(), none(matched))
 }
 
 /// How many trigrams a name must share with the typed term to be worth
@@ -689,12 +798,14 @@ async fn filename_lens_hits(
     // into only the non-narrowing branch would make it work or not
     // depending on whether another query happened to hold the lock.
     let property_provider = property_lens(state);
+    // Build 7 (TASK-040): `similar:` from the index's own names.
+    let similar = freally_query::NameSimilarity(index);
     let lenses = freally_query::Lenses {
+        similarity: Some(&similar),
         audio: Some(state.audio_cache.as_ref()),
         properties: property_provider,
         catalogs: Some(&catalogs),
         content: Some(state.content_hashes.as_ref()),
-        ..freally_query::Lenses::default()
     };
     let result = match narrowing.as_deref_mut() {
         Some(n) => freally_query::execute_narrowing_with_lenses(index, lenses, n, query, opts),
@@ -757,40 +868,51 @@ async fn filename_lens_hits(
         .collect();
     let hits = rows
         .into_iter()
-        .map(|row| {
-            let (volume_label, volume_offline) = match catalogs.badge(&row.volume) {
-                Some((name, offline)) => (Some(name.to_string()), offline),
-                None => (None, false),
-            };
-            let props = property_values(state, &row, &wanted);
-            freally_rpc::QueryHit {
-                file_id: row.file_id.to_string(),
-                lens: LensId::Filename,
-                name: row.name,
-                path: row.path.to_string_lossy().into_owned(),
-                ext: row.ext.clone().unwrap_or_default(),
-                size: row.size,
-                // `row.mtime_ns` is signed; if a journal record carried a
-                // zero/unset FILETIME (some MFT bootstrap entries do), the
-                // stored value is a large negative i64. Casting that to u64
-                // directly wraps to ~1.8e19, which overflows JS's max Date
-                // (8.64e15) and renders as `NaN-NaN-NaN`. Clamp to 0 so the
-                // UI shows 1970-01-01 — surfaced through `formatDateMs`'s
-                // em-dash for "unknown timestamp" once the UI guards land.
-                modified_ms: (row.mtime_ns.max(0) / 1_000_000) as u64,
-                kind: row.ext.unwrap_or_else(|| "file".into()).to_uppercase(),
-                score: 1.0,
-                // Pass the FILE_ATTRIBUTE_* bitmask through to the UI so it
-                // can render folder icons (0x10 = FILE_ATTRIBUTE_DIRECTORY).
-                attrs: row.attrs as u32,
-                volume: row.volume,
-                volume_label,
-                volume_offline,
-                props,
-            }
-        })
+        .map(|row| to_hit(state, &catalogs, row, LensId::Filename, 1.0, &wanted))
         .collect();
     (hits, groups, total)
+}
+
+/// One row as the app shows it: its volume's badge, and the property
+/// values for the columns on screen.
+fn to_hit(
+    state: &DaemonState,
+    catalogs: &crate::catalogs::CatalogRegistry,
+    row: freally_index::FileRow,
+    lens: LensId,
+    score: f32,
+    wanted: &[freally_properties::PropertyId],
+) -> freally_rpc::QueryHit {
+    let (volume_label, volume_offline) = match catalogs.badge(&row.volume) {
+        Some((name, offline)) => (Some(name.to_string()), offline),
+        None => (None, false),
+    };
+    let props = property_values(state, &row, wanted);
+    freally_rpc::QueryHit {
+        file_id: row.file_id.to_string(),
+        lens,
+        name: row.name,
+        path: row.path.to_string_lossy().into_owned(),
+        ext: row.ext.clone().unwrap_or_default(),
+        size: row.size,
+        // `row.mtime_ns` is signed; if a journal record carried a
+        // zero/unset FILETIME (some MFT bootstrap entries do), the
+        // stored value is a large negative i64. Casting that to u64
+        // directly wraps to ~1.8e19, which overflows JS's max Date
+        // (8.64e15) and renders as `NaN-NaN-NaN`. Clamp to 0 so the
+        // UI shows 1970-01-01 — surfaced through `formatDateMs`'s
+        // em-dash for "unknown timestamp" once the UI guards land.
+        modified_ms: (row.mtime_ns.max(0) / 1_000_000) as u64,
+        kind: row.ext.unwrap_or_else(|| "file".into()).to_uppercase(),
+        score,
+        // Pass the FILE_ATTRIBUTE_* bitmask through to the UI so it
+        // can render folder icons (0x10 = FILE_ATTRIBUTE_DIRECTORY).
+        attrs: row.attrs as u32,
+        volume: row.volume,
+        volume_label,
+        volume_offline,
+        props,
+    }
 }
 
 /// SRC-N06 — the property values for one row, for the columns on

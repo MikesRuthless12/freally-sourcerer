@@ -37,6 +37,7 @@ lens-filename = Filename
 lens-content = Content
 lens-audio = Audio
 lens-similarity = Similarity
+lens-similarity-section = You might mean
 
 parse-error-empty = Type a query to begin.
 parse-error-unknown = Unrecognized syntax near here.
@@ -176,7 +177,7 @@ settings-view-update-on-scroll = Update display immediately after scrolling
 settings-view-size-format = Size format
 settings-view-selection-rect = Selection rectangle
 settings-view-audio-badges = Show LUFS / codec / length badges on audio rows
-settings-view-similarity-score = Show MinHash similarity score on similarity rows
+settings-view-similarity-score = Show the similarity score on similarity rows
 settings-view-preview-pane = Preview pane
 settings-view-hover-preview = Show a preview on hover
 settings-view-hover-delay = Hover preview opens after
@@ -916,6 +917,7 @@ health-advice-queue-saturated = The change queue for { $root } is nearly full ({
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = offline — { $name }
+results-similarity-score = similarity { $score }
 results-offline-badge-title = The drive this file is on is not connected. The entry comes from Freally Sourcerer's catalog of that device.
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo

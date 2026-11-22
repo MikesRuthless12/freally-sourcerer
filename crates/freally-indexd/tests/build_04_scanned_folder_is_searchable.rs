@@ -234,6 +234,12 @@ fn answers_over_the_wire(
             // `"before": { "rename": [from, to] }`: the app renames a file
             // (Rename, its Undo or Redo) and tells the index, as the shell does.
             let mut extra = extra.clone();
+            // `"lens"`: whose names to read (the filename lens unless said).
+            let lens = extra
+                .as_object_mut()
+                .and_then(|o| o.remove("lens"))
+                .map(|v| serde_json::from_value::<LensId>(v).expect("a lens"))
+                .unwrap_or(LensId::Filename);
             if let Some(before) = extra.as_object_mut().and_then(|o| o.remove("before")) {
                 let pair = before["rename"]
                     .as_array()
@@ -286,7 +292,7 @@ fn answers_over_the_wire(
                 }
                 if n.method == "query:batch" {
                     let batch: QueryBatch = serde_json::from_value(params).unwrap();
-                    if batch.lens == LensId::Filename {
+                    if batch.lens == lens {
                         let mut v: Vec<String> = batch.hits.into_iter().map(|h| h.name).collect();
                         v.sort();
                         found = Some(v);
@@ -294,7 +300,7 @@ fn answers_over_the_wire(
                 } else if n.method == "query:done" {
                     let suggested = params["did_you_mean"]["query"].as_str().map(str::to_string);
                     answers.push((
-                        found.take().expect("done came before the filename batch"),
+                        found.take().expect("done came before the lens's batch"),
                         suggested,
                     ));
                     break;
@@ -790,4 +796,50 @@ fn content_duplicates_answer_over_the_wire() {
             "srcfx-holiday.jpg".to_string()
         ]]
     );
+}
+
+/// Build 7 (TASK-040): the similarity lens over the wire. A typo the
+/// filename lens finds nothing for is found by the Similarity lens; a
+/// name the filename lens already shows is not offered again; a stranger
+/// never; and `similar:` answers in the filename lens. The correction
+/// for a search that found nothing is still offered (the suggestion test
+/// above), the Similarity lens's names not being a find.
+#[test]
+fn the_similarity_lens_answers_over_the_wire() {
+    let files = tempdir().unwrap();
+    for name in [
+        "srcfx-report-final.txt",
+        "srcfx-weekly-report-final.txt",
+        "srcfx-budget.txt",
+    ] {
+        std::fs::write(files.path().join(name), b"x").unwrap();
+    }
+    let similarity = serde_json::json!({ "lens": "similarity" });
+    let found = over_the_wire_each(
+        "similarity",
+        files.path(),
+        3,
+        &[
+            ("srcfx-report-fnial", serde_json::json!({})),
+            ("srcfx-report-fnial", similarity.clone()),
+            ("srcfx-report-final", similarity),
+            ("similar:srcfx-report-fnial", serde_json::json!({})),
+        ],
+    );
+    let both = vec![
+        "srcfx-report-final.txt".to_string(),
+        "srcfx-weekly-report-final.txt".to_string(),
+    ];
+    assert_eq!(
+        found[0],
+        Vec::<String>::new(),
+        "the typo finds nothing by name"
+    );
+    assert_eq!(found[1], both, "but something like it");
+    assert_eq!(
+        found[2],
+        vec!["srcfx-weekly-report-final.txt".to_string()],
+        "a near name the filename lens does not show, never one it does"
+    );
+    assert_eq!(found[3], both);
 }

@@ -727,7 +727,10 @@ function registerHandlers() {
 
 function toggleLens(lens: "filename" | "content" | "audio" | "similarity") {
   const current = settingsStore.state.lens_visibility;
-  void settingsStore.save({
+  const saved = settingsStore.save({
     lens_visibility: { ...current, [lens]: !current[lens] }
   });
+  // Build 7 (TASK-040): hidden, the Similarity lens was asked for nothing; shown again, the
+  // search is asked again so its section fills.
+  if (lens === "similarity" && !current.similarity) void saved.then(() => resultsStore.run(queryStore.source));
 }

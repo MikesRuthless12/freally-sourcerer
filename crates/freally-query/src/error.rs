@@ -78,6 +78,11 @@ pub enum QueryError {
         "query uses `dupe:content` but no content hashes were supplied — call execute_with_lenses          with `Lenses.content` set"
     )]
     ContentHashesUnavailable,
+    #[error(
+        "`similar:` and the `dupe:` family cannot be asked together: one ranks the names \
+         near a word, the other groups the whole result"
+    )]
+    DupeWithSimilar,
     #[error("execution cancelled")]
     Cancelled,
 }

@@ -37,6 +37,7 @@ lens-filename = Tên tệp
 lens-content = Nội dung
 lens-audio = Âm thanh
 lens-similarity = Độ tương đồng
+lens-similarity-section = Có thể bạn muốn tìm
 
 parse-error-empty = Nhập truy vấn để bắt đầu.
 parse-error-unknown = Cú pháp không hợp lệ ở gần đây.
@@ -176,7 +177,7 @@ settings-view-update-on-scroll = Cập nhật hiển thị ngay sau khi cuộn
 settings-view-size-format = Định dạng kích thước
 settings-view-selection-rect = Khung chọn
 settings-view-audio-badges = Hiện huy hiệu LUFS / codec / độ dài trên hàng âm thanh
-settings-view-similarity-score = Hiện điểm tương đồng MinHash trên hàng tương đồng
+settings-view-similarity-score = Hiện điểm tương đồng trên hàng tương đồng
 settings-view-preview-pane = Khung xem trước
 settings-view-hover-preview = Hiện xem trước khi di chuột
 settings-view-hover-delay = Xem trước khi di chuột mở sau
@@ -917,6 +918,7 @@ health-advice-queue-saturated = Hàng đợi thay đổi của { $root } gần �
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = ngoại tuyến — { $name }
+results-similarity-score = độ tương đồng { $score }
 results-offline-badge-title = Ổ đĩa chứa tệp này chưa được kết nối. Mục này lấy từ danh mục mà Freally Sourcerer lưu cho thiết bị đó.
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo

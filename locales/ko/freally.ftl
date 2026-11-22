@@ -37,6 +37,7 @@ lens-filename = 파일 이름
 lens-content = 내용
 lens-audio = 오디오
 lens-similarity = 유사도
+lens-similarity-section = 이것을 찾으셨을 수도 있습니다
 
 parse-error-empty = 쿼리를 입력해 시작하세요.
 parse-error-unknown = 이 부근의 구문을 인식할 수 없습니다.
@@ -176,7 +177,7 @@ settings-view-update-on-scroll = 스크롤 직후 화면 즉시 갱신
 settings-view-size-format = 크기 형식
 settings-view-selection-rect = 선택 사각형
 settings-view-audio-badges = 오디오 행에 LUFS / 코덱 / 길이 배지 표시
-settings-view-similarity-score = 유사도 행에 MinHash 유사도 점수 표시
+settings-view-similarity-score = 유사도 행에 유사도 점수 표시
 settings-view-preview-pane = 미리보기 창
 settings-view-hover-preview = 마우스를 올리면 미리보기 표시
 settings-view-hover-delay = 호버 미리보기가 열리기까지
@@ -917,6 +918,7 @@ health-advice-queue-saturated = { $root }의 변경 대기열이 거의 가득 �
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = 오프라인 — { $name }
+results-similarity-score = 유사도 { $score }
 results-offline-badge-title = 이 파일이 있는 드라이브가 연결되어 있지 않습니다. 이 항목은 Freally Sourcerer가 보관 중인 해당 장치의 카탈로그에서 나온 것입니다.
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo

@@ -11,6 +11,7 @@
     {"id":"search-name","what":"A file found by part of its name, and the result count in the status bar"},
     {"id":"search-modifier","what":"A modifier narrows the results (ext:)"},
     {"id":"dupe-content","what":"Duplicates by content (SRC-N22, TASK-039): dupe:content groups two copies under other names, in other folders, under one header saying their contents are the same; a file the same size, apart only past its first 64 KiB, is not among them"},
+    {"id":"similarity-lens","what":"The similarity lens connected (TASK-040): a typo the filename lens finds nothing for still gets its correction, and You might mean lists the name it is like with its score; View › Lenses › Similarity hides the section and the app asks for nothing, shown again the search is asked again"},
     {"id":"audio-lens","what":"The audio lens: length: answered from the sound itself"},
     {"id":"property-lens","what":"The property lens: width: and orientation: answered from a picture's header"},
     {"id":"video-duration","what":"A video's duration: property:duration"},
@@ -101,6 +102,7 @@
   ],
   "byHand": {},
   "knownUnwired": {
+    "settings.lens_similarity.minhash": "Options › Lenses › Similarity › MinHash signature size, LSH bands and Recall threshold are saved and read by nothing: the lens is answered from the name index (Build 7, TASK-040), with no MinHash signatures; Enable and Result cap are what it reads. Kept or removed by the owner.",
     "view.thumbs.xl": "Extra Large Thumbnails sets thumb_size, which nothing reads: there is no thumbnail view. Built or removed in Build 10 (Views and Windows), whose task says so.",
     "view.thumbs.l": "Large Thumbnails: as Extra Large.",
     "view.thumbs.m": "Medium Thumbnails: as Extra Large.",

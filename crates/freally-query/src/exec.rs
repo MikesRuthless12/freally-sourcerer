@@ -30,7 +30,7 @@ use std::cell::OnceCell;
 use freally_audio::{AudioAttributes, AudioAttributesProvider};
 use freally_index::{ContentHashes, DirStats, FileRow, Hashed, Index};
 use freally_properties::{PropertyMap, PropertyProvider};
-use freally_similarity::{SimilarityIndex, SimilarityOpts};
+use freally_similarity::{SimilarNames, SimilarityOpts};
 
 use crate::ast::{
     AudioPredicate, DateBound, DupeKey, EmptyKind, LensKind, ModifierKind, ModifierPredicate,
@@ -449,7 +449,7 @@ pub fn execute(idx: &Index, q: &Query, opts: ExecOpts) -> Result<ResultSet, Quer
 /// works.
 pub fn execute_with(
     idx: &Index,
-    similarity: Option<&SimilarityIndex>,
+    similarity: Option<&dyn SimilarNames>,
     q: &Query,
     opts: ExecOpts,
 ) -> Result<ResultSet, QueryError> {
@@ -463,7 +463,7 @@ pub fn execute_with(
 /// performance penalty for a non-audio query.
 pub fn execute_with_audio(
     idx: &Index,
-    similarity: Option<&SimilarityIndex>,
+    similarity: Option<&dyn SimilarNames>,
     audio: Option<&dyn AudioAttributesProvider>,
     q: &Query,
     opts: ExecOpts,
@@ -484,7 +484,7 @@ pub fn execute_with_audio(
 #[derive(Clone, Copy, Default)]
 pub struct Lenses<'a> {
     /// Phase 6 — LSH near-duplicate index for `similar:`.
-    pub similarity: Option<&'a SimilarityIndex>,
+    pub similarity: Option<&'a dyn SimilarNames>,
     /// Phase 9 — the audio attribute cache for `lufs:` and friends.
     pub audio: Option<&'a dyn AudioAttributesProvider>,
     /// SRC-N01 — the property cache for `width:`, `author:`, …
@@ -530,7 +530,7 @@ pub fn execute_narrowing_with_lenses(
 /// the test harnesses use.
 pub fn execute_with_catalogs(
     idx: &Index,
-    similarity: Option<&SimilarityIndex>,
+    similarity: Option<&dyn SimilarNames>,
     audio: Option<&dyn AudioAttributesProvider>,
     catalogs: Option<&dyn VolumeCatalogs>,
     q: &Query,
@@ -603,6 +603,12 @@ fn execute_full(
     }
     if has_property_anywhere(q.root()) && lenses.properties.is_none() {
         return Err(QueryError::PropertyProviderUnavailable);
+    }
+    // `similar:` ranks names near one word; the dupe family groups the
+    // whole result. The similarity route has no grouping pass, so the
+    // dupe nodes would reach the per-row evaluator (found 2026-11-22).
+    if groups_duplicates(q) && has_similar_anywhere(q.root()) {
+        return Err(QueryError::DupeWithSimilar);
     }
     if let Some(needle) = top_level_similar(q.root()) {
         return execute_similar(idx, lenses, q, &opts, needle, &volumes);
@@ -1078,6 +1084,12 @@ fn collect_dupe_keys(node: &QueryNode) -> Vec<DupeKey> {
         _ => {}
     }
     out
+}
+
+/// Whether the query groups duplicates (any of the `dupe:` family,
+/// anywhere): a whole-set question, which some routes cannot answer.
+pub fn groups_duplicates(q: &Query) -> bool {
+    count_dupe_nodes(q.root()) > 0
 }
 
 /// How many `dupe:` nodes the tree holds, anywhere. Compared against
@@ -2849,7 +2861,7 @@ fn execute_similar(
         candidate_cap: cap,
         ..SimilarityOpts::default()
     };
-    let hits = sim.candidates(&needle.to_lowercase(), &sim_opts);
+    let hits = sim.similar(&needle.to_lowercase(), &sim_opts);
     let mut stats = ExecStats {
         candidates: hits.len(),
         used_seed: !needle.is_empty(),

@@ -37,6 +37,7 @@ lens-filename = Nama Berkas
 lens-content = Konten
 lens-audio = Audio
 lens-similarity = Kemiripan
+lens-similarity-section = Mungkin maksud Anda
 
 parse-error-empty = Ketik kueri untuk memulai.
 parse-error-unknown = Sintaks tidak dikenali di sekitar sini.
@@ -176,7 +177,7 @@ settings-view-update-on-scroll = Perbarui tampilan segera setelah menggulir
 settings-view-size-format = Format ukuran
 settings-view-selection-rect = Persegi panjang pilihan
 settings-view-audio-badges = Tampilkan lencana LUFS / codec / durasi pada baris audio
-settings-view-similarity-score = Tampilkan skor kemiripan MinHash pada baris kemiripan
+settings-view-similarity-score = Tampilkan skor kemiripan pada baris kemiripan
 settings-view-preview-pane = Panel pratinjau
 settings-view-hover-preview = Tampilkan pratinjau saat diarahkan
 settings-view-hover-delay = Pratinjau saat diarahkan terbuka setelah
@@ -917,6 +918,7 @@ health-advice-queue-saturated = Antrean perubahan untuk { $root } hampir penuh (
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = luring — { $name }
+results-similarity-score = kemiripan { $score }
 results-offline-badge-title = Drive tempat berkas ini berada tidak terhubung. Entri ini berasal dari katalog Freally Sourcerer untuk perangkat tersebut.
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo

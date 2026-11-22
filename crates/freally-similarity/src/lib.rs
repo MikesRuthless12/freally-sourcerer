@@ -110,6 +110,45 @@ pub struct SimilarityHit {
     pub jaccard: f32,
 }
 
+/// What `similar:` asks: the names near `needle_lower`, best first.
+///
+/// Build 7 (TASK-040) answers it from the name index's own trigram
+/// candidates scored by [`bigram_jaccard`] (`freally_query::NameSimilarity`),
+/// which holds nothing per file; [`SimilarityIndex`] answers it from its
+/// MinHash bands, at 1 KiB a file.
+pub trait SimilarNames: Send + Sync {
+    fn similar(&self, needle_lower: &str, opts: &SimilarityOpts) -> Vec<SimilarityHit>;
+}
+
+impl SimilarNames for SimilarityIndex {
+    fn similar(&self, needle_lower: &str, opts: &SimilarityOpts) -> Vec<SimilarityHit> {
+        self.candidates(needle_lower, opts)
+    }
+}
+
+/// The Jaccard similarity of two names' letter pairs, exactly: the
+/// measure a MinHash signature only estimates. Each name's extension is
+/// dropped and it is bracketed (`^a`, `a$`) as [`MinHashFamily::signature`]
+/// brackets it, so the two agree on what a name's pairs are.
+pub fn bigram_jaccard(a_lower: &str, b_lower: &str) -> f32 {
+    use std::collections::HashSet;
+    fn pairs(name: &str) -> HashSet<(char, char)> {
+        let chars: Vec<char> = std::iter::once('^')
+            .chain(strip_extension(name).chars())
+            .chain(std::iter::once('$'))
+            .collect();
+        chars.windows(2).map(|w| (w[0], w[1])).collect()
+    }
+    let (a, b) = (pairs(a_lower), pairs(b_lower));
+    let shared = a.intersection(&b).count();
+    let all = a.len() + b.len() - shared;
+    if all == 0 {
+        0.0
+    } else {
+        shared as f32 / all as f32
+    }
+}
+
 /// Mmap-backed similarity index.
 ///
 /// Internally an `Arc<RwLock<Inner>>`; `clone()` is cheap and shares
@@ -485,6 +524,18 @@ fn blake3_truncated(bytes: &[u8]) -> u64 {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn bigram_jaccard_is_exact_and_ignores_the_extension() {
+        use super::bigram_jaccard;
+        assert_eq!(bigram_jaccard("report-final.pdf", "report-final.docx"), 1.0);
+        // 13 pairs each (^r re … al l$); "na" swapped for "ni" and "ia"
+        // keeps 10 of them: 10 / 16.
+        assert_eq!(bigram_jaccard("report-final", "report-fnial"), 10.0 / 16.0);
+        assert!(bigram_jaccard("report-final", "weekly-report-final") > 0.5);
+        assert!(bigram_jaccard("report-final", "budget") < 0.1);
+        assert_eq!(bigram_jaccard("", ""), 1.0);
+    }
+
     use super::*;
     use freally_journal::JournalEvent;
     use std::path::PathBuf;

@@ -37,6 +37,7 @@ lens-filename = 文件名
 lens-content = 内容
 lens-audio = 音频
 lens-similarity = 相似度
+lens-similarity-section = 您可能要找
 
 parse-error-empty = 输入查询内容以开始。
 parse-error-unknown = 此处附近存在无法识别的语法。
@@ -176,7 +177,7 @@ settings-view-update-on-scroll = 滚动后立即更新显示
 settings-view-size-format = 大小格式
 settings-view-selection-rect = 框选矩形
 settings-view-audio-badges = 在音频行显示 LUFS / 编解码器 / 时长标记
-settings-view-similarity-score = 在相似度行显示 MinHash 相似度得分
+settings-view-similarity-score = 在相似度行显示相似度得分
 settings-view-preview-pane = 预览窗格
 settings-view-hover-preview = 悬停时显示预览
 settings-view-hover-delay = 悬停预览打开前等待
@@ -917,6 +918,7 @@ health-advice-queue-saturated = { $root } 的变更队列接近占满（{ $count
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = 离线 — { $name }
+results-similarity-score = 相似度 { $score }
 results-offline-badge-title = 该文件所在的驱动器未连接。此条目来自 Freally Sourcerer 保存的该设备目录。
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo

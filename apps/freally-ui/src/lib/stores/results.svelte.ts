@@ -10,6 +10,7 @@
 // Sequence-guarded: superseded `run()` calls cancel the prior handle so
 // the daemon can drop in-flight work + reclaim memory.
 
+import { similarityLimit } from "../similarity";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import * as ipcQuery from "../ipc/query";
 import { t } from "../i18n/t";
@@ -262,7 +263,11 @@ class ResultsStore {
     try {
       ({ handle } = await ipcQuery.run(request.source, {
         ...request.opts,
-        per_lens_limits: settingsStore.state.default_lens_result_limits,
+        per_lens_limits: {
+          ...settingsStore.state.default_lens_result_limits,
+          // Build 7 (TASK-040): nothing asked while the lens is off or hidden.
+          similarity: similarityLimit(settingsStore.state)
+        },
         // SRC-N06 — only the property columns actually on screen. The
         // daemon reads its property cache for these and nothing else,
         // so the default profile costs exactly what it did before.

@@ -37,6 +37,7 @@ lens-filename = फ़ाइल नाम
 lens-content = सामग्री
 lens-audio = ऑडियो
 lens-similarity = समानता
+lens-similarity-section = शायद आप यह ढूँढ रहे हैं
 
 parse-error-empty = आरंभ करने के लिए कोई क्वेरी लिखें।
 parse-error-unknown = यहाँ अपरिचित सिंटैक्स है।
@@ -176,7 +177,7 @@ settings-view-update-on-scroll = स्क्रॉल करने के त�
 settings-view-size-format = आकार प्रारूप
 settings-view-selection-rect = चयन आयत
 settings-view-audio-badges = ऑडियो पंक्तियों पर LUFS / कोडेक / अवधि बैज दिखाएँ
-settings-view-similarity-score = समानता पंक्तियों पर MinHash समानता स्कोर दिखाएँ
+settings-view-similarity-score = समानता पंक्तियों पर समानता स्कोर दिखाएँ
 settings-view-preview-pane = पूर्वावलोकन फलक
 settings-view-hover-preview = होवर पर पूर्वावलोकन दिखाएँ
 settings-view-hover-delay = होवर पूर्वावलोकन इतने समय बाद खुलता है
@@ -917,6 +918,7 @@ health-advice-queue-saturated = { $root } की परिवर्तन-कत
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = ऑफ़लाइन — { $name }
+results-similarity-score = समानता { $score }
 results-offline-badge-title = इस फ़ाइल वाली ड्राइव कनेक्ट नहीं है। यह प्रविष्टि उस डिवाइस के लिए Freally Sourcerer के कैटलॉग से आई है।
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo

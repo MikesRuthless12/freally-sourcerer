@@ -37,6 +37,7 @@ lens-filename = ファイル名
 lens-content = コンテンツ
 lens-audio = オーディオ
 lens-similarity = 類似度
+lens-similarity-section = もしかしてこれ
 
 parse-error-empty = クエリを入力して開始します。
 parse-error-unknown = この付近に認識できない構文があります。
@@ -176,7 +177,7 @@ settings-view-update-on-scroll = スクロール後すぐに表示を更新
 settings-view-size-format = サイズの表示形式
 settings-view-selection-rect = 選択矩形
 settings-view-audio-badges = オーディオ行に LUFS／コーデック／長さのバッジを表示
-settings-view-similarity-score = 類似度行に MinHash 類似度スコアを表示
+settings-view-similarity-score = 類似度行に類似度スコアを表示
 settings-view-preview-pane = プレビューペイン
 settings-view-hover-preview = ホバーでプレビューを表示
 settings-view-hover-delay = ホバープレビューが開くまで
@@ -917,6 +918,7 @@ health-advice-queue-saturated = { $root } の変更キューがほぼ満杯で�
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = オフライン — { $name }
+results-similarity-score = 類似度 { $score }
 results-offline-badge-title = このファイルがあるドライブは接続されていません。この項目は Freally Sourcerer が保持しているそのデバイスのカタログによるものです。
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo

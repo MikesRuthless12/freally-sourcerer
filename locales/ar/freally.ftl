@@ -37,6 +37,7 @@ lens-filename = اسم الملف
 lens-content = المحتوى
 lens-audio = الصوت
 lens-similarity = التشابه
+lens-similarity-section = ربما تقصد
 
 parse-error-empty = اكتب استعلامًا للبدء.
 parse-error-unknown = صيغة غير معروفة قرب هذا الموضع.
@@ -176,7 +177,7 @@ settings-view-update-on-scroll = تحديث العرض فور التمرير
 settings-view-size-format = تنسيق الحجم
 settings-view-selection-rect = مستطيل التحديد
 settings-view-audio-badges = إظهار شارات LUFS / المرمّز / المدة على صفوف الصوت
-settings-view-similarity-score = إظهار درجة تشابه MinHash على صفوف التشابه
+settings-view-similarity-score = إظهار درجة التشابه على صفوف التشابه
 settings-view-preview-pane = جزء المعاينة
 settings-view-hover-preview = إظهار معاينة عند التمرير
 settings-view-hover-delay = تُفتح معاينة التمرير بعد
@@ -917,6 +918,7 @@ health-advice-queue-saturated = طابور التغييرات لـ { $root } ش�
 
 # SRC-M14 — offline removable-volume catalogs
 results-offline-badge = غير متصل — { $name }
+results-similarity-score = التشابه { $score }
 results-offline-badge-title = محرك الأقراص الذي يوجد به هذا الملف غير متصل. جاء هذا الإدخال من فهرس Freally Sourcerer المحفوظ لذلك الجهاز.
 
 # SRC-M15 bulk rename + SRC-M16 undo/redo
