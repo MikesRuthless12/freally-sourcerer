@@ -195,6 +195,26 @@ fn tell_index(moves: &[(PathBuf, PathBuf)]) {
     }
 }
 
+/// Build 7 (TASK-041A): files the app itself deleted (to the trash) or
+/// brought back (Undo), told to the index at once, as [`tell_index`] tells
+/// it what was moved: the results follow without a live journal. A failure
+/// is only logged; a scan catches up.
+pub(crate) fn tell_index_touched(paths: &[PathBuf]) {
+    if paths.is_empty() {
+        return;
+    }
+    let Some(daemon) = daemon::get() else {
+        return;
+    };
+    let paths: Vec<String> = paths
+        .iter()
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect();
+    if let Err(e) = daemon.call_void("index.touched", serde_json::json!({ "paths": paths })) {
+        tracing::warn!(error = %e, "telling the index what was deleted or restored failed");
+    }
+}
+
 /// Push an entry onto the daemon's journal. A failure here is logged and
 /// swallowed: the files really were renamed, and refusing to report that
 /// because the history could not be written would be worse than losing
@@ -288,6 +308,7 @@ fn undo_trash(
     for p in &paths {
         known.add(&p.to_string_lossy());
     }
+    tell_index_touched(&paths);
     Ok(restored)
 }
 

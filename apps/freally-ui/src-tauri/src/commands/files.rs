@@ -200,6 +200,12 @@ fn delete(paths: Vec<String>, known: &KnownPaths) -> Result<(), String> {
             .map_err(|e| format!("failed to trash {p}: {e}"))
     });
     record_delete(&trashed);
+    super::rename::tell_index_touched(
+        &trashed
+            .iter()
+            .map(std::path::PathBuf::from)
+            .collect::<Vec<_>>(),
+    );
     outcome
 }
 

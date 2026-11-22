@@ -45,8 +45,12 @@ Contains commands for editing search results.
 | Paste | Ctrl+V |
 | Copy to Folder… | — |
 | Move to Folder… | — |
+| Delete… | Del |
 | Select All | Ctrl+A |
 | Invert Selection | — |
+| Select Duplicates → Keep the Oldest | — |
+| Select Duplicates → Keep the Newest | — |
+| Select Duplicates → Keep the Shortest Path | — |
 | Advanced → Copy Full Name | — |
 | Advanced → Copy Path | — |
 | Advanced → Copy Filename | — |

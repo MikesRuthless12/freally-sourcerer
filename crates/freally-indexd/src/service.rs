@@ -108,6 +108,7 @@ impl Service for IndexdService {
                 "index.compact" => index_compact(&self).await,
                 "index.rebuild" => index_rebuild(&self).await,
                 "index.renamed" => index_renamed(&self, params).await,
+                "index.touched" => index_touched(&self, params).await,
                 "extractors.list" => extractors_list(&self).await,
                 "extractors.set_mode" => extractors_set_mode(&self, params).await,
                 "volumes.list" => volumes_list(&self).await,
@@ -1081,6 +1082,71 @@ async fn index_renamed(svc: &IndexdService, params: Value) -> Result<Value, RpcE
     .map_err(|e| RpcError::Other(e.to_string()))?
     .map_err(|e| RpcError::Other(e.to_string()))?;
     Ok(json!({ "applied": applied }))
+}
+
+#[derive(Debug, Deserialize)]
+struct TouchedParams {
+    paths: Vec<String>,
+}
+
+/// Build 7 (TASK-041A): files the app itself just deleted (to the trash)
+/// or brought back (Undo), told to the index at once, as `index.renamed`
+/// tells it what was moved. Each path is read again from the disk: gone,
+/// it leaves the index; there, it is added (or brought up to date) as a
+/// scan would add it. Links are never followed, as a scan follows none.
+async fn index_touched(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
+    let p: TouchedParams = serde_json::from_value(params)?;
+    if p.paths.len() > MAX_RENAMED {
+        return Err(RpcError::Other(format!(
+            "at most {MAX_RENAMED} files at once"
+        )));
+    }
+    let index = svc.state.index.clone();
+    let applied = tokio::task::spawn_blocking(move || {
+        let events: Vec<freally_journal::JournalEvent> = p
+            .paths
+            .iter()
+            .filter_map(|path| touched_event(std::path::Path::new(path)))
+            .collect();
+        if !events.is_empty() {
+            index.apply(&events)?;
+            index.commit()?;
+        }
+        Ok::<usize, freally_index::IndexError>(events.len())
+    })
+    .await
+    .map_err(|e| RpcError::Other(e.to_string()))?
+    .map_err(|e| RpcError::Other(e.to_string()))?;
+    Ok(json!({ "applied": applied }))
+}
+
+/// What the disk says of `path` now, as one journal event: `Delete` when
+/// it is gone, `Create` (with what a scan records) when it is a file or a
+/// folder, nothing when it is something else (a link).
+fn touched_event(path: &std::path::Path) -> Option<freally_journal::JournalEvent> {
+    use std::time::UNIX_EPOCH;
+    let Ok(meta) = std::fs::symlink_metadata(path) else {
+        return Some(freally_journal::JournalEvent::Delete {
+            path: path.to_path_buf(),
+        });
+    };
+    let ft = meta.file_type();
+    if !(ft.is_file() || ft.is_dir()) {
+        return None;
+    }
+    let ns = |t: std::io::Result<std::time::SystemTime>| {
+        t.ok()
+            .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+            .map(|d| d.as_nanos() as i128)
+    };
+    let mtime_ns = ns(meta.modified()).unwrap_or(0);
+    Some(freally_journal::JournalEvent::Create {
+        path: path.to_path_buf(),
+        size: if ft.is_dir() { 0 } else { meta.len() },
+        mtime_ns,
+        ctime_ns: ns(meta.created()).unwrap_or(mtime_ns),
+        attrs: if ft.is_dir() { 0x10 } else { 0 },
+    })
 }
 
 // ---------- extractors ----------

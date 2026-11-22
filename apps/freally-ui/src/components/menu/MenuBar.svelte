@@ -3,6 +3,7 @@
   import type { CommandId } from "../../lib/commands/ids";
   import { registry } from "../../lib/commands/registry.svelte";
   import { menuHoverStore } from "../../lib/stores/menu_hover.svelte";
+  import { resultsStore } from "../../lib/stores/results.svelte";
   import { searchOptsStore } from "../../lib/stores/search_opts.svelte";
   import { settingsStore } from "../../lib/stores/settings.svelte";
   import { sortStore } from "../../lib/stores/sort.svelte";
@@ -48,6 +49,10 @@
     // disconnect from, so grey it out (voidtools-Everything parity).
     if (item.id === "tools.disconnect_endpoint") {
       return settingsStore.state.endpoint?.kind !== "local";
+    }
+    // Build 7 (TASK-041A): only while the results hold groups of duplicates.
+    if (item.id.startsWith("edit.select_dupes.")) {
+      return resultsStore.viewForLens("filename").groups.length > 0;
     }
     return true;
   }

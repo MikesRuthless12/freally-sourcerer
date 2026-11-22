@@ -30,6 +30,8 @@ import { toastStore } from "./stores/toast.svelte";
 import { renameStore, opsStore } from "./stores/rename.svelte";
 import { quickLookStore } from "./stores/quicklook.svelte";
 import * as files from "./ipc/files";
+import { allButOne, deleteNames, recycleBin } from "./clean_up";
+import { formatCount } from "./util/format";
 import * as fileLists from "./ipc/file_lists";
 import * as indexIpc from "./ipc/index_api";
 import { t } from "./i18n/t";
@@ -165,6 +167,12 @@ function bindKeyboard() {
   keyboardBound = true;
   window.addEventListener("keydown", (ev) => {
     if (handleQuickLookKey(ev)) return;
+    // Build 7 (TASK-041A): Delete, never while typing (it deletes a character there).
+    if (ev.key === "Delete" && !ev.ctrlKey && !ev.altKey && !ev.metaKey && !isTextEntry(ev.target)) {
+      ev.preventDefault();
+      void registry.run("edit.delete");
+      return;
+    }
     for (const b of BINDINGS) {
       if (shortcutMatches(ev, b.shortcut)) {
         ev.preventDefault();
@@ -420,6 +428,32 @@ function registerHandlers() {
     // Select what is on screen, which after a refinement is not the
     // same as every hit the daemon returned.
     selectionStore.selectAll(resultsStore.visibleHits.map((h) => h.file_id));
+  });
+  // Build 7 (TASK-041A): keep one of each group of duplicates, select the rest.
+  for (const keep of ["oldest", "newest", "shortest"] as const) {
+    registry.register(`edit.select_dupes.keep_${keep}`, async () => {
+      const view = resultsStore.viewForLens("filename");
+      selectionStore.selectAll(allButOne(view.hits, view.groups, keep));
+    });
+  }
+  // Build 7 (TASK-041A): the selected results to the Recycle Bin (the Trash elsewhere), asked
+  // first, naming them; Edit › Undo brings them back where the platform can.
+  registry.register("edit.delete", async () => {
+    const paths = selectedPaths();
+    if (paths.length === 0) return;
+    const where = recycleBin() ? "bin" : "trash";
+    const how = paths.length === 1 ? "one" : "many";
+    const asked = t(`delete-confirm-${where}-${how}`, { count: formatCount(paths.length) });
+    const question = `${asked}\n\n${deleteNames(paths)}`;
+    const { ask } = await import("@tauri-apps/plugin-dialog");
+    if (!(await ask(question, { kind: "warning" }))) return;
+    try {
+      await files.remove(paths);
+    } catch (e) {
+      toastStore.error(String(e), e);
+    }
+    selectionStore.clear();
+    await resultsStore.run(queryStore.source);
   });
   registry.register("edit.invert_selection", async () => {
     const next = resultsStore.visibleHits

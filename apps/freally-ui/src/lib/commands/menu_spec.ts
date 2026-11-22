@@ -83,8 +83,19 @@ export const MENU_BAR: MenuRoot[] = [
       { kind: "item", id: "edit.paste", label: "Paste", l10n: "menu-edit-paste", accelerator: "Ctrl+V" },
       { kind: "item", id: "edit.copy_to_folder", label: "Copy to Folder…", l10n: "menu-edit-copy-to-folder" },
       { kind: "item", id: "edit.move_to_folder", label: "Move to Folder…", l10n: "menu-edit-move-to-folder" },
+      { kind: "item", id: "edit.delete", label: "Delete…", l10n: "menu-edit-delete", accelerator: "Del" },
       { kind: "item", id: "edit.select_all", label: "Select All", l10n: "menu-edit-select-all", accelerator: "Ctrl+A" },
       { kind: "item", id: "edit.invert_selection", label: "Invert Selection", l10n: "menu-edit-invert-selection" },
+      {
+        kind: "submenu",
+        label: "Select Duplicates",
+        l10n: "menu-edit-select-dupes",
+        children: [
+          { kind: "item", id: "edit.select_dupes.keep_oldest", label: "Keep the Oldest", l10n: "menu-edit-keep-oldest" },
+          { kind: "item", id: "edit.select_dupes.keep_newest", label: "Keep the Newest", l10n: "menu-edit-keep-newest" },
+          { kind: "item", id: "edit.select_dupes.keep_shortest", label: "Keep the Shortest Path", l10n: "menu-edit-keep-shortest" }
+        ]
+      },
       {
         kind: "submenu",
         label: "Advanced",

@@ -240,7 +240,30 @@ fn answers_over_the_wire(
                 .and_then(|o| o.remove("lens"))
                 .map(|v| serde_json::from_value::<LensId>(v).expect("a lens"))
                 .unwrap_or(LensId::Filename);
-            if let Some(before) = extra.as_object_mut().and_then(|o| o.remove("before")) {
+            let before = extra.as_object_mut().and_then(|o| o.remove("before"));
+            if let Some(before) = before
+                .as_ref()
+                .filter(|b| b.get("delete").is_some() || b.get("create").is_some())
+            {
+                // Build 7: what the app deletes, or brings back (Undo), it
+                // tells the index at once (`index.touched`).
+                let path = if let Some(name) = before["delete"].as_str() {
+                    let path = files.join(name);
+                    std::fs::remove_file(&path).expect("the delete on disk");
+                    path
+                } else {
+                    let path = files.join(before["create"].as_str().unwrap());
+                    std::fs::write(&path, b"back").expect("the file back on disk");
+                    path
+                };
+                let _: serde_json::Value = c
+                    .call(
+                        "index.touched",
+                        serde_json::json!({ "paths": [path.to_string_lossy()] }),
+                    )
+                    .await
+                    .expect("index.touched");
+            } else if let Some(before) = before {
                 let pair = before["rename"]
                     .as_array()
                     .expect("before.rename: [from, to]");
@@ -842,4 +865,41 @@ fn the_similarity_lens_answers_over_the_wire() {
         "a near name the filename lens does not show, never one it does"
     );
     assert_eq!(found[3], both);
+}
+
+/// Build 7 (TASK-041A): what the app deletes leaves the results at once,
+/// and what Undo brings back returns, without a scan and without a live
+/// journal (`index.touched`).
+#[test]
+fn a_delete_and_its_undo_reach_the_index_at_once() {
+    let files = tempdir().unwrap();
+    std::fs::write(files.path().join("srcfx-going.txt"), b"x").unwrap();
+    std::fs::write(files.path().join("srcfx-staying.txt"), b"x").unwrap();
+    let found = over_the_wire_each(
+        "touched",
+        files.path(),
+        2,
+        &[
+            ("srcfx-going", serde_json::json!({})),
+            (
+                "srcfx-going",
+                serde_json::json!({ "before": { "delete": "srcfx-going.txt" } }),
+            ),
+            (
+                "srcfx-going",
+                serde_json::json!({ "before": { "create": "srcfx-going.txt" } }),
+            ),
+            ("srcfx-staying", serde_json::json!({})),
+        ],
+    );
+    let going = vec!["srcfx-going.txt".to_string()];
+    assert_eq!(
+        found,
+        vec![
+            going.clone(),
+            Vec::new(),
+            going,
+            vec!["srcfx-staying.txt".to_string()]
+        ]
+    );
 }
