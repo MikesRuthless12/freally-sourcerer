@@ -24,12 +24,14 @@
 
 use std::path::PathBuf;
 
-/// The key releases are signed with from `v0.23.2` onward. Its private
-/// half and password live in `../freally-updater-key-BACKUP/`, outside
-/// this repository. If this constant ever needs changing, the key was
-/// rotated, and the rule in that folder's README applies: a pubkey with
-/// no matching `.pub` in the backup is a key you do not have.
-const EXPECTED_KEY_ID: &str = "E5035E2194EB7E04";
+/// The key releases are signed with from `v0.27.0` onward (the owner,
+/// 2026-11-22: `E5035E2194EB7E04`'s private half was no longer where this
+/// comment said, so a new key was made). Its private half and password
+/// live in `../freally-updater-key-BACKUP/`, outside this repository,
+/// where `xtask release` reads them. If this constant ever needs changing,
+/// the key was rotated, and the rule in that folder's README applies: a
+/// pubkey with no matching `.pub` in the backup is a key you do not have.
+const EXPECTED_KEY_ID: &str = "DA2929B739F95309";
 
 fn workspace_root() -> PathBuf {
     let mut p = PathBuf::from(env!("CARGO_MANIFEST_DIR"));

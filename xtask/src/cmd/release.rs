@@ -16,9 +16,12 @@
 //! carries.
 //!
 //! The build is `pnpm tauri build` in `apps/freally-ui`, in this shell's
-//! environment otherwise: the updater's signing key
-//! (`TAURI_SIGNING_PRIVATE_KEY` and its password) comes from there, as
-//! `release.yml` takes it from the repository's secrets.
+//! environment otherwise. The updater's signing key
+//! (`TAURI_SIGNING_PRIVATE_KEY` and its password) is the shell's if it
+//! holds one, as `release.yml` takes it from the repository's secrets;
+//! else it is read from `../freally-updater-key-BACKUP/`, beside this
+//! repository (the owner, 2026-11-22), and a release without it stops
+//! before it builds anything.
 //!
 //! Freally Flipcopy's `scripts/release-local.mjs` key handling, the same
 //! rules in this repository's build tool.
@@ -53,12 +56,27 @@ pub fn run() -> Result<()> {
             eprintln!("{line}");
         }
     }
+    // The updater's files are signed last: without a key the build would
+    // stop there, after every other step. The shell's key wins, as
+    // `release.yml` takes it from the repository's secrets.
+    let signing = if std::env::var_os(SIGNING_VAR).is_some() {
+        None
+    } else {
+        let pair = updater_key(&updater_key_dir())
+            .map_err(|why| anyhow::anyhow!("no updater key: {why}"))?;
+        println!("release: the updater's key (freally-updater-key-BACKUP) signs this release.");
+        Some(pair)
+    };
     let ui = workspace_root().join("apps").join("freally-ui");
     // ⛔ Never `{:?}` this command: a `Command`'s `Debug` prints the
-    // variables it sets, and one of them is the key.
-    let status = release_build(&ui, key.as_deref().ok())
-        .status()
-        .context("could not run `pnpm tauri build`")?;
+    // variables it sets, and two of them are keys.
+    let status = release_build(
+        &ui,
+        key.as_deref().ok(),
+        signing.as_ref().map(|(k, p)| (k.as_str(), p.as_str())),
+    )
+    .status()
+    .context("could not run `pnpm tauri build`")?;
     if !status.success() {
         bail!("`pnpm tauri build` failed ({status})");
     }
@@ -111,10 +129,40 @@ pub fn announce(key: &Result<String, String>) -> Vec<String> {
     }
 }
 
+/// The variables Tauri signs the updater's files with.
+const SIGNING_VAR: &str = "TAURI_SIGNING_PRIVATE_KEY";
+const SIGNING_PASSWORD_VAR: &str = "TAURI_SIGNING_PRIVATE_KEY_PASSWORD";
+
+/// Where the updater's key is kept: beside this repository, never in it
+/// (the owner, 2026-11-22: a new key, `tests/smoke/phase_13_updater.rs`
+/// names its id).
+pub fn updater_key_dir() -> PathBuf {
+    let root = workspace_root();
+    root.parent()
+        .unwrap_or(&root)
+        .join("freally-updater-key-BACKUP")
+}
+
+/// The updater's private key and its password, from `dir`, or why not.
+/// ⛔ The why names the file and never its contents.
+pub fn updater_key(dir: &Path) -> Result<(String, String), String> {
+    let read = |name: &str| {
+        let file = dir.join(name);
+        std::fs::read_to_string(&file)
+            .map(|text| text.trim().to_owned())
+            .map_err(|_| format!("{} could not be read", file.display()))
+    };
+    Ok((
+        read("freally-sourcerer.key")?,
+        read("freally-sourcerer.key.password")?,
+    ))
+}
+
 /// The release build: `pnpm tauri build` in `ui`, with `key` as
 /// `FREALLY_REPORT_KEY` — or, without one, with no `FREALLY_REPORT_KEY` at
 /// all, whatever the shell holds.
-pub fn release_build(ui: &Path, key: Option<&str>) -> Command {
+/// `signing`, the updater's key and its password, when the shell holds none.
+pub fn release_build(ui: &Path, key: Option<&str>, signing: Option<(&str, &str)>) -> Command {
     // `pnpm` is a `.cmd` shim on Windows, and `Command` only adds `.exe`.
     let mut command = Command::new(if cfg!(windows) { "pnpm.cmd" } else { "pnpm" });
     command
@@ -123,6 +171,11 @@ pub fn release_build(ui: &Path, key: Option<&str>) -> Command {
     command.env_remove(KEY_VAR);
     if let Some(key) = key {
         command.env(KEY_VAR, key);
+    }
+    if let Some((private, password)) = signing {
+        command
+            .env(SIGNING_VAR, private)
+            .env(SIGNING_PASSWORD_VAR, password);
     }
     command
 }
@@ -198,7 +251,7 @@ mod tests {
                 .collect()
         };
 
-        let keyed = release_build(ui, Some(&key));
+        let keyed = release_build(ui, Some(&key), None);
         assert_eq!(set(&keyed), [(KEY_VAR.to_owned(), Some(key.clone()))]);
         assert_eq!(
             keyed.get_args().collect::<Vec<_>>(),
@@ -211,7 +264,7 @@ mod tests {
         );
         assert_eq!(keyed.get_current_dir(), Some(ui));
 
-        let keyless = release_build(ui, None);
+        let keyless = release_build(ui, None, None);
         assert_eq!(set(&keyless), [(KEY_VAR.to_owned(), None)]);
     }
 
@@ -253,5 +306,73 @@ mod tests {
                 .iter()
                 .any(|line| line.contains("keys.json could not be read"))
         );
+    }
+
+    /// A scratch folder holding `files` (name, text).
+    fn folder_with(files: &[(&str, &str)]) -> PathBuf {
+        static N: AtomicU32 = AtomicU32::new(0);
+        let dir = std::env::temp_dir().join(format!(
+            "sourcerer-updater-key-{}-{}",
+            std::process::id(),
+            N.fetch_add(1, Ordering::Relaxed)
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        for (name, text) in files {
+            std::fs::write(dir.join(name), text).unwrap();
+        }
+        dir
+    }
+
+    /// ⛔ The owner, 2026-11-22: a new updater key, its private half and
+    /// password kept together beside the repository. The release reads both
+    /// and signs the updater's files with them.
+    #[test]
+    fn the_updater_key_and_its_password_go_into_the_build() {
+        let dir = folder_with(&[
+            ("freally-sourcerer.key", "the-private-key\n"),
+            ("freally-sourcerer.key.password", "the-password"),
+        ]);
+        let pair = updater_key(&dir);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(pair, Ok(("the-private-key".into(), "the-password".into())));
+
+        let signed = release_build(
+            Path::new("apps/freally-ui"),
+            None,
+            Some(("the-private-key", "the-password")),
+        );
+        let envs: Vec<_> = signed
+            .get_envs()
+            .map(|(name, value)| (name.to_owned(), value.map(OsStr::to_owned)))
+            .collect();
+        assert!(envs.contains(&(SIGNING_VAR.into(), Some("the-private-key".into()))));
+        assert!(envs.contains(&(SIGNING_PASSWORD_VAR.into(), Some("the-password".into()))));
+    }
+
+    #[test]
+    fn a_missing_half_says_which_file_and_quotes_nothing() {
+        let no_key = folder_with(&[("freally-sourcerer.key.password", "the-password")]);
+        let no_password = folder_with(&[("freally-sourcerer.key", "the-private-key")]);
+        let (a, b) = (updater_key(&no_key), updater_key(&no_password));
+        let _ = std::fs::remove_dir_all(&no_key);
+        let _ = std::fs::remove_dir_all(&no_password);
+        let a = a.unwrap_err();
+        assert!(
+            a.contains("freally-sourcerer.key") && !a.contains("the-password"),
+            "{a}"
+        );
+        let b = b.unwrap_err();
+        assert!(
+            b.contains("freally-sourcerer.key.password") && !b.contains("the-private-key"),
+            "{b}"
+        );
+    }
+
+    #[test]
+    fn the_updater_key_is_kept_beside_the_repository_never_in_it() {
+        let dir = updater_key_dir();
+        assert!(dir.ends_with("freally-updater-key-BACKUP"), "{dir:?}");
+        assert_eq!(dir.parent(), workspace_root().parent());
     }
 }

@@ -41,6 +41,15 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
   hotkey or a link to Sourcerer pressed while the intro plays ends the
   intro, then shows the app, never the app behind it.
 
+### Security
+
+- **[all platforms]** **A new updater signing key.** The private half of
+  `E5035E2194EB7E04`, the key releases were signed with from `0.23.2`, was
+  no longer at hand, so releases from `0.27.0` on are signed with a new
+  key, `DA2929B739F95309`, kept with its password outside the repository.
+  A copy of `0.26.0` or earlier cannot take updates signed with it: install
+  this version over it.
+
 ## [0.26.0] — 2026-11-18 — Builds 5, 5.9 and 6 · Documents and programs, light and dark, music tags
 
 ### Added
