@@ -49,3 +49,13 @@ export function deleteNames(paths: string[]): string {
 export function recycleBin(): boolean {
   return typeof navigator !== "undefined" && (navigator.platform || "").toLowerCase().startsWith("win");
 }
+
+/** Whether a key press is the Delete key acting on the results: the focus in the results list or
+ *  nowhere in particular (the page itself); never in a field (it deletes a character there), a
+ *  dialog or a menu, and never with a modifier held. */
+export function deleteKeyActs(ev: KeyboardEvent): boolean {
+  if (ev.key !== "Delete" || ev.ctrlKey || ev.altKey || ev.metaKey || ev.shiftKey) return false;
+  const el = ev.target as HTMLElement | null;
+  if (!el || el === document.body || el === document.documentElement) return true;
+  return el.closest?.('[data-testid="results"]') != null && el.closest('[role="dialog"], [role="menu"], input, textarea, select, [contenteditable="true"]') == null;
+}

@@ -1098,8 +1098,9 @@ struct TouchedParams {
 /// Build 7 (TASK-041A): files the app itself just deleted (to the trash)
 /// or brought back (Undo), told to the index at once, as `index.renamed`
 /// tells it what was moved. Each path is read again from the disk: gone,
-/// it leaves the index; there, it is added (or brought up to date) as a
-/// scan would add it. Links are never followed, as a scan follows none.
+/// it leaves the index with everything under it; there, it is added (or
+/// brought up to date) as a scan would add it, a folder with what is in
+/// it. Links are never followed, as a scan follows none.
 async fn index_touched(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
     let p: TouchedParams = serde_json::from_value(params)?;
     if p.paths.len() > MAX_RENAMED {
@@ -1109,16 +1110,37 @@ async fn index_touched(svc: &IndexdService, params: Value) -> Result<Value, RpcE
     }
     let index = svc.state.index.clone();
     let applied = tokio::task::spawn_blocking(move || {
-        let events: Vec<freally_journal::JournalEvent> = p
-            .paths
-            .iter()
-            .filter_map(|path| touched_event(std::path::Path::new(path)))
-            .collect();
+        let mut gone = 0u64;
+        let mut events: Vec<freally_journal::JournalEvent> = Vec::new();
+        for path in p.paths.iter().map(std::path::Path::new) {
+            if std::fs::symlink_metadata(path).is_err() {
+                // Gone, and everything that was in it (a folder's own row
+                // says nothing of its files): every row under it the disk
+                // no longer holds.
+                gone += index.forget_unseen_under(path, &Default::default(), &[])?;
+            } else if !in_an_indexed_folder(&index, path) {
+                // Added only where the index already looks: the app reports
+                // its own results, and a client naming `C:\` must not have
+                // the drive walked in (found by the closeout's review).
+                continue;
+            } else if path.is_dir() {
+                // Back, with what is in it, as a scan finds it.
+                events.extend(
+                    walkdir::WalkDir::new(path)
+                        .follow_links(false)
+                        .into_iter()
+                        .filter_map(Result::ok)
+                        .filter_map(|entry| touched_event(entry.path())),
+                );
+            } else {
+                events.extend(touched_event(path));
+            }
+        }
         if !events.is_empty() {
             index.apply(&events)?;
             index.commit()?;
         }
-        Ok::<usize, freally_index::IndexError>(events.len())
+        Ok::<usize, freally_index::IndexError>(events.len() + gone as usize)
     })
     .await
     .map_err(|e| RpcError::Other(e.to_string()))?
@@ -1126,16 +1148,23 @@ async fn index_touched(svc: &IndexdService, params: Value) -> Result<Value, RpcE
     Ok(json!({ "applied": applied }))
 }
 
-/// What the disk says of `path` now, as one journal event: `Delete` when
-/// it is gone, `Create` (with what a scan records) when it is a file or a
-/// folder, nothing when it is something else (a link).
+/// Whether the folder `path` is in is a row of the index.
+fn in_an_indexed_folder(index: &freally_index::Index, path: &std::path::Path) -> bool {
+    path.parent().is_some_and(|parent| {
+        index
+            .store()
+            .get(freally_index::Index::file_id(parent))
+            .ok()
+            .flatten()
+            .is_some()
+    })
+}
+
+/// What the disk holds at `path`, as a scan records it: a `Create` for a
+/// file or a folder, nothing for anything else (a link) or what is gone.
 fn touched_event(path: &std::path::Path) -> Option<freally_journal::JournalEvent> {
     use std::time::UNIX_EPOCH;
-    let Ok(meta) = std::fs::symlink_metadata(path) else {
-        return Some(freally_journal::JournalEvent::Delete {
-            path: path.to_path_buf(),
-        });
-    };
+    let meta = std::fs::symlink_metadata(path).ok()?;
     let ft = meta.file_type();
     if !(ft.is_file() || ft.is_dir()) {
         return None;

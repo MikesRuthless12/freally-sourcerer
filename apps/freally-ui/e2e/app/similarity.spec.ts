@@ -10,16 +10,16 @@ test("a typo: the correction, and You might mean with its score; View › Lenses
   window: page
 }) => {
   const section = page.locator('section[data-lens="similarity"]');
-  await search(page, "srcfx-quartrely-report");
+  await search(page, "srcfx-notes-alpah");
   await expect(page.locator('section[data-lens="filename"] [role="option"]')).toHaveCount(0);
-  await expect(page.locator(".dym")).toContainText("srcfx-quarterly-report");
+  await expect(page.locator(".dym")).toContainText("srcfx-notes-alpha");
   await expect(section.getByRole("heading", { name: "You might mean" })).toBeVisible();
-  const near = section.getByRole("option").filter({ hasText: "srcfx-quarterly-report-2026.md" });
+  const near = section.getByRole("option").filter({ hasText: "srcfx-notes-alpha.txt" });
   await expect(near).toHaveCount(1);
   await expect(near.getByTestId("similarity-score")).toHaveText(/^similarity 0\.\d\d$/);
 
   await pick(page, "View", "Lenses", "Similarity");
   await expect(section).toHaveCount(0);
   await pick(page, "View", "Lenses", "Similarity");
-  await expect(section.getByRole("option").filter({ hasText: "srcfx-quarterly-report-2026.md" })).toHaveCount(1);
+  await expect(section.getByRole("option").filter({ hasText: "srcfx-notes-alpha.txt" })).toHaveCount(1);
 });

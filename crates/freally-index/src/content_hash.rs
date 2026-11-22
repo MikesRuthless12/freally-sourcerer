@@ -142,6 +142,14 @@ pub fn hash_from(
         partial.hasher.update(&buf[..n]);
         partial.read += n as u64;
     }
+    // Read to the size the index holds, and no further: a file that has
+    // grown since is not that file any more.
+    if file.metadata()?.len() != size {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "the file is longer than the index says",
+        ));
+    }
     Ok(Progress::Done(*partial.hasher.finalize().as_bytes()))
 }
 
@@ -279,6 +287,11 @@ impl ContentHashes for ContentHashCache {
         if Instant::now() >= deadline {
             return Hashed::Later;
         }
+        // A file no bigger than its head is judged by its head alone, so it
+        // must still be the size the index holds.
+        if size <= HEAD_BYTES && std::fs::metadata(path).map(|m| m.len()).ok() != Some(size) {
+            return Hashed::Unreadable;
+        }
         let Ok(head) = hash_prefix(path, HEAD_BYTES) else {
             return Hashed::Unreadable;
         };
@@ -337,7 +350,7 @@ mod hex_opt {
         let Some(text) = Option::<String>::deserialize(d)? else {
             return Ok(None);
         };
-        if text.len() != 64 {
+        if text.len() != 64 || !text.bytes().all(|b| b.is_ascii_hexdigit()) {
             return Err(serde::de::Error::custom("a digest is 64 hex characters"));
         }
         let mut out = [0u8; 32];
@@ -460,6 +473,42 @@ mod tests {
             cache.full(&b, size, 2, later()),
             Hashed::Done(*blake3::hash(&now).as_bytes())
         );
+    }
+
+    /// A file that grew since the index last saw it is not judged by the
+    /// bytes the index knew of: two files the index holds at one size,
+    /// one of which has grown since, would otherwise hash alike (found
+    /// reviewing Build 7). The journal's next word puts it right.
+    #[test]
+    fn a_file_longer_than_the_index_says_has_no_hash() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = ContentHashCache::in_memory();
+        let small = dir.path().join("small.txt");
+        std::fs::write(&small, vec![1u8; 200]).unwrap();
+        assert_eq!(cache.head(&small, 100, 1, later()), Hashed::Unreadable);
+        let big = dir.path().join("big.bin");
+        std::fs::write(&big, vec![1u8; 80_000]).unwrap();
+        assert_eq!(cache.full(&big, 70_000, 1, later()), Hashed::Unreadable);
+    }
+
+    /// A damaged cache file never takes the indexer down: a digest of 64
+    /// bytes that are not hex (here, 21 three-byte signs and a letter, so a
+    /// two-byte slice would cut a sign in half) is refused, and
+    /// the cache starts empty.
+    #[test]
+    fn a_damaged_digest_is_refused_not_a_crash() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = dir.path().join("content-hashes.json");
+        let bad = format!("{}a", "€".repeat(21));
+        std::fs::write(
+            &store,
+            format!(
+                r#"{{"version":1,"entries":{{"/a":{{"size":4,"mtime_ns":9,"full":"{bad}"}}}}}}"#
+            ),
+        )
+        .unwrap();
+        let cache = ContentHashCache::open(&store);
+        assert!(cache.inner.lock().entries.is_empty());
     }
 
     #[test]

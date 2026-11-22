@@ -241,20 +241,42 @@ fn answers_over_the_wire(
                 .map(|v| serde_json::from_value::<LensId>(v).expect("a lens"))
                 .unwrap_or(LensId::Filename);
             let before = extra.as_object_mut().and_then(|o| o.remove("before"));
-            if let Some(before) = before
+            if let Some(before) = before.as_ref().filter(|b| b.get("outside").is_some()) {
+                // A folder made beside the indexed one, in nothing the index
+                // holds, reported all the same.
+                let name = before["outside"].as_str().unwrap();
+                let folder = files.parent().unwrap().join(format!("srcfx-outside-{tag}"));
+                std::fs::create_dir_all(&folder).unwrap();
+                std::fs::write(folder.join(name), b"x").unwrap();
+                let _: serde_json::Value = c
+                    .call(
+                        "index.touched",
+                        serde_json::json!({ "paths": [folder.to_string_lossy()] }),
+                    )
+                    .await
+                    .expect("index.touched");
+            } else if let Some(before) = before
                 .as_ref()
                 .filter(|b| b.get("delete").is_some() || b.get("create").is_some())
             {
                 // Build 7: what the app deletes, or brings back (Undo), it
                 // tells the index at once (`index.touched`).
+                // A folder goes whole; a file made in a folder brings the
+                // folder back, and the folder is what the app reports.
                 let path = if let Some(name) = before["delete"].as_str() {
                     let path = files.join(name);
-                    std::fs::remove_file(&path).expect("the delete on disk");
+                    if path.is_dir() {
+                        std::fs::remove_dir_all(&path).expect("the delete on disk");
+                    } else {
+                        std::fs::remove_file(&path).expect("the delete on disk");
+                    }
                     path
                 } else {
-                    let path = files.join(before["create"].as_str().unwrap());
+                    let rel = before["create"].as_str().unwrap();
+                    let path = files.join(rel);
+                    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
                     std::fs::write(&path, b"back").expect("the file back on disk");
-                    path
+                    files.join(rel.split('/').next().unwrap())
                 };
                 let _: serde_json::Value = c
                     .call(
@@ -902,4 +924,63 @@ fn a_delete_and_its_undo_reach_the_index_at_once() {
             vec!["srcfx-staying.txt".to_string()]
         ]
     );
+}
+
+/// Build 7, the closeout's review: a folder deleted takes what is in it
+/// out of the results, and a folder brought back brings what is in it
+/// (a folder's own row alone said nothing of its files).
+#[test]
+fn a_folder_deleted_and_brought_back_takes_and_brings_its_files() {
+    let files = tempdir().unwrap();
+    std::fs::create_dir(files.path().join("srcfx-folder")).unwrap();
+    std::fs::write(
+        files.path().join("srcfx-folder").join("srcfx-inner.txt"),
+        b"x",
+    )
+    .unwrap();
+    let found = over_the_wire_each(
+        "touched-folder",
+        files.path(),
+        2,
+        &[
+            ("srcfx-inner", serde_json::json!({})),
+            (
+                "srcfx-inner",
+                serde_json::json!({ "before": { "delete": "srcfx-folder" } }),
+            ),
+            (
+                "srcfx-inner",
+                serde_json::json!({ "before": { "create": "srcfx-folder/srcfx-inner.txt" } }),
+            ),
+        ],
+    );
+    let inner = vec!["srcfx-inner.txt".to_string()];
+    assert_eq!(found, vec![inner.clone(), Vec::new(), inner]);
+}
+
+/// Build 7, the closeout's security review: `index.touched` adds only what
+/// is in a folder the index already holds. The app reports only its own
+/// search results; a client that named `C:\` would otherwise have the whole
+/// drive walked into the index.
+#[test]
+fn touched_adds_nothing_outside_what_the_index_holds() {
+    let files = tempdir().unwrap();
+    std::fs::write(files.path().join("srcfx-here.txt"), b"x").unwrap();
+    let found = over_the_wire_each(
+        "touched-outside",
+        files.path(),
+        1,
+        &[(
+            "srcfx-stranger",
+            serde_json::json!({ "before": { "outside": "srcfx-stranger.txt" } }),
+        )],
+    );
+    let _ = std::fs::remove_dir_all(
+        files
+            .path()
+            .parent()
+            .unwrap()
+            .join("srcfx-outside-touched-outside"),
+    );
+    assert_eq!(found, vec![Vec::<String>::new()]);
 }

@@ -2,7 +2,7 @@
 //!
 //! The names worth scoring are the ones that share letters with the
 //! needle, which is exactly what the name index's trigram postings
-//! hold; each is scored by [`bigram_jaccard`], the measure a MinHash
+//! hold; each is scored by [`freally_similarity::bigram_jaccard`], the measure a MinHash
 //! signature only estimates. Nothing is kept per file: a MinHash
 //! signature is 1 KiB a file, a gigabyte in the indexer for a million
 //! files, and its 16 bands of 8 rows only ever meet names that are
@@ -11,7 +11,9 @@
 //! person means by "something like".
 
 use freally_index::Index;
-use freally_similarity::{SimilarNames, SimilarityHit, SimilarityOpts, bigram_jaccard};
+use freally_similarity::{
+    SimilarNames, SimilarityHit, SimilarityOpts, letter_pairs, pairs_jaccard,
+};
 
 /// How many names sharing letters with the needle are scored, at most:
 /// the most-shared first, so the cap keeps the most promising.
@@ -26,6 +28,7 @@ pub struct NameSimilarity<'a>(pub &'a Index);
 impl SimilarNames for NameSimilarity<'_> {
     fn similar(&self, needle_lower: &str, opts: &SimilarityOpts) -> Vec<SimilarityHit> {
         let mut hits = Vec::new();
+        let needle = letter_pairs(needle_lower);
         self.0.name_index().for_each_fuzzy_candidate(
             needle_lower,
             MIN_SHARED_TRIGRAMS,
@@ -34,7 +37,7 @@ impl SimilarNames for NameSimilarity<'_> {
                 // SRC-M12 keeps a CJK name as `name<U+0001>reading`.
                 let name = String::from_utf8_lossy(freally_index::phonetic::plain_name(name))
                     .to_lowercase();
-                let jaccard = bigram_jaccard(needle_lower, &name);
+                let jaccard = pairs_jaccard(&needle, &letter_pairs(&name));
                 if jaccard >= opts.jaccard_threshold {
                     hits.push(SimilarityHit { file_id, jaccard });
                 }

@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { allButOne, deleteNames } from "../../src/lib/clean_up";
+import { allButOne, deleteKeyActs, deleteNames } from "../../src/lib/clean_up";
 
 const hit = (id: string, path: string, modified_ms: number) => ({ file_id: id, path, modified_ms });
 
@@ -43,5 +43,29 @@ describe("what Delete asks first", () => {
     const paths = ["a", "b", "c", "d", "e", "f", "g"].map((n) => `C:\\x\\${n}.txt`);
     expect(deleteNames(paths)).toBe("a.txt\nb.txt\nc.txt\nd.txt\ne.txt\n…");
     expect(deleteNames(paths.slice(0, 2).map((p) => p.replaceAll("\\", "/")))).toBe("a.txt\nb.txt");
+  });
+});
+
+// The closeout's review: the Delete key acts on the results only where they are what is in hand,
+// with the focus in the results list or nowhere in particular; never in a field (it deletes a
+// character there), a dialog or a menu, and never with a modifier held.
+describe("where the Delete key acts", () => {
+  const key = (target: EventTarget, init: KeyboardEventInit = {}) =>
+    Object.defineProperty(new KeyboardEvent("keydown", { key: "Delete", ...init }), "target", { value: target });
+
+  it("in the results, or with the focus nowhere", () => {
+    document.body.innerHTML = `<div data-testid="results"><button id="row">a.txt</button></div>`;
+    expect(deleteKeyActs(key(document.getElementById("row")!))).toBe(true);
+    expect(deleteKeyActs(key(document.body))).toBe(true);
+  });
+
+  it("never in a field, a dialog or a menu, nor with a modifier", () => {
+    document.body.innerHTML = `<input id="box" /><div role="dialog"><button id="in-dialog">x</button></div>
+      <div role="menu"><button id="in-menu">y</button></div><div data-testid="results"><button id="row">a</button></div>`;
+    expect(deleteKeyActs(key(document.getElementById("box")!))).toBe(false);
+    expect(deleteKeyActs(key(document.getElementById("in-dialog")!))).toBe(false);
+    expect(deleteKeyActs(key(document.getElementById("in-menu")!))).toBe(false);
+    expect(deleteKeyActs(key(document.getElementById("row")!, { ctrlKey: true }))).toBe(false);
+    expect(deleteKeyActs(key(document.body, { key: "Backspace" }))).toBe(false);
   });
 });

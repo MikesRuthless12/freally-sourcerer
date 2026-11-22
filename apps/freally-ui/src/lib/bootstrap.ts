@@ -30,7 +30,7 @@ import { toastStore } from "./stores/toast.svelte";
 import { renameStore, opsStore } from "./stores/rename.svelte";
 import { quickLookStore } from "./stores/quicklook.svelte";
 import * as files from "./ipc/files";
-import { allButOne, deleteNames, recycleBin } from "./clean_up";
+import { allButOne, deleteKeyActs, deleteNames, recycleBin } from "./clean_up";
 import { formatCount } from "./util/format";
 import * as fileLists from "./ipc/file_lists";
 import * as indexIpc from "./ipc/index_api";
@@ -167,8 +167,8 @@ function bindKeyboard() {
   keyboardBound = true;
   window.addEventListener("keydown", (ev) => {
     if (handleQuickLookKey(ev)) return;
-    // Build 7 (TASK-041A): Delete, never while typing (it deletes a character there).
-    if (ev.key === "Delete" && !ev.ctrlKey && !ev.altKey && !ev.metaKey && !isTextEntry(ev.target)) {
+    // Build 7 (TASK-041A): Delete, on the results only (never in a field, a dialog or a menu).
+    if (deleteKeyActs(ev)) {
       ev.preventDefault();
       void registry.run("edit.delete");
       return;

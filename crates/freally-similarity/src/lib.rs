@@ -131,16 +131,25 @@ impl SimilarNames for SimilarityIndex {
 /// dropped and it is bracketed (`^a`, `a$`) as [`MinHashFamily::signature`]
 /// brackets it, so the two agree on what a name's pairs are.
 pub fn bigram_jaccard(a_lower: &str, b_lower: &str) -> f32 {
-    use std::collections::HashSet;
-    fn pairs(name: &str) -> HashSet<(char, char)> {
-        let chars: Vec<char> = std::iter::once('^')
-            .chain(strip_extension(name).chars())
-            .chain(std::iter::once('$'))
-            .collect();
-        chars.windows(2).map(|w| (w[0], w[1])).collect()
-    }
-    let (a, b) = (pairs(a_lower), pairs(b_lower));
-    let shared = a.intersection(&b).count();
+    pairs_jaccard(&letter_pairs(a_lower), &letter_pairs(b_lower))
+}
+
+/// A name's letter pairs, as [`bigram_jaccard`] compares them: built once
+/// for a word compared with many names.
+pub fn letter_pairs(name_lower: &str) -> std::collections::HashSet<(char, char)> {
+    let chars: Vec<char> = std::iter::once('^')
+        .chain(strip_extension(name_lower).chars())
+        .chain(std::iter::once('$'))
+        .collect();
+    chars.windows(2).map(|w| (w[0], w[1])).collect()
+}
+
+/// The Jaccard similarity of two sets of [`letter_pairs`].
+pub fn pairs_jaccard(
+    a: &std::collections::HashSet<(char, char)>,
+    b: &std::collections::HashSet<(char, char)>,
+) -> f32 {
+    let shared = a.intersection(b).count();
     let all = a.len() + b.len() - shared;
     if all == 0 {
         0.0
