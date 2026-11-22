@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { Camera, openApp } from './director';
-import { dismiss, options, pick, row, search } from './steps';
+import { dismiss, options, pick, row, search, withTwins } from './steps';
 
 /**
  * ⛔⛔ THE FEATURE VIDEOS: ONE SILENT ENGLISH CLIP PER DOCUMENTATION SECTION, FILMED IN THE REAL
@@ -58,10 +58,16 @@ tour('search', 'names, wildcards and a fresh look', async ({ page, director, cam
   await director.hold(900);
 });
 
-tour('lenses', 'each lens its own section', async ({ page, director, camera }) => {
+tour('lenses', 'each lens its own section, and You might mean', async ({ page, director, camera }) => {
   await search(page, director, 'srcfx');
   const sections = page.locator('section[aria-label], [role="listbox"]');
   await director.point(sections.first(), 1100);
+  await director.hold(600);
+  // Build 7: a typo, and the names it is like under You might mean, each with how alike it is.
+  await search(page, director, 'srcfx-notes-alpah');
+  const near = page.locator('section[data-lens="similarity"]').getByRole('option').first();
+  await expect(near).toBeVisible({ timeout: 30_000 });
+  await director.point(near, 1100);
   camera.poster();
   await director.hold(900);
 });
@@ -102,7 +108,7 @@ tour('bookmarks', 'a search kept as a bookmark', async ({ page, director, camera
   await dismiss(director);
 });
 
-tour('results', 'the result menu and a column', async ({ page, director, camera }) => {
+tour('results', 'the result menu, duplicates and a column', async ({ page, director, camera }) => {
   await search(page, director, 'srcfx-notes');
   const target = row(page, /srcfx-notes/);
   await director.moveTo(target);
@@ -110,6 +116,14 @@ tour('results', 'the result menu and a column', async ({ page, director, camera 
   await director.hold(1100);
   camera.poster();
   await dismiss(director);
+  // Build 7: copies under other names grouped by their bytes; keep the oldest, select the rest.
+  await withTwins(page, async () => {
+    await search(page, director, 'twinpic dupe:content');
+    await expect(page.locator('.group-header')).toHaveCount(1, { timeout: 30_000 });
+    await director.point(page.locator('.group-label').first(), 900);
+    await pick(page, director, 'Edit', 'Select Duplicates', 'Keep the Oldest');
+    await director.hold(1200);
+  });
 });
 
 tour('rename', 'renaming in bulk, previewed first', async ({ page, director, camera }) => {

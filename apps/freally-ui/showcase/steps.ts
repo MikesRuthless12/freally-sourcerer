@@ -69,3 +69,54 @@ export async function dismiss(director: Director): Promise<void> {
   await director.press('Escape', 'Esc');
   await director.hold(500);
 }
+
+/** The app's own bridge, as the page calls it (the shipped build: no test door). */
+async function bridge<T>(page: Page, cmd: string, args: Record<string, unknown> = {}): Promise<T> {
+  return page.evaluate(
+    ([c, a]) =>
+      (window as unknown as { __TAURI_INTERNALS__: { invoke: (c: string, a: unknown) => Promise<unknown> } }).__TAURI_INTERNALS__.invoke(
+        c as string,
+        a
+      ),
+    [cmd, args] as const
+  ) as Promise<T>;
+}
+
+/**
+ * Build 7's clips: two copies of a picture under other names in other folders, and a third the
+ * same size apart past its first 64 KiB, indexed for `body` and out of the index again after it,
+ * as the app leg's `content-dupes` spec does. No `srcfx` in a name: no other tour finds them.
+ */
+export async function withTwins(page: Page, body: () => Promise<void>): Promise<void> {
+  const { mkdirSync, rmSync, utimesSync, writeFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const tree = join(tmpdir(), 'sourcerer-showcase-twins');
+  const id = 'sourcerer-showcase-twins';
+  const photo = Buffer.from(Array.from({ length: 150_000 }, (_, i) => i % 241));
+  const apart = Buffer.from(photo);
+  apart[apart.length - 1] ^= 1;
+  rmSync(tree, { recursive: true, force: true });
+  mkdirSync(join(tree, 'photos'), { recursive: true });
+  mkdirSync(join(tree, 'backup'), { recursive: true });
+  writeFileSync(join(tree, 'photos', 'twinpic-holiday.jpg'), photo);
+  writeFileSync(join(tree, 'backup', 'twinpic-IMG_0042 (copy).jpg'), photo);
+  utimesSync(join(tree, 'backup', 'twinpic-IMG_0042 (copy).jpg'), new Date('2024-01-01'), new Date('2024-01-01'));
+  writeFileSync(join(tree, 'photos', 'twinpic-edited.jpg'), apart);
+  const files = async () => (await bridge<{ files_total: number }>(page, 'index_state')).files_total;
+  const before = await files();
+  try {
+    await bridge(page, 'folders_add', {
+      folder: { id, path: tree, monitor_changes: true, buffer_kb: 0, rescan_on_full_buffer: true, rescan_schedule: { kind: 'never' } },
+    });
+    await expect.poll(files, { timeout: 30_000 }).toBeGreaterThanOrEqual(before + 3);
+    await body();
+  } finally {
+    rmSync(join(tree, 'photos'), { recursive: true, force: true });
+    rmSync(join(tree, 'backup'), { recursive: true, force: true });
+    await bridge(page, 'folders_rescan', { id }).catch(() => undefined);
+    await expect.poll(files, { timeout: 30_000 }).toBeLessThanOrEqual(before + 1).catch(() => undefined);
+    await bridge(page, 'folders_remove', { id }).catch(() => undefined);
+    rmSync(tree, { recursive: true, force: true });
+  }
+}
