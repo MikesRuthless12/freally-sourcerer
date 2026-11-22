@@ -55,9 +55,23 @@
 <div class="wrap changelog">
 <nav class="changelog__rail" data-spy aria-label="Versions" data-i18n-attr="aria-label:kit.changelog.versions">
 <span class="label" data-i18n="kit.changelog.versions">Versions</span>
-<ol><li><a href="#0-26-0-2026-11-18-builds-5-5-9-and-6-documents-and-programs-light-and-dark-music">v0.26.0</a></li><li><a href="#0-24-0-2026-11-18-build-4-property-lens-images-and-video">v0.24.0</a></li><li><a href="#0-23-2-2026-08-19-updater-key-rotation-and-ci-repair">v0.23.2</a></li><li><a href="#0-23-1-2026-08-19-build-4-groundwork-the-build-3-handoff-closed-out">v0.23.1</a></li><li><a href="#0-23-0-2026-08-03-build-3-must-have-stable-gate-slice-3-of-3">v0.23.0</a></li><li><a href="#0-22-0-2026-08-02-build-2-must-have-stable-gate-slice-2-of-3">v0.22.0</a></li><li><a href="#0-21-0-2026-07-31-build-1-must-have-stable-gate-slice-1-of-3">v0.21.0</a></li><li><a href="#0-20-1-2026-07-10">v0.20.1</a></li><li><a href="#0-20-0-2026-07-01">v0.20.0</a></li><li><a href="#0-19-84-2026-06-21-phases-0-12-the-first-public-build">v0.19.84</a></li></ol>
+<ol><li><a href="#0-27-0-2026-11-22-build-7-duplicates-and-disk-hygiene">v0.27.0</a></li><li><a href="#0-26-0-2026-11-18-builds-5-5-9-and-6-documents-and-programs-light-and-dark-music">v0.26.0</a></li><li><a href="#0-24-0-2026-11-18-build-4-property-lens-images-and-video">v0.24.0</a></li><li><a href="#0-23-2-2026-08-19-updater-key-rotation-and-ci-repair">v0.23.2</a></li><li><a href="#0-23-1-2026-08-19-build-4-groundwork-the-build-3-handoff-closed-out">v0.23.1</a></li><li><a href="#0-23-0-2026-08-03-build-3-must-have-stable-gate-slice-3-of-3">v0.23.0</a></li><li><a href="#0-22-0-2026-08-02-build-2-must-have-stable-gate-slice-2-of-3">v0.22.0</a></li><li><a href="#0-21-0-2026-07-31-build-1-must-have-stable-gate-slice-1-of-3">v0.21.0</a></li><li><a href="#0-20-1-2026-07-10">v0.20.1</a></li><li><a href="#0-20-0-2026-07-01">v0.20.0</a></li><li><a href="#0-19-84-2026-06-21-phases-0-12-the-first-public-build">v0.19.84</a></li></ol>
 </nav>
-<div class="releases"><article class="release release--latest" id="0-26-0-2026-11-18-builds-5-5-9-and-6-documents-and-programs-light-and-dark-music">
+<div class="releases"><article class="release release--latest" id="0-27-0-2026-11-22-build-7-duplicates-and-disk-hygiene">
+<h2 class="release__head" data-i18n-html="changelog.0565b9ed6245"><span class="release__meta"><span class="release__ver">v0.27.0</span><time class="release__date" datetime="2026-11-22">2026-11-22</time></span><span class="release__title">Build 7 · Duplicates and disk hygiene</span></h2>
+<h3 id="0-27-0-2026-11-22-build-7-duplicates-and-disk-hygiene-added" data-i18n-html="changelog.6b02e0d363a4">Added</h3>
+<ul>
+<li data-i18n-html="changelog.021e96563d16"><strong>[all platforms]</strong> <strong>Duplicates by content.</strong> <code>dupe:content</code> groups files whose bytes are the same, whatever they are called and wherever they are: two copies of a photo under different names fall under one header that says <em>Same contents</em>. Only files of the same size are ever read, first their opening 64 KiB, then the whole file where those agree, and what is read is kept, so the next search is instant and a file you change is read again. A large folder is compared a little at a time: the status bar says how far it has got, and a new search stops it. Empty files, links and files that live only in the cloud are never read, so nothing is downloaded to compare it.</li>
+<li data-i18n-html="changelog.90182c179405"><strong>[all platforms]</strong> <strong>You might mean.</strong> The similarity lens answers your searches: search one word and the names close to it (a typo, a version number, a different prefix) are listed under <em>You might mean</em>, each with how alike it is; <code>similar:</code> asks for them directly. View › Lenses › Similarity hides them. A search that finds nothing still offers the closest real name as a one-click correction.</li>
+<li data-i18n-html="changelog.a3c771c4946a"><strong>[all platforms]</strong> <strong>Keep one, delete the rest.</strong> In a duplicate search, Edit › Select Duplicates › Keep the Oldest, Keep the Newest or Keep the Shortest Path selects every copy but one, and the statistics say how much deleting them frees.</li>
+<li data-i18n-html="changelog.5a4fd51368dc"><strong>[all platforms]</strong> <strong>Delete.</strong> Edit › Delete…, the Delete key and the result menu send what is selected to the Recycle Bin (the Trash on macOS and Linux), after asking and naming the files; Edit › Undo brings them back on Windows and Linux. The results follow at once.</li>
+</ul>
+<h3 id="0-27-0-2026-11-22-build-7-duplicates-and-disk-hygiene-changed" data-i18n-html="changelog.2a6141e43be0">Changed</h3>
+<ul>
+<li data-i18n-html="changelog.7f6d703cbd7e"><strong>[Windows, Linux]</strong> <strong>The intro first, then the app, always.</strong> The global hotkey or a link to Sourcerer pressed while the intro plays ends the intro, then shows the app, never the app behind it.</li>
+</ul>
+</article>
+<article class="release" id="0-26-0-2026-11-18-builds-5-5-9-and-6-documents-and-programs-light-and-dark-music">
 <h2 class="release__head" data-i18n-html="changelog.2a0df4b453fd"><span class="release__meta"><span class="release__ver">v0.26.0</span><time class="release__date" datetime="2026-11-18">2026-11-18</time></span><span class="release__title">Builds 5, 5.9 and 6 · Documents and programs, light and dark, music tags</span></h2>
 <h3 id="0-26-0-2026-11-18-builds-5-5-9-and-6-documents-and-programs-light-and-dark-music-added" data-i18n-html="changelog.6b02e0d363a4">Added</h3>
 <ul>
@@ -841,7 +855,7 @@
         </div>
         <div class="footer__bottom">
           <div class="footer__legal"><p data-i18n="footer.licence">Proprietary — All Rights Reserved. © Mike Weaver. Free to use today; future versions may be sold. Not open source.</p><p data-i18n="footer.everything">Everything is a trademark of voidtools, named here only to compare. Freally Sourcerer is not affiliated with voidtools.</p></div>
-          <span class="status" data-i18n="kit.status.devVersion">In development · v0.26.0</span>
+          <span class="status" data-i18n="kit.status.devVersion">In development · v0.27.0</span>
         </div>
       </div>
     </footer>

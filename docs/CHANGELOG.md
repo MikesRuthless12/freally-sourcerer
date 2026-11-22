@@ -6,6 +6,41 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.27.0] — 2026-11-22 — Build 7 · Duplicates and disk hygiene
+
+### Added
+
+- **[all platforms]** **Duplicates by content.** `dupe:content` groups files
+  whose bytes are the same, whatever they are called and wherever they are:
+  two copies of a photo under different names fall under one header that
+  says *Same contents*. Only files of the same size are ever read, first
+  their opening 64 KiB, then the whole file where those agree, and what is
+  read is kept, so the next search is instant and a file you change is read
+  again. A large folder is compared a little at a time: the status bar says
+  how far it has got, and a new search stops it. Empty files, links and
+  files that live only in the cloud are never read, so nothing is
+  downloaded to compare it.
+- **[all platforms]** **You might mean.** The similarity lens answers your
+  searches: search one word and the names close to it (a typo, a version
+  number, a different prefix) are listed under *You might mean*, each with
+  how alike it is; `similar:` asks for them directly. View › Lenses ›
+  Similarity hides them. A search that finds nothing still offers the
+  closest real name as a one-click correction.
+- **[all platforms]** **Keep one, delete the rest.** In a duplicate search,
+  Edit › Select Duplicates › Keep the Oldest, Keep the Newest or Keep the
+  Shortest Path selects every copy but one, and the statistics say how much
+  deleting them frees.
+- **[all platforms]** **Delete.** Edit › Delete…, the Delete key and the
+  result menu send what is selected to the Recycle Bin (the Trash on macOS
+  and Linux), after asking and naming the files; Edit › Undo brings them
+  back on Windows and Linux. The results follow at once.
+
+### Changed
+
+- **[Windows, Linux]** **The intro first, then the app, always.** The global
+  hotkey or a link to Sourcerer pressed while the intro plays ends the
+  intro, then shows the app, never the app behind it.
+
 ## [0.26.0] — 2026-11-18 — Builds 5, 5.9 and 6 · Documents and programs, light and dark, music tags
 
 ### Added

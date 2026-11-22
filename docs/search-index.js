@@ -182,6 +182,16 @@ window.FREALLY_SEARCH_INDEX = [
   "text": "Tools → Index maintenance → Force Rebuild Index… clears the index and builds it again from the start. Verify Index… and Compact Index… in the same menu check it and make it smaller."
  },
  {
+  "url": "changelog.html#0-27-0-2026-11-22-build-7-duplicates-and-disk-hygiene-added",
+  "heading": "Added",
+  "text": "[all platforms] Duplicates by content. dupe:content groups files whose bytes are the same, whatever they are called and wherever they are: two copies of a photo under different names fall under one header that says Same contents . Only files of the same size are ever read, first their opening 64 KiB, then the whole file where those agree, and what is read is kept, so the next search is instant and a file you change is read again. A large folder is compared a little at a time: the status bar says how far it has got, and a new search stops it. Empty files, links and files that live only in the cloud are never read, so nothing is downloaded to compare it. [all platforms] You might mean. The similarity lens answers your searches: search one word and the names close to it (a typo, a version number, a different prefix) are listed under You might mean , each with how alike it is; similar: asks for them directly. View › Lenses › Similarity hides them. A search that finds nothing still offers the closest real name as a one-click correction. [all platforms] Keep one, delete the rest. In a duplicate search, Edit › Select Duplicates › Keep the Oldest, Keep the Newest or Keep the Shortest Path "
+ },
+ {
+  "url": "changelog.html#0-27-0-2026-11-22-build-7-duplicates-and-disk-hygiene-changed",
+  "heading": "Changed",
+  "text": "[Windows, Linux] The intro first, then the app, always. The global hotkey or a link to Sourcerer pressed while the intro plays ends the intro, then shows the app, never the app behind it. v0.26.0 2026-11-18 Builds 5, 5.9 and 6 · Documents and programs, light and dark, music tags"
+ },
+ {
   "url": "changelog.html#0-26-0-2026-11-18-builds-5-5-9-and-6-documents-and-programs-light-and-dark-music-added",
   "heading": "Added",
   "text": "[all platforms] A preview where the pointer rests. Rest the pointer on a file's entry in the results for a second and a large square opens beside it: the file's text, big enough to read; its picture, a GIF playing; a sound or a video, playing from the start with its sound, its waveform and the time out of the total, with nothing to press. It closes when the pointer moves away, or at a click or a key; a file that can't be previewed, or a picture that won't draw, opens nothing. Options › View sets the wait (a quarter of a second to a second and a half), the sound, or no preview at all. [all platforms] AIFF samples play. A sampler's AIFF now plays in the preview pane, Quick Look and the hover preview, as any other sound does: the window cannot play one itself, so Sourcerer hands it over as a WAV. [all platforms] Its own title bar, light and dark. Sourcerer draws its title bar itself now, in the colours of the theme you choose, so it turns light with the rest of the window. Minimize, maximize and close are where they always were, and you move the window by its bar as before; double-click it to fill the screen. The Freally pointer, the ring and its dot, now shows up there too. [Windows,"
