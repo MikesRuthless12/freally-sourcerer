@@ -41,7 +41,7 @@
       "version": "v0.27.0",
       "phase": "Build 7 — Duplicates and disk hygiene",
       "state": "planned",
-      "summary": "Duplicates and disk clean-up."
+      "summary": "Duplicates found by their contents, names that are only close (You might mean), and a careful clean-up: keep one copy of each, send the rest to the Recycle Bin, undo."
     },
     {
       "version": "v0.28.0",

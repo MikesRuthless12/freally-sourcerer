@@ -102,15 +102,16 @@ Everything searches names. Freally searches names **and**:
   `package-version:0.23`, `font-scripts:cyrillic`, `broken-link:`.
   Read lazily, on the first query that asks, and cached until the file
   changes.
-- **Similarity** — `similar:<path>` finds near-duplicates of a file by
-  content, not by name.
+- **Similarity** — `similar:<name>` finds names close to the one you
+  give (a typo, a version number, a different prefix), by the letter
+  pairs they share. Files with the same contents are `dupe:content`.
 
 Results are grouped per lens, each with its own timing badge, so you can
 see which lens answered and how fast.
 
 ### Extra modifiers
 
-`similar:`, `volume:`, `dupe:` / `name-dupe:` / `size-dupe:`,
+`similar:`, `volume:`, `dupe:` / `name-dupe:` / `size-dupe:` / `dupe:content`,
 `child-count:`, `descendant-count:`, `name^:` and `name$:` (prefix and
 suffix anchors), the audio family above, and every property key as a
 modifier of its own. `property:<key>` is the long form, and the only way to

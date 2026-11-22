@@ -27,9 +27,9 @@ Freally Sourcerer is the cross-platform answer. A single Rust core subscribes to
 2. **Content lens** — full-text search across documents, code, archives (peeks inside without extracting), JSON / CSV / YAML. *Built; not yet connected to the search bar (on the road to 1.0).*
 3. **Audio lens** — query by length, LUFS, codec, sample rate, channels, silence ratio, peak alignment. The first general-purpose audio-attribute searcher.
 4. **Property lens** — query what the file's own header says: `width:>1920`, `camera-model:R5`, `author:lovelace`, `binary-type:arm64`, `broken-link:`. Eighty-three properties, music tags and sample-pack chunks among them, read lazily and cached until the file changes.
-5. **Similarity lens** — find near-duplicate filenames via bigram MinHash. *"I named it something like…"* actually works. *Built; not yet connected to the search bar: until it is, a search that finds nothing offers the closest real name.*
+5. **Similarity lens** — find names close to what you typed, by the letter pairs they share. *"I named it something like…"* actually works: a one-word search lists them under *You might mean*, each with how alike it is, `similar:` asks for them directly, and a search that finds nothing offers the closest real name.
 
-You type, and Freally Sourcerer streams matches from every lens in parallel: today the file-name, audio and property lenses, and the content and similarity lenses as they are connected.
+You type, and Freally Sourcerer streams matches from every lens in parallel: today the file-name, audio, property and similarity lenses, and the content lens once it is connected.
 
 ### The magic moment
 
@@ -121,7 +121,7 @@ The aim is **every** feature voidtools' *Everything* offers, on **all three** op
 | **Content** | Full-text search across documents (PDF, Office, txt, md), code, archive contents (peeks inside without extraction), structured data (JSON, CSV, YAML). *Built; not yet connected to the search bar.* |
 | **Audio** | Search audio files by length, sample rate, codec, channels, average LUFS, peak amplitude, silence ratio, dynamic range — the first general-purpose audio-attribute searcher. |
 | **Properties** | Search what a file's own header says: image dimensions and EXIF, video codec and duration, document author and page count, binary architecture and signature, installer version, shortcut target, archive entry count, font scripts, mail headers, SQLite schema, music tags, sample-pack loops and tempo. Eighty-three properties, read lazily on the first query that asks and cached until the file changes. |
-| **Similarity** | Find near-duplicate filenames via bigram MinHash. *"I named it something like…"* actually works. *Built; not yet connected to the search bar: a search that finds nothing offers the closest real name.* |
+| **Similarity** | Find names close to what you typed, by the letter pairs they share. *"I named it something like…"* actually works: *You might mean* lists them for a one-word search, and `similar:` asks for them directly. |
 | **Cross-platform** | Feature parity — Win, macOS, Linux. Same query DSL, same UI, same on-disk index format. |
 | **Privacy** | No telemetry, no AI services, no account. The index never leaves the machine; on its own the app goes online only to ask whether there is a newer version, and that can be switched off. |
 | **Light + dark themes** | System (default) / Light / Dark, live-switching, both pre-built into the token set. |
