@@ -30,8 +30,8 @@ import { toastStore } from "./stores/toast.svelte";
 import { renameStore, opsStore } from "./stores/rename.svelte";
 import { quickLookStore } from "./stores/quicklook.svelte";
 import * as files from "./ipc/files";
-import { allButOne, deleteKeyActs, deleteNames, recycleBin } from "./clean_up";
-import { formatCount } from "./util/format";
+import { allButOne, deleteKeyActs } from "./clean_up";
+import { deleteToTrash } from "./delete_files";
 import * as fileLists from "./ipc/file_lists";
 import * as indexIpc from "./ipc/index_api";
 import { t } from "./i18n/t";
@@ -436,25 +436,8 @@ function registerHandlers() {
       selectionStore.selectAll(allButOne(view.hits, view.groups, keep));
     });
   }
-  // Build 7 (TASK-041A): the selected results to the Recycle Bin (the Trash elsewhere), asked
-  // first, naming them; Edit › Undo brings them back where the platform can.
-  registry.register("edit.delete", async () => {
-    const paths = selectedPaths();
-    if (paths.length === 0) return;
-    const where = recycleBin() ? "bin" : "trash";
-    const how = paths.length === 1 ? "one" : "many";
-    const asked = t(`delete-confirm-${where}-${how}`, { count: formatCount(paths.length) });
-    const question = `${asked}\n\n${deleteNames(paths)}`;
-    const { ask } = await import("@tauri-apps/plugin-dialog");
-    if (!(await ask(question, { kind: "warning" }))) return;
-    try {
-      await files.remove(paths);
-    } catch (e) {
-      toastStore.error(String(e), e);
-    }
-    selectionStore.clear();
-    await resultsStore.run(queryStore.source);
-  });
+  // Build 7 (TASK-041A): the selected results to the Recycle Bin, asked first.
+  registry.register("edit.delete", async () => deleteToTrash(selectedPaths()));
   registry.register("edit.invert_selection", async () => {
     const next = resultsStore.visibleHits
       .map((h) => h.file_id)

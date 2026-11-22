@@ -839,6 +839,7 @@ ctx-quote-quoted = W cudzysłowach
 ctx-quote-space = Oddzielone spacjami
 ctx-quote-escaped = Z escapowaniem powłoki
 ctx-terminal-here = Otwórz terminal tutaj
+ctx-delete = Usuń…
 verb-failed = Niepowodzenie { $verb }: { $error }
 hitviewer-title = Trafienia w { $name }
 hitviewer-no-matches = Brak trafień

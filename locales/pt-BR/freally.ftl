@@ -839,6 +839,7 @@ ctx-quote-quoted = Entre aspas
 ctx-quote-space = Separados por espaços
 ctx-quote-escaped = Escapados para shell
 ctx-terminal-here = Abrir terminal aqui
+ctx-delete = Excluir…
 verb-failed = Falha em { $verb }: { $error }
 hitviewer-title = Ocorrências em { $name }
 hitviewer-no-matches = Nenhuma ocorrência

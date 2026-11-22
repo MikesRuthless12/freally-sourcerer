@@ -839,6 +839,7 @@ ctx-quote-quoted = بين علامتي اقتباس
 ctx-quote-space = مفصولة بمسافات
 ctx-quote-escaped = مهيّأة للصدفة
 ctx-terminal-here = فتح طرفية هنا
+ctx-delete = حذف…
 verb-failed = فشل { $verb }: { $error }
 hitviewer-title = التطابقات في { $name }
 hitviewer-no-matches = لا توجد تطابقات

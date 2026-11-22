@@ -839,6 +839,7 @@ ctx-quote-quoted = 따옴표로 감싸기
 ctx-quote-space = 공백으로 구분
 ctx-quote-escaped = 셸 이스케이프
 ctx-terminal-here = 여기서 터미널 열기
+ctx-delete = 삭제…
 verb-failed = { $verb } 실패: { $error }
 hitviewer-title = { $name }의 일치 항목
 hitviewer-no-matches = 일치 항목 없음

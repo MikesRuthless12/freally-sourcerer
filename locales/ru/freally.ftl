@@ -839,6 +839,7 @@ ctx-quote-quoted = В кавычках
 ctx-quote-space = Через пробел
 ctx-quote-escaped = С экранированием для оболочки
 ctx-terminal-here = Открыть терминал здесь
+ctx-delete = Удалить…
 verb-failed = Сбой { $verb }: { $error }
 hitviewer-title = Совпадения в { $name }
 hitviewer-no-matches = Совпадений нет

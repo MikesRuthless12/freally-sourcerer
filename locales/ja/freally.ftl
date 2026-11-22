@@ -839,6 +839,7 @@ ctx-quote-quoted = 引用符付き
 ctx-quote-space = スペース区切り
 ctx-quote-escaped = シェル用にエスケープ
 ctx-terminal-here = ここでターミナルを開く
+ctx-delete = 削除…
 verb-failed = { $verb } に失敗しました: { $error }
 hitviewer-title = { $name } の一致箇所
 hitviewer-no-matches = 一致なし

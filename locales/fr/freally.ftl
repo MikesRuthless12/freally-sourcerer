@@ -839,6 +839,7 @@ ctx-quote-quoted = Entre guillemets
 ctx-quote-space = Séparés par des espaces
 ctx-quote-escaped = Échappés pour le shell
 ctx-terminal-here = Ouvrir un terminal ici
+ctx-delete = Supprimer…
 verb-failed = Échec de { $verb } : { $error }
 hitviewer-title = Occurrences dans { $name }
 hitviewer-no-matches = Aucune occurrence

@@ -838,6 +838,7 @@ ctx-quote-quoted = Quoted
 ctx-quote-space = Space separated
 ctx-quote-escaped = Shell escaped
 ctx-terminal-here = Open terminal here
+ctx-delete = Delete…
 verb-failed = { $verb } failed: { $error }
 hitviewer-title = Hits in { $name }
 hitviewer-no-matches = No matches

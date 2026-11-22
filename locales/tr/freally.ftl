@@ -839,6 +839,7 @@ ctx-quote-quoted = Tırnak içinde
 ctx-quote-space = Boşlukla ayrılmış
 ctx-quote-escaped = Kabuk için kaçışlı
 ctx-terminal-here = Burada terminal aç
+ctx-delete = Sil…
 verb-failed = { $verb } başarısız: { $error }
 hitviewer-title = { $name } içindeki eşleşmeler
 hitviewer-no-matches = Eşleşme yok

@@ -839,6 +839,7 @@ ctx-quote-quoted = Dalam tanda kutip
 ctx-quote-space = Dipisahkan spasi
 ctx-quote-escaped = Di-escape untuk shell
 ctx-terminal-here = Buka terminal di sini
+ctx-delete = Hapus…
 verb-failed = { $verb } gagal: { $error }
 hitviewer-title = Kecocokan di { $name }
 hitviewer-no-matches = Tidak ada kecocokan

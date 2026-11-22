@@ -839,6 +839,7 @@ ctx-quote-quoted = 带引号
 ctx-quote-space = 空格分隔
 ctx-quote-escaped = Shell 转义
 ctx-terminal-here = 在此打开终端
+ctx-delete = 删除…
 verb-failed = { $verb } 失败：{ $error }
 hitviewer-title = { $name } 中的匹配
 hitviewer-no-matches = 没有匹配

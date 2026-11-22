@@ -839,6 +839,7 @@ ctx-quote-quoted = У лапках
 ctx-quote-space = Через пробіл
 ctx-quote-escaped = З екрануванням для оболонки
 ctx-terminal-here = Відкрити термінал тут
+ctx-delete = Видалити…
 verb-failed = Помилка { $verb }: { $error }
 hitviewer-title = Збіги у { $name }
 hitviewer-no-matches = Збігів немає

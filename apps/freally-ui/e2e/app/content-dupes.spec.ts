@@ -97,7 +97,7 @@ test("two copies under other names group by their bytes; one apart past 64 KiB d
   });
 });
 
-test("keep the oldest, select the rest, delete them to the Recycle Bin after asking, and Undo brings them back @clean-up-select", async ({
+test("keep the oldest, select the rest, delete them to the Recycle Bin after asking, Undo brings them back, and the result menu's Delete asks the same @clean-up-select", async ({
   window: page
 }) => {
   test.setTimeout(120_000);
@@ -126,6 +126,13 @@ test("keep the oldest, select the rest, delete them to the Recycle Bin after ask
     await pick(page, "Edit", "Undo");
     await expect.poll(() => existsSync(HOLIDAY), { timeout: 15_000 }).toBe(true);
     await untilCounted(page, "twinpic-holiday", 1);
+
+    // The result menu's Delete… asks the same question (declined here: nothing goes).
+    await answerDialogs(page, "No");
+    await page.getByTestId("results").getByRole("option").filter({ hasText: "twinpic-holiday.jpg" }).click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Delete…", exact: true }).click();
+    await page.waitForTimeout(500);
+    expect(existsSync(HOLIDAY), "declined from the result menu: still on disk").toBe(true);
   });
 });
 

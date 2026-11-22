@@ -839,6 +839,7 @@ ctx-quote-quoted = Tussen aanhalingstekens
 ctx-quote-space = Gescheiden door spaties
 ctx-quote-escaped = Shell-escaped
 ctx-terminal-here = Terminal hier openen
+ctx-delete = Verwijderen…
 verb-failed = { $verb } mislukt: { $error }
 hitviewer-title = Treffers in { $name }
 hitviewer-no-matches = Geen treffers

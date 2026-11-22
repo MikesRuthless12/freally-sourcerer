@@ -839,6 +839,7 @@ ctx-quote-quoted = In Anführungszeichen
 ctx-quote-space = Durch Leerzeichen getrennt
 ctx-quote-escaped = Shell-escaped
 ctx-terminal-here = Terminal hier öffnen
+ctx-delete = Löschen…
 verb-failed = { $verb } fehlgeschlagen: { $error }
 hitviewer-title = Treffer in { $name }
 hitviewer-no-matches = Keine Treffer

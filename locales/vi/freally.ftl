@@ -839,6 +839,7 @@ ctx-quote-quoted = Trong dấu ngoặc kép
 ctx-quote-space = Cách nhau bằng dấu cách
 ctx-quote-escaped = Thoát ký tự cho shell
 ctx-terminal-here = Mở terminal tại đây
+ctx-delete = Xóa…
 verb-failed = { $verb } thất bại: { $error }
 hitviewer-title = Kết quả khớp trong { $name }
 hitviewer-no-matches = Không có kết quả khớp

@@ -839,6 +839,7 @@ ctx-quote-quoted = Tra virgolette
 ctx-quote-space = Separati da spazi
 ctx-quote-escaped = Con escape per la shell
 ctx-terminal-here = Apri terminale qui
+ctx-delete = Elimina…
 verb-failed = { $verb } non riuscito: { $error }
 hitviewer-title = Corrispondenze in { $name }
 hitviewer-no-matches = Nessuna corrispondenza

@@ -839,6 +839,7 @@ ctx-quote-quoted = उद्धरण चिह्नों में
 ctx-quote-space = स्पेस से अलग
 ctx-quote-escaped = शेल के लिए एस्केप
 ctx-terminal-here = यहाँ टर्मिनल खोलें
+ctx-delete = हटाएँ…
 verb-failed = { $verb } विफल: { $error }
 hitviewer-title = { $name } में मिलान
 hitviewer-no-matches = कोई मिलान नहीं

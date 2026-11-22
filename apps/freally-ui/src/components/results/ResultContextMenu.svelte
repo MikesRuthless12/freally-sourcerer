@@ -9,6 +9,7 @@
   import { contentViewStore } from "../../lib/stores/content_view.svelte";
   import { contextMenuStore } from "../../lib/stores/context_menu.svelte";
   import { customCommandsStore } from "../../lib/stores/custom_commands.svelte";
+  import { deleteToTrash } from "../../lib/delete_files";
   import { selectionStore } from "../../lib/stores/selection.svelte";
   import { toastStore } from "../../lib/stores/toast.svelte";
   import { t } from "../../lib/i18n/t";
@@ -230,6 +231,14 @@
         {c.name || c.program}
       </button>
     {/each}
+
+    <div class="sep" role="separator"></div>
+
+    <!-- Build 7 (TASK-041A): what the docs always said is here. The clicked row, or the
+         selection it is part of, asked first. -->
+    <button type="button" role="menuitem" onclick={() => guard(t("ctx-delete"), (_row, paths) => deleteToTrash(paths))}>
+      {t("ctx-delete")}
+    </button>
   </div>
 {/if}
 
