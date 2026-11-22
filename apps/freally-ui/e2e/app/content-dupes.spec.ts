@@ -128,3 +128,23 @@ test("keep the oldest, select the rest, delete them to the Recycle Bin after ask
     await untilCounted(page, "twinpic-holiday", 1);
   });
 });
+
+test("a duplicate search's statistics say its groups and what keeping one of each frees @clean-up-frees", async ({
+  window: page
+}) => {
+  test.setTimeout(120_000);
+  await withTwins(page, async () => {
+    await search(page, "twinpic dupe:content");
+    await page.getByTestId("result-count").click();
+    const popover = page.getByRole("dialog");
+    await expect(popover.getByTestId("stats-dupe-groups").locator("dd")).toHaveText("1");
+    await expect(popover.getByTestId("stats-dupe-freed").locator("dd")).toHaveText(/^146(\.\d)? KB$/);
+    await page.keyboard.press("Escape");
+    // Any other search says neither.
+    await search(page, "twinpic");
+    await page.getByTestId("result-count").click();
+    await expect(page.getByRole("dialog").locator(".totals")).toBeVisible();
+    await expect(page.getByRole("dialog").getByTestId("stats-dupe-groups")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+  });
+});

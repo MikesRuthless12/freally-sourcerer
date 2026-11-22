@@ -87,6 +87,35 @@ pub struct ResultStats {
     /// above is a floor.
     #[serde(default)]
     pub truncated: bool,
+    /// SRC-N24 (Build 7, TASK-041B): for a search that groups copies of
+    /// the same size, its groups and what keeping one of each frees.
+    /// Absent for every other search.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duplicates: Option<DupeSummary>,
+}
+
+/// How many groups of copies a search found, and the bytes keeping one
+/// of each would free.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DupeSummary {
+    pub groups: u64,
+    pub freed: u64,
+}
+
+/// SRC-N24: the summary of a search's duplicate groups. Only groups whose
+/// members share a size count (`dupe:`, `size-dupe:`, `dupe:content`):
+/// files that share only a name are not copies of each other, and
+/// deleting one frees nothing the others hold.
+pub fn summarize_duplicates(groups: &[crate::exec::DupeGroup]) -> Option<DupeSummary> {
+    let (groups, freed) = groups
+        .iter()
+        .filter_map(|g| {
+            g.key
+                .size
+                .map(|size| size * (g.len.saturating_sub(1) as u64))
+        })
+        .fold((0u64, 0u64), |(n, bytes), freed| (n + 1, bytes + freed));
+    (groups > 0).then_some(DupeSummary { groups, freed })
 }
 
 /// Summarise a result set.
@@ -252,6 +281,32 @@ fn kind_of(ext: &str) -> Option<&'static str> {
 
 #[cfg(test)]
 mod tests {
+    // SRC-N24 (Build 7, TASK-041B): what keeping one of each group frees.
+    #[test]
+    fn duplicates_say_their_groups_and_what_keeping_one_frees() {
+        use crate::exec::{DupeGroup, DupeGroupKey};
+        let group = |size: Option<u64>, len: usize| DupeGroup {
+            key: DupeGroupKey {
+                name: None,
+                size,
+                content: size.is_some(),
+            },
+            start: 0,
+            len,
+        };
+        // Three copies of 1,000 bytes free 2,000; two of 50 free 50.
+        assert_eq!(
+            super::summarize_duplicates(&[group(Some(1_000), 3), group(Some(50), 2)]),
+            Some(super::DupeSummary {
+                groups: 2,
+                freed: 2_050
+            })
+        );
+        // Groups by name alone are not copies of each other: nothing to free.
+        assert_eq!(super::summarize_duplicates(&[group(None, 4)]), None);
+        assert_eq!(super::summarize_duplicates(&[]), None);
+    }
+
     use super::*;
     use freally_properties::{NullProvider, PropertyMap, PropertyValue};
     use std::path::PathBuf;

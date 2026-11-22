@@ -65,4 +65,4 @@ pub use report::{
     AstNode, ErrorCode, ErrorInfo, ModifierDetail, ParseReport, TokenInfo, TokenKind, TokenSpan,
     parse_to_report,
 };
-pub use stats::{Breakdown, ResultStats, StatRow, summarize};
+pub use stats::{Breakdown, DupeSummary, ResultStats, StatRow, summarize, summarize_duplicates};

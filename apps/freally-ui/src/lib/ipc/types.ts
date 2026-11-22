@@ -355,6 +355,9 @@ export interface ResultStats {
   /** True when the summary stopped at its row ceiling, so every number
    *  is a floor. */
   truncated?: boolean;
+  /** SRC-N24: a search that groups copies of the same size: its groups, and the bytes keeping one
+   *  of each frees. Absent for any other search. */
+  duplicates?: { groups: number; freed: number };
 }
 
 // ---- index.state ----

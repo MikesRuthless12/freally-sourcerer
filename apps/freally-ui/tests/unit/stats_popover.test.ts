@@ -31,4 +31,25 @@ describe("the statistics popover", () => {
     expect(figures.slice(0, 2)).toEqual(["0", "0"]);
     expect(asked).not.toContain("query_stats");
   });
+
+  // SRC-N24 (Build 7, TASK-041B): a search that groups copies says how many groups, and what
+  // keeping one of each frees; any other search says neither.
+  it("for a duplicate search, its groups and what keeping one of each frees", async () => {
+    const answer = (duplicates?: { groups: number; freed: number }) =>
+      setIpcMock(async <T,>(cmd: string): Promise<T> =>
+        (cmd === "query_stats"
+          ? { files: 5, folders: 0, total_bytes: 9_000, by_extension: [], by_kind: [], histograms: [], duplicates }
+          : null) as T
+      );
+    answer({ groups: 2, freed: 2_048 });
+    const { container } = render(StatsPopover, { props: { source: "dupe:content", onClose: () => {} } });
+    await waitFor(() => expect(container.querySelector("[data-testid=stats-dupe-groups]")).not.toBeNull());
+    expect(container.querySelector("[data-testid=stats-dupe-groups] dd")?.textContent?.trim()).toBe("2");
+    expect(container.querySelector("[data-testid=stats-dupe-freed] dd")?.textContent?.trim()).toBe("2.0 KB");
+    cleanup();
+    answer(undefined);
+    const plain = render(StatsPopover, { props: { source: "srcfx", onClose: () => {} } });
+    await waitFor(() => expect(plain.container.querySelector(".totals")).not.toBeNull());
+    expect(plain.container.querySelector("[data-testid=stats-dupe-groups]")).toBeNull();
+  });
 });

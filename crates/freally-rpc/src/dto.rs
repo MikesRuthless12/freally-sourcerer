@@ -263,6 +263,17 @@ pub struct ResultStats {
     /// number above is a floor.
     #[serde(default)]
     pub truncated: bool,
+    /// SRC-N24: for a search that groups copies of the same size, its
+    /// groups and what keeping one of each frees. Absent otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duplicates: Option<DupeSummary>,
+}
+
+/// Mirrors `freally_query::DupeSummary`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DupeSummary {
+    pub groups: u64,
+    pub freed: u64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

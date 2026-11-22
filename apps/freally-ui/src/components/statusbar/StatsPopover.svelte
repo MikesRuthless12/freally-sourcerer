@@ -97,6 +97,11 @@
       <div><dt>{t("stats-files")}</dt><dd>{formatCount(stats.files)}</dd></div>
       <div><dt>{t("stats-folders")}</dt><dd>{formatCount(stats.folders)}</dd></div>
       <div><dt>{t("stats-total-bytes")}</dt><dd>{bytes(stats.total_bytes)}</dd></div>
+      {#if stats.duplicates}
+        <!-- SRC-N24 (Build 7, TASK-041B): what keeping one of each group frees. -->
+        <div data-testid="stats-dupe-groups"><dt>{t("stats-dupe-groups")}</dt><dd>{formatCount(stats.duplicates.groups)}</dd></div>
+        <div data-testid="stats-dupe-freed"><dt>{t("stats-dupe-freed")}</dt><dd>{bytes(stats.duplicates.freed)}</dd></div>
+      {/if}
     </dl>
 
     {#if stats.largest || stats.oldest || stats.newest}

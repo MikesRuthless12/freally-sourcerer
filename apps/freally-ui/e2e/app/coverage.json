@@ -12,6 +12,7 @@
     {"id":"search-modifier","what":"A modifier narrows the results (ext:)"},
     {"id":"dupe-content","what":"Duplicates by content (SRC-N22, TASK-039): dupe:content groups two copies under other names, in other folders, under one header saying their contents are the same; a file the same size, apart only past its first 64 KiB, is not among them"},
     {"id":"clean-up-select","what":"The clean-up (TASK-041A): Edit › Select Duplicates › Keep the Oldest selects every copy but the oldest; Edit › Delete… asks first (No deletes nothing), sends them to the Recycle Bin and the results follow at once; Edit › Undo brings them back"},
+    {"id":"clean-up-frees","what":"What deleting the copies frees (TASK-041B): a duplicate search's statistics say its groups and the bytes keeping one of each frees; any other search says neither"},
     {"id":"similarity-lens","what":"The similarity lens connected (TASK-040): a typo the filename lens finds nothing for still gets its correction, and You might mean lists the name it is like with its score; View › Lenses › Similarity hides the section and the app asks for nothing, shown again the search is asked again"},
     {"id":"audio-lens","what":"The audio lens: length: answered from the sound itself"},
     {"id":"property-lens","what":"The property lens: width: and orientation: answered from a picture's header"},

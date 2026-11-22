@@ -383,7 +383,9 @@ async fn query_stats(svc: &IndexdService, params: Value) -> Result<Value, RpcErr
         data: None,
     })?;
 
-    let stats = freally_query::summarize(result.rows(), property_provider);
+    let mut stats = freally_query::summarize(result.rows(), property_provider);
+    // SRC-N24 (Build 7, TASK-041B): what keeping one of each group frees.
+    stats.duplicates = freally_query::summarize_duplicates(&result.dupe_groups);
     Ok(serde_json::to_value(to_rpc_stats(stats))?)
 }
 
@@ -434,6 +436,10 @@ fn to_rpc_stats(s: freally_query::ResultStats) -> freally_rpc::ResultStats {
             })
             .collect(),
         truncated: s.truncated,
+        duplicates: s.duplicates.map(|d| freally_rpc::DupeSummary {
+            groups: d.groups,
+            freed: d.freed,
+        }),
     }
 }
 

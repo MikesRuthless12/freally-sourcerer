@@ -65,6 +65,10 @@ fn the_result_stats_shape_survives_the_transport_copy() {
             counted: 2,
         }],
         truncated: false,
+        duplicates: Some(freally_query::DupeSummary {
+            groups: 2,
+            freed: 2_050,
+        }),
     };
 
     let from_rpc = freally_rpc::ResultStats {
@@ -98,6 +102,10 @@ fn the_result_stats_shape_survives_the_transport_copy() {
             counted: 2,
         }],
         truncated: false,
+        duplicates: Some(freally_rpc::DupeSummary {
+            groups: 2,
+            freed: 2_050,
+        }),
     };
 
     fn keys(v: &serde_json::Value) -> Vec<String> {
