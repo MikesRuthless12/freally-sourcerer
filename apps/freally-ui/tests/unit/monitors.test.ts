@@ -74,6 +74,19 @@ describe("monitors", () => {
     expect(toasted).toHaveLength(1);
   });
 
+  // Found by Build 9's review: a paused monitor reads 0, so its counts
+  // coming back when Privacy mode turns off were said as newly found.
+  it("counts coming back from a pause are not said as new", async () => {
+    listed = [item("Invoices", 0, true)];
+    await monitorsStore.refresh();
+    listed = [item("Invoices", 4)];
+    await monitorsStore.refresh();
+    expect(toasted).toEqual([]);
+    listed = [item("Invoices", 5)];
+    await monitorsStore.refresh();
+    expect(toasted).toHaveLength(1);
+  });
+
   it("Monitor watches the search on screen, asked as the search is", async () => {
     render(MonitorsDialog, { open: true, onClose: () => {} });
     await settle();

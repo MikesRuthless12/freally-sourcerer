@@ -28,8 +28,10 @@ class MonitorsStore {
       return;
     }
     for (const m of next) {
-      const before = this.items.find((i) => i.name === m.name)?.new ?? 0;
-      if (m.new > before) toastStore.show(t("monitors-toast", { name: m.name, count: m.new }));
+      const before = this.items.find((i) => i.name === m.name);
+      // A paused monitor reads 0: its count coming back is not news.
+      if (before?.paused) continue;
+      if (m.new > (before?.new ?? 0)) toastStore.show(t("monitors-toast", { name: m.name, count: m.new }));
     }
     this.items = next;
   }
