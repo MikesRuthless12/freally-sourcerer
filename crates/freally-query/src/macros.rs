@@ -26,6 +26,9 @@ use crate::parser::parse;
 
 /// How deep one macro may use another.
 pub const MAX_DEPTH: usize = 8;
+/// The longest a search may grow to, its macros expanded: the shell's own
+/// bound on a search (`MAX_QUERY_SOURCE_LEN`).
+pub const MAX_EXPANSION: usize = 64_000;
 
 /// One macro as the settings keep it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -47,6 +50,8 @@ pub enum MacroError {
     Empty { name: String },
     #[error("macros use each other more than {MAX_DEPTH} deep, at `{name}:`")]
     TooDeep { name: String },
+    #[error("the macros grow this search past {MAX_EXPANSION} characters")]
+    TooLong { length: usize },
     #[error("macros use each other in a loop: {}", chain.join(" → "))]
     Loop { chain: Vec<String> },
     #[error("`{name}:` needs a value, as in `{name}:something`")]
@@ -150,6 +155,12 @@ impl Macros {
                     out.push('(');
                     out.push_str(&inner);
                     out.push(')');
+                    // Bounded in size as well as depth (Build 9's review): a
+                    // few macros each using the next several times would
+                    // otherwise grow one word without end.
+                    if out.len() > MAX_EXPANSION {
+                        return Err(MacroError::TooLong { length: out.len() });
+                    }
                     i = next;
                     continue;
                 }
@@ -324,6 +335,28 @@ mod tests {
                 chain: vec!["first".into(), "second".into(), "first".into()]
             })
         );
+    }
+
+    /// Found by Build 9's review: depth was bounded, size was not. Four
+    /// macros each using the next four times grow one word into 4^4 copies;
+    /// eight deep, into 65,536. An expansion past MAX_EXPANSION is refused.
+    #[test]
+    fn an_expansion_past_the_bound_is_refused() {
+        let list: Vec<(String, String)> = (0..8)
+            .map(|i| {
+                let body = if i == 7 {
+                    "ext:pdf".to_string()
+                } else {
+                    vec![format!("w{}:", i + 1); 4].join(" ")
+                };
+                (format!("w{i}"), body)
+            })
+            .collect();
+        let pairs: Vec<(&str, &str)> = list.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+        let m = macros(&pairs);
+        assert!(matches!(m.expand("w0:"), Err(MacroError::TooLong { .. })));
+        // A short chain is still fine.
+        assert!(m.expand("w6:").is_ok());
     }
 
     #[test]

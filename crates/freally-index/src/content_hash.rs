@@ -682,7 +682,7 @@ mod tests {
         // Out of time before a byte is read: nothing read, nothing lost, and
         // (Build 9's review) the file not even opened, no state kept for it.
         assert_eq!(cache.full(&a, size, 1, Instant::now()), Hashed::Later);
-        assert!(cache.inner.lock().partial.get(&a).is_none());
+        assert!(!cache.inner.lock().partial.contains_key(&a));
         assert_eq!(
             cache.full(&a, size, 1, later()),
             Hashed::Done(*blake3::hash(&bytes).as_bytes())

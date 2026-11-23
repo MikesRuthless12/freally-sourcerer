@@ -17,6 +17,7 @@
 use std::collections::{HashMap, HashSet};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
@@ -97,11 +98,19 @@ pub fn compare(then: &[SnapshotFile], now: &[SnapshotFile]) -> Comparison {
 }
 
 /// The paths each snapshot a search names holds, by its name in lower case.
-pub type SnapshotPaths = HashMap<String, HashSet<String>>;
+pub type SnapshotPaths = HashMap<String, Arc<HashSet<String>>>;
+
+/// A snapshot's list as `snapshot:` read it, with its file's time then.
+type HeldList = (std::time::SystemTime, Arc<HashSet<String>>);
 
 /// The snapshots kept beside one index.
 pub struct SnapshotStore {
     dir: PathBuf,
+    /// The lists `snapshot:` has read, by snapshot id, with their file's
+    /// time: read again only when the snapshot is kept again (Build 9's
+    /// review: the box searches as you type, and a list can be a million
+    /// paths).
+    held: parking_lot::Mutex<HashMap<String, HeldList>>,
 }
 
 impl SnapshotStore {
@@ -109,6 +118,7 @@ impl SnapshotStore {
     pub fn new(dir: &Path) -> Self {
         Self {
             dir: dir.to_path_buf(),
+            held: parking_lot::Mutex::new(HashMap::new()),
         }
     }
 
@@ -193,10 +203,31 @@ impl SnapshotStore {
         names
             .into_iter()
             .map(|name| {
-                let paths = self
-                    .load(name)
-                    .map(|(_, files)| files.into_iter().map(|f| f.path).collect())
-                    .unwrap_or_default();
+                let id = id_of(name.trim());
+                let list = self.dir.join(format!("{id}.files.json"));
+                let paths = match std::fs::metadata(&list).and_then(|m| m.modified()) {
+                    Ok(at) => {
+                        let read = self
+                            .held
+                            .lock()
+                            .get(&id)
+                            .filter(|(when, _)| *when == at)
+                            .map(|(_, p)| Arc::clone(p));
+                        read.unwrap_or_else(|| {
+                            let fresh: Arc<HashSet<String>> = Arc::new(
+                                self.load(name)
+                                    .map(|(_, files)| files.into_iter().map(|f| f.path).collect())
+                                    .unwrap_or_default(),
+                            );
+                            self.held.lock().insert(id, (at, Arc::clone(&fresh)));
+                            fresh
+                        })
+                    }
+                    Err(_) => {
+                        self.held.lock().remove(&id);
+                        Arc::default()
+                    }
+                };
                 (name.trim().to_lowercase(), paths)
             })
             .collect()
@@ -316,6 +347,37 @@ mod tests {
             Err(SnapshotError::Invalid(_))
         ));
         assert!(store.list().is_empty());
+    }
+
+    /// Found by Build 9's review: `snapshot:` read the snapshot's whole list
+    /// on every search, and the box searches as you type. It is read once,
+    /// and again only when the snapshot is kept again.
+    #[test]
+    fn a_snapshot_s_list_is_read_once_until_it_is_kept_again() {
+        let d = tempfile::tempdir().unwrap();
+        let store = SnapshotStore::new(d.path());
+        store.save(&info("before"), &[file("a", 1, 1)]).unwrap();
+        assert_eq!(store.paths_of(["before"])["before"].len(), 1);
+        // Its list emptied behind its back, the file's time kept as it was:
+        // the list read before is what answers (a store that read again
+        // would find nothing).
+        let list = d.path().join(format!("{}.files.json", id_of("before")));
+        let when = std::fs::metadata(&list).unwrap().modified().unwrap();
+        std::fs::write(&list, b"[]").unwrap();
+        std::fs::File::options()
+            .write(true)
+            .open(&list)
+            .unwrap()
+            .set_modified(when)
+            .unwrap();
+        assert_eq!(store.paths_of(["before"])["before"].len(), 1);
+        // Kept again with other files: read again.
+        store
+            .save(&info("before"), &[file("a", 1, 1), file("b", 2, 2)])
+            .unwrap();
+        assert_eq!(store.paths_of(["BEFORE"])["before"].len(), 2);
+        assert!(store.delete("before").unwrap());
+        assert!(store.paths_of(["before"])["before"].is_empty());
     }
 
     #[test]
