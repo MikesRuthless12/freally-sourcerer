@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 import type { Page } from "@playwright/test";
 
@@ -151,7 +151,8 @@ test("tags, notes and collections are kept through a settings export and import,
   expect(await all(page)).toEqual(kept);
 
   // Settings › Backup: an export and an import of the settings leave them be.
-  const exported = join(RESULTS, "srcfx-settings-backup.json");
+  // Whole: the app resolves a path from its own folder, not the leg's.
+  const exported = resolve(RESULTS, "srcfx-settings-backup.json");
   const options = await openOptions(page, "Backup, Export, Reset");
   // The shell opens these file dialogs itself (`text_files.rs`): answered from the app's queue.
   await answerAppDialogs(page, exported);
