@@ -178,7 +178,8 @@ mod tests {
         let root = root("annotations");
         let index = root.join(OLD_IDENTIFIER).join("index");
         std::fs::create_dir_all(&index).unwrap();
-        let given = r#"{"files":{"c:\\users\\me\\a.txt":{"path":"C:\\Users\\me\\a.txt","tags":["Keep"]}}}"#;
+        let given =
+            r#"{"files":{"c:\\users\\me\\a.txt":{"path":"C:\\Users\\me\\a.txt","tags":["Keep"]}}}"#;
         std::fs::write(index.join("annotations.json"), given).unwrap();
 
         assert_eq!(migrate_in(&root), Migration::Moved);
