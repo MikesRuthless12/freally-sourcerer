@@ -90,9 +90,9 @@ test("two copies under other names group by their bytes; one apart past 64 KiB d
     // Fluent isolates each value with invisible marks: matched round them.
     await expect(results.locator(".group-label")).toHaveText(/Same contents · \u2068?146(\.\d)? KB\u2069?/);
     await expect(results.locator(".group-meta")).toContainText(/\u2068?2\u2069? copies/);
-    await expect(results.getByText("twinpic-holiday.jpg")).toBeVisible();
-    await expect(results.getByText("twinpic-IMG_0042 (copy).jpg")).toBeVisible();
-    await expect(results.getByText("twinpic-edited.jpg")).toHaveCount(0);
+    await expect(results.locator(".cell.name", { hasText: "twinpic-holiday.jpg" })).toBeVisible();
+    await expect(results.locator(".cell.name", { hasText: "twinpic-IMG_0042 (copy).jpg" })).toBeVisible();
+    await expect(results.locator(".cell.name", { hasText: "twinpic-edited.jpg" })).toHaveCount(0);
     // Every file compared in one pass: nothing left to say.
     await expect(page.getByTestId("comparing")).toHaveCount(0);
   });

@@ -7,6 +7,7 @@ import * as files from "./ipc/files";
 import { t } from "./i18n/t";
 import { deleteNames, recycleBin } from "./clean_up";
 import { queryStore } from "./stores/query.svelte";
+import { opsStore } from "./stores/rename.svelte";
 import { resultsStore } from "./stores/results.svelte";
 import { selectionStore } from "./stores/selection.svelte";
 import { toastStore } from "./stores/toast.svelte";
@@ -24,6 +25,9 @@ export async function deleteToTrash(paths: string[]): Promise<void> {
   } catch (e) {
     toastStore.error(String(e), e);
   }
+  // What went is in the history now, even when the delete stopped partway:
+  // read it again, as a rename does, or Edit › Undo has nothing to undo.
+  await opsStore.refresh();
   selectionStore.clear();
   await resultsStore.run(queryStore.source);
 }
