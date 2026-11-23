@@ -65,6 +65,6 @@ pub use parser::{ParseOpts, parse, parse_with, parse_with_filter};
 pub use quick_filters::QuickFilter;
 pub use report::{
     AstNode, ErrorCode, ErrorInfo, ModifierDetail, ParseReport, TokenInfo, TokenKind, TokenSpan,
-    parse_to_report,
+    parse_to_report, parse_to_report_with,
 };
 pub use stats::{Breakdown, DupeSummary, ResultStats, StatRow, summarize, summarize_duplicates};

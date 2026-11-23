@@ -509,7 +509,13 @@ fn classify_word(lex: &str, pos: usize, opts: ParseOpts) -> Result<QueryNode, Pa
             .and_then(|v| v.strip_suffix('"'))
             .unwrap_or(val);
         let plain_key = !key.is_empty() && key.chars().all(|c| c.is_ascii_alphabetic() || c == '_');
-        if plain_key || is_hyphenated_modifier(key) || is_anchored_modifier(key) {
+        // Build 9 (TASK-053): a checksum key holds digits, outside the key
+        // charset. It is a modifier only with a value that can be that
+        // checksum, so every word that read as text before still does
+        // (Standing Rule #8: `md5:notes`, `sha1:` alone).
+        let checksum_key = freally_index::Algorithm::from_key(key)
+            .is_some_and(|algorithm| could_be_checksum(val, algorithm));
+        if plain_key || checksum_key || is_hyphenated_modifier(key) || is_anchored_modifier(key) {
             // "regex" is a textual escape into a regex term, not a modifier.
             if key.eq_ignore_ascii_case("regex") {
                 let compiled = Regex::new(val).map_err(|e| ParseError::InvalidRegex {
@@ -534,6 +540,12 @@ fn classify_word(lex: &str, pos: usize, opts: ParseOpts) -> Result<QueryNode, Pa
         }
     }
     classify_simple_term(lex)
+}
+
+/// Build 9 (TASK-053): 8 hex digits or more, up to the whole checksum.
+fn could_be_checksum(value: &str, algorithm: freally_index::Algorithm) -> bool {
+    let v = value.trim();
+    (8..=algorithm.hex_len()).contains(&v.len()) && v.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
 fn classify_simple_term(lex: &str) -> Result<QueryNode, ParseError> {
@@ -643,6 +655,12 @@ pub(crate) fn is_freally_only_modifier(key: &str) -> bool {
             | "tag"
             | "note"
             | "collection"
+            // Build 9 (TASK-051, 053).
+            | "snapshot"
+            | "sha256"
+            | "sha1"
+            | "md5"
+            | "crc32"
             // SRC-M23 — anchored matching.
             | "name^"
             | "name$"
@@ -691,7 +709,7 @@ fn parse_modifier(
         "parent" | "folder" => ModifierKind::Parent(value.to_string()),
         // Build 8. Empty is refused for the reason `volume:` is: a
         // half-typed search, which answered with every file would hide it.
-        "tag" | "note" | "collection" => {
+        "tag" | "note" | "collection" | "snapshot" => {
             if value.trim().is_empty() {
                 return Err(ParseError::InvalidModifierValue {
                     name: key.to_string(),
@@ -703,6 +721,7 @@ fn parse_modifier(
             match key_lower.as_str() {
                 "tag" => ModifierKind::Tag(value),
                 "note" => ModifierKind::Note(value),
+                "snapshot" => ModifierKind::Snapshot(value),
                 _ => ModifierKind::Collection(value),
             }
         }
@@ -762,6 +781,13 @@ fn parse_modifier(
             let (op, count) = parse_count(value, key)?;
             ModifierKind::DescendantCount { op, count }
         }
+        // Build 9 (TASK-053): a checksum a person was given, from its first
+        // eight hex digits or more (`classify_word` reads it as one only then).
+        "sha256" | "sha1" | "md5" | "crc32" => ModifierKind::Checksum {
+            algorithm: freally_index::Algorithm::from_key(&key_lower)
+                .expect("the arm names only known algorithms"),
+            prefix: value.trim().to_ascii_lowercase(),
+        },
         // SRC-M07 duplicate family — promoted out of `Reserved`.
         "dupe" => {
             let dupe = parse_dupe_key(value, key)?;

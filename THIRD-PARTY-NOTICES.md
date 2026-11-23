@@ -4,7 +4,7 @@ Freally Sourcerer is built on the work of others. This file credits every third-
 
 It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`; a gate fails when it no longer matches what ships.
 
-## Rust crates (867)
+## Rust crates (868)
 
 | Name | Version | Licence | Authors | Home |
 |---|---|---|---|---|
@@ -534,6 +534,7 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | servo_arc | 0.5.0 | MIT OR Apache-2.0 | The Servo Project Developers | https://github.com/servo/stylo |
 | sevenz-rust2 | 0.21.0 | Apache-2.0 |  | https://github.com/hasenbanck/sevenz-rust |
 | sevenz-rust2 | 0.21.3 | Apache-2.0 |  | https://github.com/hasenbanck/sevenz-rust |
+| sha1 | 0.10.7 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/hashes |
 | sha2 | 0.10.9 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/hashes |
 | sha2 | 0.11.0 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/hashes |
 | sharded-slab | 0.1.7 | MIT | Eliza Weisman | https://github.com/hawkw/sharded-slab |

@@ -266,6 +266,16 @@ pub enum ModifierKind {
     Note(String),
     /// Build 8 `collection:"Taxes 2026"`: the file is in that collection.
     Collection(String),
+    /// Build 9 (TASK-051) `snapshot:"before cleanup"`: the file is one that
+    /// snapshot holds, and still exists.
+    Snapshot(String),
+    /// Build 9 (TASK-053) `sha256:9f86d081`: the file's checksum starts with
+    /// these hex digits (lowercase). Read after every other part of the
+    /// search, a whole-set pass like `dupe:` (`keep_checksums`).
+    Checksum {
+        algorithm: freally_index::Algorithm,
+        prefix: String,
+    },
     /// Future-lens reservations (Phase 10+). Parsed for forward
     /// compatibility but the executor errors with
     /// `QueryError::UnsupportedModifier` until each owning phase

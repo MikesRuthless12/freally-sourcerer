@@ -28,10 +28,12 @@ pub mod dirstats;
 pub mod error;
 pub mod location;
 pub mod manifest;
+pub mod monitors;
 pub mod name_index;
 pub mod phonetic;
 pub mod pipeline;
 pub mod schema;
+pub mod snapshots;
 pub mod store;
 pub mod volume_map;
 
@@ -51,12 +53,16 @@ use tantivy::{
 use tracing::{debug, warn};
 
 pub use annotations::{AnnotationError, AnnotationStore, Annotations};
-pub use content_hash::{ContentHashCache, ContentHashes, Digest, Hashed};
+pub use content_hash::{Algorithm, Checked, ContentHashCache, ContentHashes, Digest, Hashed};
 pub use dirstats::{ATTR_DIRECTORY, DirCounts, DirStats};
 pub use error::IndexError;
 pub use location::{default_index_root, service_index_root};
 pub use manifest::Manifest;
+pub use monitors::{MonitorError, MonitorInfo, MonitorStore};
 pub use pipeline::{DEFAULT_CAPACITY, EventQueue};
+pub use snapshots::{
+    Comparison, SnapshotError, SnapshotFile, SnapshotInfo, SnapshotPaths, SnapshotStore,
+};
 pub use store::FileRow;
 pub use volume_map::VolumeMap;
 
@@ -118,6 +124,11 @@ pub struct Index {
     /// Build 8. What a person gave their files (tags, notes, collections):
     /// beside the index, never in `files.db`, which a rebuild refills.
     annotations: annotations::AnnotationStore,
+    /// Build 9 (TASK-051). Searches' results kept to compare later, beside
+    /// the index like the annotations.
+    snapshots: snapshots::SnapshotStore,
+    /// Build 9 (TASK-052). The searches the app keeps watching.
+    monitors: monitors::MonitorStore,
 }
 
 impl Index {
@@ -144,6 +155,8 @@ impl Index {
 
         let manifest = Manifest::load_or_default(root)?;
         let annotations = annotations::AnnotationStore::open(&root.join(annotations::FILE_NAME));
+        let snapshots = snapshots::SnapshotStore::new(&root.join(snapshots::DIR_NAME));
+        let monitors = monitors::MonitorStore::open(&root.join(monitors::FILE_NAME));
 
         let s = Arc::new(Self {
             root: root.to_path_buf(),
@@ -158,6 +171,8 @@ impl Index {
             dir_stats: Mutex::new(None),
             volume_map: Mutex::new(Arc::new(VolumeMap::default())),
             annotations,
+            snapshots,
+            monitors,
         });
 
         s.recover_if_needed()?;
@@ -175,6 +190,23 @@ impl Index {
     /// Build 8. The tags, notes and collections a person gave their files.
     pub fn annotations(&self) -> &annotations::AnnotationStore {
         &self.annotations
+    }
+
+    /// Build 9 (TASK-051). The snapshots kept beside the index.
+    pub fn snapshots(&self) -> &snapshots::SnapshotStore {
+        &self.snapshots
+    }
+
+    /// Build 9 (TASK-052). The searches the app keeps watching.
+    pub fn monitors(&self) -> &monitors::MonitorStore {
+        &self.monitors
+    }
+
+    /// Build 9 (TASK-052): how many times the index has been committed, so
+    /// what is worked out from it (a monitor's count) is worked out again
+    /// only when it has changed.
+    pub fn generation(&self) -> u64 {
+        self.manifest.lock().tantivy_generation
     }
 
     /// Cheap clone of the current map, so a long ingest loop reads the

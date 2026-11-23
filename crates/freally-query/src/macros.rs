@@ -57,6 +57,8 @@ pub enum MacroError {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Macros {
     by_name: BTreeMap<String, String>,
+    /// The list as it was given, names as the person wrote them, to keep.
+    list: Vec<Macro>,
 }
 
 impl Macros {
@@ -77,7 +79,15 @@ impl Macros {
                 });
             }
         }
-        Ok(Self { by_name })
+        Ok(Self {
+            by_name,
+            list: list.to_vec(),
+        })
+    }
+
+    /// The macros as they were given, to keep and to show.
+    pub fn as_list(&self) -> &[Macro] {
+        &self.list
     }
 
     pub fn is_empty(&self) -> bool {

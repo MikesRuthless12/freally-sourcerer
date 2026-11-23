@@ -105,6 +105,10 @@ pub struct ExecOpts {
     pub first_batch: usize,
     /// Hard cap on the result set the executor will return.
     pub limit: usize,
+    /// Build 9 (TASK-053): read checksums even where the rest of the search
+    /// leaves more than [`crate::exec::WIDE_CHECKSUM_FILES`] files or
+    /// [`crate::exec::WIDE_CHECKSUM_BYTES`] to read: the person was asked.
+    pub wide_checksums_ok: bool,
 }
 
 impl Default for ExecOpts {
@@ -115,6 +119,7 @@ impl Default for ExecOpts {
             candidate_cap: 100_000,
             first_batch: 32,
             limit: 1_000,
+            wide_checksums_ok: false,
         }
     }
 }

@@ -81,6 +81,16 @@ pub enum QueryError {
         "query uses `dupe:content` but no content hashes were supplied — call execute_with_lenses          with `Lenses.content` set"
     )]
     ContentHashesUnavailable,
+    /// Build 9 (TASK-053): a checksum term is part of the whole search, never
+    /// one alternative under OR or NOT.
+    #[error(
+        "a checksum (`sha256:`, `sha1:`, `md5:`, `crc32:`) must be part of the whole search, not one alternative under OR or NOT"
+    )]
+    UnsupportedChecksumPosition,
+    /// Build 9 (TASK-053): the rest of the search leaves too much to read
+    /// without asking: so many files, so many bytes.
+    #[error("finding this checksum reads {files} files ({bytes} bytes): asked first")]
+    ChecksumTooWide { files: usize, bytes: u64 },
     #[error(
         "`similar:` and the `dupe:` family cannot be asked together: one ranks the names \
          near a word, the other groups the whole result"

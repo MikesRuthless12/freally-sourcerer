@@ -248,7 +248,7 @@ fn check_paths(paths: &[String]) -> Result<(), AnnotationError> {
 
 /// A label (a tag, a collection's name) trimmed, and refused when it is
 /// empty, too long or holds a control character.
-fn label(raw: &str, what: &str, max: usize) -> Result<String, AnnotationError> {
+pub(crate) fn label(raw: &str, what: &str, max: usize) -> Result<String, AnnotationError> {
     let t = raw.trim();
     if t.is_empty() {
         return Err(AnnotationError::Invalid(format!("an empty {what}")));

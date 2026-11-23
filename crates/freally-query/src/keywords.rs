@@ -28,6 +28,8 @@ pub const MODIFIER_KEYS: &[&str] = &[
     "codec",
     // Build 8: what a person gave their files.
     "collection",
+    // Build 9 (TASK-053): a file's checksum.
+    "crc32",
     "date",
     "descendant-count",
     "dr",
@@ -36,6 +38,7 @@ pub const MODIFIER_KEYS: &[&str] = &[
     "ext",
     "length",
     "lufs",
+    "md5",
     "name",
     // Byte-sorted, which the list's own test enforces: `$` (0x24) then
     // `-` (0x2D) then `^` (0x5E).
@@ -52,10 +55,14 @@ pub const MODIFIER_KEYS: &[&str] = &[
     // second copy of that list is a second thing to keep sorted.
     "property",
     "rate",
+    "sha1",
+    "sha256",
     "silence",
     "similar",
     "size",
     "size-dupe",
+    // Build 9 (TASK-051).
+    "snapshot",
     "tag",
     "volume",
 ];
@@ -131,7 +138,14 @@ mod tests {
         for key in MODIFIER_KEYS {
             // A value that is valid for every key: non-empty, and not a
             // comparator-requiring shape for the numeric ones.
-            let source = format!("{key}:1");
+            // A checksum key (Build 9) is one only with a value that can be
+            // that checksum: eight hex digits.
+            let value = if freally_index::Algorithm::from_key(key).is_some() {
+                "ba7816bf"
+            } else {
+                "1"
+            };
+            let source = format!("{key}:{value}");
             // An invalid *value* is fine; a literal is not.
             if let Ok(q) = parse(&source) {
                 assert!(

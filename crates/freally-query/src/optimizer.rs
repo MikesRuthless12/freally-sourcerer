@@ -86,7 +86,13 @@ pub fn selectivity_rank(node: &QueryNode) -> u8 {
             ModifierKind::Volume(_) => 25,
             // Build 8: a map lookup by the row's path, and selective: few
             // files carry a tag, a note or a place in a collection.
-            ModifierKind::Tag(_) | ModifierKind::Note(_) | ModifierKind::Collection(_) => 26,
+            ModifierKind::Tag(_)
+            | ModifierKind::Note(_)
+            | ModifierKind::Collection(_)
+            | ModifierKind::Snapshot(_) => 26,
+            // Build 9 (TASK-053): reads the file itself, so last of all
+            // (and in fact a whole-set pass after every other predicate).
+            ModifierKind::Checksum { .. } => 100,
             // SRC-M08: a hash lookup into the pre-built `DirStats` —
             // the build is per-query, the lookup itself is cheap.
             ModifierKind::Empty(_)

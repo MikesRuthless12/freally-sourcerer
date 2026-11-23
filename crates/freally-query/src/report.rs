@@ -202,6 +202,15 @@ pub enum ModifierDetail {
     Collection {
         needle: String,
     },
+    /// Build 9 (TASK-051).
+    Snapshot {
+        needle: String,
+    },
+    /// Build 9 (TASK-053).
+    Checksum {
+        algorithm: String,
+        prefix: String,
+    },
     Parent {
         needle: String,
     },
@@ -372,6 +381,43 @@ pub fn parse_to_report(s: &str, opts: ParseOpts) -> ParseReport {
     }
 
     finish(s, opts, tokens, errors)
+}
+
+/// Build 9 (TASK-050): the report as the indexer reads the search, its
+/// macros expanded, so the box marks what the search really does: a macro is
+/// never an unknown modifier, and a macro that cannot expand is an error.
+/// The tokens stay the person's own, their spans in what was typed; the tree
+/// and the errors are the expanded search's, an error spanning the whole
+/// search, since its place in the expansion is nowhere the person typed.
+pub fn parse_to_report_with(
+    s: &str,
+    opts: ParseOpts,
+    macros: &crate::macros::Macros,
+) -> ParseReport {
+    let mut report = parse_to_report(s, opts);
+    if opts.regex {
+        return report;
+    }
+    let expanded = match macros.expand(s) {
+        Ok(expanded) if expanded == s => return report,
+        Ok(expanded) => expanded,
+        Err(err) => {
+            report.ast = None;
+            report.errors = vec![ErrorInfo::from_parse_error(&ParseError::Macro(err), s)];
+            return report;
+        }
+    };
+    let inner = parse_to_report(&expanded, opts);
+    report.ast = inner.ast;
+    report.errors = inner
+        .errors
+        .into_iter()
+        .map(|mut e| {
+            e.span = TokenSpan::new(0, s.len());
+            e
+        })
+        .collect();
+    report
 }
 
 /// Run the real parser over `s` and complete the report.
@@ -599,6 +645,8 @@ fn modifier_name(kind: &ModifierKind) -> &'static str {
         ModifierKind::Tag(_) => "tag",
         ModifierKind::Note(_) => "note",
         ModifierKind::Collection(_) => "collection",
+        ModifierKind::Snapshot(_) => "snapshot",
+        ModifierKind::Checksum { algorithm, .. } => algorithm.key(),
         ModifierKind::Parent(_) => "parent",
         ModifierKind::Child(_) => "child",
         ModifierKind::NamePrefix(_) => "name^",
@@ -694,6 +742,11 @@ impl From<&ModifierKind> for ModifierDetail {
             ModifierKind::Tag(s) => ModifierDetail::Tag { needle: s.clone() },
             ModifierKind::Note(s) => ModifierDetail::Note { needle: s.clone() },
             ModifierKind::Collection(s) => ModifierDetail::Collection { needle: s.clone() },
+            ModifierKind::Snapshot(s) => ModifierDetail::Snapshot { needle: s.clone() },
+            ModifierKind::Checksum { algorithm, prefix } => ModifierDetail::Checksum {
+                algorithm: algorithm.key().to_string(),
+                prefix: prefix.clone(),
+            },
             ModifierKind::Parent(s) => ModifierDetail::Parent { needle: s.clone() },
             ModifierKind::Child(s) => ModifierDetail::Child { needle: s.clone() },
             ModifierKind::NamePrefix(s) => ModifierDetail::NamePrefix { needle: s.clone() },
@@ -784,6 +837,54 @@ impl From<&ModifierKind> for ModifierDetail {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn work_and_by() -> crate::macros::Macros {
+        crate::macros::Macros::new(&[
+            crate::macros::Macro {
+                name: "work".into(),
+                query: "ext:pdf".into(),
+            },
+            crate::macros::Macro {
+                name: "by".into(),
+                query: "artist:$1$".into(),
+            },
+        ])
+        .unwrap()
+    }
+
+    #[test]
+    fn a_macro_in_the_box_is_never_an_unknown_modifier() {
+        let plain = parse_to_report("by:lovelace", ParseOpts::default());
+        assert!(
+            plain
+                .errors
+                .iter()
+                .any(|e| e.code == ErrorCode::UnknownModifier)
+        );
+        let read = parse_to_report_with("by:lovelace taxes", ParseOpts::default(), &work_and_by());
+        assert!(read.errors.is_empty(), "{:?}", read.errors);
+        assert!(read.ast.is_some());
+        assert_eq!(read.source, "by:lovelace taxes");
+        assert_eq!(read.tokens[0].text, "by:lovelace");
+    }
+
+    #[test]
+    fn a_macro_that_cannot_expand_is_an_error_over_the_whole_search() {
+        let read = parse_to_report_with("taxes by:", ParseOpts::default(), &work_and_by());
+        assert_eq!(read.errors.len(), 1);
+        assert_eq!(read.errors[0].code, ErrorCode::Macro);
+        assert_eq!(read.errors[0].span, TokenSpan::new(0, 9));
+        assert!(read.ast.is_none());
+    }
+
+    #[test]
+    fn a_search_using_no_macro_is_reported_as_before() {
+        for s in ["taxes ext:pdf", "size:>1mb (a | b)", "ext:"] {
+            let before = parse_to_report(s, ParseOpts::default());
+            let now = parse_to_report_with(s, ParseOpts::default(), &work_and_by());
+            assert_eq!(format!("{now:?}"), format!("{before:?}"), "{s}");
+        }
+    }
 
     fn rep(s: &str) -> ParseReport {
         parse_to_report(s, ParseOpts::default())

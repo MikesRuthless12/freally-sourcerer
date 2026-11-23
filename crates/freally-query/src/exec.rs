@@ -273,7 +273,12 @@ fn needs_hydration(node: &QueryNode) -> bool {
             ModifierKind::Volume(_) => true,
             // Build 8: answered by the row's path, which the name index
             // does not carry.
-            ModifierKind::Tag(_) | ModifierKind::Note(_) | ModifierKind::Collection(_) => true,
+            ModifierKind::Tag(_)
+            | ModifierKind::Note(_)
+            | ModifierKind::Collection(_)
+            | ModifierKind::Snapshot(_) => true,
+            // Build 9: a whole-set pass over hydrated rows (path, size).
+            ModifierKind::Checksum { .. } => true,
             ModifierKind::Reserved { .. } => true,
         },
         // Quick filter shortcuts to `ext:` so it doesn't need full
@@ -500,6 +505,9 @@ pub struct Lenses<'a> {
     /// Build 8 — what a person gave their files, for `tag:`, `note:` and
     /// `collection:`. `None` reads the index's own, once per search.
     pub annotations: Option<&'a freally_index::Annotations>,
+    /// Build 9 (TASK-051) — the files each snapshot a search names holds,
+    /// for `snapshot:`. `None` reads the index's own, once per search.
+    pub snapshots: Option<&'a freally_index::SnapshotPaths>,
 }
 
 /// SRC-N01 entry point — the widest one. Everything else in this module
@@ -601,6 +609,18 @@ fn execute_full(
     } else {
         lenses
     };
+    // Build 9 (TASK-051): the snapshots the search names, read once.
+    let held;
+    let lenses = match snapshot_names(q.root()) {
+        names if lenses.snapshots.is_none() && !names.is_empty() => {
+            held = idx.snapshots().paths_of(names.iter().map(String::as_str));
+            Lenses {
+                snapshots: Some(&held),
+                ..lenses
+            }
+        }
+        _ => lenses,
+    };
     // Resolved once per query, not per row: a needle maps to the same
     // handful of volume ids for every candidate.
     let volumes = resolve_volume_needles(q.root(), lenses.catalogs);
@@ -649,7 +669,13 @@ fn execute_full(
     if count_dupe_nodes(q.root()) != dupe_keys.len() {
         return Err(QueryError::UnsupportedDupePosition);
     }
-    if dupe_keys.contains(&DupeKey::Content) && lenses.content.is_none() {
+    // Build 9 (TASK-053): checksums are a whole-set pass too, under the
+    // same positional rule.
+    let checks = collect_checksums(q.root());
+    if misplaced_checksums(q.root()) {
+        return Err(QueryError::UnsupportedChecksumPosition);
+    }
+    if (dupe_keys.contains(&DupeKey::Content) || !checks.is_empty()) && lenses.content.is_none() {
         return Err(QueryError::ContentHashesUnavailable);
     }
     // With the keys harvested, the `dupe:` nodes have said everything
@@ -659,7 +685,7 @@ fn execute_full(
     // `normalize_needles`; borrowing between them keeps it to one clone
     // on the common path instead of two.
     let stripped;
-    let base = if dupe_keys.is_empty() {
+    let base = if dupe_keys.is_empty() && checks.is_empty() {
         q.root()
     } else {
         stripped = strip_dupe_nodes(q.root());
@@ -714,6 +740,7 @@ fn execute_full(
         && hydration_is_only_path(&per_row_root);
     let may_push = (!needs_full || path_may_decide)
         && dupe_keys.is_empty()
+        && checks.is_empty()
         && opts.limit > 0
         && name_order_serves(opts.sort.field);
     // Set when a surviving row had no path prefix, so `path:` could not
@@ -1011,6 +1038,17 @@ fn execute_full(
     // supplies its own ordering (members contiguous under their
     // cluster), which is why it replaces `sort_rows` rather than
     // running before it.
+    // Build 9 (TASK-053): checksums read last, over what every other
+    // predicate kept.
+    if let (false, Some(hashes)) = (checks.is_empty(), lenses.content) {
+        keep_checksums(
+            &mut rows,
+            &checks,
+            hashes,
+            opts.wide_checksums_ok,
+            &mut stats,
+        )?;
+    }
     let dupe_groups = if dupe_keys.is_empty() {
         sort_rows(&mut rows, opts.sort);
         Vec::new()
@@ -1077,6 +1115,103 @@ fn needs_dir_stats(node: &QueryNode) -> bool {
 /// of a top-level AND — the only positions [`validate_supported`]
 /// allows. Multiple keys compose (`dupe:name size-dupe:` keeps rows
 /// that share both).
+/// Build 9 (TASK-053): past this many files, or this many bytes, the rest of
+/// the search leaves to read for a checksum, the person is asked first.
+pub const WIDE_CHECKSUM_FILES: usize = 10_000;
+pub const WIDE_CHECKSUM_BYTES: u64 = 10 * 1024 * 1024 * 1024;
+
+/// The checksum terms at the root or as a top-level AND child, each once.
+fn collect_checksums(node: &QueryNode) -> Vec<(freally_index::Algorithm, String)> {
+    let mut out: Vec<(freally_index::Algorithm, String)> = Vec::new();
+    let mut push = |m: &ModifierPredicate| {
+        if let ModifierKind::Checksum { algorithm, prefix } = &m.kind {
+            let term = (*algorithm, prefix.clone());
+            if !out.contains(&term) {
+                out.push(term);
+            }
+        }
+    };
+    match node {
+        QueryNode::Modifier(m) => push(m),
+        QueryNode::And(parts) => {
+            for p in parts {
+                if let QueryNode::Modifier(m) = p {
+                    push(m);
+                }
+            }
+        }
+        _ => {}
+    }
+    out
+}
+
+/// Whether a checksum node stands anywhere but where [`collect_checksums`]
+/// reads them (the root, or a top-level AND child): every node in the tree
+/// counted against those placed, so one buried under OR or NOT is refused
+/// rather than quietly stripped.
+fn misplaced_checksums(node: &QueryNode) -> bool {
+    fn anywhere(node: &QueryNode) -> usize {
+        match node {
+            QueryNode::Modifier(m) => usize::from(matches!(m.kind, ModifierKind::Checksum { .. })),
+            QueryNode::Not(inner) | QueryNode::Lens { inner, .. } => anywhere(inner),
+            QueryNode::And(parts) | QueryNode::Or(parts) => parts.iter().map(anywhere).sum(),
+            QueryNode::Text(_) | QueryNode::QuickFilter(_) | QueryNode::True => 0,
+        }
+    }
+    fn is_checksum(node: &QueryNode) -> bool {
+        matches!(node, QueryNode::Modifier(m) if matches!(m.kind, ModifierKind::Checksum { .. }))
+    }
+    let placed = match node {
+        QueryNode::And(parts) => parts.iter().filter(|p| is_checksum(p)).count(),
+        other => usize::from(is_checksum(other)),
+    };
+    anywhere(node) != placed
+}
+
+/// Build 9 (TASK-053): keep the rows whose checksums start as asked. Only
+/// files with bytes, on this machine (never a folder, an empty file, a cloud
+/// placeholder or a link), in path order so a pass that runs out of time
+/// carries on with the same files; what it did not reach is counted in
+/// [`ExecStats::content_pending`] and left out until the next pass.
+fn keep_checksums(
+    rows: &mut Vec<FileRow>,
+    checks: &[(freally_index::Algorithm, String)],
+    hashes: &dyn ContentHashes,
+    wide_ok: bool,
+    stats: &mut ExecStats,
+) -> Result<(), QueryError> {
+    rows.retain(|r| {
+        !is_directory(r) && r.size > 0 && freally_index::content_hash::readable_here(r.attrs)
+    });
+    let bytes: u64 = rows.iter().map(|r| r.size).sum();
+    if !wide_ok && (rows.len() > WIDE_CHECKSUM_FILES || bytes > WIDE_CHECKSUM_BYTES) {
+        return Err(QueryError::ChecksumTooWide {
+            files: rows.len(),
+            bytes,
+        });
+    }
+    rows.sort_by(|a, b| a.path.cmp(&b.path));
+    stats.content_candidates += rows.len();
+    let deadline = Instant::now() + CONTENT_PASS_BUDGET;
+    let mut pending = 0usize;
+    rows.retain(|r| {
+        let mut keep = true;
+        for (algorithm, prefix) in checks {
+            match hashes.checksum(&r.path, r.size, r.mtime_ns, *algorithm, deadline) {
+                freally_index::Checked::Done(hex) if hex.starts_with(prefix.as_str()) => {}
+                freally_index::Checked::Later => {
+                    pending += 1;
+                    return false;
+                }
+                _ => keep = false,
+            }
+        }
+        keep
+    });
+    stats.content_pending += pending;
+    Ok(())
+}
+
 fn collect_dupe_keys(node: &QueryNode) -> Vec<DupeKey> {
     let mut out = Vec::new();
     let mut push = |k: DupeKey| {
@@ -1133,7 +1268,14 @@ fn count_dupe_nodes(node: &QueryNode) -> usize {
 /// `Reserved`.
 fn strip_dupe_nodes(node: &QueryNode) -> QueryNode {
     match node {
-        QueryNode::Modifier(m) if matches!(m.kind, ModifierKind::Dupe(_)) => QueryNode::True,
+        QueryNode::Modifier(m)
+            if matches!(
+                m.kind,
+                ModifierKind::Dupe(_) | ModifierKind::Checksum { .. }
+            ) =>
+        {
+            QueryNode::True
+        }
         QueryNode::Not(inner) => QueryNode::Not(Box::new(strip_dupe_nodes(inner))),
         QueryNode::And(parts) => QueryNode::And(parts.iter().map(strip_dupe_nodes).collect()),
         QueryNode::Or(parts) => QueryNode::Or(parts.iter().map(strip_dupe_nodes).collect()),
@@ -1671,6 +1813,7 @@ impl<'a> RowHydrator<'a> {
             volumes: self.volumes,
             phonetic: phonetic.as_deref(),
             annotations: self.lenses.annotations,
+            snapshots: self.lenses.snapshots,
         };
         eval(self.root, row, &ctx)
     }
@@ -1719,6 +1862,8 @@ struct EvalCtx<'a> {
     volumes: &'a VolumeNeedles,
     /// Build 8: what a person gave their files, when the search asks.
     annotations: Option<&'a freally_index::Annotations>,
+    /// Build 9: the files the snapshots the search names hold.
+    snapshots: Option<&'a freally_index::SnapshotPaths>,
 }
 
 /// Put every literal needle in the tree through [`normalized`] once, up
@@ -2192,6 +2337,11 @@ fn eval_modifier(kind: &ModifierKind, row: &FileRow, ctx: &EvalCtx<'_>) -> bool 
         ModifierKind::Collection(name) => ctx
             .annotations
             .is_some_and(|a| a.in_collection(&row.path.to_string_lossy(), name)),
+        // Build 9: a file the snapshot holds that the index still has.
+        ModifierKind::Snapshot(name) => ctx.snapshots.is_some_and(|held| {
+            held.get(&name.to_lowercase())
+                .is_some_and(|paths| paths.contains(row.path.to_string_lossy().as_ref()))
+        }),
         // These three run the same normalization ladder as their
         // `eval_name` counterparts, and must keep doing so. Both passes
         // execute on every query: the name pass filters candidates, this
@@ -2263,6 +2413,15 @@ fn eval_modifier(kind: &ModifierKind, row: &FileRow, ctx: &EvalCtx<'_>) -> bool 
             debug_assert!(
                 false,
                 "dupe: modifier reached eval_modifier — caller skipped execute_with"
+            );
+            false
+        }
+        ModifierKind::Checksum { .. } => {
+            // Stripped with the dupe family before per-row evaluation
+            // (`keep_checksums` reads them over the whole set).
+            debug_assert!(
+                false,
+                "a checksum reached eval_modifier — caller skipped execute_with"
             );
             false
         }
@@ -2764,6 +2923,27 @@ fn has_similar_anywhere(node: &QueryNode) -> bool {
     }
 }
 
+/// Build 9 walk: the snapshots the search names, each once.
+fn snapshot_names(node: &QueryNode) -> Vec<String> {
+    fn walk(node: &QueryNode, out: &mut Vec<String>) {
+        match node {
+            QueryNode::Modifier(m) => {
+                if let ModifierKind::Snapshot(name) = &m.kind {
+                    if !out.iter().any(|n| n.eq_ignore_ascii_case(name)) {
+                        out.push(name.clone());
+                    }
+                }
+            }
+            QueryNode::Not(inner) | QueryNode::Lens { inner, .. } => walk(inner, out),
+            QueryNode::And(parts) | QueryNode::Or(parts) => parts.iter().for_each(|p| walk(p, out)),
+            QueryNode::Text(_) | QueryNode::QuickFilter(_) | QueryNode::True => {}
+        }
+    }
+    let mut out = Vec::new();
+    walk(node, &mut out);
+    out
+}
+
 /// Build 8 walk: does the search ask about what a person gave their files?
 /// Only then is a snapshot of the index's annotations taken.
 fn has_annotation_anywhere(node: &QueryNode) -> bool {
@@ -3026,6 +3206,44 @@ fn similarity_node_matches(node: &QueryNode, row: &FileRow, ctx: &EvalCtx<'_>) -
 mod tests {
     use super::*;
 
+    /// Build 9 (TASK-053): past the bounds the person is asked first, before
+    /// a byte is read; asked and agreed, the files are read.
+    #[test]
+    fn a_checksum_over_too_much_asks_first() {
+        let row = |i: usize| FileRow {
+            file_id: i as i64,
+            path: std::path::PathBuf::from(format!("/no-such-folder/{i}.bin")),
+            name: format!("{i}.bin"),
+            name_lower: format!("{i}.bin"),
+            ext: Some("bin".into()),
+            size: 1,
+            mtime_ns: 0,
+            ctime_ns: 0,
+            attrs: 0,
+            volume: String::new(),
+        };
+        let hashes = freally_index::ContentHashCache::in_memory();
+        let checks = [(freally_index::Algorithm::Sha256, "ba7816bf".to_string())];
+        let mut stats = ExecStats::default();
+        let many = || (0..=WIDE_CHECKSUM_FILES).map(row).collect::<Vec<_>>();
+        let mut rows = many();
+        assert!(matches!(
+            keep_checksums(&mut rows, &checks, &hashes, false, &mut stats),
+            Err(QueryError::ChecksumTooWide { files, .. }) if files == WIDE_CHECKSUM_FILES + 1
+        ));
+        let mut rows = many();
+        keep_checksums(&mut rows, &checks, &hashes, true, &mut stats).unwrap();
+        assert!(rows.is_empty(), "no such file is ever kept");
+        let mut big = vec![FileRow {
+            size: WIDE_CHECKSUM_BYTES + 1,
+            ..row(0)
+        }];
+        assert!(matches!(
+            keep_checksums(&mut big, &checks, &hashes, false, &mut stats),
+            Err(QueryError::ChecksumTooWide { .. })
+        ));
+    }
+
     fn mode(f: impl FnOnce(&mut MatchMode)) -> MatchMode {
         let mut m = MatchMode::default();
         f(&mut m);
@@ -3207,6 +3425,7 @@ mod tests {
             phonetic: None,
             volumes: &volumes,
             annotations: None,
+            snapshots: None,
         };
         assert_eq!(ctx.parent_lower(&row), Some("archive"));
         // And the cache answers the same on the second read.

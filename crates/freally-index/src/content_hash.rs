@@ -76,6 +76,19 @@ pub trait ContentHashes: Send + Sync {
     /// The hash of the whole file; what was read before `deadline` is kept
     /// for the next ask.
     fn full(&self, path: &Path, size: u64, mtime_ns: i64, deadline: Instant) -> Hashed;
+
+    /// Build 9 (TASK-053): the file's checksum by `algorithm`; what was read
+    /// before `deadline` is kept for the next ask.
+    fn checksum(
+        &self,
+        _path: &Path,
+        _size: u64,
+        _mtime_ns: i64,
+        _algorithm: Algorithm,
+        _deadline: Instant,
+    ) -> Checked {
+        Checked::Unreadable
+    }
 }
 
 /// The hash of `path`'s first `limit` bytes.
@@ -92,38 +105,55 @@ pub fn hash_prefix(path: &Path, limit: u64) -> io::Result<Digest> {
     }
 }
 
+/// What reads a file a piece at a time: BLAKE3, to compare files, and the
+/// checksums a person is given for one (Build 9, [`Algorithm`]). One read
+/// loop serves them all ([`hash_from`]).
+pub trait Digesting: Clone + Send {
+    fn update(&mut self, bytes: &[u8]);
+}
+
+impl Digesting for blake3::Hasher {
+    fn update(&mut self, bytes: &[u8]) {
+        blake3::Hasher::update(self, bytes);
+    }
+}
+
 /// A whole-file hash under way.
 #[derive(Clone)]
-pub struct Partial {
-    hasher: blake3::Hasher,
+pub struct Partial<H = blake3::Hasher> {
+    hasher: H,
     read: u64,
+}
+
+impl<H: Digesting> Partial<H> {
+    fn starting(hasher: H) -> Self {
+        Self { hasher, read: 0 }
+    }
 }
 
 impl Partial {
     fn new() -> Self {
-        Self {
-            hasher: blake3::Hasher::new(),
-            read: 0,
-        }
+        Self::starting(blake3::Hasher::new())
     }
 }
 
-/// How far [`hash_from`] got.
-pub enum Progress {
-    Done(Digest),
-    Paused(Box<Partial>),
+/// How far [`hash_from`] got: the whole file read into the hasher, or where
+/// it paused.
+pub enum Progress<H = blake3::Hasher> {
+    Done(H),
+    Paused(Box<Partial<H>>),
 }
 
 /// Carries on hashing `path` from where `partial` stopped, until the end
 /// of the file or `deadline`. A file that ends before `size` (it changed
 /// under us) is an error: its hash would describe neither the old file
 /// nor the new.
-pub fn hash_from(
+pub fn hash_from<H: Digesting>(
     path: &Path,
     size: u64,
-    mut partial: Partial,
+    mut partial: Partial<H>,
     deadline: Instant,
-) -> io::Result<Progress> {
+) -> io::Result<Progress<H>> {
     let mut file = File::open(path)?;
     file.seek(SeekFrom::Start(partial.read))?;
     let mut buf = vec![0u8; CHUNK];
@@ -150,7 +180,102 @@ pub fn hash_from(
             "the file is longer than the index says",
         ));
     }
-    Ok(Progress::Done(*partial.hasher.finalize().as_bytes()))
+    Ok(Progress::Done(partial.hasher))
+}
+
+/// Build 9 (TASK-053): the checksums a person may be given for a file, to
+/// find it by (`sha256:`, `sha1:`, `md5:`, `crc32:`). Read through the same
+/// loop as BLAKE3, kept in the same entry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Algorithm {
+    Sha256,
+    Sha1,
+    Md5,
+    Crc32,
+}
+
+impl Algorithm {
+    pub const ALL: [Algorithm; 4] = [Self::Sha256, Self::Sha1, Self::Md5, Self::Crc32];
+
+    /// The name a search and the command line use for it.
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Sha256 => "sha256",
+            Self::Sha1 => "sha1",
+            Self::Md5 => "md5",
+            Self::Crc32 => "crc32",
+        }
+    }
+
+    pub fn from_key(key: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|a| a.key().eq_ignore_ascii_case(key))
+    }
+
+    /// How many hex digits the whole checksum has.
+    pub fn hex_len(self) -> usize {
+        match self {
+            Self::Sha256 => 64,
+            Self::Sha1 => 40,
+            Self::Md5 => 32,
+            Self::Crc32 => 8,
+        }
+    }
+}
+
+/// A checksum being read.
+#[derive(Clone)]
+pub enum Running {
+    Sha256(sha2::Sha256),
+    Sha1(sha1::Sha1),
+    Md5(md5::Md5),
+    Crc32(crc32fast::Hasher),
+}
+
+impl Running {
+    pub fn new(algorithm: Algorithm) -> Self {
+        use sha2::Digest as _;
+        match algorithm {
+            Algorithm::Sha256 => Self::Sha256(sha2::Sha256::new()),
+            Algorithm::Sha1 => Self::Sha1(sha1::Sha1::new()),
+            Algorithm::Md5 => Self::Md5(md5::Md5::new()),
+            Algorithm::Crc32 => Self::Crc32(crc32fast::Hasher::new()),
+        }
+    }
+
+    /// The checksum as a person is given it: lowercase hex.
+    pub fn finish(self) -> String {
+        use sha2::Digest as _;
+        let hex = |bytes: &[u8]| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
+        match self {
+            Self::Sha256(h) => hex(&h.finalize()),
+            Self::Sha1(h) => hex(&h.finalize()),
+            Self::Md5(h) => hex(&h.finalize()),
+            Self::Crc32(h) => format!("{:08x}", h.finalize()),
+        }
+    }
+}
+
+impl Digesting for Running {
+    fn update(&mut self, bytes: &[u8]) {
+        use sha2::Digest as _;
+        match self {
+            Self::Sha256(h) => h.update(bytes),
+            Self::Sha1(h) => h.update(bytes),
+            Self::Md5(h) => h.update(bytes),
+            Self::Crc32(h) => h.update(bytes),
+        }
+    }
+}
+
+/// A checksum answer; `Later` and `Unreadable` as for [`Hashed`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Checked {
+    Done(String),
+    Later,
+    Unreadable,
 }
 
 /// One file's answers, kept against its size and modification time.
@@ -162,6 +287,9 @@ struct Entry {
     head: Option<Digest>,
     #[serde(default, skip_serializing_if = "Option::is_none", with = "hex_opt")]
     full: Option<Digest>,
+    /// Build 9: the checksums read, by algorithm, as lowercase hex.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    checksums: std::collections::BTreeMap<Algorithm, String>,
 }
 
 #[derive(Default)]
@@ -169,6 +297,8 @@ struct Inner {
     entries: HashMap<PathBuf, Entry>,
     /// Whole-file hashes under way, in memory only.
     partial: HashMap<PathBuf, (u64, i64, Partial)>,
+    /// Build 9: checksums under way, in memory only.
+    checksums_partial: HashMap<(PathBuf, Algorithm), (u64, i64, Partial<Running>)>,
 }
 
 /// On-disk schema. A bump discards the old file: every entry is
@@ -216,7 +346,7 @@ impl ContentHashCache {
         Self {
             inner: Mutex::new(Inner {
                 entries,
-                partial: HashMap::new(),
+                ..Inner::default()
             }),
             path: Some(path.to_path_buf()),
             dirty: AtomicBool::new(false),
@@ -265,6 +395,7 @@ impl ContentHashCache {
             mtime_ns,
             head: None,
             full: None,
+            checksums: Default::default(),
         });
         if entry.size != size || entry.mtime_ns != mtime_ns {
             *entry = Entry {
@@ -272,6 +403,7 @@ impl ContentHashCache {
                 mtime_ns,
                 head: None,
                 full: None,
+                checksums: Default::default(),
             };
         }
         set(entry);
@@ -317,7 +449,8 @@ impl ContentHashes for ContentHashCache {
             }
         };
         match hash_from(path, size, started, deadline) {
-            Ok(Progress::Done(full)) => {
+            Ok(Progress::Done(hasher)) => {
+                let full = *hasher.finalize().as_bytes();
                 self.keep(path, size, mtime_ns, |e| e.full = Some(full));
                 Hashed::Done(full)
             }
@@ -329,6 +462,48 @@ impl ContentHashes for ContentHashCache {
                 Hashed::Later
             }
             Err(_) => Hashed::Unreadable,
+        }
+    }
+
+    fn checksum(
+        &self,
+        path: &Path,
+        size: u64,
+        mtime_ns: i64,
+        algorithm: Algorithm,
+        deadline: Instant,
+    ) -> Checked {
+        if let Some(kept) = self
+            .fresh(path, size, mtime_ns)
+            .and_then(|e| e.checksums.get(&algorithm).cloned())
+        {
+            return Checked::Done(kept);
+        }
+        let key = (path.to_path_buf(), algorithm);
+        let started = {
+            let mut inner = self.inner.lock();
+            match inner.checksums_partial.remove(&key) {
+                Some((s, m, partial)) if s == size && m == mtime_ns => partial,
+                _ => Partial::starting(Running::new(algorithm)),
+            }
+        };
+        match hash_from(path, size, started, deadline) {
+            Ok(Progress::Done(running)) => {
+                let sum = running.finish();
+                let kept = sum.clone();
+                self.keep(path, size, mtime_ns, |e| {
+                    e.checksums.insert(algorithm, kept);
+                });
+                Checked::Done(sum)
+            }
+            Ok(Progress::Paused(partial)) => {
+                self.inner
+                    .lock()
+                    .checksums_partial
+                    .insert(key, (size, mtime_ns, *partial));
+                Checked::Later
+            }
+            Err(_) => Checked::Unreadable,
         }
     }
 }
@@ -370,6 +545,60 @@ mod tests {
 
     fn later() -> Instant {
         Instant::now() + Duration::from_secs(60)
+    }
+
+    /// Build 9: each checksum as the tools a person checks with print it,
+    /// for the bytes `abc`.
+    #[test]
+    fn each_checksum_is_the_one_a_person_is_given() {
+        let dir = tempfile::tempdir().unwrap();
+        let a = dir.path().join("abc.txt");
+        std::fs::write(&a, b"abc").unwrap();
+        let cache = ContentHashCache::in_memory();
+        let sum = |algorithm| cache.checksum(&a, 3, 1, algorithm, later());
+        assert_eq!(
+            sum(Algorithm::Sha256),
+            Checked::Done(
+                "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad".into()
+            )
+        );
+        assert_eq!(
+            sum(Algorithm::Sha1),
+            Checked::Done("a9993e364706816aba3e25717850c26c9cd0d89d".into())
+        );
+        assert_eq!(
+            sum(Algorithm::Md5),
+            Checked::Done("900150983cd24fb0d6963f7d28e17f72".into())
+        );
+        assert_eq!(sum(Algorithm::Crc32), Checked::Done("352441c2".into()));
+        for a in Algorithm::ALL {
+            if let Checked::Done(hex) = sum(a) {
+                assert_eq!(hex.len(), a.hex_len(), "{a:?}");
+            }
+            assert_eq!(Algorithm::from_key(&a.key().to_uppercase()), Some(a));
+        }
+    }
+
+    /// A checksum out of time keeps what it read; the next ask carries on to
+    /// the same answer as one read whole.
+    #[test]
+    fn a_checksum_out_of_time_carries_on() {
+        let dir = tempfile::tempdir().unwrap();
+        let a = dir.path().join("big.bin");
+        let bytes: Vec<u8> = (0..(3 * CHUNK) as u32).map(|i| (i % 253) as u8).collect();
+        std::fs::write(&a, &bytes).unwrap();
+        let size = bytes.len() as u64;
+        let cache = ContentHashCache::in_memory();
+        assert_eq!(
+            cache.checksum(&a, size, 1, Algorithm::Sha256, Instant::now()),
+            Checked::Later
+        );
+        let whole = ContentHashCache::in_memory().checksum(&a, size, 1, Algorithm::Sha256, later());
+        assert_eq!(
+            cache.checksum(&a, size, 1, Algorithm::Sha256, later()),
+            whole
+        );
+        assert!(matches!(whole, Checked::Done(_)));
     }
 
     #[test]
