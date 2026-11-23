@@ -36,6 +36,7 @@ use std::path::PathBuf;
 ))]
 mod supported {
     use std::collections::HashMap;
+    use std::ffi::OsString;
     use std::path::{Path, PathBuf};
 
     /// Restore `paths` from the OS trash.
@@ -87,37 +88,52 @@ mod supported {
         paths
             .iter()
             .map(|want| {
-                newest.get(want).map(|it| (*it).clone()).ok_or_else(|| {
-                    format!(
-                        "{} is no longer in the trash — it may have been emptied \
+                newest
+                    .get(want)
+                    .map(|it| with_whole_name(it))
+                    .ok_or_else(|| {
+                        format!(
+                            "{} is no longer in the trash — it may have been emptied \
                          or already restored",
-                        display_name(want)
-                    )
-                })
+                            display_name(want)
+                        )
+                    })
             })
             .collect()
     }
 
-    /// Where an item came from, its whole name included. On Windows the
-    /// `trash` crate names an item as Explorer shows it, which leaves off an
-    /// extension Explorer hides (Build 7's app leg, 2026-11-22: a deleted
-    /// `.jpg` could not be undone); the item's own file in `$Recycle.Bin`,
-    /// its id, keeps the extension, so the name takes it back from there.
-    /// Never elsewhere: on Linux the id is the `.trashinfo` file's path.
-    fn original_path(it: &trash::TrashItem) -> PathBuf {
-        let path = it.original_path();
+    /// An item's whole name. On Windows the `trash` crate names an item as
+    /// Explorer shows it, which leaves off an extension Explorer hides, and
+    /// restores the file under that name (Build 7's app leg, 2026-11-22: a
+    /// deleted `.jpg` could not be undone, then came back without its
+    /// extension). The item's own file in `$Recycle.Bin`, its id, keeps the
+    /// extension, so the name takes it back from there. Never elsewhere: on
+    /// Linux the id is the `.trashinfo` file's path.
+    fn whole_name(it: &trash::TrashItem) -> OsString {
+        let shown = Path::new(&it.name).extension();
         if cfg!(windows)
             && let Some(ext) = Path::new(&it.id).extension()
-            && !path
-                .extension()
-                .is_some_and(|shown| shown.eq_ignore_ascii_case(ext))
+            && !shown.is_some_and(|shown| shown.eq_ignore_ascii_case(ext))
         {
             let mut name = it.name.clone();
             name.push(".");
             name.push(ext);
-            return it.original_parent.join(name);
+            return name;
         }
-        path
+        it.name.clone()
+    }
+
+    /// Where an item came from, its whole name included.
+    fn original_path(it: &trash::TrashItem) -> PathBuf {
+        it.original_parent.join(whole_name(it))
+    }
+
+    /// The item as the restore needs it: put back under its whole name.
+    fn with_whole_name(it: &trash::TrashItem) -> trash::TrashItem {
+        trash::TrashItem {
+            name: whole_name(it),
+            ..it.clone()
+        }
     }
 
     /// The file's own name, for an error a user reads. The full path is often
@@ -193,6 +209,14 @@ mod supported {
                     r"C:\$Recycle.Bin\S-1-5-21\$RJKL012",
                 ]
             );
+            // …and put back under its whole name: the restore names the file
+            // it moves back by the item's name (the leg's copy came back as
+            // `twinpic-holiday`, its extension gone).
+            let names: Vec<String> = found
+                .iter()
+                .map(|it| it.name.to_string_lossy().into_owned())
+                .collect();
+            assert_eq!(names, ["twinpic-holiday.jpg", "notes.txt", "README"]);
         }
 
         #[test]
