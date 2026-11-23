@@ -103,6 +103,8 @@ The aim is **every** feature voidtools' *Everything* offers, on **all three** op
 | Result preview pane | ✅ (Win) | ✅ (cross-platform; uses native preview APIs) |
 | Optional thumbnails | ✅ | ✅ |
 | Global hotkey | ✅ | ✅ — per-OS configurable |
+| Tray / menu-bar icon | ✅ | ✅ — Windows' notification area, macOS's menu bar, and Linux desktops that show indicators |
+| Run history (sort by Run Count, Date Run) | ✅ | ✅ — counted when you open a result from the app; never in Privacy Mode |
 | Multiple languages | ✅ (~40) | ✅ — 18 ship (see [Languages](#languages)) |
 | Highlighting in results | ✅ | ✅ |
 | Service mode (background daemon) | ✅ (Win Service) | ✅ — Win Service / launchd agent / systemd user unit |

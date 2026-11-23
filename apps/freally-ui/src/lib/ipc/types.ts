@@ -958,3 +958,10 @@ export interface HistoryConfig {
 }
 
 export type HistoryUpdate = Partial<HistoryConfig>;
+
+/** Build 11 (TASK-060): one file's runs from the app (`run_history.rs`). */
+export interface Run {
+  count: number;
+  /** When it last ran, in milliseconds since the Unix epoch. */
+  last_ms: number;
+}

@@ -140,3 +140,37 @@ describe("Sort by Attributes and Length", () => {
     expect(sortStore.propertyKeys).toEqual([]);
   });
 });
+
+// Build 11 (TASK-060): Run Count and Date Run sort by the runs the app recorded (`run_history.rs`).
+describe("Sort by Run Count and Date Run", () => {
+  const at = (id: string, name: string): QueryHit => ({ ...hits[0]!, file_id: id, name, path: `/p/${name}` });
+  const rows = [at("1", "a-never"), at("2", "b-thrice"), at("3", "c-once")];
+
+  beforeEach(async () => {
+    const { runHistoryStore } = await import("../../src/lib/stores/run_history.svelte");
+    runHistoryStore.runs = {
+      "/p/b-thrice": { count: 3, last_ms: 1_000 },
+      "/p/c-once": { count: 1, last_ms: 2_000 }
+    };
+    sortStore.setOrder("asc");
+  });
+
+  it("Run Count, by the times each was opened from the app; one never opened has run none", () => {
+    sortStore.setField("run_count");
+    expect(sortStore.applied(rows).map((h) => h.name)).toEqual(["a-never", "c-once", "b-thrice"]);
+    sortStore.setOrder("desc");
+    expect(sortStore.applied(rows).map((h) => h.name)).toEqual(["b-thrice", "c-once", "a-never"]);
+  });
+
+  it("Date Run, by when each last ran; one never opened last, either way", () => {
+    sortStore.setField("run_date");
+    expect(sortStore.applied(rows).map((h) => h.name)).toEqual(["b-thrice", "c-once", "a-never"]);
+    sortStore.setOrder("desc");
+    expect(sortStore.applied(rows).map((h) => h.name)).toEqual(["c-once", "b-thrice", "a-never"]);
+  });
+
+  it("neither asks the search for a property", () => {
+    sortStore.setField("run_count");
+    expect(sortStore.propertyKeys).toEqual([]);
+  });
+});

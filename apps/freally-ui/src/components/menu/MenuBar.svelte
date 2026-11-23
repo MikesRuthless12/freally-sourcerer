@@ -30,6 +30,8 @@
     "view.sort.type": "type",
     "view.sort.modified": "modified",
     "view.sort.attributes": "attributes",
+    "view.sort.run_count": "run_count",
+    "view.sort.run_date": "run_date",
     "view.sort.length": "length",
     "view.sort.similarity": "similarity"
   };

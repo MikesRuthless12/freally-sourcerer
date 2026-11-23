@@ -55,12 +55,14 @@ pub async fn files_open(
     known: State<'_, KnownPaths>,
 ) -> Result<(), String> {
     verify_readable(&path, &known)?;
-    if crate::kept_by_the_leg(&format!("open {path}")) {
-        return Ok(());
+    if !crate::kept_by_the_leg(&format!("open {path}")) {
+        app.opener()
+            .open_path(&path, None::<&str>)
+            .map_err(|e| opener_failed(&path, e))?;
     }
-    app.opener()
-        .open_path(&path, None::<&str>)
-        .map_err(|e| opener_failed(&path, e))
+    // Build 11 (TASK-060): a result opened from the app is a run.
+    crate::run_history::record(&app, &path).await;
+    Ok(())
 }
 
 #[tauri::command]

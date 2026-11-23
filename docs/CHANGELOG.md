@@ -6,6 +6,22 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.31.0] — 2026-11-23 — Build 11 · Launcher and OS integration
+
+### Added
+
+- **[all platforms]** **Run history.** Every result you open from the app,
+  with Open or Open with, counts as a run. **View › Sort by › Run Count** and
+  **Date Run** sort by how often and how lately each file ran. Nothing is
+  counted while Privacy Mode is on or run history is switched off, and
+  **Settings › History › Clear Now** forgets every run.
+- **[all platforms]** **The tray icon.** **Settings › General › UI › Tray /
+  Menu Bar** shows an icon in Windows' notification area, in macOS's menu bar,
+  and on Linux desktops that show indicators. A click brings the app forward,
+  or opens a new search window; its menu has Show Freally Sourcerer, New
+  Search Window, Options… and Exit. Its three settings were there before and
+  did nothing.
+
 ## [0.30.0] — 2026-11-23 — Build 10 · Views and windows
 
 ### Added

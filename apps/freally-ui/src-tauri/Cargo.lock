@@ -1911,6 +1911,7 @@ dependencies = [
  "freally-report",
  "freally-rpc",
  "image",
+ "libloading",
  "parking_lot",
  "regex",
  "serde",

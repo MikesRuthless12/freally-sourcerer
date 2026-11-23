@@ -87,6 +87,8 @@ Contains commands for manipulating the view.
 | Sort by → Type *(choice)* | Ctrl+5 |
 | Sort by → Date Modified *(choice)* | Ctrl+6 |
 | Sort by → Attributes *(choice)* | Ctrl+8 |
+| Sort by → Run Count *(choice)* | — |
+| Sort by → Date Run *(choice)* | — |
 | Sort by → Length *(choice)* | Ctrl+Shift+L |
 | Sort by → Similarity Score *(choice)* | — |
 | Sort by → Ascending *(choice)* | — |

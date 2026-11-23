@@ -58,13 +58,16 @@ pub async fn open_with_candidates(
 pub async fn open_with(
     path: String,
     handler_id: String,
+    app: tauri::AppHandle,
     known: State<'_, KnownPaths>,
 ) -> Result<(), String> {
     let p = known.verify(&path, Provenance::QueryHit)?;
-    if crate::kept_by_the_leg(&format!("open {path} with {handler_id}")) {
-        return Ok(());
+    if !crate::kept_by_the_leg(&format!("open {path} with {handler_id}")) {
+        os_result(shell_actions::open_with(&p, &handler_id))?;
     }
-    os_result(shell_actions::open_with(&p, &handler_id))
+    // Build 11 (TASK-060): opened with a program the person chose, it is a run all the same.
+    crate::run_history::record(&app, &path).await;
+    Ok(())
 }
 
 // ---------- SRC-M05 ----------------------------------------------------

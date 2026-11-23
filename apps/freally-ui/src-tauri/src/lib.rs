@@ -17,9 +17,11 @@ pub mod menu_spec;
 pub mod native_menu;
 pub mod preview;
 pub mod report;
+pub mod run_history;
 pub mod search_windows;
 pub mod shell_actions;
 pub mod splash;
+pub mod tray;
 pub mod updates;
 pub mod url_protocol;
 
@@ -407,6 +409,8 @@ pub fn run() {
 
             app.manage(BookmarksStore::new(handle));
             app.manage(KnownPaths::new());
+            app.manage(run_history::RunHistoryStore::new(handle));
+            app.manage(tray::TrayState::default());
 
             #[cfg(target_os = "macos")]
             {
@@ -582,6 +586,11 @@ pub fn run() {
             commands::icons::icon_for_ext,
             // Build 10 (TASK-056): File › New Search Window.
             search_windows::window_new_search,
+            // Build 11 (TASK-060): the run history behind Sort by › Run Count and Date Run.
+            run_history::run_history_get,
+            run_history::run_history_clear,
+            // Build 11 (TASK-061A): the tray icon's menu in the person's language.
+            tray::tray_labels,
         ]))
         .build(tauri::generate_context!())
         .expect("error while building Freally Sourcerer")
@@ -649,7 +658,9 @@ fn handled<R: tauri::Runtime>(
         e2e::e2e_faults,
         e2e::e2e_main_shown,
         e2e::e2e_mark,
-        e2e::e2e_opened
+        e2e::e2e_opened,
+        e2e::e2e_tray,
+        e2e::e2e_tray_press
     ]);
     move |invoke| {
         let name = invoke.message.command().to_owned();

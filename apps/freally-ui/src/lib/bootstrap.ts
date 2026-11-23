@@ -31,6 +31,8 @@ import { refineStore } from "./stores/refine.svelte";
 import { toastStore } from "./stores/toast.svelte";
 import { renameStore, opsStore } from "./stores/rename.svelte";
 import { quickLookStore } from "./stores/quicklook.svelte";
+import { runHistoryStore } from "./stores/run_history.svelte";
+import { followLanguage } from "./tray.svelte";
 import * as files from "./ipc/files";
 import { allButOne, deleteKeyActs } from "./clean_up";
 import { deleteToTrash } from "./delete_files";
@@ -54,6 +56,8 @@ export async function bootstrap() {
   // Build 8: the tags and collections in use, for the sidebar and the
   // result menu. Not awaited: they wait for the indexer, the window doesn't.
   void annotationsStore.hydrate();
+  // Build 11 (TASK-060): the runs Sort by › Run Count and Date Run read.
+  void runHistoryStore.hydrate();
 
   // Apply persisted theme + zoom on first paint.
   themeStore.set(settingsStore.state.theme);
@@ -136,7 +140,15 @@ async function bindNativeEvents() {
       void registry.run(id);
     });
 
+    // Build 11 (TASK-060): a run recorded or cleared, in this window or another.
+    await listen("run-history-changed", () => void runHistoryStore.hydrate());
+
     if (windowRole() === "search") return;
+
+    // Build 11 (TASK-061A): the tray icon's menu, in the person's language; its Options… opens
+    // them here, in the first window.
+    followLanguage();
+    await listen("tray-options", () => void registry.run("tools.options"));
 
     // Global hotkey: focus the search input.
     await listen<string>("hotkey:fired", () => {
@@ -553,6 +565,8 @@ function registerHandlers() {
     "view.sort.type": "type",
     "view.sort.modified": "modified",
     "view.sort.attributes": "attributes",
+    "view.sort.run_count": "run_count",
+    "view.sort.run_date": "run_date",
     "view.sort.length": "length",
     "view.sort.similarity": "similarity"
   };

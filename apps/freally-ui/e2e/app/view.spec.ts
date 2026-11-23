@@ -255,11 +255,12 @@ test("View › Lenses: Filename, Content and Audio hide and show their sections 
 /**
  * Build 10 (TASK-056): every View › Sort by choice is ticked when picked (each one's order is
  * pinned by `sort.test.ts`), and Ascending and Descending turn the order round. The choices with
- * nothing to sort by left the menu.
+ * nothing to sort by left the menu; Build 11 (TASK-060) brought Run Count and Date Run back with the
+ * run history they sort by (`launcher.spec.ts`).
  */
 test("View › Sort by: each choice ticked, and the order turned round @view-sort", async ({ window: page }) => {
   await search(page, "srcfx");
-  for (const item of ["Path", "Size", "Extension", "Type", "Date Modified", "Attributes", "Length", "Similarity Score", "Name"]) {
+  for (const item of ["Path", "Size", "Extension", "Type", "Date Modified", "Attributes", "Run Count", "Date Run", "Length", "Similarity Score", "Name"]) {
     await pick(page, "View", "Sort by", item);
     await page.getByRole("navigation", { name: "Main menu" }).getByRole("button", { name: "View", exact: true }).click();
     await menuItem(page, "Sort by").last().hover();
@@ -270,7 +271,7 @@ test("View › Sort by: each choice ticked, and the order turned round @view-sor
   await page.getByRole("navigation", { name: "Main menu" }).getByRole("button", { name: "View", exact: true }).click();
   await menuItem(page, "Sort by").last().hover();
   await expect(menuItem(page, "Ascending").last()).toBeVisible();
-  for (const gone of ["Date Created", "Date Accessed", "Date Recently Changed", "Run Count", "Date Run", "File List Filename", "LUFS"]) {
+  for (const gone of ["Date Created", "Date Accessed", "Date Recently Changed", "File List Filename", "LUFS"]) {
     await expect(menuItem(page, gone), gone).toHaveCount(0);
   }
   await page.keyboard.press("Escape");

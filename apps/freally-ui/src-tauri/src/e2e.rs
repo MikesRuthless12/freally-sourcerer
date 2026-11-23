@@ -105,6 +105,24 @@ pub fn e2e_main_shown<R: tauri::Runtime>(app: tauri::AppHandle<R>) -> bool {
         .is_some_and(|window| window.is_visible().unwrap_or(false))
 }
 
+/// Build 11 (TASK-061A): the tray icon's menu words while the icon is shown, none while it is
+/// not, read from the app (a tray icon is the system's, out of a page's reach).
+#[tauri::command]
+pub fn e2e_tray<R: tauri::Runtime>(app: tauri::AppHandle<R>) -> Option<crate::tray::Labels> {
+    crate::tray::shown_with(&app)
+}
+
+/// Build 11 (TASK-061A): the tray icon pressed (`click`, `double_click`) or one of its menu's
+/// items chosen (`tray.show`, …), through the very handlers the system's events reach.
+#[tauri::command]
+pub fn e2e_tray_press<R: tauri::Runtime>(app: tauri::AppHandle<R>, what: String) {
+    match what.as_str() {
+        "click" => crate::tray::pressed(&app, crate::tray::Press::Click),
+        "double_click" => crate::tray::pressed(&app, crate::tray::Press::DoubleClick),
+        item => crate::tray::chosen(&app, item),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

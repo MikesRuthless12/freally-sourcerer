@@ -1,6 +1,7 @@
 <script lang="ts">
   import { historyStore } from "../../../lib/stores/history.svelte";
   import { recentSearchesStore } from "../../../lib/stores/recent_searches.svelte";
+  import { runHistoryStore } from "../../../lib/stores/run_history.svelte";
   import { settingsDialog } from "../../../lib/stores/settings_dialog.svelte";
   import Section from "../controls/Section.svelte";
   import Checkbox from "../controls/Checkbox.svelte";
@@ -16,13 +17,15 @@
   let busy = $state(false);
   // The search history the app keeps is the sidebar's Recent searches; the
   // indexer keeps none (its `history.clear` only answers). Found 2026-11-17:
-  // Clear Now cleared nothing a person could see.
+  // Clear Now cleared nothing a person could see. Build 11 (TASK-060): the
+  // run history goes with it, what Sort by › Run Count and Date Run read.
   async function clearNow() {
     if (busy) return;
     busy = true;
     try {
       await historyStore.clear();
       await recentSearchesStore.clear();
+      await runHistoryStore.clear();
     } finally {
       busy = false;
     }

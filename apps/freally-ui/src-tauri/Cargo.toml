@@ -29,7 +29,7 @@ e2e = []
 tauri-build = { version = "2.0", features = [] }
 
 [dependencies]
-tauri = { version = "2.1", features = [] }
+tauri = { version = "2.1", features = ["tray-icon"] }
 tauri-plugin-clipboard-manager = "2.0"
 tauri-plugin-deep-link = "2.0"
 tauri-plugin-dialog = "2.0"
@@ -84,6 +84,12 @@ windows = { version = "0.59", features = [
     "Win32_UI_Shell_Common",
     "Win32_UI_WindowsAndMessaging",
 ] }
+
+# Build 11 (TASK-061A): the tray icon on Linux loads the AppIndicator library when it is built and
+# panics without it, so `tray.rs` looks for it first; already in this tree under the tray's
+# `libappindicator-sys` (ISC).
+[target.'cfg(target_os = "linux")'.dependencies]
+libloading = "0.7"
 
 [dev-dependencies]
 tempfile = "3"

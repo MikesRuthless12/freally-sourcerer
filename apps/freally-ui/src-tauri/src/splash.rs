@@ -157,11 +157,13 @@ pub fn hand_over<R: Runtime>(app: &AppHandle<R>) {
 }
 
 /// Brings the application's window forward from a door that does not ask the intro (the global
-/// hotkey, a link to the app): during the intro it ends the intro first, then shows the app, never
-/// the app behind it (the owner, 2026-11-18: *"it should be the intro, then the app opens"*).
+/// hotkey, a link to the app, the tray icon): during the intro it ends the intro first, then shows
+/// the app, never the app behind it (the owner, 2026-11-18: *"it should be the intro, then the app
+/// opens"*). A minimized window is restored (Build 11, TASK-061A).
 pub fn bring_forward<R: Runtime>(app: &AppHandle<R>) -> Option<WebviewWindow<R>> {
     hand_over(app);
     let window = app.get_webview_window(MAIN_WINDOW)?;
+    let _ = window.unminimize();
     let _ = window.show();
     let _ = window.set_focus();
     Some(window)

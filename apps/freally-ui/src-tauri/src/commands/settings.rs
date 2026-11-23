@@ -752,6 +752,7 @@ pub fn settings_set(
     validate_and_clamp(&mut next)?;
 
     let chord_changed = guard.hotkey != next.hotkey;
+    let tray_changed = tray_shown(&guard) != tray_shown(&next);
     *guard = next.clone();
     write_to_disk(&store.path, &guard);
     drop(guard);
@@ -759,6 +760,9 @@ pub fn settings_set(
     // and `hotkey_status` says why it does not work.
     if chord_changed && let Err(e) = crate::hotkey::register(&app, &next.hotkey) {
         tracing::warn!("global hotkey `{}` registration failed: {e}", next.hotkey);
+    }
+    if tray_changed {
+        crate::tray::sync(&app);
     }
     Ok(next)
 }
@@ -1128,9 +1132,12 @@ pub async fn settings_reset(
     store: State<'_, SettingsStore>,
 ) -> Result<SettingsState, String> {
     let next = SettingsState::defaults();
-    let chord_changed = {
+    let (chord_changed, tray_changed) = {
         let mut guard = store.state.lock().unwrap();
-        let changed = guard.hotkey != next.hotkey;
+        let changed = (
+            guard.hotkey != next.hotkey,
+            tray_shown(&guard) != tray_shown(&next),
+        );
         *guard = next.clone();
         changed
     };
@@ -1141,10 +1148,18 @@ pub async fn settings_reset(
     if chord_changed && let Err(e) = crate::hotkey::register(&app, &next.hotkey) {
         tracing::warn!("global hotkey `{}` registration failed: {e}", next.hotkey);
     }
+    if tray_changed {
+        crate::tray::sync(&app);
+    }
     if let Err(e) = settings_apply_to_daemon(next.clone()).await {
         tracing::warn!("the default settings did not reach the indexer: {e}");
     }
     Ok(next)
+}
+
+/// Whether the settings show the tray icon (Build 11, TASK-061A): a change puts it or takes it.
+fn tray_shown(settings: &SettingsState) -> bool {
+    crate::tray::Choices::of(settings).shown
 }
 
 /// Maximum nesting the merge helper will descend before treating the

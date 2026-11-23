@@ -165,6 +165,8 @@ export const MENU_BAR: MenuRoot[] = [
           { kind: "item", id: "view.sort.type", label: "Type", l10n: "menu-view-sort-type", accelerator: "Ctrl+5", radio: true },
           { kind: "item", id: "view.sort.modified", label: "Date Modified", l10n: "menu-view-sort-modified", accelerator: "Ctrl+6", radio: true },
           { kind: "item", id: "view.sort.attributes", label: "Attributes", l10n: "menu-view-sort-attributes", accelerator: "Ctrl+8", radio: true },
+          { kind: "item", id: "view.sort.run_count", label: "Run Count", l10n: "menu-view-sort-run-count", radio: true },
+          { kind: "item", id: "view.sort.run_date", label: "Date Run", l10n: "menu-view-sort-run-date", radio: true },
           { kind: "item", id: "view.sort.length", label: "Length", l10n: "menu-view-sort-length", accelerator: "Ctrl+Shift+L", radio: true },
           { kind: "item", id: "view.sort.similarity", label: "Similarity Score", l10n: "menu-view-sort-similarity", radio: true },
           { kind: "separator" },

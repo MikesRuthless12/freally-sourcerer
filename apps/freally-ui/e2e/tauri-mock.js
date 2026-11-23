@@ -355,6 +355,11 @@
     }),
     history_set: () => null,
     history_clear: () => null,
+    // Build 11 (TASK-060): the app's run history; no runs in the browser leg.
+    run_history_get: () => ({}),
+    run_history_clear: () => null,
+    // Build 11 (TASK-061A): the tray icon's menu words; no tray in the browser leg.
+    tray_labels: () => null,
 
     extractors_list: () => [
       { id: "pdf", display_name: "PDF text", mode: "eager", formats: ["pdf"] },

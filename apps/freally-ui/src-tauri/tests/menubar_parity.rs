@@ -61,6 +61,8 @@ const COMMAND_IDS: &[&str] = &[
     "view.sort.type",
     "view.sort.modified",
     "view.sort.attributes",
+    "view.sort.run_count",
+    "view.sort.run_date",
     "view.sort.length",
     "view.sort.similarity",
     "view.sort.ascending",

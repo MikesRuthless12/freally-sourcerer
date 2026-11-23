@@ -163,6 +163,8 @@ pub fn menu_bar() -> Vec<RootSpec> {
                         item_a("view.sort.type", "Type", "Ctrl+5"),
                         item_a("view.sort.modified", "Date Modified", "Ctrl+6"),
                         item_a("view.sort.attributes", "Attributes", "Ctrl+8"),
+                        item("view.sort.run_count", "Run Count"),
+                        item("view.sort.run_date", "Date Run"),
                         item_a("view.sort.length", "Length", "Ctrl+Shift+L"),
                         item("view.sort.similarity", "Similarity Score"),
                         sep(),
