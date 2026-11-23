@@ -5,7 +5,7 @@
 > One search bar that conjures any file from any source on any OS — instant filename, full-text, audio attributes, and fuzzy-name matches, all from the same realtime journal-fed index.
 
 [![license](https://img.shields.io/badge/license-All%20Rights%20Reserved-d33)](LICENSE.md)
-[![version](https://img.shields.io/badge/version-0.29.0-79d920)](#status)
+[![version](https://img.shields.io/badge/version-0.30.0-79d920)](#status)
 [![platforms](https://img.shields.io/badge/platforms-Win%20%7C%20macOS%20%7C%20Linux-success)](#)
 [![rust](https://img.shields.io/badge/rust-2024%20edition-orange)](https://www.rust-lang.org)
 
@@ -156,7 +156,7 @@ tracked in this repository.
 
 ## Status
 
-The current release is **v0.29.0** (23 November 2026), built and tagged: power query. Macros name a search for any other to use (`work: taxes`), snapshots keep what a search finds and compare it with now, monitors count the new files a search finds, and `sha256:`, `sha1:`, `md5:` and `crc32:` find a file by its checksum. Before it, **v0.28.0** (23 November 2026): tags, notes and collections for your files, kept beside the index and never in the files. The next, **v0.30.0** (views and windows), is planned. A version that is done is built and tagged, never a download: **there are no downloads before version 1.0.0**, and none is offered anywhere.
+The current release is **v0.30.0** (23 November 2026), built and tagged: views and windows. **View › Thumbnails** shows the results as tiles, each picture, video and document drawn as Explorer draws it on Windows; **File › New Search Window** opens a second search over the same index; and every **View › Sort by** choice sorts by what it says. Before it, **v0.29.0** (23 November 2026): power query, with macros, snapshots, monitors and file hashes. The next, **v0.31.0** (a launcher, and closer ties to your operating system), is planned. A version that is done is built and tagged, never a download: **there are no downloads before version 1.0.0**, and none is offered anywhere.
 
 Where every version stands, done and still to come, is on the site: [the road to 1.0](https://freallyproducts.com/freally-sourcerer/). What changed in each is in [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 

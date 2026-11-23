@@ -6,6 +6,33 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.30.0] — 2026-11-23 — Build 10 · Views and windows
+
+### Added
+
+- **[all platforms]** **Thumbnails.** **View › Extra Large, Large and Medium
+  Thumbnails** (`Ctrl+Shift+1` to `Ctrl+Shift+3`) show the results as
+  tiles: on Windows each picture, video and document drawn small as Explorer
+  draws it, and any other file with its type's icon (on macOS and Linux, its
+  type's icon for now). A tile is selected, opened and right-clicked as a row
+  is. **View › Details** brings back the rows, and the menu ticks the view
+  you chose.
+- **[all platforms]** **A second search window.** **File › New Search
+  Window** (`Ctrl+N`) opens another window with a search of its own over
+  the same index. Each closes on its own; closing the first closes them all.
+
+### Fixed
+
+- **[all platforms]** **View › Sort by › Attributes** and **Length** sorted
+  by name; they sort by a file's attributes and by its length.
+
+### Removed
+
+- **[all platforms]** **Seven Sort by choices that sorted by name:** Date
+  Created, Date Accessed, Date Recently Changed, Run Count, Date Run, File
+  List Filename and LUFS. The index keeps none of these to sort by; they come
+  back when it does. `lufs:` still finds loud and quiet audio.
+
 ## [0.29.0] — 2026-11-23 — Build 9 · Power query
 
 ### Added

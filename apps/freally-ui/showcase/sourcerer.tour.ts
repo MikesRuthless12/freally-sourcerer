@@ -238,6 +238,22 @@ tour('results', 'the result menu, duplicates and a column', async ({ page, direc
     await pick(page, director, 'Edit', 'Select Duplicates', 'Keep the Oldest');
     await director.hold(1200);
   });
+  // Build 10: the results as tiles, each picture drawn small as Explorer draws it, then the rows
+  // again. ⚠ After each pick the hand goes to the title bar at once: left on a tile, its hover
+  // preview would open over the menu bar (the syntax tour, 2026-11-23).
+  const titlebar = page.getByTestId('titlebar');
+  await search(page, director, 'srcfx');
+  await pick(page, director, 'View', 'Large Thumbnails');
+  await director.moveTo(titlebar);
+  await expect(row(page, /srcfx-wide-photo/).locator('img.picture')).toBeVisible({ timeout: 20_000 });
+  await director.hold(1600);
+  await pick(page, director, 'View', 'Extra Large Thumbnails');
+  await director.moveTo(titlebar);
+  await expect(row(page, /srcfx-wide-photo/).locator('img.picture')).toBeVisible({ timeout: 20_000 });
+  await director.hold(1800);
+  await pick(page, director, 'View', 'Details');
+  await director.moveTo(titlebar);
+  await director.hold(800);
 });
 
 tour('rename', 'renaming in bulk, previewed first', async ({ page, director, camera }) => {
