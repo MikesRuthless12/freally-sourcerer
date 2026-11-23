@@ -12,6 +12,7 @@
 //! exactly, and round-tripping through the daemon would add a
 //! sub-millisecond keystroke-rate cost we don't need.
 
+pub mod annotations;
 pub mod app_env;
 pub mod bookmarks;
 pub mod command_approvals;
