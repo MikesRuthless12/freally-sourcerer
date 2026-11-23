@@ -7,6 +7,8 @@
   // column of clickable nodes.
 
   import { annotationsStore } from "../../lib/stores/annotations.svelte";
+  import { dialogsStore } from "../../lib/stores/dialogs.svelte";
+  import { monitorsStore } from "../../lib/stores/monitors.svelte";
   import { bookmarksStore } from "../../lib/stores/bookmarks.svelte";
   import { typeFilterStore, ALL_TYPE_FILTERS } from "../../lib/stores/type_filter.svelte";
   import type { TypeFilterId } from "../../lib/stores/type_filter.svelte";
@@ -150,6 +152,33 @@
               title={t("sidebar-collection-delete", { name: c.name })}
               onclick={() => annotationsStore.deleteCollection(c.name)}>×</button
             >
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </section>
+
+  <!-- Build 9 (TASK-052): a search the app keeps watching, with how many new files it has
+       found since it was last opened. Opening one lists them (the Monitors dialog). -->
+  <section data-testid="sidebar-monitors">
+    <h2>{t("sidebar-monitors")}</h2>
+    {#if monitorsStore.items.length === 0}
+      <p class="empty">{t("sidebar-no-monitors")}</p>
+    {:else}
+      <ul>
+        {#each monitorsStore.items as m (m.name)}
+          <li class="collection">
+            <button
+              type="button"
+              class="open"
+              title={m.name}
+              onclick={() => {
+                dialogsStore.open("monitors");
+                void monitorsStore.open(m.name);
+              }}
+            >
+              {m.name}{#if m.new > 0}<span class="count">{m.new}</span>{/if}
+            </button>
           </li>
         {/each}
       </ul>

@@ -1206,3 +1206,50 @@ toast-added-to-collection = { $count } toegevoegd aan { $name }
 toast-removed-from-collection = { $count } uit { $name } gehaald
 toast-collection-renamed = Hernoemd naar { $name }
 toast-collection-deleted = { $name } verwijderd
+
+## Build 9 (TASK-050): Search › Organize Macros
+menu-search-organize-macros = Macro's ordenen…
+macros-title = Macro's
+macros-hint = Een macro staat voor een zoekopdracht: geef hem hier een naam en typ die naam met een dubbele punt in een zoekopdracht, zoals work:. Schrijf $1$ in de zoekopdracht om één waarde mee te geven, zoals by:lovelace.
+macros-empty = Nog geen macro's.
+macros-name = Naam
+macros-add = Toevoegen
+macros-save = Opslaan
+macros-edit = Bewerken
+macros-refused = Niet bewaard: { $reason }
+macros-query = Zoeken
+
+## Build 9 (TASK-051): snapshots
+menu-file-save-snapshot = Momentopname opslaan…
+menu-search-snapshots = Momentopnamen…
+snapshots-title = Momentopnamen
+snapshots-save-label = De zoekopdracht op het scherm opslaan als
+snapshots-save = Momentopname opslaan
+snapshots-empty = Nog geen momentopnamen.
+snapshots-meta = Bestanden: { $count } · gemaakt { $date }
+snapshots-compare = Vergelijken met nu
+snapshots-since = Sinds ‘{ $name }’
+snapshots-added = Toegevoegd: { $count }
+snapshots-gone = Verdwenen: { $count }
+snapshots-changed = Gewijzigd: { $count }
+snapshots-unchanged = Sindsdien is er niets veranderd.
+snapshots-refused = Niet uitgevoerd: { $reason }
+
+## Build 9 (TASK-052): monitors
+menu-search-monitor = Deze zoekopdracht volgen…
+monitors-title = Volgers
+monitors-add-label = De zoekopdracht op het scherm volgen als
+monitors-add = Volgen
+monitors-empty = Nog geen volgers.
+monitors-new-count = Nieuw: { $count }
+monitors-paused = Gepauzeerd zolang de privacymodus aan staat
+monitors-open = Openen
+monitors-opened = Nieuw sinds de vorige keer: { $count }
+monitors-none-new = Niets nieuws sinds de vorige keer.
+monitors-refused = Niet uitgevoerd: { $reason }
+monitors-toast = { $name }: { $count } nieuw
+sidebar-monitors = Volgers
+sidebar-no-monitors = Geen volgers
+
+## Build 9 (TASK-053): file hashes
+checksum-ask = Om deze controlesom te vinden worden { $files } bestanden gelezen ({ $size }). Nu lezen?

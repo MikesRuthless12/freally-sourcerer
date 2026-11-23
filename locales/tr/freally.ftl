@@ -1206,3 +1206,50 @@ toast-added-to-collection = { $name } koleksiyonuna { $count } eklendi
 toast-removed-from-collection = { $name } koleksiyonundan { $count } çıkarıldı
 toast-collection-renamed = Yeni ad: { $name }
 toast-collection-deleted = { $name } silindi
+
+## Build 9 (TASK-050): Search › Organize Macros
+menu-search-organize-macros = Makroları Düzenle…
+macros-title = Makrolar
+macros-hint = Bir makro bir aramanın yerini tutar: burada ona bir ad verin, sonra aramada adını ve ardından iki nokta yazın, örneğin work:. Bir değer alması için aramasına $1$ yazın, örneğin by:lovelace.
+macros-empty = Henüz makro yok.
+macros-name = Ad
+macros-add = Ekle
+macros-save = Kaydet
+macros-edit = Düzenle
+macros-refused = Kaydedilmedi: { $reason }
+macros-query = Arama
+
+## Build 9 (TASK-051): snapshots
+menu-file-save-snapshot = Anlık Görüntü Kaydet…
+menu-search-snapshots = Anlık Görüntüler…
+snapshots-title = Anlık Görüntüler
+snapshots-save-label = Ekrandaki aramayı şu adla kaydet
+snapshots-save = Anlık Görüntü Kaydet
+snapshots-empty = Henüz anlık görüntü yok.
+snapshots-meta = Dosya: { $count } · alındı { $date }
+snapshots-compare = Şimdiyle Karşılaştır
+snapshots-since = “{ $name }” sonrasında
+snapshots-added = Eklenen: { $count }
+snapshots-gone = Kaybolan: { $count }
+snapshots-changed = Değişen: { $count }
+snapshots-unchanged = O zamandan beri hiçbir şey değişmedi.
+snapshots-refused = Yapılmadı: { $reason }
+
+## Build 9 (TASK-052): monitors
+menu-search-monitor = Bu Aramayı İzle…
+monitors-title = İzlemeler
+monitors-add-label = Ekrandaki aramayı şu adla izle
+monitors-add = İzle
+monitors-empty = Henüz izleme yok.
+monitors-new-count = Yeni: { $count }
+monitors-paused = Gizlilik modu açıkken duraklatıldı
+monitors-open = Aç
+monitors-opened = Son bakıştan beri yeni: { $count }
+monitors-none-new = Son bakıştan beri yeni bir şey yok.
+monitors-refused = Yapılmadı: { $reason }
+monitors-toast = { $name }: { $count } yeni
+sidebar-monitors = İzlemeler
+sidebar-no-monitors = İzleme yok
+
+## Build 9 (TASK-053): file hashes
+checksum-ask = Bu sağlama toplamını bulmak için { $files } dosya okunur ({ $size }). Şimdi okunsun mu?

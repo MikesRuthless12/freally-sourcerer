@@ -62,6 +62,7 @@ export const MENU_BAR: MenuRoot[] = [
       { kind: "item", id: "file.close_file_list", label: "Close File List", l10n: "menu-file-close-list" },
       { kind: "item", id: "file.close", label: "Close", l10n: "menu-file-close", accelerator: "Ctrl+W" },
       { kind: "item", id: "file.export_results", label: "Export Results…", l10n: "menu-file-export-results", accelerator: "Ctrl+S" },
+      { kind: "item", id: "file.save_snapshot", label: "Save Snapshot…", l10n: "menu-file-save-snapshot" },
       { kind: "item", id: "file.export_index_bundle", label: "Export Index Bundle…", l10n: "menu-file-export-bundle" },
       { kind: "separator" },
       { kind: "item", id: "file.exit", label: "Exit", l10n: "menu-file-exit", accelerator: "Ctrl+Q" }
@@ -237,6 +238,9 @@ export const MENU_BAR: MenuRoot[] = [
       { kind: "item", id: "search.within_results", label: "Search Within Results", l10n: "menu-search-within-results", accelerator: "Ctrl+Shift+F" },
       { kind: "item", id: "search.add_to_filters", label: "Add to Filters…", l10n: "menu-search-add-to-filters" },
       { kind: "item", id: "search.organize_filters", label: "Organize Filters…", l10n: "menu-search-organize-filters", accelerator: "Ctrl+Shift+O" },
+      { kind: "item", id: "search.organize_macros", label: "Organize Macros…", l10n: "menu-search-organize-macros" },
+      { kind: "item", id: "search.snapshots", label: "Snapshots…", l10n: "menu-search-snapshots" },
+      { kind: "item", id: "search.monitor", label: "Monitor This Search…", l10n: "menu-search-monitor" },
       { kind: "separator" },
       { kind: "item", id: "search.filter.everything", label: "Everything", l10n: "menu-search-filter-everything", checkable: true },
       { kind: "item", id: "search.filter.audio", label: "Audio", l10n: "quick-filter-audio", checkable: true },

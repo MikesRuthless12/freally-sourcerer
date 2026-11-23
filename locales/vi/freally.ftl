@@ -1206,3 +1206,50 @@ toast-added-to-collection = Đã thêm { $count } vào { $name }
 toast-removed-from-collection = Đã bỏ { $count } khỏi { $name }
 toast-collection-renamed = Tên mới: { $name }
 toast-collection-deleted = Đã xóa { $name }
+
+## Build 9 (TASK-050): Search › Organize Macros
+menu-search-organize-macros = Sắp xếp macro…
+macros-title = Macro
+macros-hint = Macro thay cho một lượt tìm kiếm: đặt tên cho nó ở đây, rồi gõ tên kèm dấu hai chấm trong ô tìm kiếm, như work:. Viết $1$ trong lượt tìm kiếm của nó để nhận một giá trị, như by:lovelace.
+macros-empty = Chưa có macro nào.
+macros-name = Tên
+macros-add = Thêm
+macros-save = Lưu
+macros-edit = Sửa
+macros-refused = Chưa lưu: { $reason }
+macros-query = Tìm kiếm
+
+## Build 9 (TASK-051): snapshots
+menu-file-save-snapshot = Lưu ảnh chụp nhanh…
+menu-search-snapshots = Ảnh chụp nhanh…
+snapshots-title = Ảnh chụp nhanh
+snapshots-save-label = Lưu lượt tìm kiếm trên màn hình với tên
+snapshots-save = Lưu ảnh chụp nhanh
+snapshots-empty = Chưa có ảnh chụp nhanh nào.
+snapshots-meta = Tệp: { $count } · chụp { $date }
+snapshots-compare = So sánh với hiện tại
+snapshots-since = Kể từ “{ $name }”
+snapshots-added = Thêm mới: { $count }
+snapshots-gone = Đã mất: { $count }
+snapshots-changed = Đã thay đổi: { $count }
+snapshots-unchanged = Từ đó đến nay không có gì thay đổi.
+snapshots-refused = Chưa thực hiện: { $reason }
+
+## Build 9 (TASK-052): monitors
+menu-search-monitor = Theo dõi lượt tìm kiếm này…
+monitors-title = Theo dõi
+monitors-add-label = Theo dõi lượt tìm kiếm trên màn hình với tên
+monitors-add = Theo dõi
+monitors-empty = Chưa có mục theo dõi nào.
+monitors-new-count = Mới: { $count }
+monitors-paused = Tạm dừng khi Chế độ riêng tư đang bật
+monitors-open = Mở
+monitors-opened = Mới kể từ lần xem trước: { $count }
+monitors-none-new = Không có gì mới kể từ lần xem trước.
+monitors-refused = Chưa thực hiện: { $reason }
+monitors-toast = { $name }: { $count } mới
+sidebar-monitors = Theo dõi
+sidebar-no-monitors = Không có mục theo dõi
+
+## Build 9 (TASK-053): file hashes
+checksum-ask = Để tìm mã kiểm tra này cần đọc { $files } tệp ({ $size }). Đọc ngay?

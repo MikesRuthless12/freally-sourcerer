@@ -1206,3 +1206,50 @@ toast-added-to-collection = { $name }에 { $count }개 추가
 toast-removed-from-collection = { $name }에서 { $count }개 뺌
 toast-collection-renamed = 새 이름: { $name }
 toast-collection-deleted = { $name } 삭제함
+
+## Build 9 (TASK-050): Search › Organize Macros
+menu-search-organize-macros = 매크로 정리…
+macros-title = 매크로
+macros-hint = 매크로는 검색을 대신합니다. 여기서 이름을 붙인 뒤 검색에 이름과 콜론을 입력하세요(예: work:). 값을 하나 받으려면 검색에 $1$을 쓰세요(예: by:lovelace).
+macros-empty = 아직 매크로가 없습니다.
+macros-name = 이름
+macros-add = 추가
+macros-save = 저장
+macros-edit = 편집
+macros-refused = 저장되지 않음: { $reason }
+macros-query = 검색
+
+## Build 9 (TASK-051): snapshots
+menu-file-save-snapshot = 스냅샷 저장…
+menu-search-snapshots = 스냅샷…
+snapshots-title = 스냅샷
+snapshots-save-label = 화면의 검색을 다음 이름으로 저장
+snapshots-save = 스냅샷 저장
+snapshots-empty = 아직 스냅샷이 없습니다.
+snapshots-meta = 파일: { $count } · 찍은 날짜 { $date }
+snapshots-compare = 현재와 비교
+snapshots-since = ‘{ $name }’ 이후
+snapshots-added = 추가됨: { $count }
+snapshots-gone = 사라짐: { $count }
+snapshots-changed = 변경됨: { $count }
+snapshots-unchanged = 그 뒤로 바뀐 것이 없습니다.
+snapshots-refused = 수행하지 못함: { $reason }
+
+## Build 9 (TASK-052): monitors
+menu-search-monitor = 이 검색 감시…
+monitors-title = 감시
+monitors-add-label = 화면의 검색을 다음 이름으로 감시
+monitors-add = 감시
+monitors-empty = 아직 감시가 없습니다.
+monitors-new-count = 새 항목: { $count }
+monitors-paused = 개인정보 보호 모드가 켜져 있는 동안 일시 중지됨
+monitors-open = 열기
+monitors-opened = 마지막으로 본 뒤 새 항목: { $count }
+monitors-none-new = 마지막으로 본 뒤 새로운 것이 없습니다.
+monitors-refused = 수행하지 못함: { $reason }
+monitors-toast = { $name }: 새 항목 { $count }
+sidebar-monitors = 감시
+sidebar-no-monitors = 감시 없음
+
+## Build 9 (TASK-053): file hashes
+checksum-ask = 이 체크섬을 찾으려면 파일 { $files }개({ $size })를 읽습니다. 지금 읽을까요?

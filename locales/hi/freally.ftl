@@ -1206,3 +1206,50 @@ toast-added-to-collection = { $name } में { $count } जोड़े ग�
 toast-removed-from-collection = { $name } से { $count } हटाए गए
 toast-collection-renamed = नया नाम: { $name }
 toast-collection-deleted = { $name } हटाया गया
+
+## Build 9 (TASK-050): Search › Organize Macros
+menu-search-organize-macros = मैक्रो व्यवस्थित करें…
+macros-title = मैक्रो
+macros-hint = मैक्रो किसी खोज की जगह लेता है: यहाँ उसे नाम दें, फिर खोज में उसका नाम और कोलन लिखें, जैसे work:। एक मान लेने के लिए उसकी खोज में $1$ लिखें, जैसे by:lovelace।
+macros-empty = अभी तक कोई मैक्रो नहीं।
+macros-name = नाम
+macros-add = जोड़ें
+macros-save = सहेजें
+macros-edit = संपादित करें
+macros-refused = सहेजा नहीं गया: { $reason }
+macros-query = खोज
+
+## Build 9 (TASK-051): snapshots
+menu-file-save-snapshot = स्नैपशॉट सहेजें…
+menu-search-snapshots = स्नैपशॉट…
+snapshots-title = स्नैपशॉट
+snapshots-save-label = स्क्रीन पर दिख रही खोज को इस नाम से सहेजें
+snapshots-save = स्नैपशॉट सहेजें
+snapshots-empty = अभी तक कोई स्नैपशॉट नहीं।
+snapshots-meta = फ़ाइलें: { $count } · लिया गया { $date }
+snapshots-compare = अभी से तुलना करें
+snapshots-since = “{ $name }” के बाद से
+snapshots-added = जुड़ीं: { $count }
+snapshots-gone = हटीं: { $count }
+snapshots-changed = बदलीं: { $count }
+snapshots-unchanged = तब से कुछ नहीं बदला।
+snapshots-refused = नहीं हुआ: { $reason }
+
+## Build 9 (TASK-052): monitors
+menu-search-monitor = इस खोज पर नज़र रखें…
+monitors-title = निगरानियाँ
+monitors-add-label = स्क्रीन पर दिख रही खोज पर इस नाम से नज़र रखें
+monitors-add = नज़र रखें
+monitors-empty = अभी तक कोई निगरानी नहीं।
+monitors-new-count = नई: { $count }
+monitors-paused = गोपनीयता मोड चालू रहने तक रुकी हुई
+monitors-open = खोलें
+monitors-opened = पिछली बार के बाद नई: { $count }
+monitors-none-new = पिछली बार के बाद कुछ नया नहीं।
+monitors-refused = नहीं हुआ: { $reason }
+monitors-toast = { $name }: { $count } नई
+sidebar-monitors = निगरानियाँ
+sidebar-no-monitors = कोई निगरानी नहीं
+
+## Build 9 (TASK-053): file hashes
+checksum-ask = यह चेकसम ढूँढने के लिए { $files } फ़ाइलें पढ़ी जाएँगी ({ $size })। अभी पढ़ें?

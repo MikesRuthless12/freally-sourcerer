@@ -33,6 +33,9 @@ export interface RunOpts {
    *  daemon reads the property cache only for these, so an empty list
    *  (the default profile) costs it nothing. */
   property_columns?: string[];
+  /** Build 9 (TASK-053): the person agreed to a checksum that reads more
+   *  than is read without asking. */
+  wide_checksums_ok?: boolean;
 }
 
 /** The match-mode flags as the daemon names them.
@@ -47,7 +50,7 @@ export interface RunOpts {
  *  One copy, because `run` and `stats` have to send the same thing: a
  *  summary computed under different flags describes a different set of
  *  files than the one on screen. */
-function searchOptsWire(m: Partial<SearchOpts> = {}) {
+export function searchOptsWire(m: Partial<SearchOpts> = {}) {
   return {
     match_case: m.match_case ?? false,
     whole_word: m.match_whole_word ?? false,
@@ -78,7 +81,7 @@ export function run(source: string, opts: RunOpts = {}): Promise<QueryRunHandle>
     // through Build 3 it declared none of these, so the flags were sent
     // and discarded. `QuerySearchOpts` in `commands/query.rs` is the
     // landing spot; it forwards these names on to the daemon unchanged.
-    searchOpts: searchOptsWire(opts.search_opts),
+    searchOpts: { ...searchOptsWire(opts.search_opts), wide_checksums_ok: opts.wide_checksums_ok ?? false },
     naturalSort: opts.natural_sort ?? true,
     propertyColumns: opts.property_columns ?? []
   });

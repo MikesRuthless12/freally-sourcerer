@@ -9,6 +9,9 @@
   import StatusBar from "./components/statusbar/StatusBar.svelte";
   import FirstRunWizard from "./components/wizard/FirstRunWizard.svelte";
   import OrganizeBookmarksDialog from "./components/bookmarks/OrganizeBookmarksDialog.svelte";
+  import OrganizeMacrosDialog from "./components/dialogs/OrganizeMacrosDialog.svelte";
+  import SnapshotsDialog from "./components/dialogs/SnapshotsDialog.svelte";
+  import MonitorsDialog from "./components/dialogs/MonitorsDialog.svelte";
   import AboutDialog from "./components/dialogs/AboutDialog.svelte";
   import BulkRenameDialog from "./components/dialogs/BulkRenameDialog.svelte";
   import IndexHealthDialog from "./components/dialogs/IndexHealthDialog.svelte";
@@ -96,6 +99,9 @@
   open={dialogsStore.active === "organize_bookmarks"}
   onClose={() => dialogsStore.close()}
 />
+<OrganizeMacrosDialog open={dialogsStore.active === "organize_macros"} onClose={() => dialogsStore.close()} />
+<SnapshotsDialog open={dialogsStore.active === "snapshots"} onClose={() => dialogsStore.close()} />
+<MonitorsDialog open={dialogsStore.active === "monitors"} onClose={() => dialogsStore.close()} />
 <AboutDialog
   open={dialogsStore.active === "about"}
   onClose={() => dialogsStore.close()}

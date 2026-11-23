@@ -1206,3 +1206,50 @@ toast-added-to-collection = { $count } ajouté(s) à { $name }
 toast-removed-from-collection = { $count } retiré(s) de { $name }
 toast-collection-renamed = Renommée en { $name }
 toast-collection-deleted = { $name } supprimée
+
+## Build 9 (TASK-050): Search › Organize Macros
+menu-search-organize-macros = Organiser les macros…
+macros-title = Macros
+macros-hint = Une macro tient lieu d'une recherche : nommez-la ici, puis tapez son nom suivi de deux-points dans une recherche, comme work:. Écrivez $1$ dans sa recherche pour qu'elle prenne une valeur, comme by:lovelace.
+macros-empty = Aucune macro pour l'instant.
+macros-name = Nom
+macros-add = Ajouter
+macros-save = Enregistrer
+macros-edit = Modifier
+macros-refused = Non conservée : { $reason }
+macros-query = Recherche
+
+## Build 9 (TASK-051): snapshots
+menu-file-save-snapshot = Enregistrer un instantané…
+menu-search-snapshots = Instantanés…
+snapshots-title = Instantanés
+snapshots-save-label = Enregistrer la recherche à l'écran sous le nom
+snapshots-save = Enregistrer l'instantané
+snapshots-empty = Aucun instantané pour l'instant.
+snapshots-meta = Fichiers : { $count } · pris le { $date }
+snapshots-compare = Comparer avec maintenant
+snapshots-since = Depuis « { $name } »
+snapshots-added = Ajoutés : { $count }
+snapshots-gone = Disparus : { $count }
+snapshots-changed = Modifiés : { $count }
+snapshots-unchanged = Rien n'a changé depuis.
+snapshots-refused = Non effectué : { $reason }
+
+## Build 9 (TASK-052): monitors
+menu-search-monitor = Surveiller cette recherche…
+monitors-title = Surveillances
+monitors-add-label = Surveiller la recherche à l'écran sous le nom
+monitors-add = Surveiller
+monitors-empty = Aucune surveillance pour l'instant.
+monitors-new-count = Nouveaux : { $count }
+monitors-paused = En pause tant que le mode confidentialité est activé
+monitors-open = Ouvrir
+monitors-opened = Nouveaux depuis la dernière fois : { $count }
+monitors-none-new = Rien de nouveau depuis la dernière fois.
+monitors-refused = Non effectué : { $reason }
+monitors-toast = { $name } : { $count } nouveaux
+sidebar-monitors = Surveillances
+sidebar-no-monitors = Aucune surveillance
+
+## Build 9 (TASK-053): file hashes
+checksum-ask = Trouver cette somme de contrôle lit { $files } fichiers ({ $size }). Les lire maintenant ?

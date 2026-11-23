@@ -9,6 +9,7 @@ export const COMMAND_IDS = [
   "file.close_file_list",
   "file.close",
   "file.export_results",
+  "file.save_snapshot",
   "file.export_index_bundle",
   "file.exit",
 
@@ -94,6 +95,9 @@ export const COMMAND_IDS = [
   "search.within_results",
   "search.add_to_filters",
   "search.organize_filters",
+  "search.organize_macros",
+  "search.snapshots",
+  "search.monitor",
   "search.filter.everything",
   "search.filter.audio",
   "search.filter.compressed",

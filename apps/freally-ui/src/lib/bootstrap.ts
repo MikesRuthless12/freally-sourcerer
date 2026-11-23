@@ -650,6 +650,12 @@ function registerHandlers() {
     }
   });
   registry.register("search.organize_filters", async () => dialogsStore.open("organize_bookmarks"));
+  registry.register("search.organize_macros", async () => dialogsStore.open("organize_macros"));
+  // Build 9 (TASK-051): one dialog saves the search on screen and lists the snapshots.
+  registry.register("search.snapshots", async () => dialogsStore.open("snapshots"));
+  registry.register("file.save_snapshot", async () => dialogsStore.open("snapshots"));
+  // Build 9 (TASK-052): watch the search on screen.
+  registry.register("search.monitor", async () => dialogsStore.open("monitors"));
 
   // Quick-filter chips and Search-menu items toggle the multi-select
   // typeFilterStore; the actual lens-prefix composition happens inside

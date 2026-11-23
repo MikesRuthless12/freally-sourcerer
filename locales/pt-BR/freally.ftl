@@ -1206,3 +1206,50 @@ toast-added-to-collection = { $count } adicionados a { $name }
 toast-removed-from-collection = { $count } removidos de { $name }
 toast-collection-renamed = Renomeada para { $name }
 toast-collection-deleted = { $name } excluída
+
+## Build 9 (TASK-050): Search › Organize Macros
+menu-search-organize-macros = Organizar macros…
+macros-title = Macros
+macros-hint = Uma macro representa uma pesquisa: dê um nome a ela aqui e depois digite o nome seguido de dois-pontos em uma pesquisa, como work:. Escreva $1$ na pesquisa dela para que aceite um valor, como by:lovelace.
+macros-empty = Nenhuma macro ainda.
+macros-name = Nome
+macros-add = Adicionar
+macros-save = Salvar
+macros-edit = Editar
+macros-refused = Não foi salva: { $reason }
+macros-query = Pesquisar
+
+## Build 9 (TASK-051): snapshots
+menu-file-save-snapshot = Salvar instantâneo…
+menu-search-snapshots = Instantâneos…
+snapshots-title = Instantâneos
+snapshots-save-label = Salvar a pesquisa na tela como
+snapshots-save = Salvar instantâneo
+snapshots-empty = Nenhum instantâneo ainda.
+snapshots-meta = Arquivos: { $count } · feito em { $date }
+snapshots-compare = Comparar com agora
+snapshots-since = Desde “{ $name }”
+snapshots-added = Adicionados: { $count }
+snapshots-gone = Sumiram: { $count }
+snapshots-changed = Alterados: { $count }
+snapshots-unchanged = Nada mudou desde então.
+snapshots-refused = Não foi feito: { $reason }
+
+## Build 9 (TASK-052): monitors
+menu-search-monitor = Monitorar esta pesquisa…
+monitors-title = Monitores
+monitors-add-label = Monitorar a pesquisa na tela como
+monitors-add = Monitorar
+monitors-empty = Nenhum monitor ainda.
+monitors-new-count = Novos: { $count }
+monitors-paused = Pausado enquanto o modo de privacidade estiver ativado
+monitors-open = Abrir
+monitors-opened = Novos desde a última vez: { $count }
+monitors-none-new = Nada de novo desde a última vez.
+monitors-refused = Não foi feito: { $reason }
+monitors-toast = { $name }: { $count } novos
+sidebar-monitors = Monitores
+sidebar-no-monitors = Nenhum monitor
+
+## Build 9 (TASK-053): file hashes
+checksum-ask = Encontrar esta soma de verificação lê { $files } arquivos ({ $size }). Ler agora?

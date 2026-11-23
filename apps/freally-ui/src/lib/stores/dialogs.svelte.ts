@@ -6,6 +6,9 @@ export type ModalId =
   | null
   | "about"
   | "organize_bookmarks"
+  | "organize_macros"
+  | "snapshots"
+  | "monitors"
   | "new_bookmark"
   | "settings"
   | "connect_endpoint"

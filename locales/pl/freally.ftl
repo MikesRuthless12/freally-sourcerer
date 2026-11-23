@@ -1206,3 +1206,50 @@ toast-added-to-collection = Dodano { $count } do { $name }
 toast-removed-from-collection = Usunięto { $count } z { $name }
 toast-collection-renamed = Nowa nazwa: { $name }
 toast-collection-deleted = Usunięto { $name }
+
+## Build 9 (TASK-050): Search › Organize Macros
+menu-search-organize-macros = Organizuj makra…
+macros-title = Makra
+macros-hint = Makro zastępuje wyszukiwanie: nadaj mu tu nazwę, a potem wpisz ją z dwukropkiem w wyszukiwaniu, np. work:. Wpisz $1$ w jego wyszukiwaniu, by przyjmowało jedną wartość, np. by:lovelace.
+macros-empty = Brak makr.
+macros-name = Nazwa
+macros-add = Dodaj
+macros-save = Zapisz
+macros-edit = Edytuj
+macros-refused = Nie zapisano: { $reason }
+macros-query = Szukaj
+
+## Build 9 (TASK-051): snapshots
+menu-file-save-snapshot = Zapisz migawkę…
+menu-search-snapshots = Migawki…
+snapshots-title = Migawki
+snapshots-save-label = Zapisz wyszukiwanie z ekranu jako
+snapshots-save = Zapisz migawkę
+snapshots-empty = Brak migawek.
+snapshots-meta = Pliki: { $count } · wykonana { $date }
+snapshots-compare = Porównaj z obecnym stanem
+snapshots-since = Od „{ $name }”
+snapshots-added = Dodane: { $count }
+snapshots-gone = Usunięte: { $count }
+snapshots-changed = Zmienione: { $count }
+snapshots-unchanged = Od tego czasu nic się nie zmieniło.
+snapshots-refused = Nie wykonano: { $reason }
+
+## Build 9 (TASK-052): monitors
+menu-search-monitor = Monitoruj to wyszukiwanie…
+monitors-title = Monitory
+monitors-add-label = Monitoruj wyszukiwanie z ekranu jako
+monitors-add = Monitoruj
+monitors-empty = Brak monitorów.
+monitors-new-count = Nowe: { $count }
+monitors-paused = Wstrzymany, gdy tryb prywatny jest włączony
+monitors-open = Otwórz
+monitors-opened = Nowe od ostatniego razu: { $count }
+monitors-none-new = Nic nowego od ostatniego razu.
+monitors-refused = Nie wykonano: { $reason }
+monitors-toast = { $name }: nowe { $count }
+sidebar-monitors = Monitory
+sidebar-no-monitors = Brak monitorów
+
+## Build 9 (TASK-053): file hashes
+checksum-ask = Znalezienie tej sumy kontrolnej wymaga odczytu plików: { $files } ({ $size }). Odczytać je teraz?

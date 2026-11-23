@@ -83,6 +83,7 @@ const FALLBACK: SettingsState = {
   default_lens_visibility: { filename: true, content: true, audio: true, similarity: true },
   default_lens_result_limits: { filename: 200, content: 50, audio: 20, similarity: 10 },
   custom_commands: [],
+  macros: [],
   // §8.4
   fast_ascii_search: true,
   match_path_when_term_contains_separator: true,

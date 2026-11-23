@@ -1206,3 +1206,50 @@ toast-added-to-collection = Додано до { $name }: { $count }
 toast-removed-from-collection = Прибрано з { $name }: { $count }
 toast-collection-renamed = Нова назва: { $name }
 toast-collection-deleted = { $name } видалено
+
+## Build 9 (TASK-050): Search › Organize Macros
+menu-search-organize-macros = Упорядкувати макроси…
+macros-title = Макроси
+macros-hint = Макрос замінює пошук: дайте йому тут назву, а потім введіть цю назву з двокрапкою в пошуку, наприклад work:. Напишіть $1$ у його пошуку, щоб він приймав одне значення, наприклад by:lovelace.
+macros-empty = Макросів ще немає.
+macros-name = Назва
+macros-add = Додати
+macros-save = Зберегти
+macros-edit = Змінити
+macros-refused = Не збережено: { $reason }
+macros-query = Пошук
+
+## Build 9 (TASK-051): snapshots
+menu-file-save-snapshot = Зберегти знімок…
+menu-search-snapshots = Знімки…
+snapshots-title = Знімки
+snapshots-save-label = Зберегти пошук на екрані як
+snapshots-save = Зберегти знімок
+snapshots-empty = Знімків ще немає.
+snapshots-meta = Файлів: { $count } · зроблено { $date }
+snapshots-compare = Порівняти з поточним
+snapshots-since = Від «{ $name }»
+snapshots-added = Додано: { $count }
+snapshots-gone = Зникло: { $count }
+snapshots-changed = Змінено: { $count }
+snapshots-unchanged = Відтоді нічого не змінилося.
+snapshots-refused = Не виконано: { $reason }
+
+## Build 9 (TASK-052): monitors
+menu-search-monitor = Стежити за цим пошуком…
+monitors-title = Спостереження
+monitors-add-label = Стежити за пошуком на екрані під назвою
+monitors-add = Стежити
+monitors-empty = Спостережень ще немає.
+monitors-new-count = Нових: { $count }
+monitors-paused = Призупинено, поки ввімкнено режим конфіденційності
+monitors-open = Відкрити
+monitors-opened = Нових від останнього перегляду: { $count }
+monitors-none-new = Від останнього перегляду нічого нового.
+monitors-refused = Не виконано: { $reason }
+monitors-toast = { $name }: нових { $count }
+sidebar-monitors = Спостереження
+sidebar-no-monitors = Немає спостережень
+
+## Build 9 (TASK-053): file hashes
+checksum-ask = Щоб знайти цю контрольну суму, треба прочитати файлів: { $files } ({ $size }). Прочитати зараз?

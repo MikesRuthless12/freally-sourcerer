@@ -14,6 +14,8 @@ import { similarityLimit } from "../similarity";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import * as ipcQuery from "../ipc/query";
 import { t } from "../i18n/t";
+import { ask as askDialog } from "@tauri-apps/plugin-dialog";
+import { formatBytes, formatCount } from "../util/format";
 import { toastStore } from "./toast.svelte";
 import type {
   DidYouMean,
@@ -175,6 +177,23 @@ class ResultsStore {
     this.running = null;
     this.doneCount += 1;
     this.compareAgain(cur.source);
+    void this.askToRead(cur.source);
+  }
+
+  /** Build 9 (TASK-053): the search a checksum may read widely for, once the
+   *  person agreed; the passes that carry it on keep the answer. */
+  private wideAgreedFor: string | null = null;
+
+  /** A checksum that would read past the bounds reads nothing until the
+   *  person agrees; then the same search runs with their yes. */
+  private async askToRead(source: string) {
+    const total = this.totals.find((t) => t.lens === "filename");
+    const files = total?.ask_files ?? 0;
+    if (files === 0) return;
+    const question = t("checksum-ask", { files: formatCount(files), size: formatBytes(total?.ask_bytes ?? 0) });
+    if (!(await askDialog(question, { kind: "warning" }))) return;
+    this.wideAgreedFor = source;
+    await this.run(source, { again: true });
   }
 
   /** SRC-N22: a `dupe:content` pass that ran out of time says how many
@@ -247,6 +266,9 @@ class ResultsStore {
     // grow per-keystroke memory.
     await this.cancelRunning();
     const request = searchRequest(source);
+    // A new search forgets the yes; the passes that carry one on keep it.
+    if (!again) this.wideAgreedFor = null;
+    if (request) request.opts.wide_checksums_ok = this.wideAgreedFor === source;
     if (!request) {
       if (my !== this.seq) return;
       this.batches = [];

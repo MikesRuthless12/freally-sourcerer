@@ -1206,3 +1206,50 @@ toast-added-to-collection = Se añadieron { $count } a { $name }
 toast-removed-from-collection = Se quitaron { $count } de { $name }
 toast-collection-renamed = Ahora se llama { $name }
 toast-collection-deleted = Se eliminó { $name }
+
+## Build 9 (TASK-050): Search › Organize Macros
+menu-search-organize-macros = Organizar las macros…
+macros-title = Macros
+macros-hint = Una macro representa una búsqueda: dale un nombre aquí y luego escribe ese nombre y dos puntos en una búsqueda, como work:. Escribe $1$ en su búsqueda para que acepte un valor, como by:lovelace.
+macros-empty = Aún no hay macros.
+macros-name = Nombre
+macros-add = Añadir
+macros-save = Guardar
+macros-edit = Editar
+macros-refused = No se guardó: { $reason }
+macros-query = Buscar
+
+## Build 9 (TASK-051): snapshots
+menu-file-save-snapshot = Guardar instantánea…
+menu-search-snapshots = Instantáneas…
+snapshots-title = Instantáneas
+snapshots-save-label = Guardar la búsqueda en pantalla como
+snapshots-save = Guardar instantánea
+snapshots-empty = Aún no hay instantáneas.
+snapshots-meta = Archivos: { $count } · tomada { $date }
+snapshots-compare = Comparar con ahora
+snapshots-since = Desde «{ $name }»
+snapshots-added = Añadidos: { $count }
+snapshots-gone = Desaparecidos: { $count }
+snapshots-changed = Cambiados: { $count }
+snapshots-unchanged = Nada ha cambiado desde entonces.
+snapshots-refused = No se hizo: { $reason }
+
+## Build 9 (TASK-052): monitors
+menu-search-monitor = Vigilar esta búsqueda…
+monitors-title = Vigilancias
+monitors-add-label = Vigilar la búsqueda en pantalla como
+monitors-add = Vigilar
+monitors-empty = Aún no hay vigilancias.
+monitors-new-count = Nuevos: { $count }
+monitors-paused = En pausa mientras el modo de privacidad está activado
+monitors-open = Abrir
+monitors-opened = Nuevos desde la última vez: { $count }
+monitors-none-new = Nada nuevo desde la última vez.
+monitors-refused = No se hizo: { $reason }
+monitors-toast = { $name }: { $count } nuevos
+sidebar-monitors = Vigilancias
+sidebar-no-monitors = Sin vigilancias
+
+## Build 9 (TASK-053): file hashes
+checksum-ask = Para encontrar esta suma de comprobación se leen { $files } archivos ({ $size }). ¿Leerlos ahora?

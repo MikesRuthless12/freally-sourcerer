@@ -1212,3 +1212,50 @@ toast-added-to-collection = Added { $count } to { $name }
 toast-removed-from-collection = Took { $count } out of { $name }
 toast-collection-renamed = Renamed to { $name }
 toast-collection-deleted = Deleted { $name }
+
+## Build 9 (TASK-050): Search › Organize Macros
+menu-search-organize-macros = Organize Macros…
+macros-title = Macros
+macros-hint = A macro stands for a search: name it here, then type its name and a colon in a search, as in work:. Write $1$ in its search to take one value, as in by:lovelace.
+macros-empty = No macros yet.
+macros-name = Name
+macros-add = Add
+macros-save = Save
+macros-edit = Edit
+macros-refused = Not kept: { $reason }
+macros-query = Search
+
+## Build 9 (TASK-051): snapshots
+menu-file-save-snapshot = Save Snapshot…
+menu-search-snapshots = Snapshots…
+snapshots-title = Snapshots
+snapshots-save-label = Save the search on screen as
+snapshots-save = Save Snapshot
+snapshots-empty = No snapshots yet.
+snapshots-meta = Files: { $count } · taken { $date }
+snapshots-compare = Compare with Now
+snapshots-since = Since “{ $name }”
+snapshots-added = Added: { $count }
+snapshots-gone = Gone: { $count }
+snapshots-changed = Changed: { $count }
+snapshots-unchanged = Nothing has changed since.
+snapshots-refused = Not done: { $reason }
+
+## Build 9 (TASK-052): monitors
+menu-search-monitor = Monitor This Search…
+monitors-title = Monitors
+monitors-add-label = Watch the search on screen as
+monitors-add = Monitor
+monitors-empty = No monitors yet.
+monitors-new-count = New: { $count }
+monitors-paused = Paused while Privacy mode is on
+monitors-open = Open
+monitors-opened = New since you last looked: { $count }
+monitors-none-new = Nothing new since you last looked.
+monitors-refused = Not done: { $reason }
+monitors-toast = { $name }: { $count } new
+sidebar-monitors = Monitors
+sidebar-no-monitors = No monitors
+
+## Build 9 (TASK-053): file hashes
+checksum-ask = Finding this checksum reads { $files } files ({ $size }). Read them now?

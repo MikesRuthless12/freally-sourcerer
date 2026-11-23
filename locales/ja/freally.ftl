@@ -1206,3 +1206,50 @@ toast-added-to-collection = { $name } に { $count } 個追加しました
 toast-removed-from-collection = { $name } から { $count } 個外しました
 toast-collection-renamed = 新しい名前: { $name }
 toast-collection-deleted = { $name } を削除しました
+
+## Build 9 (TASK-050): Search › Organize Macros
+menu-search-organize-macros = マクロの整理…
+macros-title = マクロ
+macros-hint = マクロは検索の代わりになります。ここで名前を付け、検索でその名前とコロンを入力します（例: work:）。値を 1 つ受け取るには、検索に $1$ と書きます（例: by:lovelace）。
+macros-empty = マクロはまだありません。
+macros-name = 名前
+macros-add = 追加
+macros-save = 保存
+macros-edit = 編集
+macros-refused = 保存されませんでした: { $reason }
+macros-query = 検索
+
+## Build 9 (TASK-051): snapshots
+menu-file-save-snapshot = スナップショットを保存…
+menu-search-snapshots = スナップショット…
+snapshots-title = スナップショット
+snapshots-save-label = 画面の検索を次の名前で保存
+snapshots-save = スナップショットを保存
+snapshots-empty = スナップショットはまだありません。
+snapshots-meta = ファイル: { $count } · 取得 { $date }
+snapshots-compare = 現在と比較
+snapshots-since = 「{ $name }」以降
+snapshots-added = 追加: { $count }
+snapshots-gone = 消えた: { $count }
+snapshots-changed = 変更: { $count }
+snapshots-unchanged = それ以降、何も変わっていません。
+snapshots-refused = 実行できませんでした: { $reason }
+
+## Build 9 (TASK-052): monitors
+menu-search-monitor = この検索を監視…
+monitors-title = 監視
+monitors-add-label = 画面の検索を次の名前で監視
+monitors-add = 監視
+monitors-empty = 監視はまだありません。
+monitors-new-count = 新規: { $count }
+monitors-paused = プライバシーモードがオンの間は一時停止
+monitors-open = 開く
+monitors-opened = 前回見てからの新規: { $count }
+monitors-none-new = 前回見てから新しいものはありません。
+monitors-refused = 実行できませんでした: { $reason }
+monitors-toast = { $name }: 新規 { $count }
+sidebar-monitors = 監視
+sidebar-no-monitors = 監視なし
+
+## Build 9 (TASK-053): file hashes
+checksum-ask = このチェックサムを探すには { $files } 個のファイル ({ $size }) を読みます。今すぐ読みますか？

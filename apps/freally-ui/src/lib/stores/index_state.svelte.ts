@@ -3,6 +3,7 @@
 
 import * as ipcIndex from "../ipc/index_api";
 import type { IndexState } from "../ipc/types";
+import { monitorsStore } from "./monitors.svelte";
 
 const INITIAL: IndexState = {
   phase: "indexing",
@@ -21,6 +22,9 @@ class IndexStateStore {
     } catch (e) {
       console.warn("[index_state] poll failed:", e);
     }
+    // Build 9 (TASK-052): the monitors' counts, asked on the same beat; the
+    // indexer works them out again only when the index has changed.
+    void monitorsStore.refresh();
     this.scheduleNext();
   }
 

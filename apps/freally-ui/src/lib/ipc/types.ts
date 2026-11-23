@@ -43,6 +43,12 @@ export type ErrorCode =
   | "strict_everything_violation"
   | "macro";
 
+/** Build 9 (TASK-050): a name a search can use as `name:`, standing for `query`. */
+export interface SearchMacro {
+  name: string;
+  query: string;
+}
+
 export interface ErrorInfo {
   span: TokenSpan;
   message: string;
@@ -296,6 +302,10 @@ export interface LensTotal {
    *  compare with, and how many this pass ran out of time for. */
   to_compare?: number;
   compare_left?: number;
+  /** Build 9 (TASK-053): a checksum would read this many files and bytes,
+   *  past what is read without asking; nothing was read. */
+  ask_files?: number;
+  ask_bytes?: number;
 }
 
 export interface QueryDone {
@@ -712,6 +722,8 @@ export interface SettingsState {
   default_lens_result_limits: Record<LensId, number>;
   /** SRC-M06 user-defined result actions. */
   custom_commands: CustomCommand[];
+  /** Build 9 (TASK-050): Search › Organize Macros, `name:` in a search. */
+  macros: SearchMacro[];
 
   // ---- General → Search (§8.4) ----
   fast_ascii_search: boolean;

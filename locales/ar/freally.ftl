@@ -1206,3 +1206,50 @@ toast-added-to-collection = أُضيف { $count } إلى { $name }
 toast-removed-from-collection = أُزيل { $count } من { $name }
 toast-collection-renamed = الاسم الجديد: { $name }
 toast-collection-deleted = حُذفت { $name }
+
+## Build 9 (TASK-050): Search › Organize Macros
+menu-search-organize-macros = تنظيم وحدات الماكرو…
+macros-title = وحدات الماكرو
+macros-hint = يحلّ الماكرو محلّ بحث: سمّه هنا، ثم اكتب اسمه متبوعًا بنقطتين في أي بحث، مثل work:. اكتب $1$ في بحثه ليأخذ قيمة واحدة، مثل by:lovelace.
+macros-empty = لا توجد وحدات ماكرو بعد.
+macros-name = الاسم
+macros-add = إضافة
+macros-save = حفظ
+macros-edit = تعديل
+macros-refused = لم تُحفظ: { $reason }
+macros-query = بحث
+
+## Build 9 (TASK-051): snapshots
+menu-file-save-snapshot = حفظ لقطة…
+menu-search-snapshots = اللقطات…
+snapshots-title = اللقطات
+snapshots-save-label = احفظ البحث المعروض باسم
+snapshots-save = حفظ اللقطة
+snapshots-empty = لا توجد لقطات بعد.
+snapshots-meta = الملفات: { $count } · التُقطت { $date }
+snapshots-compare = قارن بالآن
+snapshots-since = منذ «{ $name }»
+snapshots-added = أُضيفت: { $count }
+snapshots-gone = اختفت: { $count }
+snapshots-changed = تغيّرت: { $count }
+snapshots-unchanged = لم يتغيّر شيء منذ ذلك الحين.
+snapshots-refused = لم يتم: { $reason }
+
+## Build 9 (TASK-052): monitors
+menu-search-monitor = مراقبة هذا البحث…
+monitors-title = المراقبات
+monitors-add-label = راقب البحث المعروض باسم
+monitors-add = مراقبة
+monitors-empty = لا توجد مراقبات بعد.
+monitors-new-count = الجديدة: { $count }
+monitors-paused = متوقفة مؤقتًا ما دام وضع الخصوصية مفعّلًا
+monitors-open = فتح
+monitors-opened = الجديدة منذ آخر نظرة: { $count }
+monitors-none-new = لا جديد منذ آخر نظرة.
+monitors-refused = لم يتم: { $reason }
+monitors-toast = { $name }: { $count } جديدة
+sidebar-monitors = المراقبات
+sidebar-no-monitors = لا مراقبات
+
+## Build 9 (TASK-053): file hashes
+checksum-ask = يتطلّب العثور على هذا المجموع الاختباري قراءة { $files } ملفًا ({ $size }). هل تُقرأ الآن؟

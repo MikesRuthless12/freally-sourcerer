@@ -1206,3 +1206,50 @@ toast-added-to-collection = { $count } aggiunti a { $name }
 toast-removed-from-collection = { $count } tolti da { $name }
 toast-collection-renamed = Rinominata in { $name }
 toast-collection-deleted = { $name } eliminata
+
+## Build 9 (TASK-050): Search › Organize Macros
+menu-search-organize-macros = Organizza le macro…
+macros-title = Macro
+macros-hint = Una macro sta per una ricerca: dalle un nome qui, poi scrivi il nome seguito dai due punti in una ricerca, come work:. Scrivi $1$ nella sua ricerca perché accetti un valore, come by:lovelace.
+macros-empty = Ancora nessuna macro.
+macros-name = Nome
+macros-add = Aggiungi
+macros-save = Salva
+macros-edit = Modifica
+macros-refused = Non salvata: { $reason }
+macros-query = Cerca
+
+## Build 9 (TASK-051): snapshots
+menu-file-save-snapshot = Salva istantanea…
+menu-search-snapshots = Istantanee…
+snapshots-title = Istantanee
+snapshots-save-label = Salva la ricerca sullo schermo come
+snapshots-save = Salva istantanea
+snapshots-empty = Ancora nessuna istantanea.
+snapshots-meta = File: { $count } · presa { $date }
+snapshots-compare = Confronta con adesso
+snapshots-since = Da «{ $name }»
+snapshots-added = Aggiunti: { $count }
+snapshots-gone = Spariti: { $count }
+snapshots-changed = Modificati: { $count }
+snapshots-unchanged = Da allora non è cambiato nulla.
+snapshots-refused = Non eseguito: { $reason }
+
+## Build 9 (TASK-052): monitors
+menu-search-monitor = Monitora questa ricerca…
+monitors-title = Monitoraggi
+monitors-add-label = Monitora la ricerca sullo schermo come
+monitors-add = Monitora
+monitors-empty = Ancora nessun monitoraggio.
+monitors-new-count = Nuovi: { $count }
+monitors-paused = In pausa finché la modalità privacy è attiva
+monitors-open = Apri
+monitors-opened = Nuovi dall'ultima volta: { $count }
+monitors-none-new = Niente di nuovo dall'ultima volta.
+monitors-refused = Non eseguito: { $reason }
+monitors-toast = { $name }: { $count } nuovi
+sidebar-monitors = Monitoraggi
+sidebar-no-monitors = Nessun monitoraggio
+
+## Build 9 (TASK-053): file hashes
+checksum-ask = Per trovare questo checksum si leggono { $files } file ({ $size }). Leggerli adesso?

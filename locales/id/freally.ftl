@@ -1206,3 +1206,50 @@ toast-added-to-collection = { $count } ditambahkan ke { $name }
 toast-removed-from-collection = { $count } dikeluarkan dari { $name }
 toast-collection-renamed = Nama baru: { $name }
 toast-collection-deleted = { $name } dihapus
+
+## Build 9 (TASK-050): Search › Organize Macros
+menu-search-organize-macros = Atur Makro…
+macros-title = Makro
+macros-hint = Makro mewakili sebuah pencarian: beri nama di sini, lalu ketik namanya diikuti titik dua dalam pencarian, seperti work:. Tulis $1$ dalam pencariannya agar menerima satu nilai, seperti by:lovelace.
+macros-empty = Belum ada makro.
+macros-name = Nama
+macros-add = Tambah
+macros-save = Simpan
+macros-edit = Ubah
+macros-refused = Tidak disimpan: { $reason }
+macros-query = Cari
+
+## Build 9 (TASK-051): snapshots
+menu-file-save-snapshot = Simpan Cuplikan…
+menu-search-snapshots = Cuplikan…
+snapshots-title = Cuplikan
+snapshots-save-label = Simpan pencarian di layar sebagai
+snapshots-save = Simpan Cuplikan
+snapshots-empty = Belum ada cuplikan.
+snapshots-meta = Berkas: { $count } · diambil { $date }
+snapshots-compare = Bandingkan dengan Sekarang
+snapshots-since = Sejak “{ $name }”
+snapshots-added = Ditambahkan: { $count }
+snapshots-gone = Hilang: { $count }
+snapshots-changed = Berubah: { $count }
+snapshots-unchanged = Tidak ada yang berubah sejak itu.
+snapshots-refused = Tidak dilakukan: { $reason }
+
+## Build 9 (TASK-052): monitors
+menu-search-monitor = Pantau Pencarian Ini…
+monitors-title = Pantauan
+monitors-add-label = Pantau pencarian di layar sebagai
+monitors-add = Pantau
+monitors-empty = Belum ada pantauan.
+monitors-new-count = Baru: { $count }
+monitors-paused = Dijeda selama mode privasi aktif
+monitors-open = Buka
+monitors-opened = Baru sejak terakhir dilihat: { $count }
+monitors-none-new = Tidak ada yang baru sejak terakhir dilihat.
+monitors-refused = Tidak dilakukan: { $reason }
+monitors-toast = { $name }: { $count } baru
+sidebar-monitors = Pantauan
+sidebar-no-monitors = Tidak ada pantauan
+
+## Build 9 (TASK-053): file hashes
+checksum-ask = Menemukan checksum ini membaca { $files } berkas ({ $size }). Baca sekarang?

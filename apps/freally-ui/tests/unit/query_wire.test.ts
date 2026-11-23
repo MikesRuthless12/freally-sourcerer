@@ -56,7 +56,9 @@ describe("query.run wire shape", () => {
       match_phonetic: true,
       ignore_punctuation: true,
       ignore_whitespace: true,
-      regex: true
+      regex: true,
+      // Build 9 (TASK-053): no wide checksum read unless the person agreed.
+      wide_checksums_ok: false
     });
   });
 
@@ -70,7 +72,8 @@ describe("query.run wire shape", () => {
       match_phonetic: false,
       ignore_punctuation: false,
       ignore_whitespace: false,
-      regex: false
+      regex: false,
+      wide_checksums_ok: false
     });
   });
 

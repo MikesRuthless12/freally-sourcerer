@@ -1206,3 +1206,50 @@ toast-added-to-collection = 已将 { $count } 个添加到 { $name }
 toast-removed-from-collection = 已从 { $name } 移除 { $count } 个
 toast-collection-renamed = 新名称：{ $name }
 toast-collection-deleted = 已删除 { $name }
+
+## Build 9 (TASK-050): Search › Organize Macros
+menu-search-organize-macros = 整理宏…
+macros-title = 宏
+macros-hint = 宏代表一个搜索：在这里为它命名，然后在搜索中输入它的名称加冒号，例如 work:。在它的搜索中写 $1$ 即可接受一个值，例如 by:lovelace。
+macros-empty = 尚无宏。
+macros-name = 名称
+macros-add = 添加
+macros-save = 保存
+macros-edit = 编辑
+macros-refused = 未保存：{ $reason }
+macros-query = 搜索
+
+## Build 9 (TASK-051): snapshots
+menu-file-save-snapshot = 保存快照…
+menu-search-snapshots = 快照…
+snapshots-title = 快照
+snapshots-save-label = 将屏幕上的搜索保存为
+snapshots-save = 保存快照
+snapshots-empty = 尚无快照。
+snapshots-meta = 文件：{ $count } · 拍摄于 { $date }
+snapshots-compare = 与现在比较
+snapshots-since = 自“{ $name }”以来
+snapshots-added = 新增：{ $count }
+snapshots-gone = 消失：{ $count }
+snapshots-changed = 已更改：{ $count }
+snapshots-unchanged = 此后没有任何变化。
+snapshots-refused = 未完成：{ $reason }
+
+## Build 9 (TASK-052): monitors
+menu-search-monitor = 监视此搜索…
+monitors-title = 监视
+monitors-add-label = 将屏幕上的搜索监视为
+monitors-add = 监视
+monitors-empty = 尚无监视。
+monitors-new-count = 新增：{ $count }
+monitors-paused = 隐私模式开启期间已暂停
+monitors-open = 打开
+monitors-opened = 自上次查看以来新增：{ $count }
+monitors-none-new = 自上次查看以来没有新内容。
+monitors-refused = 未完成：{ $reason }
+monitors-toast = { $name }：新增 { $count }
+sidebar-monitors = 监视
+sidebar-no-monitors = 无监视
+
+## Build 9 (TASK-053): file hashes
+checksum-ask = 查找此校验和需要读取 { $files } 个文件（{ $size }）。现在读取吗？
