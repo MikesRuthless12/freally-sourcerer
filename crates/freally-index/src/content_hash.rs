@@ -441,6 +441,11 @@ impl ContentHashes for ContentHashCache {
         if let Some(full) = self.fresh(path, size, mtime_ns).and_then(|e| e.full) {
             return Hashed::Done(full);
         }
+        // Past its time nothing is opened (Build 9's review): the files after
+        // it wait for the next pass.
+        if Instant::now() >= deadline {
+            return Hashed::Later;
+        }
         let started = {
             let mut inner = self.inner.lock();
             match inner.partial.remove(path) {
@@ -478,6 +483,9 @@ impl ContentHashes for ContentHashCache {
             .and_then(|e| e.checksums.get(&algorithm).cloned())
         {
             return Checked::Done(kept);
+        }
+        if Instant::now() >= deadline {
+            return Checked::Later;
         }
         let key = (path.to_path_buf(), algorithm);
         let started = {
@@ -545,6 +553,24 @@ mod tests {
 
     fn later() -> Instant {
         Instant::now() + Duration::from_secs(60)
+    }
+
+    /// Found by Build 9's review: once a pass's time was up, every file
+    /// after it was still opened, only to pause at once (and a checksum kept
+    /// an empty state for each). Past its time nothing is opened: a path
+    /// that does not exist says "later", not "unreadable".
+    #[test]
+    fn past_its_time_nothing_is_opened() {
+        let dir = tempfile::tempdir().unwrap();
+        let missing = dir.path().join("never-written.bin");
+        let cache = ContentHashCache::in_memory();
+        let gone = Instant::now();
+        assert_eq!(
+            cache.checksum(&missing, 3, 1, Algorithm::Sha256, gone),
+            Checked::Later
+        );
+        assert_eq!(cache.full(&missing, 3, 1, gone), Hashed::Later);
+        assert!(cache.inner.lock().checksums_partial.is_empty());
     }
 
     /// Build 9: each checksum as the tools a person checks with print it,
@@ -653,12 +679,10 @@ mod tests {
         std::fs::write(&a, &bytes).unwrap();
         let size = bytes.len() as u64;
         let cache = ContentHashCache::in_memory();
-        // Out of time before a byte is read: nothing, and nothing lost.
+        // Out of time before a byte is read: nothing read, nothing lost, and
+        // (Build 9's review) the file not even opened, no state kept for it.
         assert_eq!(cache.full(&a, size, 1, Instant::now()), Hashed::Later);
-        assert_eq!(
-            cache.inner.lock().partial.get(&a).map(|p| p.2.read),
-            Some(0)
-        );
+        assert!(cache.inner.lock().partial.get(&a).is_none());
         assert_eq!(
             cache.full(&a, size, 1, later()),
             Hashed::Done(*blake3::hash(&bytes).as_bytes())

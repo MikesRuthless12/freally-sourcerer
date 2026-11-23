@@ -6,11 +6,11 @@
 //! The indexer answers from the index the journal keeps current, never from
 //! the disk, and only when the index has changed (`Index::generation`).
 //!
-//! Kept beside the index in one file, `monitors.json`, written whole to a
-//! temporary file and renamed over the old. Never sent anywhere.
+//! Kept beside the index: the names and searches in `monitors.json`, what
+//! each has seen in `monitors/` (one file each), every file written whole to
+//! a temporary file and renamed over the old. Never sent anywhere.
 
 use std::collections::HashSet;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use parking_lot::Mutex;
@@ -18,6 +18,8 @@ use serde::{Deserialize, Serialize};
 
 /// The file beside the index.
 pub const FILE_NAME: &str = "monitors.json";
+/// The folder beside it that holds what each monitor has seen.
+pub const DIR_NAME: &str = "monitors";
 /// The most monitors kept.
 pub const MAX_MONITORS: usize = 32;
 /// The most files one monitor remembers having seen: a search that finds
@@ -48,22 +50,20 @@ pub struct MonitorInfo {
     pub filter: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-struct Monitor {
-    #[serde(flatten)]
-    info: MonitorInfo,
-    seen: Vec<String>,
-}
-
-/// The monitors kept beside one index.
+/// The monitors kept beside one index: their names and searches in one
+/// small file, what each has seen in a file of its own (`monitors/`), read
+/// only when that monitor is counted or opened (Build 9's review: in the one
+/// file, 32 monitors of 100,000 files each were some 300 MB held in memory
+/// and rewritten whenever any one was opened).
 pub struct MonitorStore {
     path: PathBuf,
-    list: Mutex<Vec<Monitor>>,
+    dir: PathBuf,
+    list: Mutex<Vec<MonitorInfo>>,
 }
 
 impl MonitorStore {
-    /// The store at `path`; a file that cannot be read is no monitors (it
-    /// is written again, whole, at the next change).
+    /// The store at `path`, its seen files in [`DIR_NAME`] beside it; a list
+    /// that cannot be read is no monitors (written again at the next change).
     pub fn open(path: &Path) -> Self {
         let list = std::fs::read(path)
             .ok()
@@ -71,13 +71,14 @@ impl MonitorStore {
             .unwrap_or_default();
         Self {
             path: path.to_path_buf(),
+            dir: path.parent().unwrap_or(Path::new(".")).join(DIR_NAME),
             list: Mutex::new(list),
         }
     }
 
     /// Every monitor, by name.
     pub fn list(&self) -> Vec<MonitorInfo> {
-        let mut out: Vec<MonitorInfo> = self.list.lock().iter().map(|m| m.info.clone()).collect();
+        let mut out = self.list.lock().clone();
         out.sort_by_key(|i| i.name.to_lowercase());
         out
     }
@@ -98,78 +99,137 @@ impl MonitorStore {
         };
         let mut list = self.list.lock();
         let mut next = list.clone();
-        next.retain(|m| !m.info.name.eq_ignore_ascii_case(&info.name));
+        next.retain(|m| !m.name.eq_ignore_ascii_case(&info.name));
         if next.len() >= MAX_MONITORS {
             return Err(MonitorError::Invalid(format!(
                 "at most {MAX_MONITORS} monitors are kept"
             )));
         }
-        next.push(Monitor {
-            info: info.clone(),
-            seen,
-        });
-        self.write(&next)?;
+        next.push(info.clone());
+        // What it has seen first: the list naming it says it is whole.
+        self.write_seen(&info.name, &seen)?;
+        self.write(&self.path, &next)?;
         *list = next;
         Ok(info)
     }
 
-    /// The monitor named `name` (in any case), and what it has seen.
+    /// The monitor named `name` (in any case), and what it has seen (none,
+    /// should its file be missing: everything it finds is then new).
     pub fn get(&self, name: &str) -> Option<(MonitorInfo, HashSet<String>)> {
-        self.list
+        let info = self
+            .list
             .lock()
             .iter()
-            .find(|m| m.info.name.eq_ignore_ascii_case(name.trim()))
-            .map(|m| (m.info.clone(), m.seen.iter().cloned().collect()))
+            .find(|m| m.name.eq_ignore_ascii_case(name.trim()))
+            .cloned()?;
+        let seen = std::fs::read(self.seen_path(&info.name))
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<Vec<String>>(&bytes).ok())
+            .unwrap_or_default()
+            .into_iter()
+            .collect();
+        Some((info, seen))
     }
 
     /// Mark `seen` as what the monitor has seen (it was opened).
     pub fn set_seen(&self, name: &str, seen: Vec<String>) -> Result<bool, MonitorError> {
-        let mut list = self.list.lock();
-        let mut next = list.clone();
-        let Some(m) = next
-            .iter_mut()
-            .find(|m| m.info.name.eq_ignore_ascii_case(name.trim()))
+        let Some(info) = self
+            .list
+            .lock()
+            .iter()
+            .find(|m| m.name.eq_ignore_ascii_case(name.trim()))
+            .cloned()
         else {
             return Ok(false);
         };
-        m.seen = seen.into_iter().take(MAX_SEEN).collect();
-        self.write(&next)?;
-        *list = next;
+        let seen: Vec<String> = seen.into_iter().take(MAX_SEEN).collect();
+        self.write_seen(&info.name, &seen)?;
         Ok(true)
     }
 
     /// Stop watching: whether there was a monitor of that name.
     pub fn remove(&self, name: &str) -> Result<bool, MonitorError> {
         let mut list = self.list.lock();
-        let mut next = list.clone();
-        next.retain(|m| !m.info.name.eq_ignore_ascii_case(name.trim()));
-        if next.len() == list.len() {
+        let Some(gone) = list
+            .iter()
+            .find(|m| m.name.eq_ignore_ascii_case(name.trim()))
+            .cloned()
+        else {
             return Ok(false);
-        }
-        self.write(&next)?;
+        };
+        let next: Vec<MonitorInfo> = list.iter().filter(|m| **m != gone).cloned().collect();
+        self.write(&self.path, &next)?;
         *list = next;
+        let seen = self.seen_path(&gone.name);
+        if let Err(source) = std::fs::remove_file(&seen) {
+            if source.kind() != std::io::ErrorKind::NotFound {
+                return Err(MonitorError::Io { path: seen, source });
+            }
+        }
         Ok(true)
     }
 
-    fn write(&self, list: &[Monitor]) -> Result<(), MonitorError> {
-        let io = |source| MonitorError::Io {
-            path: self.path.clone(),
+    fn seen_path(&self, name: &str) -> PathBuf {
+        self.dir
+            .join(format!("{}.seen.json", crate::snapshots::id_of(name)))
+    }
+
+    fn write_seen(&self, name: &str, seen: &[String]) -> Result<(), MonitorError> {
+        std::fs::create_dir_all(&self.dir).map_err(|source| MonitorError::Io {
+            path: self.dir.clone(),
             source,
-        };
-        let bytes = serde_json::to_vec(list).map_err(|e| io(std::io::Error::other(e)))?;
-        let tmp = self.path.with_extension("json.tmp");
-        {
-            let mut f = std::fs::File::create(&tmp).map_err(io)?;
-            f.write_all(&bytes).map_err(io)?;
-            f.sync_all().map_err(io)?;
-        }
-        std::fs::rename(&tmp, &self.path).map_err(io)
+        })?;
+        self.write(&self.seen_path(name), seen)
+    }
+
+    fn write<T: Serialize + ?Sized>(&self, path: &Path, value: &T) -> Result<(), MonitorError> {
+        crate::snapshots::write_whole_io(path, value).map_err(|source| MonitorError::Io {
+            path: path.to_path_buf(),
+            source,
+        })
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Found by Build 9's review: each monitor's seen files (up to 100,000)
+    /// sat in the one shared file and in memory, so 32 monitors meant some
+    /// 300 MB held and rewritten whenever any one was opened. Each monitor's
+    /// are kept apart now, read only when that monitor is asked about.
+    #[test]
+    fn what_a_monitor_has_seen_is_kept_apart_from_the_list() {
+        let d = tempfile::tempdir().unwrap();
+        let path = d.path().join(FILE_NAME);
+        let store = MonitorStore::open(&path);
+        store
+            .add(&info("Invoices"), vec!["C:/inbox/march-seen.pdf".into()])
+            .unwrap();
+        store
+            .add(&info("Photos"), vec!["C:/photos/one.jpg".into()])
+            .unwrap();
+        let shared = std::fs::read_to_string(&path).unwrap();
+        assert!(!shared.contains("march-seen.pdf"), "{shared}");
+        store
+            .set_seen("photos", vec!["C:/photos/two.jpg".into()])
+            .unwrap();
+        let again = MonitorStore::open(&path);
+        assert!(
+            again
+                .get("invoices")
+                .unwrap()
+                .1
+                .contains("C:/inbox/march-seen.pdf")
+        );
+        assert!(again.get("photos").unwrap().1.contains("C:/photos/two.jpg"));
+        assert!(again.remove("photos").unwrap());
+        assert_eq!(
+            std::fs::read_dir(d.path().join(DIR_NAME)).unwrap().count(),
+            1,
+            "a removed monitor's seen files go with it"
+        );
+    }
 
     fn info(name: &str) -> MonitorInfo {
         MonitorInfo {

@@ -206,23 +206,29 @@ impl SnapshotStore {
 /// A file name for a snapshot name: its lower case, hashed, so any name a
 /// person types is a safe file name and the same name in another case is
 /// the same snapshot.
-fn id_of(name: &str) -> String {
+pub(crate) fn id_of(name: &str) -> String {
     blake3::hash(name.to_lowercase().as_bytes()).to_hex()[..32].to_string()
 }
 
 fn write_whole<T: Serialize + ?Sized>(path: &Path, value: &T) -> Result<(), SnapshotError> {
-    let io = |source| SnapshotError::Io {
+    write_whole_io(path, value).map_err(|source| SnapshotError::Io {
         path: path.to_path_buf(),
         source,
-    };
-    let bytes = serde_json::to_vec(value).map_err(|e| io(std::io::Error::other(e)))?;
+    })
+}
+
+/// `value` as JSON, written whole to a temporary file and renamed over
+/// `path`, so an interrupted write never leaves half of one (snapshots and
+/// monitors).
+pub(crate) fn write_whole_io<T: Serialize + ?Sized>(path: &Path, value: &T) -> std::io::Result<()> {
+    let bytes = serde_json::to_vec(value).map_err(std::io::Error::other)?;
     let tmp = path.with_extension("json.tmp");
     {
-        let mut f = std::fs::File::create(&tmp).map_err(io)?;
-        f.write_all(&bytes).map_err(io)?;
-        f.sync_all().map_err(io)?;
+        let mut f = std::fs::File::create(&tmp)?;
+        f.write_all(&bytes)?;
+        f.sync_all()?;
     }
-    std::fs::rename(&tmp, path).map_err(io)
+    std::fs::rename(&tmp, path)
 }
 
 #[cfg(test)]
