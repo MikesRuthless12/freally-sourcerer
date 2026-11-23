@@ -76,7 +76,7 @@ mod supported {
         let mut newest: HashMap<PathBuf, &trash::TrashItem> = HashMap::with_capacity(items.len());
         for it in items {
             newest
-                .entry(it.original_path())
+                .entry(original_path(it))
                 .and_modify(|best| {
                     if it.time_deleted > best.time_deleted {
                         *best = it;
@@ -96,6 +96,28 @@ mod supported {
                 })
             })
             .collect()
+    }
+
+    /// Where an item came from, its whole name included. On Windows the
+    /// `trash` crate names an item as Explorer shows it, which leaves off an
+    /// extension Explorer hides (Build 7's app leg, 2026-11-22: a deleted
+    /// `.jpg` could not be undone); the item's own file in `$Recycle.Bin`,
+    /// its id, keeps the extension, so the name takes it back from there.
+    /// Never elsewhere: on Linux the id is the `.trashinfo` file's path.
+    fn original_path(it: &trash::TrashItem) -> PathBuf {
+        let path = it.original_path();
+        if cfg!(windows)
+            && let Some(ext) = Path::new(&it.id).extension()
+            && !path
+                .extension()
+                .is_some_and(|shown| shown.eq_ignore_ascii_case(ext))
+        {
+            let mut name = it.name.clone();
+            name.push(".");
+            name.push(ext);
+            return it.original_parent.join(name);
+        }
+        path
     }
 
     /// The file's own name, for an error a user reads. The full path is often
@@ -119,6 +141,57 @@ mod supported {
             assert_eq!(
                 display_name(Path::new("/vault/docs/report.pdf")),
                 "report.pdf"
+            );
+        }
+
+        /// Build 7's app leg (2026-11-22): Windows names a Recycle Bin item
+        /// as Explorer shows it, without an extension Explorer hides (the
+        /// `trash` crate reads `SIGDN_PARENTRELATIVE`), so a deleted
+        /// `twinpic-holiday.jpg` was listed as `twinpic-holiday` and Undo
+        /// said it was no longer in the trash. Its own file in
+        /// `$Recycle.Bin`, the item's id, keeps the extension.
+        #[cfg(windows)]
+        #[test]
+        fn a_name_shown_without_its_extension_is_still_found() {
+            let item = |name: &str, id: &str, time_deleted: i64| trash::TrashItem {
+                id: id.into(),
+                name: name.into(),
+                original_parent: PathBuf::from(r"C:\x\photos"),
+                time_deleted,
+            };
+            let items = [
+                item(
+                    "twinpic-holiday",
+                    r"C:\$Recycle.Bin\S-1-5-21\$RABC123.jpg",
+                    2,
+                ),
+                // the same name shown, another file: its extension tells them apart
+                item(
+                    "twinpic-holiday",
+                    r"C:\$Recycle.Bin\S-1-5-21\$RDEF456.png",
+                    3,
+                ),
+                item("notes.txt", r"C:\$Recycle.Bin\S-1-5-21\$RGHI789.txt", 1),
+                item("README", r"C:\$Recycle.Bin\S-1-5-21\$RJKL012", 1),
+            ];
+            let wanted = [
+                r"C:\x\photos\twinpic-holiday.jpg",
+                r"C:\x\photos\notes.txt",
+                r"C:\x\photos\README",
+            ]
+            .map(PathBuf::from);
+            let found = select_restorable(&items, &wanted).expect("all three are in the bin");
+            let ids: Vec<String> = found
+                .iter()
+                .map(|it| it.id.to_string_lossy().into_owned())
+                .collect();
+            assert_eq!(
+                ids,
+                [
+                    r"C:\$Recycle.Bin\S-1-5-21\$RABC123.jpg",
+                    r"C:\$Recycle.Bin\S-1-5-21\$RGHI789.txt",
+                    r"C:\$Recycle.Bin\S-1-5-21\$RJKL012",
+                ]
             );
         }
 
