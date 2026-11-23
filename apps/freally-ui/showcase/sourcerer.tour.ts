@@ -255,6 +255,19 @@ tour('results', 'the result menu, duplicates and a column', async ({ page, direc
   await pick(page, director, 'View', 'Details');
   await director.moveTo(titlebar);
   await director.hold(800);
+  // Build 11: Sort by › Run Count and Date Run, the runs of what you open from the app. ⚠ Nothing
+  // is opened on camera: this is the shipped build, with no test doors, and an open would start
+  // the program on the screen. The choice is picked, and the submenu shown with it ticked.
+  await pick(page, director, 'View', 'Sort by', 'Run Count');
+  await director.moveTo(titlebar);
+  await director.click(page.getByRole('navigation', { name: 'Main menu' }).getByRole('button', { name: 'View', exact: true }));
+  await director.point(page.getByRole('menuitem', { name: /^Sort by/ }).last(), 450);
+  const runCount = page.getByRole('menuitemradio', { name: /^Run Count/ }).last();
+  await expect(runCount).toHaveAttribute('aria-checked', 'true');
+  await director.hold(1800);
+  await dismiss(director);
+  await pick(page, director, 'View', 'Sort by', 'Name');
+  await director.moveTo(titlebar);
 });
 
 tour('rename', 'renaming in bulk, previewed first', async ({ page, director, camera }) => {
