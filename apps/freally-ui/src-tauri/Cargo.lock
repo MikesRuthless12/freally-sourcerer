@@ -1675,7 +1675,7 @@ dependencies = [
 
 [[package]]
 name = "freally-audio"
-version = "0.27.0"
+version = "0.28.0"
 dependencies = [
  "ebur128",
  "parking_lot",
@@ -1688,7 +1688,7 @@ dependencies = [
 
 [[package]]
 name = "freally-extractors"
-version = "0.27.0"
+version = "0.28.0"
 dependencies = [
  "blake3",
  "calamine",
@@ -1747,7 +1747,7 @@ dependencies = [
 
 [[package]]
 name = "freally-index"
-version = "0.27.0"
+version = "0.28.0"
 dependencies = [
  "blake3",
  "freally-journal",
@@ -1765,7 +1765,7 @@ dependencies = [
 
 [[package]]
 name = "freally-journal"
-version = "0.27.0"
+version = "0.28.0"
 dependencies = [
  "freally-journal-lin",
  "freally-journal-mac",
@@ -1777,7 +1777,7 @@ dependencies = [
 
 [[package]]
 name = "freally-journal-lin"
-version = "0.27.0"
+version = "0.28.0"
 dependencies = [
  "futures",
  "libc",
@@ -1789,7 +1789,7 @@ dependencies = [
 
 [[package]]
 name = "freally-journal-mac"
-version = "0.27.0"
+version = "0.28.0"
 dependencies = [
  "core-foundation 0.10.1",
  "core-foundation-sys",
@@ -1804,7 +1804,7 @@ dependencies = [
 
 [[package]]
 name = "freally-journal-win"
-version = "0.27.0"
+version = "0.28.0"
 dependencies = [
  "futures",
  "serde",
@@ -1816,7 +1816,7 @@ dependencies = [
 
 [[package]]
 name = "freally-properties"
-version = "0.27.0"
+version = "0.28.0"
 dependencies = [
  "flate2",
  "lopdf",
@@ -1840,7 +1840,7 @@ dependencies = [
 
 [[package]]
 name = "freally-query"
-version = "0.27.0"
+version = "0.28.0"
 dependencies = [
  "freally-audio",
  "freally-index",
@@ -1868,7 +1868,7 @@ dependencies = [
 
 [[package]]
 name = "freally-rpc"
-version = "0.27.0"
+version = "0.28.0"
 dependencies = [
  "anyhow",
  "futures",
@@ -1884,7 +1884,7 @@ dependencies = [
 
 [[package]]
 name = "freally-similarity"
-version = "0.27.0"
+version = "0.28.0"
 dependencies = [
  "blake3",
  "freally-journal",
@@ -1895,7 +1895,7 @@ dependencies = [
 
 [[package]]
 name = "freally-ui"
-version = "0.27.0"
+version = "0.28.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { Camera, openApp } from './director';
-import { dismiss, options, pick, row, search, withTwins } from './steps';
+import { bridge, dismiss, options, pick, row, search, withTwins } from './steps';
 
 /**
  * ⛔⛔ THE FEATURE VIDEOS: ONE SILENT ENGLISH CLIP PER DOCUMENTATION SECTION, FILMED IN THE REAL
@@ -106,6 +106,37 @@ tour('bookmarks', 'a search kept as a bookmark', async ({ page, director, camera
   await director.hold(900);
   camera.poster();
   await dismiss(director);
+
+  // Build 8: a tag and a collection, kept beside the index, never in the file; the sidebar
+  // opens the collection by searching for its files. Taken away again after.
+  const notes = row(page, /srcfx-notes-alpha/);
+  await expect(notes).toBeVisible({ timeout: 30_000 });
+  await director.moveTo(notes);
+  await notes.click({ button: 'right' });
+  await director.hold(500);
+  await director.click(page.getByRole('menuitem', { name: 'Tags…', exact: true }));
+  await director.click(page.getByTestId('tags-input'));
+  await director.type('work');
+  await director.click(page.getByTestId('tags-dialog').getByRole('button', { name: 'OK', exact: true }));
+  await search(page, director, 'tag:work');
+  await expect(row(page, /srcfx-notes-alpha/)).toBeVisible({ timeout: 30_000 });
+  await director.hold(700);
+  await director.moveTo(row(page, /srcfx-notes-alpha/));
+  await row(page, /srcfx-notes-alpha/).click({ button: 'right' });
+  await director.hold(500);
+  await director.click(page.getByRole('menuitem', { name: 'New collection…', exact: true }));
+  await director.click(page.getByTestId('collection-name'));
+  await director.type('Taxes 2026');
+  await director.click(page.getByTestId('collection-dialog').getByRole('button', { name: 'OK', exact: true }));
+  await pick(page, director, 'View', 'Sidebar');
+  const opened = page.getByTestId('sidebar-collections').locator('button.open', { hasText: 'Taxes 2026' });
+  await director.click(opened);
+  await expect(page.getByTestId('search-input')).toHaveValue('collection:"Taxes 2026"');
+  await director.hold(1200);
+  await pick(page, director, 'View', 'Sidebar');
+  const path = (await row(page, /srcfx-notes-alpha/).locator('.cell.path').textContent())?.trim();
+  if (path) await bridge(page, 'annotations_tags', { paths: [path], add: [], remove: ['work'] });
+  await bridge(page, 'collections_delete', { name: 'Taxes 2026' });
 });
 
 tour('results', 'the result menu, duplicates and a column', async ({ page, director, camera }) => {

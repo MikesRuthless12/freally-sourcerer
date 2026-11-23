@@ -6,6 +6,27 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.28.0] — 2026-11-23 — Build 8 · Tags, notes and collections
+
+### Added
+
+- **[all platforms]** **Tags.** Right-click a result and choose **Tags…** to
+  give it tags, or give them to every selected file at once, separated by
+  commas. `tag:work` finds them, with any other part of a search. A tag is
+  kept beside the index, never written into the file, and follows the file
+  when it is renamed.
+- **[all platforms]** **Notes.** **Note…** keeps a note on a file, up to
+  4,096 characters; `note:` finds a word in it.
+- **[all platforms]** **Collections.** **Add to collection** gathers files
+  into a named set, listed in the sidebar under **Collections**: open one to
+  see its files, rename it, take a file out from the result menu, or delete
+  it (its files stay where they are). `collection:"Taxes 2026"` finds them
+  too. A bookmark is still a saved search.
+- **[all platforms]** **Kept.** Tags, notes and collections are kept through
+  Force Rebuild Index, Verify, Compact, a restart and a settings export and
+  import, and a portable copy keeps them in its own `Data` folder. An
+  indexer shared by every user of a computer keeps none, and says so.
+
 ## [0.27.0] — 2026-11-22 — Build 7 · Duplicates and disk hygiene
 
 ### Added

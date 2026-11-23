@@ -71,7 +71,7 @@ export async function dismiss(director: Director): Promise<void> {
 }
 
 /** The app's own bridge, as the page calls it (the shipped build: no test door). */
-async function bridge<T>(page: Page, cmd: string, args: Record<string, unknown> = {}): Promise<T> {
+export async function bridge<T>(page: Page, cmd: string, args: Record<string, unknown> = {}): Promise<T> {
   return page.evaluate(
     ([c, a]) =>
       (window as unknown as { __TAURI_INTERNALS__: { invoke: (c: string, a: unknown) => Promise<unknown> } }).__TAURI_INTERNALS__.invoke(
