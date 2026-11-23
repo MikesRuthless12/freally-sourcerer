@@ -27,6 +27,14 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
   import, and a portable copy keeps them in its own `Data` folder. An
   indexer shared by every user of a computer keeps none, and says so.
 
+### Fixed
+
+- **[all platforms]** **Exports and imports in Options.** **Export
+  settings**, **Import settings**, **Export bookmarks bundle** and **Import
+  bookmarks bundle** (Options › Backup, Export, Reset) and **File List
+  Editor…** (Options › File Lists) said they were not allowed and did
+  nothing. Each now saves or opens the file you pick.
+
 ## [0.27.0] — 2026-11-22 — Build 7 · Duplicates and disk hygiene
 
 ### Added
