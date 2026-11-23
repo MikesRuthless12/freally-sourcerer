@@ -98,6 +98,8 @@ pub enum ErrorCode {
     UnknownModifier,
     InvalidModifierValue,
     StrictEverythingViolation,
+    /// Build 9 (TASK-050): a macro the search used could not be expanded.
+    Macro,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -541,6 +543,7 @@ impl ErrorInfo {
                 ErrorCode::StrictEverythingViolation,
                 format!("{err}"),
             ),
+            ParseError::Macro(_) => (0, source.len(), ErrorCode::Macro, format!("{err}")),
         };
         ErrorInfo {
             span: TokenSpan::new(start, end),

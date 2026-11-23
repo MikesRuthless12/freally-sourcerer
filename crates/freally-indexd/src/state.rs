@@ -103,6 +103,10 @@ pub struct DaemonState {
     /// A `std::sync::Mutex` because it is taken and released inside one
     /// synchronous executor call with no await in between.
     pub narrowing: std::sync::Mutex<freally_query::Narrowing>,
+    /// Build 9 (TASK-050): the macros every search is read with, as the
+    /// settings last gave them (`settings.apply`). Taken and released with
+    /// no await in between.
+    pub macros: std::sync::RwLock<freally_query::Macros>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -251,6 +255,7 @@ impl DaemonState {
             permissions: Arc::new(std::sync::Mutex::new(permissions)),
             config_dir,
             narrowing: std::sync::Mutex::new(freally_query::Narrowing::new()),
+            macros: std::sync::RwLock::new(freally_query::Macros::default()),
         }))
     }
 

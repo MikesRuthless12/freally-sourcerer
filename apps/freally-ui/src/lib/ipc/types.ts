@@ -40,7 +40,8 @@ export type ErrorCode =
   | "invalid_wildcard"
   | "unknown_modifier"
   | "invalid_modifier_value"
-  | "strict_everything_violation";
+  | "strict_everything_violation"
+  | "macro";
 
 export interface ErrorInfo {
   span: TokenSpan;

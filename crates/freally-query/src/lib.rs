@@ -32,6 +32,7 @@ pub mod cache;
 pub mod error;
 pub mod exec;
 pub mod keywords;
+pub mod macros;
 pub mod name_similarity;
 pub mod narrowing;
 pub mod natural;
@@ -55,6 +56,7 @@ pub use exec::{
     execute_with_catalogs, execute_with_lenses, groups_duplicates,
 };
 pub use keywords::{MODIFIER_KEYS, QUICK_FILTER_KEYS, all_modifier_keys, property_modifier_keys};
+pub use macros::{Macro, MacroError, Macros};
 pub use name_similarity::NameSimilarity;
 pub use narrowing::Narrowing;
 pub use optimizer::{is_audio_only_route, is_similarity_route, optimize, selectivity_rank};

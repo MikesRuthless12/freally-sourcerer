@@ -256,6 +256,16 @@ struct QueryRunParams {
     property_columns: Vec<String>,
 }
 
+/// The macros as the settings last gave them, cloned out of the lock so no
+/// search holds it.
+fn macros_now(state: &DaemonState) -> freally_query::Macros {
+    state
+        .macros
+        .read()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+}
+
 fn natural_sort_default() -> bool {
     freally_query::SortSpec::default().natural
 }
@@ -264,12 +274,19 @@ impl QueryRunParams {
     /// The query the search asks: its own text under Strict Everything and
     /// Enable Regex, ANDed with the kinds it is narrowed to. One place,
     /// because the search and its statistics must read it alike.
-    fn parse(&self) -> Result<freally_query::Query, freally_query::ParseError> {
+    ///
+    /// Build 9 (TASK-050): the person's macros expanded first, in the search
+    /// itself, never in the kinds the app added.
+    fn parse(
+        &self,
+        macros: &freally_query::Macros,
+    ) -> Result<freally_query::Query, freally_query::ParseError> {
         let opts = freally_query::ParseOpts {
             strict_everything: self.strict_everything,
             regex: self.regex,
         };
-        freally_query::parse_with_filter(&self.source, &self.filter, opts)
+        let source = macros.expand(&self.source)?;
+        freally_query::parse_with_filter(&source, &self.filter, opts)
     }
 
     fn match_mode(&self) -> freally_query::MatchMode {
@@ -357,11 +374,13 @@ async fn query_lens_timings(svc: &IndexdService, params: Value) -> Result<Value,
 /// take longer than the search did.
 async fn query_stats(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
     let p: QueryRunParams = serde_json::from_value(params)?;
-    let query = p.parse().map_err(|e| RpcError::Remote {
-        code: codes::INVALID_PARAMS,
-        message: format!("query did not parse: {e}"),
-        data: None,
-    })?;
+    let query = p
+        .parse(&macros_now(&svc.state))
+        .map_err(|e| RpcError::Remote {
+            code: codes::INVALID_PARAMS,
+            message: format!("query did not parse: {e}"),
+            data: None,
+        })?;
 
     let catalogs = svc.state.catalogs.read().await.clone();
     let property_provider = property_lens(&svc.state);
@@ -461,7 +480,7 @@ async fn run_query_streaming(
 ) -> LensTimings {
     let match_mode = p.match_mode();
     let sort = p.sort_spec();
-    let parsed = p.parse();
+    let parsed = p.parse(&macros_now(&svc.state));
     let similar_query = parsed.as_ref().ok().and_then(|q| similar_rewrite(&p, q));
     let QueryRunParams {
         source,

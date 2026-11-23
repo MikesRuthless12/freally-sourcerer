@@ -40,10 +40,19 @@ pub struct SettingsApply {
     /// SRC-N15 — index the first rows of `.db` text columns.
     #[serde(default)]
     pub property_sqlite_row_peek: Option<bool>,
+    /// Build 9 (TASK-050): every macro, the whole list each time. A list
+    /// with a refused macro changes nothing and says why.
+    #[serde(default)]
+    pub macros: Option<Vec<freally_query::Macro>>,
 }
 
 impl SettingsApply {
     pub async fn run(self, state: &DaemonState) -> anyhow::Result<()> {
+        // First, so a refused list fails the call before anything else changes.
+        if let Some(list) = &self.macros {
+            let macros = freally_query::Macros::new(list)?;
+            *state.macros.write().unwrap_or_else(|e| e.into_inner()) = macros;
+        }
         if let Some(b) = self.auto_include_fixed {
             state.volumes.write().await.auto_include_fixed = b;
         }

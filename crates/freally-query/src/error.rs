@@ -18,6 +18,9 @@ pub enum ParseError {
     InvalidWildcard { pattern: String, message: String },
     #[error("unknown modifier `{name}` at byte {pos}")]
     UnknownModifier { pos: usize, name: String },
+    /// Build 9 (TASK-050): a macro the search used could not be expanded.
+    #[error("{0}")]
+    Macro(#[from] crate::macros::MacroError),
     #[error("invalid modifier value for `{name}`: {value} ({reason})")]
     InvalidModifierValue {
         name: String,
