@@ -252,3 +252,158 @@ fn a_shared_daemon_keeps_no_tags_and_says_why() {
     let _ = stop_tx.send(());
     daemon.join().expect("daemon thread panicked").unwrap();
 }
+
+// ── TASK-047: what a person gave their files survives everything that already
+// exists. They are the one thing the app cannot rebuild from the disk.
+
+/// A daemon on `root` with three files indexed under `files`, a socket of
+/// its own, and a client; the files tagged, one noted, two collected.
+struct Annotated {
+    files: tempfile::TempDir,
+}
+
+impl Annotated {
+    fn new() -> Self {
+        let files = tempdir().unwrap();
+        for name in ["alpha.txt", "beta.txt", "gamma.txt"] {
+            std::fs::write(files.path().join(name), b"x").unwrap();
+        }
+        Self { files }
+    }
+
+    fn path(&self, name: &str) -> String {
+        self.files.path().join(name).to_string_lossy().into_owned()
+    }
+
+    /// Add the folder, wait for its files, then tag, note and collect them.
+    async fn give(&self, c: &ClientHandle) {
+        let _: Value = c
+            .call(
+                "folders.add",
+                json!({
+                    "id": "survival",
+                    "path": self.files.path().to_string_lossy(),
+                    "monitor_changes": false,
+                    "buffer_kb": 64,
+                    "rescan_on_full_buffer": false,
+                    "rescan_schedule": { "kind": "never" },
+                }),
+            )
+            .await
+            .expect("folders.add");
+        let deadline = Instant::now() + Duration::from_secs(30);
+        loop {
+            let state: IndexState = c.call("index.state", json!({})).await.unwrap();
+            if state.files_total >= 3 {
+                break;
+            }
+            assert!(Instant::now() < deadline, "the scan never landed");
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        let _: Value = c
+            .call(
+                "annotations.tags",
+                json!({ "paths": [self.path("alpha.txt"), self.path("beta.txt")], "add": ["Keep"] }),
+            )
+            .await
+            .unwrap();
+        let _: Value = c
+            .call(
+                "annotations.note",
+                json!({ "path": self.path("gamma.txt"), "note": "Do not lose this." }),
+            )
+            .await
+            .unwrap();
+        let _: Value = c
+            .call(
+                "collections.add",
+                json!({ "name": "Archive", "paths": [self.path("alpha.txt"), self.path("gamma.txt")] }),
+            )
+            .await
+            .unwrap();
+    }
+
+    /// Every tag, note and collection is still found.
+    async fn still_there(&self, c: &ClientHandle, stream: &mut freally_rpc::NotificationStream) {
+        assert_eq!(
+            found(c, stream, "tag:keep").await,
+            ["alpha.txt", "beta.txt"]
+        );
+        assert_eq!(found(c, stream, "note:lose").await, ["gamma.txt"]);
+        assert_eq!(
+            found(c, stream, "collection:archive").await,
+            ["alpha.txt", "gamma.txt"]
+        );
+    }
+}
+
+/// Run `between` (with a client) after giving the files their annotations,
+/// on one daemon, then check they are all still found.
+fn survives(tag: &str, method: &'static str) {
+    let a = Annotated::new();
+    let tmp = tempdir().unwrap();
+    let socket = scratch_socket(tmp.path(), tag);
+    let (stop_tx, daemon) = start(tmp.path().join("index"), socket.clone(), false);
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    rt.block_on(async {
+        let c = connect(&socket).await;
+        let mut stream = c.notifications();
+        a.give(&c).await;
+        let _: Value = c.call(method, json!({})).await.expect(method);
+        // A rebuild rescans in the background: let it land before asking.
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        a.still_there(&c, &mut stream).await;
+    });
+    let _ = stop_tx.send(());
+    daemon.join().expect("daemon thread panicked").unwrap();
+}
+
+#[test]
+fn force_rebuild_index_keeps_every_tag_note_and_collection() {
+    survives("rebuild", "index.rebuild");
+}
+
+#[test]
+fn verify_keeps_every_tag_note_and_collection() {
+    survives("verify", "index.verify");
+}
+
+#[test]
+fn compact_keeps_every_tag_note_and_collection() {
+    survives("compact", "index.compact");
+}
+
+/// A restart: one daemon gives the files their annotations and stops; a
+/// second, on the same index, still finds every one.
+#[test]
+fn a_restart_keeps_every_tag_note_and_collection() {
+    let a = Annotated::new();
+    let tmp = tempdir().unwrap();
+    let root = tmp.path().join("index");
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+
+    let first = scratch_socket(tmp.path(), "restart-1");
+    let (stop_tx, daemon) = start(root.clone(), first.clone(), false);
+    rt.block_on(async {
+        let c = connect(&first).await;
+        a.give(&c).await;
+    });
+    let _ = stop_tx.send(());
+    daemon.join().expect("daemon thread panicked").unwrap();
+
+    let second = scratch_socket(tmp.path(), "restart-2");
+    let (stop_tx, daemon) = start(root, second.clone(), false);
+    rt.block_on(async {
+        let c = connect(&second).await;
+        let mut stream = c.notifications();
+        a.still_there(&c, &mut stream).await;
+    });
+    let _ = stop_tx.send(());
+    daemon.join().expect("daemon thread panicked").unwrap();
+}

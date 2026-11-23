@@ -181,3 +181,69 @@ fn a_portable_daemon_keeps_its_index_and_log_beside_the_binary() {
         log.display()
     );
 }
+
+/// Build 8 (TASK-047): a portable copy keeps what a person gave their files
+/// beside its own index, in `Data/index/annotations.json`, so the folder
+/// carries them wherever it goes and nothing is written outside it.
+#[test]
+fn a_portable_daemon_keeps_what_files_were_given_in_its_data_folder() {
+    let tmp = tempfile::tempdir().unwrap();
+    let bin = staged_daemon(tmp.path());
+    std::fs::write(tmp.path().join("portable.flag"), b"").unwrap();
+    let socket = if cfg!(windows) {
+        format!(
+            r"\\.\pipe\freally-smoke-portable-notes-{}",
+            std::process::id()
+        )
+    } else {
+        tmp.path().join("notes.sock").display().to_string()
+    };
+    let mut child = spawn_staged(&bin, &["run", "--socket", &socket], false);
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let tagged = rt.block_on(async {
+        let path = freally_rpc::parse_socket(&socket);
+        // A freshly staged binary can take a while to start (the existing test
+        // above allows a minute for its index to appear).
+        for _ in 0..900 {
+            if let Ok(c) = freally_rpc::Client::connect(path.clone()).await {
+                let r: Result<serde_json::Value, _> = c
+                    .call(
+                        "annotations.tags",
+                        serde_json::json!({ "paths": ["/portable/a.txt"], "add": ["keep"] }),
+                    )
+                    .await;
+                return r.map(|_| ()).map_err(|e| e.to_string());
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        Err(format!(
+            "could not connect to the portable daemon (its index folder {})",
+            if tmp.path().join("Data").join("index").exists() {
+                "exists"
+            } else {
+                "was never made"
+            }
+        ))
+    });
+    let _ = child.kill();
+    let _ = child.wait();
+    if let Err(e) = &tagged {
+        let log = std::fs::read_to_string(tmp.path().join("Data").join("logs").join("indexd.log")).unwrap_or_default();
+        let tail: Vec<&str> = log.lines().rev().take(12).collect();
+        panic!("annotations.tags: {e}
+the log, newest first:
+{}", tail.join("
+"));
+    }
+    let file = tmp
+        .path()
+        .join("Data")
+        .join("index")
+        .join("annotations.json");
+    let body = std::fs::read_to_string(&file)
+        .unwrap_or_else(|e| panic!("{} was not written: {e}", file.display()));
+    assert!(body.contains("keep"), "{body}");
+}

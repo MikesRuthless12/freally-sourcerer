@@ -170,6 +170,23 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// Build 8 (TASK-047): what a person gave their files (tags, notes,
+    /// collections) is kept beside the index, in `index/annotations.json`,
+    /// and moves with it: the one thing in the folder that cannot be rebuilt.
+    #[test]
+    fn what_a_person_gave_their_files_moves_with_the_index() {
+        let root = root("annotations");
+        let index = root.join(OLD_IDENTIFIER).join("index");
+        std::fs::create_dir_all(&index).unwrap();
+        let given = r#"{"files":{"c:\\users\\me\\a.txt":{"path":"C:\\Users\\me\\a.txt","tags":["Keep"]}}}"#;
+        std::fs::write(index.join("annotations.json"), given).unwrap();
+
+        assert_eq!(migrate_in(&root), Migration::Moved);
+        let moved = root.join(IDENTIFIER).join("index").join("annotations.json");
+        assert_eq!(std::fs::read_to_string(moved).unwrap(), given);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     /// A new folder that already exists is never overwritten, and the old one
     /// is left exactly as it was.
     #[test]
