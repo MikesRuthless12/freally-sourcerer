@@ -1,4 +1,4 @@
-import { expect, found, pick, test } from "./window";
+import { allowErrors, expect, found, pick, test } from "./window";
 
 /**
  * Build 9 (TASK-050): macros on the release app. Search › Organize Macros
@@ -9,7 +9,9 @@ import { expect, found, pick, test } from "./window";
  */
 test("a macro from Search › Organize Macros stands for its search, and takes a value @macros", async ({
   window: page
-}) => {
+}, info) => {
+  // The name the syntax already has is refused in the dialog, as an alert: meant here.
+  allowErrors(info, /is already part of the search syntax/);
   await pick(page, "Search", "Organize Macros…");
   const dialog = page.getByRole("dialog", { name: "Macros" });
   await expect(dialog).toBeVisible();

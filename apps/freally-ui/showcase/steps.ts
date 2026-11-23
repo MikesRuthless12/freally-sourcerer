@@ -83,6 +83,44 @@ export async function bridge<T>(page: Page, cmd: string, args: Record<string, un
 }
 
 /**
+ * Build 9's clip: a folder of invoices, indexed as a person's is; `arrive` puts another one in
+ * it and scans the folder again (the showcase's app is not elevated, so on Windows it has no live
+ * journal and finds new files by a scan: Live-To-Do record 45). Emptied and out of the index
+ * again after, as the twins are. No `srcfx` in a name: no other tour finds them.
+ */
+export async function withInbox(
+  page: Page,
+  body: (arrive: (name: string) => Promise<void>) => Promise<void>
+): Promise<void> {
+  const { mkdirSync, rmSync, writeFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const tree = join(tmpdir(), 'sourcerer-showcase-inbox');
+  const id = 'sourcerer-showcase-inbox';
+  rmSync(tree, { recursive: true, force: true });
+  mkdirSync(join(tree, 'invoices'), { recursive: true });
+  writeFileSync(join(tree, 'invoices', 'invoice-2026-03.pdf'), 'March');
+  const files = async () => (await bridge<{ files_total: number }>(page, 'index_state')).files_total;
+  const before = await files();
+  try {
+    await bridge(page, 'folders_add', {
+      folder: { id, path: tree, monitor_changes: true, buffer_kb: 0, rescan_on_full_buffer: true, rescan_schedule: { kind: 'never' } },
+    });
+    await expect.poll(files, { timeout: 30_000 }).toBeGreaterThanOrEqual(before + 1);
+    await body(async (name) => {
+      writeFileSync(join(tree, 'invoices', name), name);
+      await bridge(page, 'folders_rescan', { id });
+    });
+  } finally {
+    rmSync(join(tree, 'invoices'), { recursive: true, force: true });
+    await bridge(page, 'folders_rescan', { id }).catch(() => undefined);
+    await expect.poll(files, { timeout: 30_000 }).toBeLessThanOrEqual(before + 1).catch(() => undefined);
+    await bridge(page, 'folders_remove', { id }).catch(() => undefined);
+    rmSync(tree, { recursive: true, force: true });
+  }
+}
+
+/**
  * Build 7's clips: two copies of a picture under other names in other folders, and a third the
  * same size apart past its first 64 KiB, indexed for `body` and out of the index again after it,
  * as the app leg's `content-dupes` spec does. No `srcfx` in a name: no other tour finds them.

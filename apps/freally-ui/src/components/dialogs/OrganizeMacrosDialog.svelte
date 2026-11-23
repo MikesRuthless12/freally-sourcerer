@@ -42,11 +42,17 @@
   async function submit() {
     const entry = { name: name.trim(), query: query.trim() };
     if (!entry.name || !entry.query) return;
-    const rest = kept.filter((m) => m.name !== editing);
-    if (await keep([...rest, entry])) {
-      name = "";
-      query = "";
-      editing = null;
+    const was = editing;
+    const rest = kept.filter((m) => m.name !== was);
+    // Emptied at once, so the next one can be typed while this one is kept; a refused one comes
+    // back to the form, unless something has been typed there since.
+    name = "";
+    query = "";
+    editing = null;
+    if (!(await keep([...rest, entry])) && !name && !query) {
+      name = entry.name;
+      query = entry.query;
+      editing = was;
     }
   }
 

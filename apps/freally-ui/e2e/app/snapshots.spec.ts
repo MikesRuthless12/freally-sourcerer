@@ -23,7 +23,8 @@ test("a snapshot of the search on screen, compared with now, searched and delete
   await dialog.getByRole("button", { name: "Save Snapshot", exact: true }).click();
   const row = dialog.getByTestId("snapshots-list").locator(".row", { hasText: "srcfx-before" });
   await expect(row).toBeVisible();
-  await expect(row).toContainText(`Files: ${before.length}`);
+  // Fluent isolates the count with invisible marks: matched round them.
+  await expect(row).toContainText(new RegExp(`Files: ⁨?${before.length}⁩?`));
 
   await row.getByRole("button", { name: "Compare with Now", exact: true }).click();
   await expect(dialog.getByTestId("snapshot-compared")).toContainText("Nothing has changed since.");

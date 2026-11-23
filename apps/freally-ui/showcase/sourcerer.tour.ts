@@ -1,7 +1,11 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { expect, test } from '@playwright/test';
 
 import { Camera, openApp } from './director';
-import { bridge, dismiss, options, pick, row, search, withTwins } from './steps';
+import { bridge, dismiss, options, pick, row, search, withInbox, withTwins } from './steps';
 
 /**
  * ⛔⛔ THE FEATURE VIDEOS: ONE SILENT ENGLISH CLIP PER DOCUMENTATION SECTION, FILMED IN THE REAL
@@ -83,6 +87,38 @@ tour('syntax', 'modifiers, and the regex builder', async ({ page, director, came
   await search(page, director, 'srcfx loop:yes');
   await expect(row(page, /srcfx-pad-loop\.wav/)).toBeVisible({ timeout: 30_000 });
   await director.point(row(page, /srcfx-pad-loop\.wav/), 900);
+
+  // Build 9: a macro names a search for any other to use (deleted again after), and a checksum
+  // finds a file from its first digits, with the rest of the search. ⚠ The loop's hover preview,
+  // opened by the rest on its row, covers the menu bar: Escape closes it (and clears the search),
+  // as a person would; the rows after are not rested on, so it does not open again.
+  await dismiss(director);
+  await pick(page, director, 'Search', 'Organize Macros…');
+  const macros = page.getByRole('dialog', { name: 'Macros' });
+  await director.click(macros.getByTestId('macro-name'));
+  await director.type('notes');
+  await director.click(macros.getByTestId('macro-query'));
+  await director.type('srcfx-notes ext:txt');
+  await director.click(macros.getByRole('button', { name: 'Add', exact: true }));
+  await expect(macros.getByText('notes:', { exact: true })).toBeVisible();
+  await director.hold(700);
+  await dismiss(director);
+  await search(page, director, 'notes: alpha');
+  const notes = row(page, /srcfx-notes-alpha/);
+  await expect(notes).toBeVisible({ timeout: 30_000 });
+  // Its checksum, read now: the search on screen leans on the macro deleted next.
+  const shown = (await notes.locator('.cell.path').textContent())?.trim() ?? '';
+  const file = shown.endsWith('srcfx-notes-alpha.txt') ? shown : join(shown, 'srcfx-notes-alpha.txt');
+  const sum = createHash('sha256').update(readFileSync(file)).digest('hex');
+  await director.hold(900);
+  await pick(page, director, 'Search', 'Organize Macros…');
+  await director.click(macros.getByRole('button', { name: 'Delete', exact: true }));
+  await expect(macros.getByText('No macros yet.')).toBeVisible();
+  await dismiss(director);
+  await search(page, director, `srcfx sha256:${sum.slice(0, 12)}`);
+  await expect(row(page, /srcfx-notes-alpha/)).toBeVisible({ timeout: 30_000 });
+  await director.point(row(page, /srcfx-notes-alpha/), 1100);
+
   await director.click(page.getByTestId('regex-builder-open'));
   await director.hold(800);
   camera.poster();
@@ -139,6 +175,51 @@ tour('bookmarks', 'a search kept as a bookmark', async ({ page, director, camera
   const path = (await row(page, /srcfx-notes-alpha/).locator('.cell.path').textContent())?.trim();
   if (path) await bridge(page, 'annotations_tags', { paths: [path], add: [], remove: ['work'] });
   await bridge(page, 'collections_delete', { name: 'Taxes 2026' });
+
+  // Build 9: a snapshot keeps what a search finds now, and a monitor keeps watching it. An invoice
+  // that arrives later is counted in the sidebar, listed when the monitor is opened, and shown as
+  // added when the snapshot is compared with now. Both taken away again after.
+  await withInbox(page, async (arrive) => {
+    await search(page, director, 'invoice');
+    await expect(row(page, /invoice-2026-03/)).toBeVisible({ timeout: 30_000 });
+    await pick(page, director, 'File', 'Save Snapshot…');
+    const snapshots = page.getByRole('dialog', { name: 'Snapshots' });
+    await director.click(snapshots.getByTestId('snapshot-name'));
+    await director.type('March');
+    await director.click(snapshots.getByRole('button', { name: 'Save Snapshot', exact: true }));
+    const march = snapshots.getByTestId('snapshots-list').locator('.row', { hasText: 'March' });
+    await expect(march).toBeVisible();
+    await director.hold(700);
+    await dismiss(director);
+    await pick(page, director, 'Search', 'Monitor This Search…');
+    const monitors = page.getByRole('dialog', { name: 'Monitors' });
+    await director.click(monitors.getByTestId('monitor-name'));
+    await director.type('Invoices');
+    await director.click(monitors.getByRole('button', { name: 'Monitor', exact: true }));
+    await expect(monitors.getByTestId('monitors-list').locator('.row', { hasText: 'Invoices' })).toBeVisible();
+    await director.hold(600);
+    await dismiss(director);
+    await pick(page, director, 'View', 'Sidebar');
+    const watched = page.getByTestId('sidebar-monitors').locator('button.open', { hasText: 'Invoices' });
+    // The hand waits on the monitor, where its count appears: never on a result's row, whose
+    // hover preview would open over the sidebar.
+    await director.moveTo(watched);
+    await arrive('invoice-2026-04.pdf');
+    await expect(watched.locator('.count')).toHaveText('1', { timeout: 30_000 });
+    await director.hold(900);
+    await director.click(watched);
+    await expect(monitors.getByTestId('monitor-opened')).toContainText('invoice-2026-04.pdf', { timeout: 30_000 });
+    await director.hold(1200);
+    await dismiss(director);
+    await pick(page, director, 'View', 'Sidebar');
+    await pick(page, director, 'Search', 'Snapshots…');
+    await director.click(march.getByRole('button', { name: 'Compare with Now', exact: true }));
+    await expect(snapshots.getByTestId('snapshot-compared')).toContainText('invoice-2026-04.pdf', { timeout: 30_000 });
+    await director.hold(1400);
+    await dismiss(director);
+    await bridge(page, 'snapshots_delete', { name: 'March' });
+    await bridge(page, 'monitors_delete', { name: 'Invoices' });
+  });
 });
 
 tour('results', 'the result menu, duplicates and a column', async ({ page, director, camera }) => {

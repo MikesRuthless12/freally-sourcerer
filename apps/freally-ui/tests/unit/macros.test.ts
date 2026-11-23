@@ -24,6 +24,8 @@ import OrganizeMacrosDialog from "../../src/components/dialogs/OrganizeMacrosDia
 
 let calls: { cmd: string; args: Record<string, unknown> }[] = [];
 let refuse: string | null = null;
+/** While set, the settings' save waits on it: a macro being kept. */
+let hold: Promise<void> | null = null;
 const called = (cmd: string) => calls.filter((c) => c.cmd === cmd).map((c) => c.args);
 const settle = async () => {
   for (let i = 0; i < 8; i++) await tick();
@@ -34,10 +36,12 @@ beforeEach(() => {
   calls = [];
   raw.calls = [];
   refuse = null;
+  hold = null;
   settingsStore.state = { ...settingsStore.state, macros: [] };
   setIpcMock(async <T,>(cmd: string, args?: Record<string, unknown>): Promise<T> => {
     calls.push({ cmd, args: args ?? {} });
     if (cmd === "macros_check" && refuse) throw refuse;
+    if (cmd === "settings_set" && hold) await hold;
     return null as T;
   });
 });
@@ -65,6 +69,25 @@ describe("Search › Organize Macros", () => {
     expect(raw.calls).toContain("settings_apply_to_daemon");
     expect(screen.getByText("work:")).toBeTruthy();
     expect((screen.getByTestId("macro-name") as HTMLInputElement).value).toBe("");
+  });
+
+  // Found by the app leg (2026-11-23): the form was emptied only once the macro had been kept
+  // and told to the indexer, so the next one, typed meanwhile, was wiped and Add stayed off.
+  it("the next macro, typed while one is being kept, stays in the form", async () => {
+    let release = () => {};
+    hold = new Promise<void>((resolve) => (release = resolve));
+    render(OrganizeMacrosDialog, { open: true, onClose: () => {} });
+    await type("macro-name", "work");
+    await type("macro-query", "ext:pdf");
+    await fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    await settle();
+    await type("macro-name", "music");
+    await type("macro-query", "ext:mp3");
+    release();
+    await settle();
+    expect(kept()).toEqual([[{ name: "work", query: "ext:pdf" }]]);
+    expect((screen.getByTestId("macro-name") as HTMLInputElement).value).toBe("music");
+    expect((screen.getByTestId("macro-query") as HTMLInputElement).value).toBe("ext:mp3");
   });
 
   it("a refused macro says why, and nothing is kept", async () => {
