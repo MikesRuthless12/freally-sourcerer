@@ -328,9 +328,10 @@ function registerHandlers() {
     // a destination routed through this layer would be one the backend
     // has to take our word for.
     try {
-      // `visibleHits`, not every batch: exporting rows the user has
-      // refined off the screen would be a surprise.
-      const hits = resultsStore.visibleHits;
+      // What the search found on screen, not every batch: exporting rows
+      // the user has refined off the screen, or You might mean's near
+      // names, would be a surprise.
+      const hits = resultsStore.foundHits;
       const summary = await fileLists.exportList(hits);
       if (!summary.saved) return;
       toastStore.show(
@@ -425,9 +426,10 @@ function registerHandlers() {
     }
   });
   registry.register("edit.select_all", async () => {
-    // Select what is on screen, which after a refinement is not the
-    // same as every hit the daemon returned.
-    selectionStore.selectAll(resultsStore.visibleHits.map((h) => h.file_id));
+    // Select what the search found on screen, which after a refinement is
+    // not every hit the daemon returned, and is never You might mean's
+    // (Select All, then Delete, must not reach a file nobody searched for).
+    selectionStore.selectAll(resultsStore.foundHits.map((h) => h.file_id));
   });
   // Build 7 (TASK-041A): keep one of each group of duplicates, select the rest.
   for (const keep of ["oldest", "newest", "shortest"] as const) {
@@ -439,7 +441,7 @@ function registerHandlers() {
   // Build 7 (TASK-041A): the selected results to the Recycle Bin, asked first.
   registry.register("edit.delete", async () => deleteToTrash(selectedPaths()));
   registry.register("edit.invert_selection", async () => {
-    const next = resultsStore.visibleHits
+    const next = resultsStore.foundHits
       .map((h) => h.file_id)
       .filter((id) => !selectionStore.has(id));
     selectionStore.selectAll(next);

@@ -2,8 +2,11 @@ import { spawnSync } from "node:child_process";
 
 import { appProcessId, expect, FIXTURES, invoke, test } from "./window";
 
-/** The process that owns the top-level window Windows finds under the primary screen's centre. */
-function ownerAtScreenCentre(): number {
+/**
+ * The top-level window Windows finds under the primary screen's centre: the process that owns it,
+ * and its title and class, so a failure says which window it was.
+ */
+function ownerAtScreenCentre(): { pid: number; window: string } {
   const script = `Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices;
 public static class Hit {
@@ -12,17 +15,23 @@ public static class Hit {
   [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h, uint flags);
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   [DllImport("user32.dll")] public static extern int GetSystemMetrics(int index);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
 }
 '@
 $p = New-Object Hit+Pt; $p.X = [int]([Hit]::GetSystemMetrics(0) / 2); $p.Y = [int]([Hit]::GetSystemMetrics(1) / 2)
 $top = [Hit]::GetAncestor([Hit]::WindowFromPoint($p), 2); $id = [uint32]0
-[void][Hit]::GetWindowThreadProcessId($top, [ref]$id); $id`;
+[void][Hit]::GetWindowThreadProcessId($top, [ref]$id)
+$t = New-Object System.Text.StringBuilder 256; $c = New-Object System.Text.StringBuilder 256
+[void][Hit]::GetWindowText($top, $t, 256); [void][Hit]::GetClassName($top, $c, 256)
+"$id|$($t.ToString()) ($($c.ToString()))"`;
   const out = spawnSync(
     "powershell",
     ["-NoProfile", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")],
     { encoding: "utf8", windowsHide: true }
   );
-  return Number(out.stdout.trim());
+  const [pid, ...window] = out.stdout.trim().split("|");
+  return { pid: Number(pid), window: window.join("|") };
 }
 
 /**
@@ -51,7 +60,9 @@ test("the Freally intro plays through, takes no mouse and hands over to the app 
     const owner = ownerAtScreenCentre();
     // Only a reading taken while the intro was still open counts (it never opens again).
     if (!splash.isClosed()) {
-      expect(owner, "a click at the icon goes through the intro to what is beneath").not.toBe(appProcessId());
+      expect(owner.pid, `a click at the icon goes through the intro to what is beneath, not "${owner.window}"`).not.toBe(
+        appProcessId()
+      );
       const ring = await splash
         .evaluate(() => document.documentElement.classList.contains("freally-cursor-on"))
         .catch(() => null);

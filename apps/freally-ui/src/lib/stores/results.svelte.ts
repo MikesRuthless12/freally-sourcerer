@@ -363,6 +363,12 @@ class ResultsStore {
     })
   );
 
+  /** What the search found: every row on screen but You might mean's, which
+   *  are names like the search, not finds (Build 7's app leg, 2026-11-22).
+   *  The status bar counts these, and Export Results, Select All and Invert
+   *  Selection take them: never a near name nobody searched for. */
+  foundHits: QueryHit[] = $derived(this.visibleHits.filter((h) => h.lens !== "similarity"));
+
   /** `file_id` → hit, over the same list. Quick Look walks this per
    *  arrow key and the preview pane per selection change; a linear
    *  `find` over a few hundred hits each time is work neither of them
@@ -409,11 +415,12 @@ class ResultsStore {
       (b) => settingsStore.state.lens_visibility[b.lens] === false
     );
     if (refineStore.active || hidden || this.totals.length === 0) {
-      return { count: this.visibleHits.length, exact: true };
+      return { count: this.foundHits.length, exact: true };
     }
     let count = 0;
     let exact = true;
     for (const t of this.totals) {
+      if (t.lens === "similarity") continue;
       count += t.matched;
       if (t.truncated) exact = false;
     }

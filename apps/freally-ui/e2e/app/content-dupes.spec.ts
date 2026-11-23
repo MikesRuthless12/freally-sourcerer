@@ -87,8 +87,9 @@ test("two copies under other names group by their bytes; one apart past 64 KiB d
     await search(page, "twinpic dupe:content");
     const results = page.getByTestId("results");
     await expect(results.locator(".group-header")).toHaveCount(1);
-    await expect(results.locator(".group-label")).toHaveText(/Same contents · 146(\.\d)? KB/);
-    await expect(results.locator(".group-meta")).toContainText("2 copies");
+    // Fluent isolates each value with invisible marks: matched round them.
+    await expect(results.locator(".group-label")).toHaveText(/Same contents · \u2068?146(\.\d)? KB\u2069?/);
+    await expect(results.locator(".group-meta")).toContainText(/\u2068?2\u2069? copies/);
     await expect(results.getByText("twinpic-holiday.jpg")).toBeVisible();
     await expect(results.getByText("twinpic-IMG_0042 (copy).jpg")).toBeVisible();
     await expect(results.getByText("twinpic-edited.jpg")).toHaveCount(0);
@@ -107,7 +108,7 @@ test("keep the oldest, select the rest, delete them to the Recycle Bin after ask
     await expect(rows).toHaveCount(2);
 
     await pick(page, "Edit", "Select Duplicates", "Keep the Oldest");
-    await expect(page.getByTestId("result-count")).toContainText("1 selected");
+    await expect(page.getByTestId("result-count")).toContainText(/\u2068?1\u2069? selected/);
     await expect(rows.filter({ hasText: "twinpic-holiday.jpg" })).toHaveAttribute("aria-selected", "true");
     await expect(rows.filter({ hasText: "twinpic-IMG_0042 (copy).jpg" })).toHaveAttribute("aria-selected", "false");
 

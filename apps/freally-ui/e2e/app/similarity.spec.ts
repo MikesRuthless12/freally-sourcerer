@@ -16,7 +16,7 @@ test("a typo: the correction, and You might mean with its score; View › Lenses
   await expect(section.getByRole("heading", { name: "You might mean" })).toBeVisible();
   const near = section.getByRole("option").filter({ hasText: "srcfx-notes-alpha.txt" });
   await expect(near).toHaveCount(1);
-  await expect(near.getByTestId("similarity-score")).toHaveText(/^similarity 0\.\d\d$/);
+  await expect(near.getByTestId("similarity-score")).toHaveText(/^similarity \u2068?0\.\d\d\u2069?$/);
 
   await pick(page, "View", "Lenses", "Similarity");
   await expect(section).toHaveCount(0);

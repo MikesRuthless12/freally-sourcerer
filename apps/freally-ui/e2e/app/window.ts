@@ -246,10 +246,13 @@ export async function search(page: Page, query: string): Promise<void> {
   await searched(page, () => page.getByTestId("search-input").fill(query));
 }
 
-/** The leg's own file names a search shows, each once (a file can be in more than one lens), sorted. */
+/**
+ * The leg's own file names a search found, each once (a file can be in more than one lens),
+ * sorted. Never You might mean's: those are names like the search, not finds (Build 7).
+ */
 export async function found(page: Page, query: string): Promise<string[]> {
   await search(page, query);
-  const rows = page.getByRole("option");
+  const rows = page.locator('section.lens:not([data-lens="similarity"])').getByRole("option");
   const names = (await rows.allTextContents()).map((text) => /srcfx-[^\s/\\]+/.exec(text)?.[0] ?? text);
   return [...new Set(names)].sort();
 }
