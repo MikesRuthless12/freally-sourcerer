@@ -157,6 +157,27 @@ fn row_json(fields: &[Field], h: &QueryHit) -> serde_json::Value {
     serde_json::Value::Object(map)
 }
 
+/// Build 9 (TASK-053): a hit's checksum, read whole (the person asked for
+/// it); none for a folder, an empty file, a file not on this machine, or one
+/// that cannot be read.
+fn checksum_of(hit: &QueryHit, algorithm: freally_index::Algorithm) -> Option<String> {
+    use freally_index::content_hash::{ContentHashes, readable_here};
+    if hit.size == 0 || !readable_here(u64::from(hit.attrs)) || hit.attrs & 0x10 != 0 {
+        return None;
+    }
+    let far = std::time::Instant::now() + std::time::Duration::from_secs(24 * 60 * 60);
+    match freally_index::ContentHashCache::in_memory().checksum(
+        std::path::Path::new(&hit.path),
+        hit.size,
+        hit.modified_ms as i64,
+        algorithm,
+        far,
+    ) {
+        freally_index::Checked::Done(sum) => Some(sum),
+        _ => None,
+    }
+}
+
 fn encode(value: &serde_json::Value) -> io::Result<String> {
     serde_json::to_string(value).map_err(io::Error::other)
 }
@@ -178,6 +199,8 @@ pub struct Writer<W: Write> {
     /// has to know its own `count` before it closes the array.
     json_buf: Vec<serde_json::Value>,
     last_lens: Option<LensId>,
+    /// Build 9 (TASK-053): `--hash`, one more column named by the algorithm.
+    hash: Option<freally_index::Algorithm>,
 }
 
 impl<W: Write> Writer<W> {
@@ -199,7 +222,15 @@ impl<W: Write> Writer<W> {
             csv_header_done: false,
             json_buf: Vec::new(),
             last_lens: None,
+            hash: None,
         }
+    }
+
+    /// Build 9 (TASK-053): each hit's checksum by `algorithm` as one more
+    /// column, named by it (`sha256`), after the `--fields` ones.
+    pub fn with_hash(mut self, algorithm: Option<freally_index::Algorithm>) -> Self {
+        self.hash = algorithm;
+        self
     }
 
     /// False once `--limit` is satisfied — the caller stops draining the
@@ -219,9 +250,12 @@ impl<W: Write> Writer<W> {
         }
         match self.format {
             Format::Human => self.push_human(hit)?,
-            Format::Json => self.json_buf.push(row_json(&self.fields, hit)),
+            Format::Json => {
+                let row = self.row_json(hit);
+                self.json_buf.push(row);
+            }
             Format::Ndjson => {
-                let line = encode(&row_json(&self.fields, hit))?;
+                let line = encode(&self.row_json(hit))?;
                 self.out.write_all(line.as_bytes())?;
                 self.out.write_all(b"\n")?;
             }
@@ -246,7 +280,27 @@ impl<W: Write> Writer<W> {
             writeln!(self.out, "[{:?}]", hit.lens)?;
             self.last_lens = Some(hit.lens);
         }
-        writeln!(self.out, "  {} — {}", hit.name, hit.path)
+        match self
+            .hash
+            .and_then(|a| checksum_of(hit, a).map(|sum| (a, sum)))
+        {
+            Some((a, sum)) => writeln!(
+                self.out,
+                "  {} — {} — {} {sum}",
+                hit.name,
+                hit.path,
+                a.key()
+            ),
+            None => writeln!(self.out, "  {} — {}", hit.name, hit.path),
+        }
+    }
+
+    fn row_json(&self, hit: &QueryHit) -> serde_json::Value {
+        let mut row = row_json(&self.fields, hit);
+        if let (Some(a), serde_json::Value::Object(map)) = (self.hash, &mut row) {
+            map.insert(a.key().to_string(), checksum_of(hit, a).into());
+        }
+        row
     }
 
     fn push_csv(&mut self, hit: &QueryHit) -> io::Result<()> {
@@ -258,6 +312,10 @@ impl<W: Write> Writer<W> {
                 }
                 write_csv_field(&mut head, f.key());
             }
+            if let Some(a) = self.hash {
+                head.push(',');
+                write_csv_field(&mut head, a.key());
+            }
             self.out.write_all(head.as_bytes())?;
             self.out.write_all(b"\r\n")?;
             self.csv_header_done = true;
@@ -268,6 +326,10 @@ impl<W: Write> Writer<W> {
                 line.push(',');
             }
             write_csv_field(&mut line, &f.text(hit));
+        }
+        if let Some(a) = self.hash {
+            line.push(',');
+            write_csv_field(&mut line, &checksum_of(hit, a).unwrap_or_default());
         }
         self.out.write_all(line.as_bytes())?;
         self.out.write_all(b"\r\n")
@@ -350,6 +412,37 @@ mod tests {
             volume_offline: false,
             props: Default::default(),
         }
+    }
+
+    /// Build 9 (TASK-053): `--hash` adds the checksum, named by its
+    /// algorithm, to the machine formats; none for a folder.
+    #[test]
+    fn hash_adds_the_checksum_as_one_more_column() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("abc.txt");
+        std::fs::write(&file, b"abc").unwrap();
+        let path = file.to_string_lossy().into_owned();
+        let sha256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        let mut folder = hit("dir", &dir.path().to_string_lossy(), 1);
+        folder.attrs = 0x10;
+
+        let mut w = Writer::new(Vec::new(), Format::Ndjson, vec![Field::Name], 0, None)
+            .with_hash(Some(freally_index::Algorithm::Sha256));
+        w.push(&hit("abc.txt", &path, 3)).unwrap();
+        w.push(&folder).unwrap();
+        let out = String::from_utf8(std::mem::take(&mut w.out)).unwrap();
+        let lines: Vec<&str> = out.lines().collect();
+        assert_eq!(
+            lines[0],
+            format!(r#"{{"name":"abc.txt","sha256":"{sha256}"}}"#)
+        );
+        assert_eq!(lines[1], r#"{"name":"dir","sha256":null}"#);
+
+        let mut w = Writer::new(Vec::new(), Format::Csv, vec![Field::Name], 0, None)
+            .with_hash(Some(freally_index::Algorithm::Sha256));
+        w.push(&hit("abc.txt", &path, 3)).unwrap();
+        let out = String::from_utf8(std::mem::take(&mut w.out)).unwrap();
+        assert_eq!(out, format!("name,sha256\r\nabc.txt,{sha256}\r\n"));
     }
 
     fn render(format: Format, fields: Vec<Field>, offset: u64, limit: Option<u64>) -> String {

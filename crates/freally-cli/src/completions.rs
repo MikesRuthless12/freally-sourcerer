@@ -14,6 +14,8 @@
 //!   regenerating and reshipping four scripts.
 //! - **Saved-search names** are per-user data that did not exist when
 //!   the package was built.
+//! - **Macros** (Build 9) are per-user too, kept in the app's settings
+//!   and offered as `name:`.
 //!
 //! It also means there is no hand-written shell code in this repo to
 //! rot — one Rust function serves all four shells identically.
@@ -60,11 +62,17 @@ const MAX_BOOKMARK_CANDIDATES: usize = 256;
 /// the `portable.flag` file can select the portable store. That is the
 /// case that matters: a flagged install is the one a shell is rooted in.
 fn bookmarks_path() -> Option<PathBuf> {
+    app_file("bookmarks.json")
+}
+
+/// A file the desktop app keeps: in a portable copy's `Data/` folder, else
+/// in its app-data directory.
+fn app_file(name: &str) -> Option<PathBuf> {
     if let Some(data) = freally_rpc::portable::data_dir() {
-        return Some(data.join("bookmarks.json"));
+        return Some(data.join(name));
     }
     let dir = app_data_dir()?;
-    Some(dir.join(APP_IDENTIFIER).join("bookmarks.json"))
+    Some(dir.join(APP_IDENTIFIER).join(name))
 }
 
 #[cfg(windows)]
@@ -129,6 +137,59 @@ fn saved_search_names() -> Vec<String> {
         .collect()
 }
 
+/// Build 9 (TASK-050): the macros the app keeps in its settings, read at
+/// each Tab as the saved searches are, so one added a moment ago completes.
+/// Never errors: no settings, or settings too big to read on a keypress,
+/// offer none.
+fn macro_names() -> Vec<String> {
+    let Some(path) = app_file("settings.json") else {
+        return Vec::new();
+    };
+    if std::fs::metadata(&path)
+        .map(|m| m.len())
+        .unwrap_or(u64::MAX)
+        > MAX_BOOKMARKS_BYTES
+    {
+        return Vec::new();
+    }
+    std::fs::read_to_string(&path)
+        .map(|text| macro_names_in(&text))
+        .unwrap_or_default()
+}
+
+/// Build 9 (TASK-050): the app's macros as the indexer reads them, for
+/// `search`'s own reading of a query; none when there are none or they
+/// cannot be read.
+pub fn saved_macros() -> freally_query::Macros {
+    let Some(path) = app_file("settings.json") else {
+        return freally_query::Macros::default();
+    };
+    std::fs::read(&path)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+        .and_then(|v| v.get("macros").cloned())
+        .and_then(|list| serde_json::from_value::<Vec<freally_query::Macro>>(list).ok())
+        .and_then(|list| freally_query::Macros::new(&list).ok())
+        .unwrap_or_default()
+}
+
+/// The macro names in the app's settings file, each a single clean line.
+fn macro_names_in(settings: &str) -> Vec<String> {
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(settings) else {
+        return Vec::new();
+    };
+    let Some(items) = value.get("macros").and_then(serde_json::Value::as_array) else {
+        return Vec::new();
+    };
+    items
+        .iter()
+        .filter_map(|m| m.get("name")?.as_str())
+        .filter(|n| is_offerable(n))
+        .map(str::to_string)
+        .take(MAX_BOOKMARK_CANDIDATES)
+        .collect()
+}
+
 /// Everything worth suggesting inside a query string: the DSL's
 /// modifier keywords and quick filters (with their trailing `:`, since
 /// that is how they are typed), then the user's saved searches.
@@ -143,6 +204,9 @@ pub fn query_candidates() -> Vec<CompletionCandidate> {
     }
     for key in freally_query::QUICK_FILTER_KEYS {
         out.push(CompletionCandidate::new(format!("{key}:")).help(Some("quick filter".into())));
+    }
+    for name in macro_names() {
+        out.push(CompletionCandidate::new(format!("{name}:")).help(Some("macro".into())));
     }
     for name in saved_search_names() {
         out.push(CompletionCandidate::new(name).help(Some("saved search".into())));
@@ -271,6 +335,20 @@ mod tests {
                 "{shell:?} stub has no install hint"
             );
         }
+    }
+
+    /// Build 9 (TASK-050): the app's macros are read from its settings; a
+    /// name that would break a shell's menu is never offered.
+    #[test]
+    fn the_app_s_macros_are_read_from_its_settings() {
+        let settings = r#"{ "theme": "dark", "macros": [
+            { "name": "work", "query": "ext:pdf" },
+            { "name": "by", "query": "artist:$1$" },
+            { "name": "bad\u0007name", "query": "x" }
+        ] }"#;
+        assert_eq!(macro_names_in(settings), ["work", "by"]);
+        assert!(macro_names_in(r#"{ "theme": "dark" }"#).is_empty());
+        assert!(macro_names_in("not json").is_empty());
     }
 
     #[test]

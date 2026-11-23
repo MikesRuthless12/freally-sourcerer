@@ -29,7 +29,7 @@ use std::process::ExitCode;
 
 use anyhow::{Context, Result};
 use clap::{Args, CommandFactory, Parser, Subcommand, ValueEnum};
-use freally_query::{ParseOpts, parse_to_report};
+use freally_query::{ParseOpts, parse_to_report_with};
 use freally_rpc::{Client, ClientHandle, SocketPath, default_socket_path};
 
 use output::{EXIT_ERROR, EXIT_HITS, Field, Format, Writer};
@@ -65,6 +65,13 @@ enum Command {
         parse_only: bool,
         #[command(flatten)]
         output: OutputArgs,
+        /// Print each hit's checksum too (Build 9): sha256, sha1, md5 or crc32.
+        #[arg(long, value_enum)]
+        hash: Option<HashArg>,
+        /// Read for a checksum even when the search leaves more than 10,000
+        /// files or 10 GB to read (asked first otherwise).
+        #[arg(long)]
+        yes: bool,
         /// The query string.
         #[arg(add = completions::query_value_candidates())]
         query: String,
@@ -83,6 +90,26 @@ enum Command {
     Theme { choice: ThemeChoice },
     /// Print the shell-completion registration stub for <SHELL>.
     Completions { shell: completions::Shell },
+}
+
+/// Build 9 (TASK-053): the checksums `--hash` prints.
+#[derive(Debug, Clone, Copy, ValueEnum)]
+enum HashArg {
+    Sha256,
+    Sha1,
+    Md5,
+    Crc32,
+}
+
+impl From<HashArg> for freally_index::Algorithm {
+    fn from(a: HashArg) -> Self {
+        match a {
+            HashArg::Sha256 => Self::Sha256,
+            HashArg::Sha1 => Self::Sha1,
+            HashArg::Md5 => Self::Md5,
+            HashArg::Crc32 => Self::Crc32,
+        }
+    }
 }
 
 /// SRC-M09 output control. The four format flags share one group, so
@@ -215,11 +242,27 @@ async fn run(cli: Cli) -> Result<u8> {
     };
     match cli.command {
         Command::Search {
+            hash,
+            yes,
             strict_everything,
             parse_only,
             output,
             query,
-        } => cmd_search(&socket, strict_everything, parse_only, &output, &query).await,
+        } => {
+            let asked = Asked {
+                hash: hash.map(Into::into),
+                yes,
+            };
+            cmd_search(
+                &socket,
+                strict_everything,
+                parse_only,
+                &output,
+                asked,
+                &query,
+            )
+            .await
+        }
         Command::Index { sub } => cmd_index(&socket, sub).await.map(|()| EXIT_HITS),
         Command::Bookmark { sub } => cmd_bookmark(sub).await.map(|()| EXIT_HITS),
         Command::Theme { choice } => cmd_theme(&socket, choice).await.map(|()| EXIT_HITS),
@@ -230,11 +273,18 @@ async fn run(cli: Cli) -> Result<u8> {
     }
 }
 
+/// Build 9 (TASK-053): what `search` was asked beyond the query.
+struct Asked {
+    hash: Option<freally_index::Algorithm>,
+    yes: bool,
+}
+
 async fn cmd_search(
     socket: &SocketPath,
     strict_everything: bool,
     parse_only: bool,
     output: &OutputArgs,
+    asked: Asked,
     source: &str,
 ) -> Result<u8> {
     let opts = if strict_everything {
@@ -242,7 +292,8 @@ async fn cmd_search(
     } else {
         ParseOpts::default()
     };
-    let report = parse_to_report(source, opts);
+    // Build 9 (TASK-050): read with the app's macros, as the indexer reads it.
+    let report = parse_to_report_with(source, opts, &completions::saved_macros());
     if !report.errors.is_empty() {
         for e in &report.errors {
             eprintln!(
@@ -268,7 +319,10 @@ async fn cmd_search(
     // query:batch events.
     let mut notifications = client.notifications();
     let handle: freally_rpc::QueryRunHandle = client
-        .call("query.run", serde_json::json!({ "source": source }))
+        .call(
+            "query.run",
+            serde_json::json!({ "source": source, "wide_checksums_ok": asked.yes }),
+        )
         .await?;
     let target_handle = handle.handle.clone();
 
@@ -284,7 +338,8 @@ async fn cmd_search(
         output.fields(),
         output.offset,
         output.limit,
-    );
+    )
+    .with_hash(asked.hash);
 
     let mut timings = freally_rpc::LensTimings::default();
     let mut done = false;
@@ -316,6 +371,14 @@ async fn cmd_search(
                     continue;
                 }
                 timings = d.timings;
+                // Build 9 (TASK-053): nothing read, and the person is asked.
+                if let Some(t) = d.totals.iter().find(|t| t.ask_files > 0) {
+                    anyhow::bail!(
+                        "finding this checksum reads {} files ({} bytes); run it again with --yes to read them",
+                        t.ask_files,
+                        t.ask_bytes
+                    );
+                }
                 done = true;
             }
             _ => {}

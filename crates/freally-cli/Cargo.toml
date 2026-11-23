@@ -24,3 +24,9 @@ tracing-subscriber = { workspace = true }
 
 freally-rpc = { path = "../freally-rpc" }
 freally-query = { path = "../freally-query" }
+# Build 9 (TASK-053): `--hash` reads checksums through the index crate's one
+# hashing module.
+freally-index = { path = "../freally-index" }
+
+[dev-dependencies]
+tempfile = "3"
