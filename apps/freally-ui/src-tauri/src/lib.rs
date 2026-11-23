@@ -489,6 +489,8 @@ pub fn run() {
             commands::settings::settings_set,
             commands::settings::settings_reset,
             commands::settings::settings_apply_to_daemon,
+            // Build 9 (TASK-050): Search › Organize Macros checks before it saves.
+            commands::settings::macros_check,
             hotkey::hotkey_status,
             // File operations (mostly UI-side, preview/thumbnail dispatch to host).
             commands::files::files_open,
@@ -511,6 +513,16 @@ pub fn run() {
             // Options › Backup and File Lists: a text file where the person picks.
             commands::text_files::text_file_save,
             commands::text_files::text_file_open,
+            // Build 9 (TASK-051): snapshots of a search's results.
+            commands::snapshots::snapshots_take,
+            commands::snapshots::snapshots_list,
+            commands::snapshots::snapshots_compare,
+            commands::snapshots::snapshots_delete,
+            // Build 9 (TASK-052): monitors, a search kept watching.
+            commands::monitors::monitors_add,
+            commands::monitors::monitors_list,
+            commands::monitors::monitors_open,
+            commands::monitors::monitors_delete,
             // Build 1 result verbs — SRC-M04 / M05 / M06.
             commands::shell_verbs::open_with_candidates,
             commands::shell_verbs::open_with,

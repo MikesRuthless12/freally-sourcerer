@@ -341,6 +341,9 @@ fn phase_12_default_extras() -> HashMap<String, serde_json::Value> {
         // SRC-M06 user-defined result actions. Empty until the user
         // adds one in Settings → General → Custom Commands.
         ("custom_commands", serde_json::json!([])),
+        // Build 9 (TASK-050): Search › Organize Macros. Empty until the
+        // person names one.
+        ("macros", serde_json::json!([])),
         // §8.4 General → Search
         ("fast_ascii_search", true.into()),
         ("match_path_when_term_contains_separator", true.into()),
@@ -720,6 +723,9 @@ const MAX_ZOOM: f64 = 2.5;
 const MAX_CUSTOM_COMMANDS: usize = 64;
 const MAX_CUSTOM_COMMAND_TEXT: usize = 512;
 const MAX_CUSTOM_COMMAND_ARGS: usize = 32;
+// Build 9 (TASK-050): bounded as the custom commands are (H17).
+const MAX_MACROS: usize = 256;
+const MAX_MACRO_QUERY: usize = 1024;
 
 #[tauri::command]
 pub fn settings_set(
@@ -827,6 +833,41 @@ fn validate_custom_commands(s: &SettingsState) -> Result<(), String> {
     Ok(())
 }
 
+/// Build 9 (TASK-050): the macros, bounded, and each one the indexer would
+/// take (`freally_query::Macros::new`, the one set of rules), so a stored
+/// list is never one `settings.apply` refuses.
+fn validate_macros(s: &SettingsState) -> Result<(), String> {
+    let Some(raw) = s.extras.get("macros") else {
+        return Ok(());
+    };
+    let list: Vec<freally_query::Macro> =
+        serde_json::from_value(raw.clone()).map_err(|e| format!("macros are malformed: {e}"))?;
+    check_macros(&list)
+}
+
+fn check_macros(list: &[freally_query::Macro]) -> Result<(), String> {
+    if list.len() > MAX_MACROS {
+        return Err(format!("too many macros ({} > {MAX_MACROS})", list.len()));
+    }
+    if let Some(long) = list.iter().find(|m| m.query.len() > MAX_MACRO_QUERY) {
+        return Err(format!(
+            "`{}`'s query is too long ({} > {MAX_MACRO_QUERY})",
+            long.name,
+            long.query.len()
+        ));
+    }
+    freally_query::Macros::new(list)
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+/// Build 9 (TASK-050): whether a list of macros would be kept, and if not
+/// why, for Search › Organize Macros to say before anything is saved.
+#[tauri::command]
+pub fn macros_check(macros: Vec<freally_query::Macro>) -> Result<(), String> {
+    check_macros(&macros)
+}
+
 fn validate_and_clamp(s: &mut SettingsState) -> Result<(), String> {
     if s.hotkey.len() > MAX_HOTKEY_LEN {
         return Err(format!(
@@ -845,6 +886,7 @@ fn validate_and_clamp(s: &mut SettingsState) -> Result<(), String> {
     }
     s.zoom = s.zoom.clamp(MIN_ZOOM, MAX_ZOOM);
     validate_custom_commands(s)?;
+    validate_macros(s)?;
     for profile in &mut s.column_profiles {
         if profile.name.len() > MAX_PROFILE_NAME_LEN {
             return Err("column profile name too long".into());
@@ -933,6 +975,15 @@ fn daemon_payload(state: &SettingsState) -> serde_json::Map<String, serde_json::
     // lens has settings saved (found 2026-11-17 proving TASK-016: a
     // settings file from before the lens has none, and Privacy Mode then
     // said nothing, leaving the lens reading).
+    // Build 9 (TASK-050): every search is read with the macros, in the
+    // indexer, so the app and the `freally` command read them alike.
+    payload.insert(
+        "macros".into(),
+        extras
+            .get("macros")
+            .cloned()
+            .unwrap_or_else(|| serde_json::json!([])),
+    );
     let lens = extras.get("lens_property");
     let flag = |key: &str| lens.and_then(|l| l.get(key)).and_then(|v| v.as_bool());
     payload.insert(
@@ -1013,6 +1064,43 @@ mod payload_tests {
             payload.get("property_sqlite_row_peek"),
             Some(&serde_json::json!(false))
         );
+    }
+
+    /// Build 9 (TASK-050): the indexer reads every search with the macros.
+    #[test]
+    fn the_indexer_is_told_the_macros() {
+        let mut state = SettingsState::defaults();
+        assert_eq!(
+            daemon_payload(&state).get("macros"),
+            Some(&serde_json::json!([]))
+        );
+        let list = serde_json::json!([{ "name": "work", "query": "ext:pdf" }]);
+        state.extras.insert("macros".into(), list.clone());
+        assert_eq!(daemon_payload(&state).get("macros"), Some(&list));
+    }
+
+    /// A list the indexer would refuse is never stored: a name the syntax
+    /// already has, two of one name, or one past the bounds.
+    #[test]
+    fn a_macro_the_indexer_would_refuse_is_never_stored() {
+        let with = |list: serde_json::Value| {
+            let mut state = SettingsState::defaults();
+            state.extras.insert("macros".into(), list);
+            validate_and_clamp(&mut state)
+        };
+        assert!(with(serde_json::json!([{ "name": "work", "query": "ext:pdf" }])).is_ok());
+        let taken = with(serde_json::json!([{ "name": "ext", "query": "x" }])).unwrap_err();
+        assert!(taken.contains("ext:"), "{taken}");
+        assert!(
+            with(serde_json::json!([
+                { "name": "work", "query": "x" },
+                { "name": "Work", "query": "y" }
+            ]))
+            .is_err()
+        );
+        let long = "x".repeat(MAX_MACRO_QUERY + 1);
+        assert!(with(serde_json::json!([{ "name": "work", "query": long }])).is_err());
+        assert!(with(serde_json::json!([{ "name": 3 }])).is_err());
     }
 
     #[test]

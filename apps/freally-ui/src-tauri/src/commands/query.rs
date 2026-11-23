@@ -8,7 +8,7 @@
 //!   bus).
 //! - `query_cancel` and `query_lens_timings` route to the daemon.
 
-use freally_query::{ParseOpts as RealParseOpts, ParseReport, parse_to_report};
+use freally_query::{ParseOpts as RealParseOpts, ParseReport, parse_to_report_with};
 use serde::{Deserialize, Serialize};
 
 use crate::daemon;
@@ -43,14 +43,33 @@ fn bound_source(source: &str) -> &str {
     &source[..end]
 }
 
+/// The search box's report, read as the indexer reads the search: with the
+/// saved macros (Build 9, TASK-050), so a macro is never marked unknown.
 #[tauri::command]
-pub fn query_parse(source: String, opts: ParseOpts) -> ParseReport {
+pub fn query_parse(
+    source: String,
+    opts: ParseOpts,
+    store: tauri::State<'_, crate::commands::settings::SettingsStore>,
+) -> ParseReport {
     let bounded = bound_source(&source);
     let real_opts = RealParseOpts {
         strict_everything: opts.strict_everything,
         regex: opts.regex,
     };
-    parse_to_report(bounded, real_opts)
+    parse_to_report_with(bounded, real_opts, &saved_macros(&store))
+}
+
+/// The macros as the settings keep them; none when there are none or the
+/// list cannot be read (it was checked when it was kept).
+fn saved_macros(store: &crate::commands::settings::SettingsStore) -> freally_query::Macros {
+    let list = store
+        .state
+        .lock()
+        .ok()
+        .and_then(|s| s.extras.get("macros").cloned());
+    list.and_then(|v| serde_json::from_value::<Vec<freally_query::Macro>>(v).ok())
+        .and_then(|l| freally_query::Macros::new(&l).ok())
+        .unwrap_or_default()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -94,12 +113,16 @@ pub struct QuerySearchOpts {
     /// struct is what crosses from the page, and a field it does not
     /// declare is dropped without a word (found 2026-11-17).
     pub regex: bool,
+    /// Build 9 (TASK-053): the person agreed to a checksum that reads more
+    /// than is read without asking.
+    pub wide_checksums_ok: bool,
 }
 
 /// What a search asks the daemon, the same for the search and for its
 /// statistics: a summary computed under other parameters would describe a
-/// different set of files than the one on screen.
-fn search_params(
+/// different set of files than the one on screen. A snapshot (Build 9)
+/// keeps the search as it was run, so it asks with the same.
+pub(crate) fn search_params(
     source: &str,
     filter: Option<&str>,
     strict_everything: Option<bool>,
