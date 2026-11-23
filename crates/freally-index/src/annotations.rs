@@ -142,6 +142,16 @@ impl Annotations {
             .is_some_and(|(_, paths)| paths.iter().any(|p| key(p) == k))
     }
 
+    /// The collections the file is in, by name.
+    pub fn collections_of(&self, path: &str) -> Vec<String> {
+        let k = key(path);
+        self.collections
+            .iter()
+            .filter(|(_, paths)| paths.iter().any(|p| key(p) == k))
+            .map(|(n, _)| n.clone())
+            .collect()
+    }
+
     /// Every collection, by name, with how many files it holds.
     pub fn collections(&self) -> Vec<(String, usize)> {
         self.collections

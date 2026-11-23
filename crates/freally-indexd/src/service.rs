@@ -117,6 +117,13 @@ impl Service for IndexdService {
                 "ops.record" => ops_record(&self, params).await,
                 "ops.set_undone" => ops_set_undone(&self, params).await,
                 "ops.clear" => ops_clear(&self).await,
+                "annotations.get" => annotations_get(&self, params).await,
+                "annotations.tags" => annotations_tags(&self, params).await,
+                "annotations.note" => annotations_note(&self, params).await,
+                "collections.add" => collections_add(&self, params).await,
+                "collections.remove" => collections_remove(&self, params).await,
+                "collections.rename" => collections_rename(&self, params).await,
+                "collections.delete" => collections_delete(&self, params).await,
                 "volumes.update" => volumes_update(&self, params).await,
                 "volumes.recreate_journal" => volumes_recreate_journal(&self, params).await,
                 "volumes.reset_stream" => volumes_reset_stream(&self, params).await,
@@ -1307,6 +1314,180 @@ fn deny_if_shared(svc: &IndexdService) -> Result<(), RpcError> {
         });
     }
     Ok(())
+}
+
+// Build 8 (TASK-044 to TASK-046): what a person gives their files, kept
+// beside the index (`Index::annotations`), never in the files.
+
+/// Tags, notes and collections are one person's: a shared multi-user
+/// daemon keeps one index for everyone, so it keeps none of them.
+fn deny_annotations_if_shared(svc: &IndexdService) -> Result<(), RpcError> {
+    if svc.state.shared_multi_user {
+        return Err(RpcError::Remote {
+            code: codes::INVALID_REQUEST,
+            message: "tags, notes and collections are unavailable on a shared multi-user daemon"
+                .into(),
+            data: None,
+        });
+    }
+    Ok(())
+}
+
+/// What cannot be stored is the caller's to fix (`INVALID_PARAMS`, the
+/// reason said); a store that cannot be written is the daemon's.
+fn annotation_error(e: freally_index::AnnotationError) -> RpcError {
+    match e {
+        freally_index::AnnotationError::Invalid(message) => RpcError::Remote {
+            code: codes::INVALID_PARAMS,
+            message,
+            data: None,
+        },
+        other => RpcError::Other(other.to_string()),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct AnnotationsGetParams {
+    #[serde(default)]
+    paths: Vec<String>,
+}
+
+/// What each of `paths` carries, and every tag and collection in use (for
+/// the dialogs' suggestions and the sidebar).
+async fn annotations_get(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
+    deny_annotations_if_shared(svc)?;
+    let p: AnnotationsGetParams = serde_json::from_value(params)?;
+    if p.paths.len() > freally_index::annotations::MAX_PATHS {
+        return Err(annotation_error(freally_index::AnnotationError::Invalid(
+            format!(
+                "at most {} files at once",
+                freally_index::annotations::MAX_PATHS
+            ),
+        )));
+    }
+    let a = svc.state.index.annotations().snapshot();
+    let files: Vec<Value> = p
+        .paths
+        .iter()
+        .map(|path| {
+            json!({
+                "path": path,
+                "tags": a.tags(path),
+                "note": a.note(path),
+                "collections": a.collections_of(path),
+            })
+        })
+        .collect();
+    let tags: Vec<Value> = a
+        .tag_counts()
+        .into_iter()
+        .map(|(tag, count)| json!({ "tag": tag, "count": count }))
+        .collect();
+    let collections: Vec<Value> = a
+        .collections()
+        .into_iter()
+        .map(|(name, count)| json!({ "name": name, "count": count }))
+        .collect();
+    Ok(json!({ "files": files, "tags": tags, "collections": collections }))
+}
+
+#[derive(Debug, Deserialize)]
+struct TagsParams {
+    paths: Vec<String>,
+    #[serde(default)]
+    add: Vec<String>,
+    #[serde(default)]
+    remove: Vec<String>,
+}
+
+async fn annotations_tags(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
+    deny_annotations_if_shared(svc)?;
+    let p: TagsParams = serde_json::from_value(params)?;
+    svc.state
+        .index
+        .annotations()
+        .edit_tags(&p.paths, &p.add, &p.remove)
+        .map_err(annotation_error)?;
+    Ok(json!({ "ok": true }))
+}
+
+#[derive(Debug, Deserialize)]
+struct NoteParams {
+    path: String,
+    note: String,
+}
+
+async fn annotations_note(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
+    deny_annotations_if_shared(svc)?;
+    let p: NoteParams = serde_json::from_value(params)?;
+    svc.state
+        .index
+        .annotations()
+        .set_note(&p.path, &p.note)
+        .map_err(annotation_error)?;
+    Ok(json!({ "ok": true }))
+}
+
+#[derive(Debug, Deserialize)]
+struct CollectionFilesParams {
+    name: String,
+    paths: Vec<String>,
+}
+
+async fn collections_add(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
+    deny_annotations_if_shared(svc)?;
+    let p: CollectionFilesParams = serde_json::from_value(params)?;
+    svc.state
+        .index
+        .annotations()
+        .collection_add(&p.name, &p.paths)
+        .map_err(annotation_error)?;
+    Ok(json!({ "ok": true }))
+}
+
+async fn collections_remove(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
+    deny_annotations_if_shared(svc)?;
+    let p: CollectionFilesParams = serde_json::from_value(params)?;
+    svc.state
+        .index
+        .annotations()
+        .collection_remove(&p.name, &p.paths)
+        .map_err(annotation_error)?;
+    Ok(json!({ "ok": true }))
+}
+
+#[derive(Debug, Deserialize)]
+struct CollectionRenameParams {
+    from: String,
+    to: String,
+}
+
+async fn collections_rename(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
+    deny_annotations_if_shared(svc)?;
+    let p: CollectionRenameParams = serde_json::from_value(params)?;
+    svc.state
+        .index
+        .annotations()
+        .collection_rename(&p.from, &p.to)
+        .map_err(annotation_error)?;
+    Ok(json!({ "ok": true }))
+}
+
+#[derive(Debug, Deserialize)]
+struct CollectionNameParams {
+    name: String,
+}
+
+/// Delete a collection; its files are untouched, a collection only lists them.
+async fn collections_delete(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
+    deny_annotations_if_shared(svc)?;
+    let p: CollectionNameParams = serde_json::from_value(params)?;
+    svc.state
+        .index
+        .annotations()
+        .collection_delete(&p.name)
+        .map_err(annotation_error)?;
+    Ok(json!({ "ok": true }))
 }
 
 /// The undo stack, oldest first, plus what Ctrl+Z / Ctrl+Shift+Z would
