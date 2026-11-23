@@ -1,8 +1,22 @@
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { Page } from "@playwright/test";
 
-import { answerDialogs, expect, FIXTURES, found, invoke, openOptions, RESULTS, restartApp, search, test } from "./window";
+import {
+  answerAppDialogs,
+  answerDialogs,
+  expect,
+  FIXTURES,
+  found,
+  invoke,
+  openOptions,
+  pick,
+  RESULTS,
+  restartApp,
+  search,
+  test
+} from "./window";
 
 /**
  * Build 8 (TASK-044 to TASK-047): tags, notes and collections on the release
@@ -87,7 +101,10 @@ test("a collection: made from the result menu, opened from the sidebar, renamed,
     .getByRole("menuitem", { name: "srcfx-holiday", exact: true })
     .click();
 
-  // The sidebar opens it by searching for its files.
+  // The sidebar opens it by searching for its files. It starts hidden: shown from View › Sidebar,
+  // and hidden again at the end, as the specs after this one expect it.
+  const hidden = !(await page.getByTestId("sidebar").isVisible());
+  if (hidden) await pick(page, "View", "Sidebar");
   const side = page.getByTestId("sidebar-collections");
   await side.locator("button.open", { hasText: "srcfx-holiday" }).click();
   await expect(page.getByTestId("search-input")).toHaveValue('collection:"srcfx-holiday"');
@@ -114,6 +131,7 @@ test("a collection: made from the result menu, opened from the sidebar, renamed,
   await expect(side.locator("button.open", { hasText: "srcfx-trip" })).toHaveCount(0);
   expect(await found(page, "collection:srcfx-trip")).toEqual([]);
   expect(await found(page, "srcfx-tall-photo")).toEqual(["srcfx-tall-photo.png"]);
+  if (hidden) await pick(page, "View", "Sidebar");
 });
 
 test("tags, notes and collections are kept through a settings export and import, and a restart @annotations-survive", async ({
@@ -135,10 +153,15 @@ test("tags, notes and collections are kept through a settings export and import,
   // Settings › Backup: an export and an import of the settings leave them be.
   const exported = join(RESULTS, "srcfx-settings-backup.json");
   const options = await openOptions(page, "Backup, Export, Reset");
-  await answerDialogs(page, exported);
+  // The shell opens these file dialogs itself (`text_files.rs`): answered from the app's queue.
+  await answerAppDialogs(page, exported);
   await options.getByRole("button", { name: "Export settings", exact: true }).click();
   await expect(options).toContainText("Exported settings");
-  await answerDialogs(page, exported, "Yes");
+  const backup = JSON.parse(readFileSync(exported, "utf8")) as { custom_commands?: unknown[] };
+  await answerAppDialogs(page, exported);
+  // Settings that carry custom commands ask before importing them; nothing is queued otherwise,
+  // so no answer is left over for a later test's question.
+  if ((backup.custom_commands ?? []).length > 0) await answerDialogs(page, "Yes");
   await options.getByRole("button", { name: "Import settings", exact: true }).click();
   await expect(options).toContainText("Imported settings");
   await options.getByRole("button", { name: "Cancel", exact: true }).click();
