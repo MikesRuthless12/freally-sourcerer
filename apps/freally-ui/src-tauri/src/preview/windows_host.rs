@@ -58,7 +58,7 @@ pub fn preview(path: &Path) -> anyhow::Result<Option<PreviewPayload>> {
             }));
         }
     };
-    let b64 = crate::commands::files::base64_encode(&bytes);
+    let b64 = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &bytes);
     Ok(Some(PreviewPayload {
         kind: PreviewKind::Image,
         text: None,

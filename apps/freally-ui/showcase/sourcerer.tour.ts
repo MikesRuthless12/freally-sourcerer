@@ -242,14 +242,15 @@ tour('results', 'the result menu, duplicates and a column', async ({ page, direc
   // again. ⚠ After each pick the hand goes to the title bar at once: left on a tile, its hover
   // preview would open over the menu bar (the syntax tour, 2026-11-23).
   const titlebar = page.getByTestId('titlebar');
-  await search(page, director, 'srcfx');
+  const picture = page.locator('section.lens[data-lens="filename"] img.picture').first();
+  await search(page, director, 'srcfx ext:png;jpg;jpeg');
   await pick(page, director, 'View', 'Large Thumbnails');
   await director.moveTo(titlebar);
-  await expect(row(page, /srcfx-wide-photo/).locator('img.picture')).toBeVisible({ timeout: 20_000 });
+  await expect(picture).toBeVisible({ timeout: 20_000 });
   await director.hold(1600);
   await pick(page, director, 'View', 'Extra Large Thumbnails');
   await director.moveTo(titlebar);
-  await expect(row(page, /srcfx-wide-photo/).locator('img.picture')).toBeVisible({ timeout: 20_000 });
+  await expect(picture).toBeVisible({ timeout: 20_000 });
   await director.hold(1800);
   await pick(page, director, 'View', 'Details');
   await director.moveTo(titlebar);

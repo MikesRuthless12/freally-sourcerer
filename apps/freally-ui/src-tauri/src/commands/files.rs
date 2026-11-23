@@ -297,36 +297,6 @@ pub async fn files_preview(
     }
 }
 
-pub(crate) fn base64_encode(bytes: &[u8]) -> String {
-    // Tiny inline base64 encoder. Avoids pulling in `base64` for one call.
-    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
-    let mut i = 0;
-    while i + 3 <= bytes.len() {
-        let n = ((bytes[i] as u32) << 16) | ((bytes[i + 1] as u32) << 8) | (bytes[i + 2] as u32);
-        out.push(ALPHABET[((n >> 18) & 63) as usize] as char);
-        out.push(ALPHABET[((n >> 12) & 63) as usize] as char);
-        out.push(ALPHABET[((n >> 6) & 63) as usize] as char);
-        out.push(ALPHABET[(n & 63) as usize] as char);
-        i += 3;
-    }
-    let rem = bytes.len() - i;
-    if rem == 1 {
-        let n = (bytes[i] as u32) << 16;
-        out.push(ALPHABET[((n >> 18) & 63) as usize] as char);
-        out.push(ALPHABET[((n >> 12) & 63) as usize] as char);
-        out.push('=');
-        out.push('=');
-    } else if rem == 2 {
-        let n = ((bytes[i] as u32) << 16) | ((bytes[i + 1] as u32) << 8);
-        out.push(ALPHABET[((n >> 18) & 63) as usize] as char);
-        out.push(ALPHABET[((n >> 12) & 63) as usize] as char);
-        out.push(ALPHABET[((n >> 6) & 63) as usize] as char);
-        out.push('=');
-    }
-    out
-}
-
 #[tauri::command]
 pub fn files_copy_text(text: String, app: AppHandle) -> Result<(), String> {
     // Typed counterpart to copy_path: writes arbitrary text (not paths) to

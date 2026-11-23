@@ -21,8 +21,12 @@ fn label_of(n: u32) -> String {
 }
 
 /// Opens a new search window, shown and in front, and answers its label.
+///
+/// ⛔ Async: on Windows a webview built inside a synchronous command deadlocks WebView2 (Tauri's
+/// known issue). Found 2026-11-23 by the app leg's `@new-window`: the window opened on
+/// `about:blank` and never loaded, and the app stopped answering.
 #[tauri::command]
-pub fn window_new_search(app: AppHandle) -> Result<String, String> {
+pub async fn window_new_search(app: AppHandle) -> Result<String, String> {
     let mut config = app
         .config()
         .app

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { answerDialogs, expect, FIXTURES, invoke, menuItem, openedSoFar, pick, search, searched, test } from "./window";
+import { answerDialogs, expect, FIXTURES, invoke, menuItem, openedSoFar, pick, RESULTS, search, searched, test } from "./window";
 
 /**
  * The View menu on the real app (TASK-031C): each item does what it says on
@@ -209,8 +209,16 @@ test("File › New Search Window opens a second search window over the same inde
     const closed = second.waitForEvent("close", { timeout: 30_000 });
     await second.getByTestId("window-close").click();
     await closed;
+  } catch (e) {
+    await second.screenshot({ path: `${RESULTS}/new-window-second.png` }).catch(() => undefined);
+    console.log("[new-window] second:", second.url(), (await second.content().catch(() => "")).slice(0, 600));
+    throw e;
   } finally {
-    if (!second.isClosed()) await second.close().catch(() => undefined);
+    // ⛔ Never closed through the protocol: every window's webview shares one browser, and closing
+    // a page that way took the whole app down (2026-11-23). Its own title bar, or left open.
+    if (!second.isClosed()) {
+      await second.getByTestId("window-close").click({ timeout: 5_000 }).catch(() => undefined);
+    }
   }
   await search(page, "srcfx-notes");
   await expect(page.getByRole("option", { name: /srcfx-notes-alpha\.txt/ }).first()).toBeVisible();
