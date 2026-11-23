@@ -22,6 +22,7 @@
 
 #![deny(rust_2018_idioms)]
 
+pub mod annotations;
 pub mod content_hash;
 pub mod dirstats;
 pub mod error;
@@ -49,6 +50,7 @@ use tantivy::{
 };
 use tracing::{debug, warn};
 
+pub use annotations::{AnnotationError, AnnotationStore, Annotations};
 pub use content_hash::{ContentHashCache, ContentHashes, Digest, Hashed};
 pub use dirstats::{ATTR_DIRECTORY, DirCounts, DirStats};
 pub use error::IndexError;
@@ -113,6 +115,9 @@ pub struct Index {
     /// Empty until `freally-indexd` installs one, which resolves every
     /// path to `""` — the pre-M14 behaviour.
     volume_map: Mutex<Arc<VolumeMap>>,
+    /// Build 8. What a person gave their files (tags, notes, collections):
+    /// beside the index, never in `files.db`, which a rebuild refills.
+    annotations: annotations::AnnotationStore,
 }
 
 impl Index {
@@ -138,6 +143,7 @@ impl Index {
         let name_idx = name_index::NameIndex::open(root)?;
 
         let manifest = Manifest::load_or_default(root)?;
+        let annotations = annotations::AnnotationStore::open(&root.join(annotations::FILE_NAME));
 
         let s = Arc::new(Self {
             root: root.to_path_buf(),
@@ -151,6 +157,7 @@ impl Index {
             manifest: Mutex::new(manifest),
             dir_stats: Mutex::new(None),
             volume_map: Mutex::new(Arc::new(VolumeMap::default())),
+            annotations,
         });
 
         s.recover_if_needed()?;
@@ -163,6 +170,11 @@ impl Index {
     /// installed keep an empty volume until they are re-scanned.
     pub fn set_volume_map(&self, map: VolumeMap) {
         *self.volume_map.lock() = Arc::new(map);
+    }
+
+    /// Build 8. The tags, notes and collections a person gave their files.
+    pub fn annotations(&self) -> &annotations::AnnotationStore {
+        &self.annotations
     }
 
     /// Cheap clone of the current map, so a long ingest loop reads the
@@ -591,6 +603,12 @@ impl Index {
         old_path: &Path,
         new_path: &Path,
     ) -> Result<(), IndexError> {
+        // Build 8: the file is the same file under its new name, whether or
+        // not the index saw it created; what it was given goes with it. A
+        // store that cannot be written is said, and the rename still lands.
+        if let Err(e) = self.annotations.rename(old_path, new_path) {
+            tracing::warn!(error = %e, "annotations: the rename was not carried");
+        }
         let old_id = derive_file_id(old_path);
         let new_id = derive_file_id(new_path);
         let Some(prev) = self.store.get(old_id)? else {
@@ -981,6 +999,69 @@ mod tests {
         assert!(idx.name_index().candidates("beta").contains(&new_id));
         let old_id = derive_file_id(&old_p) as u64;
         assert!(!idx.name_index().candidates("alpha").contains(&old_id));
+    }
+
+    /// Build 8 (TASK-044): a rename the journal reports carries the file's
+    /// tags, note and places in collections to its new path, whether or not
+    /// the index saw the file created first (it then takes a delete and a
+    /// create, and the file is still the same file).
+    #[test]
+    fn a_rename_carries_what_the_file_was_given() {
+        let dir = tempdir().unwrap();
+        let idx = Index::open(dir.path()).unwrap();
+        let old_p = PathBuf::from("/tmp/tagged-alpha.md");
+        let new_p = PathBuf::from("/tmp/tagged-beta.md");
+        let unseen_old = PathBuf::from("/tmp/never-created.md");
+        let unseen_new = PathBuf::from("/tmp/now-seen.md");
+        idx.apply(&[JournalEvent::Create {
+            path: old_p.clone(),
+            size: 4,
+            mtime_ns: 0,
+            ctime_ns: 0,
+            attrs: 0,
+        }])
+        .unwrap();
+        let path = |p: &PathBuf| p.to_string_lossy().into_owned();
+        let notes = idx.annotations();
+        notes
+            .edit_tags(&[path(&old_p), path(&unseen_old)], &["work".into()], &[])
+            .unwrap();
+        notes.set_note(&path(&old_p), "first draft").unwrap();
+        notes.collection_add("Drafts", &[path(&old_p)]).unwrap();
+        idx.apply(&[
+            JournalEvent::Rename {
+                old_path: old_p.clone(),
+                new_path: new_p.clone(),
+            },
+            JournalEvent::Rename {
+                old_path: unseen_old.clone(),
+                new_path: unseen_new.clone(),
+            },
+        ])
+        .unwrap();
+        idx.commit().unwrap();
+        let a = idx.annotations().snapshot();
+        assert!(a.has_tag(&path(&new_p), "work"));
+        assert_eq!(a.note(&path(&new_p)), "first draft");
+        assert!(a.in_collection(&path(&new_p), "Drafts"));
+        assert!(a.tags(&path(&old_p)).is_empty());
+        assert!(a.has_tag(&path(&unseen_new), "work"));
+    }
+
+    /// ⛔ What a person typed is beside the index, never in `files.db`:
+    /// reopening the index (a restart, a rebuild's rescan) keeps it.
+    #[test]
+    fn what_a_file_was_given_survives_reopening_the_index() {
+        let dir = tempdir().unwrap();
+        {
+            let idx = Index::open(dir.path()).unwrap();
+            idx.annotations()
+                .edit_tags(&["/tmp/kept.md".into()], &["keep".into()], &[])
+                .unwrap();
+        }
+        assert!(dir.path().join(annotations::FILE_NAME).exists());
+        let idx = Index::open(dir.path()).unwrap();
+        assert!(idx.annotations().snapshot().has_tag("/tmp/kept.md", "keep"));
     }
 
     #[test]
