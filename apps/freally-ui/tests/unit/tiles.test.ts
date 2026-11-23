@@ -133,6 +133,29 @@ describe("a tile's picture", () => {
   });
 });
 
+describe("the pictures kept", () => {
+  // Found in Build 10's review: every tile stays drawn (no list is virtual), so a store that let
+  // the oldest go even while it was still on screen asked again for it at every answer, forever.
+  it("keep the ones still being read, and let the unread go first", async () => {
+    const path = (i: number) => `C:\\fx\\srcfx-kept-${i}.png`;
+    thumbStore.get(path(0), 96);
+    await settle();
+    for (let i = 1; i < THUMBS_KEPT + 30; i++) {
+      thumbStore.get(path(i), 96);
+      // the first stays on screen, read at every answer
+      thumbStore.get(path(0), 96);
+      if (i % 50 === 0) await settle();
+    }
+    await settle();
+    // Asked for once, never again while it is read; the first of the unread is gone.
+    expect(calls.filter((c) => c.args.path === path(0))).toHaveLength(1);
+    const before = calls.length;
+    thumbStore.get(path(1), 96);
+    await settle();
+    expect(calls.slice(before).map((c) => c.args.path)).toEqual([path(1)]);
+  });
+});
+
 describe("a tile behaves as its row", () => {
   const hit = hitFor("20", "srcfx-act.png");
 

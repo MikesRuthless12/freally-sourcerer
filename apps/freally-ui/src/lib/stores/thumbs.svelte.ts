@@ -1,7 +1,7 @@
 // Build 10 (TASK-056): the thumbnails the system draws for the results' tiles (View › Extra Large,
 // Large and Medium Thumbnails). Each file is asked for once per size; the answer (a picture, or
-// none, when the tile shows its type's icon) is kept for the most recent few hundred, since one
-// Extra Large thumbnail can weigh a hundred kilobytes.
+// none, when the tile shows its type's icon) is kept for the few hundred read most recently,
+// since one Extra Large thumbnail can weigh a hundred kilobytes.
 
 import * as files from "../ipc/files";
 
@@ -18,7 +18,14 @@ class ThumbStore {
   get(path: string, size: number): string | null {
     void this.tick;
     const key = `${size}|${path}`;
-    if (this.kept.has(key)) return this.kept.get(key) ?? null;
+    if (this.kept.has(key)) {
+      // Read again: kept as the newest, so what goes first is what no tile has read for longest
+      // (every tile stays drawn; letting one on screen go would ask for it again at every answer).
+      const url = this.kept.get(key) ?? null;
+      this.kept.delete(key);
+      this.kept.set(key, url);
+      return url;
+    }
     if (!this.asking.has(key)) {
       this.asking.add(key);
       files

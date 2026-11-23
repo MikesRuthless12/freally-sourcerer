@@ -15,12 +15,15 @@ export interface Shortcut {
 export interface Binding {
   shortcut: Shortcut;
   command: CommandId;
+  /** Runs once a press: a key held down does not repeat it (Build 10: a held Ctrl+N would open
+   *  a window at every repeat of the key). */
+  once?: boolean;
 }
 
 // PRD §8.28 shortcut table.
 export const BINDINGS: Binding[] = [
   // File
-  { shortcut: { key: "n", mod: true }, command: "file.new_window" },
+  { shortcut: { key: "n", mod: true }, command: "file.new_window", once: true },
   { shortcut: { key: "o", mod: true }, command: "file.open_file_list" },
   { shortcut: { key: "w", mod: true }, command: "file.close" },
   { shortcut: { key: "s", mod: true }, command: "file.export_results" },
@@ -84,6 +87,11 @@ export function isMac(): boolean {
   if (typeof navigator === "undefined") return false;
   const p = (navigator.platform || "").toLowerCase();
   return p.includes("mac");
+}
+
+/** Whether the key event runs `binding`: its shortcut, and not a held key's repeat of a once-only one. */
+export function bindingRuns(ev: KeyboardEvent, binding: Binding): boolean {
+  return shortcutMatches(ev, binding.shortcut) && !(ev.repeat && binding.once === true);
 }
 
 export function shortcutMatches(ev: KeyboardEvent, sc: Shortcut): boolean {

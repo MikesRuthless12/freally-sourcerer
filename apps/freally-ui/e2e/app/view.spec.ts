@@ -283,12 +283,13 @@ test("View › Sort by: each choice ticked, and the order turned round @view-sor
  * (the leg keeps it from opening, and reads it from its ledger); Cancel opens nothing.
  */
 test("View › Go To shows the folder chosen in the file manager @view-go-to", async ({ window: page }) => {
-  const before = (await openedSoFar(page)).length;
+  // What the shell kept back (a folder revealed), apart from the dialogs the door answered.
+  const kept = async () =>
+    (await openedSoFar(page)).filter((o) => o.cmd === "shell").map((o) => o.args.what);
+  const before = (await kept()).length;
   await answerDialogs(page, null);
   await pick(page, "View", "Go To");
   await answerDialogs(page, FIXTURES);
   await pick(page, "View", "Go To");
-  await expect
-    .poll(async () => (await openedSoFar(page)).slice(before).map((o) => o.args.what))
-    .toEqual([`reveal ${FIXTURES}`]);
+  await expect.poll(async () => (await kept()).slice(before)).toEqual([`reveal ${FIXTURES}`]);
 });

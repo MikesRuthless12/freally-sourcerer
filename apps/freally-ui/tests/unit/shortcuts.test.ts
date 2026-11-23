@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { BINDINGS, formatShortcut, shortcutMatches } from "../../src/lib/commands/shortcuts";
+import { BINDINGS, bindingRuns, formatShortcut, shortcutMatches } from "../../src/lib/commands/shortcuts";
 
 describe("BINDINGS", () => {
   it("has no duplicate (key + modifiers) shapes", () => {
@@ -42,5 +42,23 @@ describe("formatShortcut", () => {
     const s = formatShortcut({ key: "s", mod: true });
     expect(s).toMatch(/Ctrl|⌘/);
     expect(s).toMatch(/S/);
+  });
+});
+
+// Build 10 (TASK-056): a held Ctrl+N would open a search window at every repeat of the key.
+describe("a key held down", () => {
+  const key = (k: string, repeat: boolean, extra: KeyboardEventInit = {}) =>
+    new KeyboardEvent("keydown", { key: k, ctrlKey: true, repeat, ...extra });
+
+  it("opens one new search window, never one per repeat", () => {
+    const newWindow = BINDINGS.find((b) => b.command === "file.new_window")!;
+    expect(newWindow.once).toBe(true);
+    expect(bindingRuns(key("n", false), newWindow)).toBe(true);
+    expect(bindingRuns(key("n", true), newWindow)).toBe(false);
+  });
+
+  it("still repeats what is meant to repeat (Zoom In)", () => {
+    const zoomIn = BINDINGS.find((b) => b.command === "view.zoom.in")!;
+    expect(bindingRuns(key(zoomIn.shortcut.key, true, { shiftKey: zoomIn.shortcut.shift === true }), zoomIn)).toBe(true);
   });
 });

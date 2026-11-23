@@ -143,9 +143,9 @@ mod imp {
             return None;
         }
 
-        // Convert BGRA → RGBA. The icon's BGRA alpha channel is usually
-        // already premultiplied per Win32 convention; treating it as
-        // straight alpha looks fine for the small sizes the row uses.
+        // Convert BGRA → RGBA. The alpha is left as the shell wrote it, usually
+        // premultiplied per Win32 convention: the row's small icons use it as is,
+        // and the tiles' thumbnails straighten it (`preview::windows_host`).
         let mut rgba = bgra;
         for px in rgba.chunks_exact_mut(4) {
             px.swap(0, 2);
