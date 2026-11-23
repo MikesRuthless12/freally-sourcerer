@@ -231,12 +231,13 @@ fn a_portable_daemon_keeps_what_files_were_given_in_its_data_folder() {
     let _ = child.kill();
     let _ = child.wait();
     if let Err(e) = &tagged {
-        let log = std::fs::read_to_string(tmp.path().join("Data").join("logs").join("indexd.log")).unwrap_or_default();
+        let log = std::fs::read_to_string(tmp.path().join("Data").join("logs").join("indexd.log"))
+            .unwrap_or_default();
         let tail: Vec<&str> = log.lines().rev().take(12).collect();
-        panic!("annotations.tags: {e}
-the log, newest first:
-{}", tail.join("
-"));
+        panic!(
+            "annotations.tags: {e}\nthe log, newest first:\n{}",
+            tail.join("\n")
+        );
     }
     let file = tmp
         .path()
