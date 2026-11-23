@@ -124,5 +124,17 @@ item is one option in a group where picking one clears the others.
 
 `;
 
-writeFileSync(outPath, header + lines.join("\n").trimEnd() + "\n");
-console.log(`wrote docs/MENU_REFERENCE.md — ${spec.length} menus, ${items} items`);
+const reference = header + lines.join("\n").trimEnd() + "\n";
+// `--check` (Build 10): the reference on disk is what the menu spec makes. Found 2026-11-23: it
+// went a whole build without Build 9's four items, because nothing read it.
+if (process.argv.includes("--check")) {
+  const onDisk = readFileSync(outPath, "utf8").replace(/\r\n/g, "\n");
+  if (onDisk !== reference) {
+    console.error("docs/MENU_REFERENCE.md is not what menu_spec.ts makes: run `node scripts/gen-menu-reference.mjs`");
+    process.exit(1);
+  }
+  console.log(`docs/MENU_REFERENCE.md is current — ${spec.length} menus, ${items} items`);
+} else {
+  writeFileSync(outPath, reference);
+  console.log(`wrote docs/MENU_REFERENCE.md — ${spec.length} menus, ${items} items`);
+}

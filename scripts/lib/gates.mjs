@@ -40,6 +40,13 @@ export const GATES = [
   // One version in every place it is written: both Cargo.toml files, the
   // interface's package, tauri.conf.json, the site, the changelog, the ladder.
   { name: 'version (one, everywhere)', cmd: 'node scripts/version.mjs check', in: 'root', lane: 'ui' },
+  // The menu reference is the menu spec's own output (Build 10: it went a whole build stale).
+  {
+    name: 'docs: the menu reference is current',
+    cmd: 'node scripts/gen-menu-reference.mjs --check',
+    in: 'root',
+    lane: 'ui',
+  },
   // ⛔ the owner, 2026-10-06: freallyproducts@gmail.com is the contact,
   // everywhere. It reads the files git tracks, and the container's copy of the
   // tree carries no `.git`: the same files are judged here.

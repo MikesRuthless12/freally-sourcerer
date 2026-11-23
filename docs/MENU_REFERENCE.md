@@ -86,14 +86,7 @@ Contains commands for manipulating the view.
 | Sort by → Extension *(choice)* | Ctrl+4 |
 | Sort by → Type *(choice)* | Ctrl+5 |
 | Sort by → Date Modified *(choice)* | Ctrl+6 |
-| Sort by → Date Created *(choice)* | Ctrl+7 |
-| Sort by → Date Accessed *(choice)* | — |
 | Sort by → Attributes *(choice)* | Ctrl+8 |
-| Sort by → Date Recently Changed *(choice)* | Ctrl+9 |
-| Sort by → Run Count *(choice)* | — |
-| Sort by → Date Run *(choice)* | — |
-| Sort by → File List Filename *(choice)* | — |
-| Sort by → LUFS *(choice)* | Ctrl+L |
 | Sort by → Length *(choice)* | Ctrl+Shift+L |
 | Sort by → Similarity Score *(choice)* | — |
 | Sort by → Ascending *(choice)* | — |
