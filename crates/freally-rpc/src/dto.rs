@@ -170,6 +170,14 @@ pub struct LensTotal {
     /// be read is never left.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub compare_left: u64,
+    /// Build 9 (TASK-053): a checksum the search asks for would read this
+    /// many files and bytes, past what is read without asking. Nothing was
+    /// read; the app asks the person, and searches again with
+    /// `wide_checksums_ok` if they agree.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub ask_files: u64,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub ask_bytes: u64,
 }
 
 fn is_zero(n: &u64) -> bool {

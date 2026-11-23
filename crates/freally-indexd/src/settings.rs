@@ -51,6 +51,7 @@ impl SettingsApply {
         // First, so a refused list fails the call before anything else changes.
         if let Some(list) = &self.macros {
             let macros = freally_query::Macros::new(list)?;
+            crate::state::write_json(&state.config_dir.join(crate::state::MACROS_FILE), list)?;
             *state.macros.write().unwrap_or_else(|e| e.into_inner()) = macros;
         }
         if let Some(b) = self.auto_include_fixed {

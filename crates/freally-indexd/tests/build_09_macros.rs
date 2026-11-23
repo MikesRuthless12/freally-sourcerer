@@ -192,3 +192,68 @@ fn a_search_uses_the_macros_the_settings_gave() {
     let _ = stop_tx.send(());
     daemon.join().unwrap().unwrap();
 }
+
+/// The `freally` command searches through the indexer, often with the app
+/// closed: the macros the app last gave are kept beside the index and read
+/// again when the indexer starts.
+#[test]
+fn the_macros_are_kept_through_a_restart() {
+    let files = tempdir().unwrap();
+    for name in ["alpha.pdf", "beta.txt"] {
+        std::fs::write(files.path().join(name), b"x").unwrap();
+    }
+    let tmp = tempdir().unwrap();
+    let index_root = tmp.path().join("index");
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+
+    let socket = scratch_socket(tmp.path(), "kept-1");
+    let (stop_tx, daemon) = start(index_root.clone(), socket.clone(), false);
+    rt.block_on(async {
+        let c = connect(&socket).await;
+        let _: Value = c
+            .call(
+                "folders.add",
+                json!({
+                    "id": "wizard-macros-kept",
+                    "path": files.path().to_string_lossy(),
+                    "monitor_changes": false,
+                    "buffer_kb": 64,
+                    "rescan_on_full_buffer": false,
+                    "rescan_schedule": { "kind": "never" },
+                }),
+            )
+            .await
+            .expect("folders.add");
+        let deadline = Instant::now() + Duration::from_secs(30);
+        loop {
+            let state: IndexState = c.call("index.state", json!({})).await.unwrap();
+            if state.files_total >= 2 {
+                break;
+            }
+            assert!(Instant::now() < deadline, "the scan never landed");
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        let _: Value = c
+            .call(
+                "settings.apply",
+                json!({ "macros": [{ "name": "Work", "query": "ext:pdf" }] }),
+            )
+            .await
+            .expect("settings.apply");
+    });
+    let _ = stop_tx.send(());
+    daemon.join().unwrap().unwrap();
+
+    let socket = scratch_socket(tmp.path(), "kept-2");
+    let (stop_tx, daemon) = start(index_root, socket.clone(), false);
+    rt.block_on(async {
+        let c = connect(&socket).await;
+        let mut stream = c.notifications();
+        assert_eq!(found(&c, &mut stream, "work:").await, ["alpha.pdf"]);
+    });
+    let _ = stop_tx.send(());
+    daemon.join().unwrap().unwrap();
+}

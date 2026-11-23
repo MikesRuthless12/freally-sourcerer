@@ -124,6 +124,14 @@ impl Service for IndexdService {
                 "collections.remove" => collections_remove(&self, params).await,
                 "collections.rename" => collections_rename(&self, params).await,
                 "collections.delete" => collections_delete(&self, params).await,
+                "snapshots.take" => snapshots_take(&self, params).await,
+                "snapshots.list" => snapshots_list(&self).await,
+                "snapshots.compare" => snapshots_compare(&self, params).await,
+                "snapshots.delete" => snapshots_delete(&self, params).await,
+                "monitors.add" => monitors_add(&self, params).await,
+                "monitors.list" => monitors_list(&self).await,
+                "monitors.open" => monitors_open(&self, params).await,
+                "monitors.delete" => monitors_delete(&self, params).await,
                 "volumes.update" => volumes_update(&self, params).await,
                 "volumes.recreate_journal" => volumes_recreate_journal(&self, params).await,
                 "volumes.reset_stream" => volumes_reset_stream(&self, params).await,
@@ -254,6 +262,10 @@ struct QueryRunParams {
     /// on screen, no row is looked up in the property cache.
     #[serde(default)]
     property_columns: Vec<String>,
+    /// Build 9 (TASK-053): the person agreed to a checksum that reads more
+    /// than is read without asking.
+    #[serde(default)]
+    wide_checksums_ok: bool,
 }
 
 /// The macros as the settings last gave them, cloned out of the lock so no
@@ -382,39 +394,52 @@ async fn query_stats(svc: &IndexdService, params: Value) -> Result<Value, RpcErr
             data: None,
         })?;
 
-    let catalogs = svc.state.catalogs.read().await.clone();
+    let result = execute_whole(svc, &p, &query, freally_query::stats::MAX_ROWS).await?;
     let property_provider = property_lens(&svc.state);
+    let mut stats = freally_query::summarize(result.rows(), property_provider);
+    // SRC-N24 (Build 7, TASK-041B): what keeping one of each group frees.
+    stats.duplicates = freally_query::summarize_duplicates(&result.dupe_groups);
+    Ok(serde_json::to_value(to_rpc_stats(stats))?)
+}
+
+/// A search run whole, up to `limit` rows, with every lens the indexer has:
+/// what the statistics and a snapshot read (never the screen's few rows).
+async fn execute_whole(
+    svc: &IndexdService,
+    p: &QueryRunParams,
+    query: &freally_query::Query,
+    limit: usize,
+) -> Result<freally_query::ResultSet, RpcError> {
+    let catalogs = svc.state.catalogs.read().await.clone();
     let similar = freally_query::NameSimilarity(svc.state.index.as_ref());
     let opts = freally_query::ExecOpts {
-        limit: freally_query::stats::MAX_ROWS,
+        limit,
         match_mode: p.match_mode(),
         sort: p.sort_spec(),
+        wide_checksums_ok: p.wide_checksums_ok,
         ..Default::default()
     };
-    let result = freally_query::execute_with_lenses(
+    freally_query::execute_with_lenses(
         svc.state.index.as_ref(),
         freally_query::Lenses {
             similarity: Some(&similar),
             audio: Some(svc.state.audio_cache.as_ref()),
-            properties: property_provider,
+            properties: property_lens(&svc.state),
             catalogs: Some(&catalogs),
             content: Some(svc.state.content_hashes.as_ref()),
-            // Build 8: the executor reads the index's own annotations.
+            // Build 8 and 9: the executor reads the index's own annotations
+            // and snapshots.
             annotations: None,
+            snapshots: None,
         },
-        &query,
+        query,
         opts,
     )
     .map_err(|e| RpcError::Remote {
         code: codes::INTERNAL_ERROR,
         message: format!("query failed: {e}"),
         data: None,
-    })?;
-
-    let mut stats = freally_query::summarize(result.rows(), property_provider);
-    // SRC-N24 (Build 7, TASK-041B): what keeping one of each group frees.
-    stats.duplicates = freally_query::summarize_duplicates(&result.dupe_groups);
-    Ok(serde_json::to_value(to_rpc_stats(stats))?)
+    })
 }
 
 /// Convert the query crate's summary into the transport's copy of it.
@@ -486,6 +511,7 @@ async fn run_query_streaming(
         source,
         per_lens_limits,
         property_columns,
+        wide_checksums_ok,
         ..
     } = p;
     let started = std::time::Instant::now();
@@ -520,8 +546,12 @@ async fn run_query_streaming(
                     &svc.state,
                     query,
                     per_lens_limits.as_ref().map(|l| l.filename).unwrap_or(200),
-                    match_mode,
-                    sort,
+                    freally_query::ExecOpts {
+                        match_mode,
+                        sort,
+                        wide_checksums_ok,
+                        ..Default::default()
+                    },
                     &property_columns,
                 )
                 .await
@@ -548,6 +578,8 @@ async fn run_query_streaming(
                     truncated: false,
                     to_compare: 0,
                     compare_left: 0,
+                    ask_files: 0,
+                    ask_bytes: 0,
                 },
             ),
         };
@@ -662,6 +694,8 @@ async fn similarity_lens_hits(
         truncated: false,
         to_compare: 0,
         compare_left: 0,
+        ask_files: 0,
+        ask_bytes: 0,
     };
     let Some((query, term)) = similar.filter(|_| limit > 0) else {
         return (Vec::new(), Vec::new(), none(0));
@@ -677,6 +711,7 @@ async fn similarity_lens_hits(
         content: Some(state.content_hashes.as_ref()),
         // Build 8: the executor reads the index's own annotations.
         annotations: None,
+        snapshots: None,
     };
     let opts = freally_query::ExecOpts::default();
     let rows = match freally_query::execute_with_lenses(index, lenses, query, opts) {
@@ -793,8 +828,9 @@ async fn filename_lens_hits(
     state: &DaemonState,
     query: &freally_query::Query,
     limit: u32,
-    match_mode: freally_query::MatchMode,
-    sort: freally_query::SortSpec,
+    // The match mode, the sort and whether a wide checksum read was agreed
+    // to (Build 9); the limit is the lens's own.
+    asked: freally_query::ExecOpts,
     property_columns: &[String],
 ) -> (
     Vec<freally_rpc::QueryHit>,
@@ -804,9 +840,7 @@ async fn filename_lens_hits(
     let _ = handle;
     let opts = freally_query::ExecOpts {
         limit: limit as usize,
-        match_mode,
-        sort,
-        ..Default::default()
+        ..asked
     };
     // SRC-M14: snapshot the registry once so `volume:` can be typed as a
     // catalog name, and so every hit can carry its own badge.
@@ -845,6 +879,7 @@ async fn filename_lens_hits(
         content: Some(state.content_hashes.as_ref()),
         // Build 8: the executor reads the index's own annotations.
         annotations: None,
+        snapshots: None,
     };
     let result = match narrowing.as_deref_mut() {
         Some(n) => freally_query::execute_narrowing_with_lenses(index, lenses, n, query, opts),
@@ -875,6 +910,8 @@ async fn filename_lens_hits(
                 truncated: rs.stats.truncated,
                 to_compare: rs.stats.content_candidates as u64,
                 compare_left: rs.stats.content_pending as u64,
+                ask_files: 0,
+                ask_bytes: 0,
             };
             (rs.collect(), groups, total)
         }
@@ -883,6 +920,22 @@ async fn filename_lens_hits(
         // Logged, so a failure never again passes for an empty answer
         // with nothing to show for it (found 2026-11-17: one unreadable
         // sound failed every `length:` query, without a word).
+        // Build 9 (TASK-053): nothing read yet, and the app asks first.
+        Err(freally_query::QueryError::ChecksumTooWide { files, bytes }) => {
+            return (
+                Vec::new(),
+                Vec::new(),
+                freally_rpc::LensTotal {
+                    lens: LensId::Filename,
+                    matched: 0,
+                    truncated: false,
+                    to_compare: 0,
+                    compare_left: 0,
+                    ask_files: files as u64,
+                    ask_bytes: bytes,
+                },
+            );
+        }
         Err(e) => {
             tracing::warn!(error = %e, "filename lens: the query failed; answered as no matches");
             return (
@@ -894,6 +947,8 @@ async fn filename_lens_hits(
                     truncated: false,
                     to_compare: 0,
                     compare_left: 0,
+                    ask_files: 0,
+                    ask_bytes: 0,
                 },
             );
         }
@@ -1507,6 +1562,298 @@ async fn collections_delete(svc: &IndexdService, params: Value) -> Result<Value,
         .collection_delete(&p.name)
         .map_err(annotation_error)?;
     Ok(json!({ "ok": true }))
+}
+
+// ---- Build 9 (TASK-051): snapshots ----------------------------------------
+
+/// The most of each list a comparison sends; the counts are always whole.
+const MAX_COMPARED_ROWS: usize = 5_000;
+
+#[derive(Debug, Deserialize)]
+struct SnapshotTakeParams {
+    name: String,
+    #[serde(flatten)]
+    query: QueryRunParams,
+}
+
+#[derive(Debug, Deserialize)]
+struct SnapshotNameParams {
+    name: String,
+}
+
+/// A snapshot is a list of a person's files: none on a shared indexer, and
+/// none taken while Privacy Mode is on.
+async fn deny_snapshots_if_private(svc: &IndexdService) -> Result<(), RpcError> {
+    deny_annotations_if_shared(svc)?;
+    if svc.state.history.read().await.privacy_mode {
+        return Err(RpcError::Remote {
+            code: codes::INVALID_REQUEST,
+            message: "Privacy mode is on: no snapshot or monitor is taken while it is".into(),
+            data: None,
+        });
+    }
+    Ok(())
+}
+
+fn snapshot_error(e: freally_index::SnapshotError) -> RpcError {
+    match e {
+        freally_index::SnapshotError::Invalid(message) => RpcError::Remote {
+            code: codes::INVALID_PARAMS,
+            message,
+            data: None,
+        },
+        other => RpcError::Other(other.to_string()),
+    }
+}
+
+/// Every file a search finds now, as a snapshot keeps it.
+async fn files_now(
+    svc: &IndexdService,
+    p: &QueryRunParams,
+) -> Result<Vec<freally_index::SnapshotFile>, RpcError> {
+    let query = p
+        .parse(&macros_now(&svc.state))
+        .map_err(|e| RpcError::Remote {
+            code: codes::INVALID_PARAMS,
+            message: format!("query did not parse: {e}"),
+            data: None,
+        })?;
+    // One past the most a snapshot keeps, so a search that found more is
+    // refused rather than cut short.
+    let result = execute_whole(svc, p, &query, freally_index::snapshots::MAX_FILES + 1).await?;
+    Ok(result
+        .rows()
+        .iter()
+        .map(|r| freally_index::SnapshotFile {
+            path: r.path.to_string_lossy().into_owned(),
+            size: r.size,
+            mtime_ns: r.mtime_ns,
+        })
+        .collect())
+}
+
+/// Keep what a search finds now under a name (over one of the same name).
+async fn snapshots_take(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
+    deny_snapshots_if_private(svc).await?;
+    let p: SnapshotTakeParams = serde_json::from_value(params)?;
+    let files = files_now(svc, &p.query).await?;
+    let taken_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0);
+    let info = freally_index::SnapshotInfo {
+        name: p.name,
+        source: p.query.source.clone(),
+        filter: p.query.filter.clone(),
+        taken_ms,
+        count: 0,
+    };
+    let kept = svc
+        .state
+        .index
+        .snapshots()
+        .save(&info, &files)
+        .map_err(snapshot_error)?;
+    Ok(serde_json::to_value(kept)?)
+}
+
+async fn snapshots_list(svc: &IndexdService) -> Result<Value, RpcError> {
+    deny_annotations_if_shared(svc)?;
+    Ok(serde_json::to_value(svc.state.index.snapshots().list())?)
+}
+
+/// What changed since a snapshot: its search run again now, compared by
+/// path. Each list sent up to [`MAX_COMPARED_ROWS`], its count whole.
+async fn snapshots_compare(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
+    deny_annotations_if_shared(svc)?;
+    let p: SnapshotNameParams = serde_json::from_value(params)?;
+    let Some((info, then)) = svc.state.index.snapshots().load(&p.name) else {
+        return Err(RpcError::Remote {
+            code: codes::INVALID_PARAMS,
+            message: format!("no snapshot is called \"{}\"", p.name.trim()),
+            data: None,
+        });
+    };
+    let again: QueryRunParams =
+        serde_json::from_value(json!({ "source": info.source, "filter": info.filter }))?;
+    let now = files_now(svc, &again).await?;
+    let c = freally_index::snapshots::compare(&then, &now);
+    let cut = |list: Vec<freally_index::SnapshotFile>| {
+        list.into_iter().take(MAX_COMPARED_ROWS).collect::<Vec<_>>()
+    };
+    Ok(json!({
+        "snapshot": info,
+        "counts": { "added": c.added.len(), "gone": c.gone.len(), "changed": c.changed.len() },
+        "added": cut(c.added),
+        "gone": cut(c.gone),
+        "changed": cut(c.changed),
+    }))
+}
+
+async fn snapshots_delete(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
+    deny_annotations_if_shared(svc)?;
+    let p: SnapshotNameParams = serde_json::from_value(params)?;
+    let deleted = svc
+        .state
+        .index
+        .snapshots()
+        .delete(&p.name)
+        .map_err(snapshot_error)?;
+    Ok(json!({ "deleted": deleted }))
+}
+
+// ---- Build 9 (TASK-052): monitors ----------------------------------------
+
+fn monitor_error(e: freally_index::MonitorError) -> RpcError {
+    match e {
+        freally_index::MonitorError::Invalid(message) => RpcError::Remote {
+            code: codes::INVALID_PARAMS,
+            message,
+            data: None,
+        },
+        other => RpcError::Other(other.to_string()),
+    }
+}
+
+fn forget_monitor_counts(state: &DaemonState) {
+    *state
+        .monitor_counts
+        .lock()
+        .unwrap_or_else(|e| e.into_inner()) = None;
+}
+
+/// The files a monitor's search finds now.
+async fn monitor_files_now(
+    svc: &IndexdService,
+    info: &freally_index::MonitorInfo,
+) -> Result<Vec<freally_index::SnapshotFile>, RpcError> {
+    let p: QueryRunParams =
+        serde_json::from_value(json!({ "source": info.source, "filter": info.filter }))?;
+    files_now(svc, &p).await
+}
+
+/// Keep watching the search on screen under a name: what it finds now is
+/// seen, and only what it finds later is new.
+async fn monitors_add(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
+    deny_snapshots_if_private(svc).await?;
+    let p: SnapshotTakeParams = serde_json::from_value(params)?;
+    let seen = files_now(svc, &p.query)
+        .await?
+        .into_iter()
+        .map(|f| f.path)
+        .collect();
+    let info = freally_index::MonitorInfo {
+        name: p.name,
+        source: p.query.source.clone(),
+        filter: p.query.filter.clone(),
+    };
+    let kept = svc
+        .state
+        .index
+        .monitors()
+        .add(&info, seen)
+        .map_err(monitor_error)?;
+    forget_monitor_counts(&svc.state);
+    Ok(serde_json::to_value(kept)?)
+}
+
+/// Every monitor and how many new files it has: worked out again only when
+/// the index has changed since. None while Privacy Mode is on (each says
+/// it is paused).
+async fn monitors_list(svc: &IndexdService) -> Result<Value, RpcError> {
+    deny_annotations_if_shared(svc)?;
+    let monitors = svc.state.index.monitors().list();
+    if svc.state.history.read().await.privacy_mode {
+        let paused: Vec<Value> = monitors
+            .iter()
+            .map(|m| json!({ "name": m.name, "source": m.source, "filter": m.filter, "new": 0, "paused": true }))
+            .collect();
+        return Ok(Value::Array(paused));
+    }
+    let generation = svc.state.index.generation();
+    let cached = svc
+        .state
+        .monitor_counts
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+        .filter(|(at, _)| *at == generation);
+    let counts = match cached {
+        Some((_, counts)) => counts,
+        None => {
+            let mut counts = Vec::with_capacity(monitors.len());
+            for m in &monitors {
+                let Some((_, seen)) = svc.state.index.monitors().get(&m.name) else {
+                    continue;
+                };
+                let now = monitor_files_now(svc, m).await?;
+                counts.push((
+                    m.name.to_lowercase(),
+                    now.iter().filter(|f| !seen.contains(&f.path)).count(),
+                ));
+            }
+            *svc.state
+                .monitor_counts
+                .lock()
+                .unwrap_or_else(|e| e.into_inner()) = Some((generation, counts.clone()));
+            counts
+        }
+    };
+    let listed: Vec<Value> = monitors
+        .iter()
+        .map(|m| {
+            let new = counts
+                .iter()
+                .find(|(name, _)| *name == m.name.to_lowercase())
+                .map_or(0, |(_, n)| *n);
+            json!({ "name": m.name, "source": m.source, "filter": m.filter, "new": new, "paused": false })
+        })
+        .collect();
+    Ok(Value::Array(listed))
+}
+
+/// The files new to a monitor since it was last opened (up to
+/// [`MAX_COMPARED_ROWS`], the count whole), then marked seen.
+async fn monitors_open(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
+    deny_annotations_if_shared(svc)?;
+    let p: SnapshotNameParams = serde_json::from_value(params)?;
+    let Some((info, seen)) = svc.state.index.monitors().get(&p.name) else {
+        return Err(RpcError::Remote {
+            code: codes::INVALID_PARAMS,
+            message: format!("no monitor is called \"{}\"", p.name.trim()),
+            data: None,
+        });
+    };
+    let now = monitor_files_now(svc, &info).await?;
+    let new: Vec<freally_index::SnapshotFile> = now
+        .iter()
+        .filter(|f| !seen.contains(&f.path))
+        .cloned()
+        .collect();
+    svc.state
+        .index
+        .monitors()
+        .set_seen(&info.name, now.into_iter().map(|f| f.path).collect())
+        .map_err(monitor_error)?;
+    forget_monitor_counts(&svc.state);
+    Ok(json!({
+        "monitor": info,
+        "count": new.len(),
+        "new": new.into_iter().take(MAX_COMPARED_ROWS).collect::<Vec<_>>(),
+    }))
+}
+
+async fn monitors_delete(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
+    deny_annotations_if_shared(svc)?;
+    let p: SnapshotNameParams = serde_json::from_value(params)?;
+    let deleted = svc
+        .state
+        .index
+        .monitors()
+        .remove(&p.name)
+        .map_err(monitor_error)?;
+    forget_monitor_counts(&svc.state);
+    Ok(json!({ "deleted": deleted }))
 }
 
 /// The undo stack, oldest first, plus what Ctrl+Z / Ctrl+Shift+Z would

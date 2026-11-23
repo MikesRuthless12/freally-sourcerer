@@ -107,6 +107,10 @@ pub struct DaemonState {
     /// settings last gave them (`settings.apply`). Taken and released with
     /// no await in between.
     pub macros: std::sync::RwLock<freally_query::Macros>,
+    /// Build 9 (TASK-052): each monitor's count of new files, worked out at
+    /// the index generation it holds and used again until the index changes
+    /// or a monitor does. Taken with no await held.
+    pub monitor_counts: std::sync::Mutex<Option<MonitorCounts>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -229,6 +233,13 @@ impl DaemonState {
         let history = load_or_default::<HistoryConfig>(&config_dir.join("history.json"));
         let catalogs = load_or_default::<CatalogRegistry>(&config_dir.join("catalogs.json"));
         let operations = load_or_default::<OperationJournal>(&config_dir.join("operations.json"));
+        // Build 9 (TASK-050): the macros the app last gave, so the `freally`
+        // command reads them with the app closed and after a restart. A
+        // list that no longer passes (a name a newer syntax took) is none.
+        let macros = freally_query::Macros::new(&load_or_default::<Vec<freally_query::Macro>>(
+            &config_dir.join(MACROS_FILE),
+        ))
+        .unwrap_or_default();
         // SRC-M21 — persisted so "files I couldn't index" survives a
         // restart. A user who fixes a permission tomorrow still needs to
         // see what was unreadable yesterday.
@@ -255,7 +266,8 @@ impl DaemonState {
             permissions: Arc::new(std::sync::Mutex::new(permissions)),
             config_dir,
             narrowing: std::sync::Mutex::new(freally_query::Narrowing::new()),
-            macros: std::sync::RwLock::new(freally_query::Macros::default()),
+            macros: std::sync::RwLock::new(macros),
+            monitor_counts: std::sync::Mutex::new(None),
         }))
     }
 
@@ -387,6 +399,13 @@ impl DaemonState {
     }
 }
 
+/// Build 9 (TASK-052): the index generation the counts were worked out at,
+/// and each monitor's name in lower case with its count of new files.
+pub type MonitorCounts = (u64, Vec<(String, usize)>);
+
+/// Build 9 (TASK-050): where the macros are kept, in `config_dir`.
+pub(crate) const MACROS_FILE: &str = "macros.json";
+
 fn load_or_default<T: Default + for<'de> Deserialize<'de>>(p: &std::path::Path) -> T {
     match std::fs::read_to_string(p) {
         Ok(s) => match serde_json::from_str::<T>(&s) {
@@ -400,7 +419,7 @@ fn load_or_default<T: Default + for<'de> Deserialize<'de>>(p: &std::path::Path) 
     }
 }
 
-fn write_json<T: Serialize>(p: &std::path::Path, v: &T) -> anyhow::Result<()> {
+pub(crate) fn write_json<T: Serialize>(p: &std::path::Path, v: &T) -> anyhow::Result<()> {
     if let Some(parent) = p.parent() {
         std::fs::create_dir_all(parent)?;
     }
