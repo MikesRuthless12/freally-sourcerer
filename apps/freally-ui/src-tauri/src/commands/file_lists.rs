@@ -23,7 +23,7 @@ use crate::report;
 /// The path picked in the dialog `open` shows, or `None` for Cancel. In the
 /// app leg's build the leg answers instead (`crate::dialog_kept_by_the_leg`),
 /// so no dialog opens on the owner's screen; never in a shipped build.
-fn picked(
+pub(crate) fn picked(
     open: impl FnOnce() -> Option<tauri_plugin_dialog::FilePath>,
 ) -> Result<Option<std::path::PathBuf>, String> {
     if let Some(answer) = crate::dialog_kept_by_the_leg() {

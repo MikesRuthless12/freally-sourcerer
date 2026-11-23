@@ -1,21 +1,25 @@
 <script lang="ts">
   import { settingsStore } from "../../../lib/stores/settings.svelte";
   import Section from "../controls/Section.svelte";
-  import { ask, open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
-  import { writeTextFile, readTextFile } from "@tauri-apps/plugin-fs";
+  import { ask } from "@tauri-apps/plugin-dialog";
+  import { call } from "../../../lib/ipc/client";
   import { t } from "../../../lib/i18n/t";
 
   let toast = $state("");
 
+  // The shell opens the dialog and writes or reads the file itself, so the path is one it watched
+  // the person pick (`text_files.rs`). Found 2026-11-23 by Build 8's app leg: these called the fs
+  // plugin, which the app's capability never allowed, and each said "not allowed by ACL".
+  const saveText = (contents: string, fileName: string, filter: string, extensions: string[]) =>
+    call<string | null>("text_file_save", { contents, fileName, filter, extensions });
+  const openText = (filter: string, extensions: string[]) =>
+    call<string | null>("text_file_open", { filter, extensions });
+
   async function exportSettings() {
-    const path = await saveDialog({
-      defaultPath: "freally-settings.toml",
-      filters: [{ name: "TOML", extensions: ["toml"] }]
-    });
-    if (typeof path !== "string") return;
     try {
       const json = JSON.stringify(settingsStore.state, null, 2);
-      await writeTextFile(path, json);
+      const path = await saveText(json, "freally-settings.toml", "TOML", ["toml"]);
+      if (path === null) return;
       toast = t("backup-toast-exported", { path });
     } catch (e) {
       toast = t("backup-toast-export-failed", { error: String(e) });
@@ -24,10 +28,9 @@
   }
 
   async function importSettings() {
-    const path = await openDialog({ multiple: false, filters: [{ name: "TOML", extensions: ["toml", "json"] }] });
-    if (typeof path !== "string") return;
     try {
-      const raw = await readTextFile(path);
+      const raw = await openText("TOML", ["toml", "json"]);
+      if (raw === null) return;
       const parsed = JSON.parse(raw);
       // A settings file can define custom commands, and a custom command
       // is a program to run — `run_custom_command` spawns its `program`
@@ -63,14 +66,10 @@
   }
 
   async function exportBookmarks() {
-    const path = await saveDialog({
-      defaultPath: "freally-bookmarks.srcb",
-      filters: [{ name: "Freally Bundle", extensions: ["srcb"] }]
-    });
-    if (typeof path !== "string") return;
     try {
-      const bookmarks = await (await import("@tauri-apps/api/core")).invoke<unknown[]>("bookmarks_list");
-      await writeTextFile(path, JSON.stringify({ kind: "srcb", bookmarks }, null, 2));
+      const bookmarks = await call<unknown[]>("bookmarks_list");
+      const bundle = JSON.stringify({ kind: "srcb", bookmarks }, null, 2);
+      if ((await saveText(bundle, "freally-bookmarks.srcb", "Freally Bundle", ["srcb"])) === null) return;
       toast = t("backup-toast-bookmarks-exported");
     } catch (e) {
       toast = t("backup-toast-bookmarks-export-failed", { error: String(e) });
@@ -79,15 +78,13 @@
   }
 
   async function importBookmarks() {
-    const path = await openDialog({ multiple: false, filters: [{ name: "Freally Bundle", extensions: ["srcb", "json"] }] });
-    if (typeof path !== "string") return;
     try {
-      const raw = await readTextFile(path);
+      const raw = await openText("Freally Bundle", ["srcb", "json"]);
+      if (raw === null) return;
       const parsed = JSON.parse(raw) as { bookmarks?: unknown[] };
       if (Array.isArray(parsed.bookmarks)) {
-        const { invoke } = await import("@tauri-apps/api/core");
         for (const b of parsed.bookmarks) {
-          await invoke("bookmarks_save", b as Record<string, unknown>);
+          await call("bookmarks_save", b as Record<string, unknown>);
         }
       }
       toast = t("backup-toast-bookmarks-imported");

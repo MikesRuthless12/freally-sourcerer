@@ -508,6 +508,9 @@ pub fn run() {
             // Build 1 (SRC-M03) file-list interop.
             commands::file_lists::file_list_export,
             commands::file_lists::file_list_import,
+            // Options › Backup and File Lists: a text file where the person picks.
+            commands::text_files::text_file_save,
+            commands::text_files::text_file_open,
             // Build 1 result verbs — SRC-M04 / M05 / M06.
             commands::shell_verbs::open_with_candidates,
             commands::shell_verbs::open_with,

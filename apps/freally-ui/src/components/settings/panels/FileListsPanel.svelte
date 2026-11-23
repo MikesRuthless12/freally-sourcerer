@@ -2,7 +2,8 @@
   import Section from "../controls/Section.svelte";
   import Checkbox from "../controls/Checkbox.svelte";
   import Dropdown from "../controls/Dropdown.svelte";
-  import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
+  import { open as openDialog } from "@tauri-apps/plugin-dialog";
+  import { call } from "../../../lib/ipc/client";
   import { settingsDialog } from "../../../lib/stores/settings_dialog.svelte";
   import { t } from "../../../lib/i18n/t";
 
@@ -31,19 +32,19 @@
   }
 
   async function openEditor() {
-    const picked = await saveDialog({
-      defaultPath: "freally-file-list.txt",
-      filters: [{ name: "Text", extensions: ["txt"] }]
-    });
-    if (typeof picked === "string") {
-      // The File List Editor proper is a Phase 13 enhancement; the dialog
-      // here saves an empty file list at the chosen path so the user has
-      // a starting file to populate.
-      try {
-        await (await import("@tauri-apps/plugin-fs")).writeTextFile(picked, "");
-      } catch (e) {
-        console.warn("file list create failed", e);
-      }
+    // The File List Editor proper is a Phase 13 enhancement; the dialog
+    // here saves an empty file list at the chosen path so the user has
+    // a starting file to populate. The shell opens the dialog and writes
+    // the file (`text_files.rs`): the fs plugin was never allowed.
+    try {
+      await call<string | null>("text_file_save", {
+        contents: "",
+        fileName: "freally-file-list.txt",
+        filter: "Text",
+        extensions: ["txt"]
+      });
+    } catch (e) {
+      console.warn("file list create failed", e);
     }
   }
 </script>

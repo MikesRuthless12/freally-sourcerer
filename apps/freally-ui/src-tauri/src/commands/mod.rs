@@ -35,6 +35,7 @@ pub mod regex_test;
 pub mod rename;
 pub mod settings;
 pub mod shell_verbs;
+pub mod text_files;
 pub mod trash_undo;
 pub mod volumes;
 
