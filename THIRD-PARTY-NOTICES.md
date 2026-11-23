@@ -110,7 +110,7 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | const-random-macro | 0.1.16 | MIT OR Apache-2.0 | Tom Kaitchuck | https://github.com/tkaitchuck/constrandom |
 | constant_time_eq | 0.4.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 | Cesar Eduardo Barros | https://github.com/cesarb/constant_time_eq |
 | constant_time_eq | 0.6.1 | CC0-1.0 OR MIT-0 OR Apache-2.0 | Cesar Eduardo Barros | https://codeberg.org/cesarb/constant_time_eq |
-| cookie | 0.18.1 | MIT OR Apache-2.0 | Sergio Benitez, Alex Crichton | https://github.com/SergioBenitez/cookie-rs |
+| cookie | 0.18.3 | MIT OR Apache-2.0 | Sergio Benitez, Alex Crichton | https://github.com/SergioBenitez/cookie-rs |
 | core-foundation | 0.10.1 | MIT OR Apache-2.0 | The Servo Project Developers | https://github.com/servo/core-foundation-rs |
 | core-foundation | 0.9.4 | MIT OR Apache-2.0 | The Servo Project Developers | https://github.com/servo/core-foundation-rs |
 | core-foundation-sys | 0.8.7 | MIT OR Apache-2.0 | The Servo Project Developers | https://github.com/servo/core-foundation-rs |
