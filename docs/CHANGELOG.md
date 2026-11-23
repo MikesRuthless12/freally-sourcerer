@@ -6,6 +6,32 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.29.0] — 2026-11-23 — Build 9 · Power query
+
+### Added
+
+- **[all platforms]** **Macros.** **Search › Organize Macros…** names a
+  search, and typing the name with a colon uses it inside any other: with
+  `work` standing for `ext:pdf;docx path:Documents`, `work: taxes` finds
+  your work documents about taxes. Write `$1$` in a macro's search for it to
+  take a value, as in `by:lovelace`. The `freally` command reads the same
+  macros and offers them as you type.
+- **[all platforms]** **Snapshots.** **File › Save Snapshot…** keeps what
+  the search on screen finds now. **Search › Snapshots…** lists them, and
+  **Compare with Now** shows what was added, what is gone and what changed
+  since. `snapshot:"name"` finds the files a snapshot holds that still
+  exist. None is taken while Privacy mode is on.
+- **[all platforms]** **Monitors.** **Search › Monitor This Search…** keeps
+  watching a search: the sidebar's **Monitors** counts the new files each
+  has found since you last opened it, a note says so while Sourcerer is
+  open, and opening one lists them. Counted from the index, never by
+  reading the disk; paused while Privacy mode is on.
+- **[all platforms]** **File hashes.** `sha256:`, `sha1:`, `md5:` and
+  `crc32:` find a file by the checksum you were given, from its first 8
+  digits, reading only the files the rest of the search keeps; a search
+  that would read more than 10,000 files or 10 GB asks first.
+  `freally search --hash sha256` prints them.
+
 ## [0.28.0] — 2026-11-23 — Build 8 · Tags, notes and collections
 
 ### Added
