@@ -1170,3 +1170,39 @@ titlebar-close = Закрыть
 
 ## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
 hover-preview-label = Предпросмотр: { $name }
+
+## Build 8: tags, notes and collections (kept beside the index, never in the files)
+ctx-tags = Теги…
+ctx-note = Заметка…
+ctx-add-to-collection = Добавить в коллекцию
+ctx-new-collection = Новая коллекция…
+ctx-remove-from-collection = Убрать из коллекции
+tags-title-one = Теги для { $name }
+tags-title-many = Теги для файлов: { $count }
+tags-none = Тегов пока нет.
+tags-remove = Убрать { $tag }
+tags-keep = Оставить { $tag }
+tags-add-label = Добавить теги
+tags-add-placeholder = работа, срочно
+tags-hint = Разделяйте теги запятыми. Теги хранятся рядом с индексом, никогда в файле.
+note-title = Заметка к { $name }
+note-label = Заметка
+note-hint = Пустая заметка удаляет заметку.
+collection-new-title = Новая коллекция
+collection-rename-title = Переименовать { $name }
+collection-name-label = Название
+collection-name-quote = Название не может содержать двойные кавычки.
+collection-delete-confirm = Удалить коллекцию { $name }? Её файлы останутся на месте.
+sidebar-collections = Коллекции
+sidebar-no-collections = Пока нет: щёлкните результат правой кнопкой и выберите «Добавить в коллекцию».
+sidebar-collection-rename = Переименовать { $name }
+sidebar-collection-delete = Удалить { $name }
+annotation-failed = Не сохранено: { $error }
+toast-tags-saved-one = Теги сохранены
+toast-tags-saved-many = Теги сохранены для файлов: { $count }
+toast-note-saved = Заметка сохранена
+toast-note-removed = Заметка удалена
+toast-added-to-collection = Добавлено в { $name }: { $count }
+toast-removed-from-collection = Убрано из { $name }: { $count }
+toast-collection-renamed = Новое название: { $name }
+toast-collection-deleted = { $name } удалена

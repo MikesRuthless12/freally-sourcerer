@@ -1170,3 +1170,39 @@ titlebar-close = Tutup
 
 ## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
 hover-preview-label = Pratinjau { $name }
+
+## Build 8: tags, notes and collections (kept beside the index, never in the files)
+ctx-tags = Tag…
+ctx-note = Catatan…
+ctx-add-to-collection = Tambahkan ke koleksi
+ctx-new-collection = Koleksi baru…
+ctx-remove-from-collection = Keluarkan dari koleksi
+tags-title-one = Tag untuk { $name }
+tags-title-many = Tag untuk { $count } berkas
+tags-none = Belum ada tag.
+tags-remove = Hapus { $tag }
+tags-keep = Pertahankan { $tag }
+tags-add-label = Tambahkan tag
+tags-add-placeholder = kerja, penting
+tags-hint = Pisahkan tag dengan koma. Tag disimpan di samping indeks, tidak pernah di dalam berkas.
+note-title = Catatan untuk { $name }
+note-label = Catatan
+note-hint = Catatan kosong menghapus catatan.
+collection-new-title = Koleksi baru
+collection-rename-title = Ganti nama { $name }
+collection-name-label = Nama
+collection-name-quote = Nama tidak boleh berisi tanda kutip ganda.
+collection-delete-confirm = Hapus koleksi { $name }? Berkasnya tetap di tempatnya.
+sidebar-collections = Koleksi
+sidebar-no-collections = Belum ada: klik kanan sebuah hasil, lalu Tambahkan ke koleksi.
+sidebar-collection-rename = Ganti nama { $name }
+sidebar-collection-delete = Hapus { $name }
+annotation-failed = Tidak tersimpan: { $error }
+toast-tags-saved-one = Tag disimpan
+toast-tags-saved-many = Tag disimpan pada { $count } berkas
+toast-note-saved = Catatan disimpan
+toast-note-removed = Catatan dihapus
+toast-added-to-collection = { $count } ditambahkan ke { $name }
+toast-removed-from-collection = { $count } dikeluarkan dari { $name }
+toast-collection-renamed = Nama baru: { $name }
+toast-collection-deleted = { $name } dihapus

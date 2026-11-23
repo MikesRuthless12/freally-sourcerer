@@ -6,6 +6,7 @@
   // meant knowing which of four places to look. This puts them in one
   // column of clickable nodes.
 
+  import { annotationsStore } from "../../lib/stores/annotations.svelte";
   import { bookmarksStore } from "../../lib/stores/bookmarks.svelte";
   import { typeFilterStore, ALL_TYPE_FILTERS } from "../../lib/stores/type_filter.svelte";
   import type { TypeFilterId } from "../../lib/stores/type_filter.svelte";
@@ -122,6 +123,39 @@
     {/if}
   </section>
 
+  <!-- Build 8 (TASK-046): a collection is a named set of files; a bookmark stays a saved
+       search. Opening one searches for its files, so it narrows like any other search. -->
+  <section data-testid="sidebar-collections">
+    <h2>{t("sidebar-collections")}</h2>
+    {#if annotationsStore.collections.length === 0}
+      <p class="empty">{t("sidebar-no-collections")}</p>
+    {:else}
+      <ul>
+        {#each annotationsStore.collections as c (c.name)}
+          <li class="collection">
+            <button type="button" class="open" onclick={() => applyQuery(`collection:"${c.name}"`)} title={c.name}>
+              {c.name}<span class="count">{c.count}</span>
+            </button>
+            <button
+              type="button"
+              class="icon"
+              aria-label={t("sidebar-collection-rename", { name: c.name })}
+              title={t("sidebar-collection-rename", { name: c.name })}
+              onclick={() => annotationsStore.openRenameCollection(c.name)}>✎</button
+            >
+            <button
+              type="button"
+              class="icon"
+              aria-label={t("sidebar-collection-delete", { name: c.name })}
+              title={t("sidebar-collection-delete", { name: c.name })}
+              onclick={() => annotationsStore.deleteCollection(c.name)}>×</button
+            >
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </section>
+
   <section>
     <h2>{t("sidebar-filters")}</h2>
     <ul>
@@ -203,6 +237,30 @@
   }
   li.dragging {
     opacity: 0.4;
+  }
+  /* Build 8: a collection's row: its name opens it, then Rename and Delete. */
+  li.collection {
+    display: flex;
+    align-items: center;
+  }
+  li.collection button.open {
+    flex: 1;
+    min-width: 0;
+  }
+  li.collection .count {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+  li.collection button.icon {
+    width: auto;
+    flex: none;
+    padding: 4px 6px;
+    color: var(--text-secondary);
+  }
+  li.collection button.icon:hover {
+    color: var(--text-primary);
   }
   li button {
     display: flex;

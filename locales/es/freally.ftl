@@ -1170,3 +1170,39 @@ titlebar-close = Cerrar
 
 ## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
 hover-preview-label = Vista previa de { $name }
+
+## Build 8: tags, notes and collections (kept beside the index, never in the files)
+ctx-tags = Etiquetas…
+ctx-note = Nota…
+ctx-add-to-collection = Añadir a colección
+ctx-new-collection = Nueva colección…
+ctx-remove-from-collection = Quitar de la colección
+tags-title-one = Etiquetas de { $name }
+tags-title-many = Etiquetas de { $count } archivos
+tags-none = Aún no hay etiquetas.
+tags-remove = Quitar { $tag }
+tags-keep = Conservar { $tag }
+tags-add-label = Añadir etiquetas
+tags-add-placeholder = trabajo, urgente
+tags-hint = Separa las etiquetas con comas. Se guardan junto al índice, nunca en el archivo.
+note-title = Nota de { $name }
+note-label = Nota
+note-hint = Una nota vacía quita la nota.
+collection-new-title = Nueva colección
+collection-rename-title = Cambiar el nombre de { $name }
+collection-name-label = Nombre
+collection-name-quote = Un nombre no puede contener comillas dobles.
+collection-delete-confirm = ¿Eliminar la colección { $name }? Sus archivos se quedan donde están.
+sidebar-collections = Colecciones
+sidebar-no-collections = Aún ninguna: haz clic derecho en un resultado y elige Añadir a colección.
+sidebar-collection-rename = Cambiar el nombre de { $name }
+sidebar-collection-delete = Eliminar { $name }
+annotation-failed = No guardado: { $error }
+toast-tags-saved-one = Etiquetas guardadas
+toast-tags-saved-many = Etiquetas guardadas en { $count } archivos
+toast-note-saved = Nota guardada
+toast-note-removed = Nota quitada
+toast-added-to-collection = Se añadieron { $count } a { $name }
+toast-removed-from-collection = Se quitaron { $count } de { $name }
+toast-collection-renamed = Ahora se llama { $name }
+toast-collection-deleted = Se eliminó { $name }

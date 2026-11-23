@@ -1170,3 +1170,39 @@ titlebar-close = 閉じる
 
 ## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
 hover-preview-label = { $name } のプレビュー
+
+## Build 8: tags, notes and collections (kept beside the index, never in the files)
+ctx-tags = タグ…
+ctx-note = メモ…
+ctx-add-to-collection = コレクションに追加
+ctx-new-collection = 新しいコレクション…
+ctx-remove-from-collection = コレクションから外す
+tags-title-one = { $name } のタグ
+tags-title-many = { $count } 個のファイルのタグ
+tags-none = タグはまだありません。
+tags-remove = { $tag } を外す
+tags-keep = { $tag } を残す
+tags-add-label = タグを追加
+tags-add-placeholder = 仕事, 至急
+tags-hint = タグはカンマで区切ります。タグはインデックスの横に保存され、ファイルの中には書き込まれません。
+note-title = { $name } のメモ
+note-label = メモ
+note-hint = メモを空にするとメモが消えます。
+collection-new-title = 新しいコレクション
+collection-rename-title = { $name } の名前を変更
+collection-name-label = 名前
+collection-name-quote = 名前に二重引用符は使えません。
+collection-delete-confirm = コレクション { $name } を削除しますか？ ファイルはそのまま残ります。
+sidebar-collections = コレクション
+sidebar-no-collections = まだありません: 結果を右クリックして「コレクションに追加」を選んでください。
+sidebar-collection-rename = { $name } の名前を変更
+sidebar-collection-delete = { $name } を削除
+annotation-failed = 保存されませんでした: { $error }
+toast-tags-saved-one = タグを保存しました
+toast-tags-saved-many = { $count } 個のファイルのタグを保存しました
+toast-note-saved = メモを保存しました
+toast-note-removed = メモを消しました
+toast-added-to-collection = { $name } に { $count } 個追加しました
+toast-removed-from-collection = { $name } から { $count } 個外しました
+toast-collection-renamed = 新しい名前: { $name }
+toast-collection-deleted = { $name } を削除しました

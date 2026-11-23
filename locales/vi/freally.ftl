@@ -1170,3 +1170,39 @@ titlebar-close = Đóng
 
 ## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
 hover-preview-label = Xem trước { $name }
+
+## Build 8: tags, notes and collections (kept beside the index, never in the files)
+ctx-tags = Thẻ…
+ctx-note = Ghi chú…
+ctx-add-to-collection = Thêm vào bộ sưu tập
+ctx-new-collection = Bộ sưu tập mới…
+ctx-remove-from-collection = Bỏ khỏi bộ sưu tập
+tags-title-one = Thẻ của { $name }
+tags-title-many = Thẻ của { $count } tệp
+tags-none = Chưa có thẻ.
+tags-remove = Bỏ { $tag }
+tags-keep = Giữ { $tag }
+tags-add-label = Thêm thẻ
+tags-add-placeholder = công việc, khẩn
+tags-hint = Phân cách các thẻ bằng dấu phẩy. Thẻ được giữ cạnh chỉ mục, không bao giờ trong tệp.
+note-title = Ghi chú cho { $name }
+note-label = Ghi chú
+note-hint = Ghi chú trống sẽ xóa ghi chú.
+collection-new-title = Bộ sưu tập mới
+collection-rename-title = Đổi tên { $name }
+collection-name-label = Tên
+collection-name-quote = Tên không được chứa dấu ngoặc kép.
+collection-delete-confirm = Xóa bộ sưu tập { $name }? Các tệp của nó vẫn ở nguyên chỗ.
+sidebar-collections = Bộ sưu tập
+sidebar-no-collections = Chưa có: nhấp chuột phải vào một kết quả, rồi chọn Thêm vào bộ sưu tập.
+sidebar-collection-rename = Đổi tên { $name }
+sidebar-collection-delete = Xóa { $name }
+annotation-failed = Chưa lưu: { $error }
+toast-tags-saved-one = Đã lưu thẻ
+toast-tags-saved-many = Đã lưu thẻ cho { $count } tệp
+toast-note-saved = Đã lưu ghi chú
+toast-note-removed = Đã xóa ghi chú
+toast-added-to-collection = Đã thêm { $count } vào { $name }
+toast-removed-from-collection = Đã bỏ { $count } khỏi { $name }
+toast-collection-renamed = Tên mới: { $name }
+toast-collection-deleted = Đã xóa { $name }

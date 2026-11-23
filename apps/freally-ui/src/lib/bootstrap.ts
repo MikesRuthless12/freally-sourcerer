@@ -13,6 +13,7 @@ import { BINDINGS, shortcutMatches } from "./commands/shortcuts";
 import { settingsStore } from "./stores/settings.svelte";
 import { themeStore } from "./stores/theme.svelte";
 import { indexStateStore } from "./stores/index_state.svelte";
+import { annotationsStore } from "./stores/annotations.svelte";
 import { bookmarksStore } from "./stores/bookmarks.svelte";
 import { queryStore } from "./stores/query.svelte";
 import { resultsStore } from "./stores/results.svelte";
@@ -49,6 +50,9 @@ export async function bootstrap() {
   await settingsStore.hydrate();
   await indexStateStore.hydrate();
   await bookmarksStore.hydrate();
+  // Build 8: the tags and collections in use, for the sidebar and the
+  // result menu. Not awaited: they wait for the indexer, the window doesn't.
+  void annotationsStore.hydrate();
 
   // Apply persisted theme + zoom on first paint.
   themeStore.set(settingsStore.state.theme);

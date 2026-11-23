@@ -259,6 +259,12 @@ fn label(raw: &str, what: &str, max: usize) -> Result<String, AnnotationError> {
             "a {what} cannot hold a control character"
         )));
     }
+    // A double quote would close the search that finds it (`tag:"…"`).
+    if t.contains('"') {
+        return Err(AnnotationError::Invalid(format!(
+            "a {what} cannot hold a double quote"
+        )));
+    }
     Ok(t.to_string())
 }
 
@@ -549,6 +555,12 @@ mod tests {
                 .is_err()
         );
         assert!(s.collection_add(" ", &[p("a.txt")]).is_err());
+        // A double quote would close the search that finds it (`tag:"…"`).
+        assert!(
+            s.edit_tags(&[p("a.txt")], &["say \"hi\"".into()], &[])
+                .is_err()
+        );
+        assert!(s.collection_add("the \"best\"", &[p("a.txt")]).is_err());
         assert!(s.snapshot().is_empty());
     }
 

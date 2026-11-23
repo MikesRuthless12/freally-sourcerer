@@ -1170,3 +1170,39 @@ titlebar-close = 닫기
 
 ## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
 hover-preview-label = { $name } 미리보기
+
+## Build 8: tags, notes and collections (kept beside the index, never in the files)
+ctx-tags = 태그…
+ctx-note = 메모…
+ctx-add-to-collection = 컬렉션에 추가
+ctx-new-collection = 새 컬렉션…
+ctx-remove-from-collection = 컬렉션에서 빼기
+tags-title-one = { $name } 태그
+tags-title-many = 파일 { $count }개의 태그
+tags-none = 아직 태그가 없습니다.
+tags-remove = { $tag } 빼기
+tags-keep = { $tag } 유지
+tags-add-label = 태그 추가
+tags-add-placeholder = 업무, 긴급
+tags-hint = 태그는 쉼표로 구분합니다. 태그는 색인 옆에 보관되며 파일에는 절대 기록되지 않습니다.
+note-title = { $name } 메모
+note-label = 메모
+note-hint = 메모를 비우면 메모가 지워집니다.
+collection-new-title = 새 컬렉션
+collection-rename-title = { $name } 이름 바꾸기
+collection-name-label = 이름
+collection-name-quote = 이름에 큰따옴표를 넣을 수 없습니다.
+collection-delete-confirm = 컬렉션 { $name }을(를) 삭제할까요? 파일은 그대로 남습니다.
+sidebar-collections = 컬렉션
+sidebar-no-collections = 아직 없음: 결과를 마우스 오른쪽 버튼으로 클릭한 뒤 컬렉션에 추가를 선택하세요.
+sidebar-collection-rename = { $name } 이름 바꾸기
+sidebar-collection-delete = { $name } 삭제
+annotation-failed = 저장하지 못함: { $error }
+toast-tags-saved-one = 태그를 저장했습니다
+toast-tags-saved-many = 파일 { $count }개의 태그를 저장했습니다
+toast-note-saved = 메모를 저장했습니다
+toast-note-removed = 메모를 지웠습니다
+toast-added-to-collection = { $name }에 { $count }개 추가
+toast-removed-from-collection = { $name }에서 { $count }개 뺌
+toast-collection-renamed = 새 이름: { $name }
+toast-collection-deleted = { $name } 삭제함

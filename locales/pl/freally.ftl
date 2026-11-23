@@ -1170,3 +1170,39 @@ titlebar-close = Zamknij
 
 ## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
 hover-preview-label = Podgląd: { $name }
+
+## Build 8: tags, notes and collections (kept beside the index, never in the files)
+ctx-tags = Tagi…
+ctx-note = Notatka…
+ctx-add-to-collection = Dodaj do kolekcji
+ctx-new-collection = Nowa kolekcja…
+ctx-remove-from-collection = Usuń z kolekcji
+tags-title-one = Tagi pliku { $name }
+tags-title-many = Tagi { $count } plików
+tags-none = Brak tagów.
+tags-remove = Usuń { $tag }
+tags-keep = Zachowaj { $tag }
+tags-add-label = Dodaj tagi
+tags-add-placeholder = praca, pilne
+tags-hint = Oddziel tagi przecinkami. Tagi są przechowywane obok indeksu, nigdy w pliku.
+note-title = Notatka do { $name }
+note-label = Notatka
+note-hint = Pusta notatka usuwa notatkę.
+collection-new-title = Nowa kolekcja
+collection-rename-title = Zmień nazwę { $name }
+collection-name-label = Nazwa
+collection-name-quote = Nazwa nie może zawierać cudzysłowu.
+collection-delete-confirm = Usunąć kolekcję { $name }? Jej pliki zostaną na miejscu.
+sidebar-collections = Kolekcje
+sidebar-no-collections = Jeszcze żadnej: kliknij wynik prawym przyciskiem i wybierz Dodaj do kolekcji.
+sidebar-collection-rename = Zmień nazwę { $name }
+sidebar-collection-delete = Usuń { $name }
+annotation-failed = Nie zapisano: { $error }
+toast-tags-saved-one = Zapisano tagi
+toast-tags-saved-many = Zapisano tagi { $count } plików
+toast-note-saved = Zapisano notatkę
+toast-note-removed = Usunięto notatkę
+toast-added-to-collection = Dodano { $count } do { $name }
+toast-removed-from-collection = Usunięto { $count } z { $name }
+toast-collection-renamed = Nowa nazwa: { $name }
+toast-collection-deleted = Usunięto { $name }

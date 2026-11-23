@@ -1170,3 +1170,39 @@ titlebar-close = Kapat
 
 ## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
 hover-preview-label = { $name } önizlemesi
+
+## Build 8: tags, notes and collections (kept beside the index, never in the files)
+ctx-tags = Etiketler…
+ctx-note = Not…
+ctx-add-to-collection = Koleksiyona ekle
+ctx-new-collection = Yeni koleksiyon…
+ctx-remove-from-collection = Koleksiyondan çıkar
+tags-title-one = { $name } etiketleri
+tags-title-many = { $count } dosyanın etiketleri
+tags-none = Henüz etiket yok.
+tags-remove = { $tag } etiketini kaldır
+tags-keep = { $tag } etiketini koru
+tags-add-label = Etiket ekle
+tags-add-placeholder = iş, acil
+tags-hint = Etiketleri virgülle ayırın. Etiketler dizinin yanında tutulur, asla dosyada değil.
+note-title = { $name } için not
+note-label = Not
+note-hint = Boş bir not, notu kaldırır.
+collection-new-title = Yeni koleksiyon
+collection-rename-title = { $name } adını değiştir
+collection-name-label = Ad
+collection-name-quote = Bir ad çift tırnak içeremez.
+collection-delete-confirm = { $name } koleksiyonu silinsin mi? Dosyaları oldukları yerde kalır.
+sidebar-collections = Koleksiyonlar
+sidebar-no-collections = Henüz yok: bir sonuca sağ tıklayıp Koleksiyona ekle'yi seçin.
+sidebar-collection-rename = { $name } adını değiştir
+sidebar-collection-delete = { $name } sil
+annotation-failed = Kaydedilmedi: { $error }
+toast-tags-saved-one = Etiketler kaydedildi
+toast-tags-saved-many = { $count } dosyanın etiketleri kaydedildi
+toast-note-saved = Not kaydedildi
+toast-note-removed = Not kaldırıldı
+toast-added-to-collection = { $name } koleksiyonuna { $count } eklendi
+toast-removed-from-collection = { $name } koleksiyonundan { $count } çıkarıldı
+toast-collection-renamed = Yeni ad: { $name }
+toast-collection-deleted = { $name } silindi

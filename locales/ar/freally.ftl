@@ -1170,3 +1170,39 @@ titlebar-close = إغلاق
 
 ## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
 hover-preview-label = معاينة { $name }
+
+## Build 8: tags, notes and collections (kept beside the index, never in the files)
+ctx-tags = الوسوم…
+ctx-note = ملاحظة…
+ctx-add-to-collection = إضافة إلى مجموعة
+ctx-new-collection = مجموعة جديدة…
+ctx-remove-from-collection = إزالة من المجموعة
+tags-title-one = وسوم { $name }
+tags-title-many = وسوم { $count } ملفات
+tags-none = لا وسوم بعد.
+tags-remove = إزالة { $tag }
+tags-keep = إبقاء { $tag }
+tags-add-label = إضافة وسوم
+tags-add-placeholder = عمل، عاجل
+tags-hint = افصل الوسوم بفواصل. تُحفظ الوسوم بجانب الفهرس، وليس في الملف أبدًا.
+note-title = ملاحظة على { $name }
+note-label = ملاحظة
+note-hint = الملاحظة الفارغة تزيل الملاحظة.
+collection-new-title = مجموعة جديدة
+collection-rename-title = إعادة تسمية { $name }
+collection-name-label = الاسم
+collection-name-quote = لا يمكن أن يحتوي الاسم على علامة اقتباس مزدوجة.
+collection-delete-confirm = حذف المجموعة { $name }؟ تبقى ملفاتها في أماكنها.
+sidebar-collections = المجموعات
+sidebar-no-collections = لا شيء بعد: انقر نقرًا يمينيًا على نتيجة، ثم إضافة إلى مجموعة.
+sidebar-collection-rename = إعادة تسمية { $name }
+sidebar-collection-delete = حذف { $name }
+annotation-failed = لم يُحفظ: { $error }
+toast-tags-saved-one = حُفظت الوسوم
+toast-tags-saved-many = حُفظت الوسوم على { $count } ملفات
+toast-note-saved = حُفظت الملاحظة
+toast-note-removed = أُزيلت الملاحظة
+toast-added-to-collection = أُضيف { $count } إلى { $name }
+toast-removed-from-collection = أُزيل { $count } من { $name }
+toast-collection-renamed = الاسم الجديد: { $name }
+toast-collection-deleted = حُذفت { $name }

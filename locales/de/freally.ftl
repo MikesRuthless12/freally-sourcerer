@@ -1170,3 +1170,39 @@ titlebar-close = Schließen
 
 ## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
 hover-preview-label = Vorschau von { $name }
+
+## Build 8: tags, notes and collections (kept beside the index, never in the files)
+ctx-tags = Tags…
+ctx-note = Notiz…
+ctx-add-to-collection = Zu Sammlung hinzufügen
+ctx-new-collection = Neue Sammlung…
+ctx-remove-from-collection = Aus Sammlung entfernen
+tags-title-one = Tags für { $name }
+tags-title-many = Tags für { $count } Dateien
+tags-none = Noch keine Tags.
+tags-remove = { $tag } entfernen
+tags-keep = { $tag } behalten
+tags-add-label = Tags hinzufügen
+tags-add-placeholder = Arbeit, dringend
+tags-hint = Tags mit Kommas trennen. Tags werden neben dem Index gespeichert, nie in der Datei.
+note-title = Notiz zu { $name }
+note-label = Notiz
+note-hint = Eine leere Notiz entfernt die Notiz.
+collection-new-title = Neue Sammlung
+collection-rename-title = { $name } umbenennen
+collection-name-label = Name
+collection-name-quote = Ein Name darf kein doppeltes Anführungszeichen enthalten.
+collection-delete-confirm = Die Sammlung { $name } löschen? Ihre Dateien bleiben, wo sie sind.
+sidebar-collections = Sammlungen
+sidebar-no-collections = Noch keine: Rechtsklick auf ein Ergebnis, dann Zu Sammlung hinzufügen.
+sidebar-collection-rename = { $name } umbenennen
+sidebar-collection-delete = { $name } löschen
+annotation-failed = Nicht gespeichert: { $error }
+toast-tags-saved-one = Tags gespeichert
+toast-tags-saved-many = Tags für { $count } Dateien gespeichert
+toast-note-saved = Notiz gespeichert
+toast-note-removed = Notiz entfernt
+toast-added-to-collection = { $count } zu { $name } hinzugefügt
+toast-removed-from-collection = { $count } aus { $name } entfernt
+toast-collection-renamed = Umbenannt in { $name }
+toast-collection-deleted = { $name } gelöscht

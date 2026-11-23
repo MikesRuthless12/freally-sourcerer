@@ -60,7 +60,11 @@ const ROWS: Record<string, { classes: string[]; why: string }> = {
   "settings/panels/FileListsPanel.svelte": { classes: ["-"], why: "the file lists' rows (one chosen at a time)" },
   "settings/panels/FoldersPanel.svelte": { classes: ["-"], why: "the folders' rows (one chosen at a time)" },
   "settings/panels/VolumesPanel.svelte": { classes: ["-"], why: "the volumes' rows (one chosen at a time)" },
-  "sidebar/Sidebar.svelte": { classes: ["-"], why: "the sidebar's rows: a bookmark, a filter, a folder" },
+  "sidebar/Sidebar.svelte": {
+    classes: ["-", "open", "icon"],
+    why: "the sidebar's rows: a bookmark, a filter, a folder, a collection (its name, then its own Rename and Delete)"
+  },
+  "dialogs/AnnotationDialogs.svelte": { classes: ["x"], why: "a tag chip's own × (part of the chip)" },
   "statusbar/StatusBar.svelte": { classes: ["seg count", "seg denied", "theme-pip"], why: "the status bar's segments: each opens its readout, the pip cycles the theme" }
 };
 

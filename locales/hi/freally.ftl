@@ -1170,3 +1170,39 @@ titlebar-close = बंद करें
 
 ## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
 hover-preview-label = { $name } का पूर्वावलोकन
+
+## Build 8: tags, notes and collections (kept beside the index, never in the files)
+ctx-tags = टैग…
+ctx-note = नोट…
+ctx-add-to-collection = संग्रह में जोड़ें
+ctx-new-collection = नया संग्रह…
+ctx-remove-from-collection = संग्रह से हटाएँ
+tags-title-one = { $name } के टैग
+tags-title-many = { $count } फ़ाइलों के टैग
+tags-none = अभी कोई टैग नहीं।
+tags-remove = { $tag } हटाएँ
+tags-keep = { $tag } रखें
+tags-add-label = टैग जोड़ें
+tags-add-placeholder = काम, ज़रूरी
+tags-hint = टैग को कॉमा से अलग करें। टैग इंडेक्स के पास रखे जाते हैं, कभी फ़ाइल में नहीं।
+note-title = { $name } का नोट
+note-label = नोट
+note-hint = खाली नोट, नोट हटा देता है।
+collection-new-title = नया संग्रह
+collection-rename-title = { $name } का नाम बदलें
+collection-name-label = नाम
+collection-name-quote = नाम में डबल कोट नहीं हो सकता।
+collection-delete-confirm = संग्रह { $name } हटाएँ? इसकी फ़ाइलें जहाँ हैं वहीं रहेंगी।
+sidebar-collections = संग्रह
+sidebar-no-collections = अभी कोई नहीं: किसी परिणाम पर राइट-क्लिक करें, फिर संग्रह में जोड़ें।
+sidebar-collection-rename = { $name } का नाम बदलें
+sidebar-collection-delete = { $name } हटाएँ
+annotation-failed = सहेजा नहीं गया: { $error }
+toast-tags-saved-one = टैग सहेजे गए
+toast-tags-saved-many = { $count } फ़ाइलों पर टैग सहेजे गए
+toast-note-saved = नोट सहेजा गया
+toast-note-removed = नोट हटाया गया
+toast-added-to-collection = { $name } में { $count } जोड़े गए
+toast-removed-from-collection = { $name } से { $count } हटाए गए
+toast-collection-renamed = नया नाम: { $name }
+toast-collection-deleted = { $name } हटाया गया

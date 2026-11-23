@@ -1170,3 +1170,39 @@ titlebar-close = 关闭
 
 ## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
 hover-preview-label = { $name } 的预览
+
+## Build 8: tags, notes and collections (kept beside the index, never in the files)
+ctx-tags = 标签…
+ctx-note = 备注…
+ctx-add-to-collection = 添加到收藏集
+ctx-new-collection = 新建收藏集…
+ctx-remove-from-collection = 从收藏集移除
+tags-title-one = { $name } 的标签
+tags-title-many = { $count } 个文件的标签
+tags-none = 还没有标签。
+tags-remove = 去掉 { $tag }
+tags-keep = 保留 { $tag }
+tags-add-label = 添加标签
+tags-add-placeholder = 工作, 紧急
+tags-hint = 用逗号分隔标签。标签保存在索引旁边，绝不写入文件。
+note-title = { $name } 的备注
+note-label = 备注
+note-hint = 清空备注即删除备注。
+collection-new-title = 新建收藏集
+collection-rename-title = 重命名 { $name }
+collection-name-label = 名称
+collection-name-quote = 名称不能包含双引号。
+collection-delete-confirm = 删除收藏集 { $name }？其中的文件保持原位。
+sidebar-collections = 收藏集
+sidebar-no-collections = 还没有：右键单击一个结果，然后选择“添加到收藏集”。
+sidebar-collection-rename = 重命名 { $name }
+sidebar-collection-delete = 删除 { $name }
+annotation-failed = 未保存：{ $error }
+toast-tags-saved-one = 已保存标签
+toast-tags-saved-many = 已为 { $count } 个文件保存标签
+toast-note-saved = 已保存备注
+toast-note-removed = 已删除备注
+toast-added-to-collection = 已将 { $count } 个添加到 { $name }
+toast-removed-from-collection = 已从 { $name } 移除 { $count } 个
+toast-collection-renamed = 新名称：{ $name }
+toast-collection-deleted = 已删除 { $name }

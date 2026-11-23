@@ -14,6 +14,7 @@
   import IndexHealthDialog from "./components/dialogs/IndexHealthDialog.svelte";
   import PermissionHealthDialog from "./components/dialogs/PermissionHealthDialog.svelte";
   import ConnectEndpointDialog from "./components/dialogs/ConnectEndpointDialog.svelte";
+  import AnnotationDialogs from "./components/dialogs/AnnotationDialogs.svelte";
   import SettingsDialog from "./components/settings/SettingsDialog.svelte";
   import ToastHost from "./components/ToastHost.svelte";
   import TooltipLayer from "./components/kit/TooltipLayer.svelte";
@@ -119,6 +120,7 @@
   open={dialogsStore.active === "permission_health"}
   onClose={() => dialogsStore.close()}
 />
+<AnnotationDialogs />
 <ResultContextMenu />
 <HitViewer />
 {#if quickLookStore.open}

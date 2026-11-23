@@ -1170,3 +1170,39 @@ titlebar-close = Fermer
 
 ## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
 hover-preview-label = Aperçu de { $name }
+
+## Build 8: tags, notes and collections (kept beside the index, never in the files)
+ctx-tags = Étiquettes…
+ctx-note = Note…
+ctx-add-to-collection = Ajouter à une collection
+ctx-new-collection = Nouvelle collection…
+ctx-remove-from-collection = Retirer de la collection
+tags-title-one = Étiquettes de { $name }
+tags-title-many = Étiquettes de { $count } fichiers
+tags-none = Aucune étiquette pour l'instant.
+tags-remove = Retirer { $tag }
+tags-keep = Garder { $tag }
+tags-add-label = Ajouter des étiquettes
+tags-add-placeholder = travail, urgent
+tags-hint = Séparez les étiquettes par des virgules. Elles sont gardées à côté de l'index, jamais dans le fichier.
+note-title = Note sur { $name }
+note-label = Note
+note-hint = Une note vide retire la note.
+collection-new-title = Nouvelle collection
+collection-rename-title = Renommer { $name }
+collection-name-label = Nom
+collection-name-quote = Un nom ne peut pas contenir de guillemet droit double.
+collection-delete-confirm = Supprimer la collection { $name } ? Ses fichiers restent où ils sont.
+sidebar-collections = Collections
+sidebar-no-collections = Aucune pour l'instant : clic droit sur un résultat, puis Ajouter à une collection.
+sidebar-collection-rename = Renommer { $name }
+sidebar-collection-delete = Supprimer { $name }
+annotation-failed = Non enregistré : { $error }
+toast-tags-saved-one = Étiquettes enregistrées
+toast-tags-saved-many = Étiquettes enregistrées sur { $count } fichiers
+toast-note-saved = Note enregistrée
+toast-note-removed = Note retirée
+toast-added-to-collection = { $count } ajouté(s) à { $name }
+toast-removed-from-collection = { $count } retiré(s) de { $name }
+toast-collection-renamed = Renommée en { $name }
+toast-collection-deleted = { $name } supprimée

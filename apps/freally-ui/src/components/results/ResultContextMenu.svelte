@@ -6,6 +6,7 @@
   import type { AppHandler, CustomCommand, QuoteStyle } from "../../lib/ipc/types";
   import * as files from "../../lib/ipc/files";
   import * as shell from "../../lib/ipc/shell_verbs";
+  import { annotationsStore } from "../../lib/stores/annotations.svelte";
   import { contentViewStore } from "../../lib/stores/content_view.svelte";
   import { contextMenuStore } from "../../lib/stores/context_menu.svelte";
   import { customCommandsStore } from "../../lib/stores/custom_commands.svelte";
@@ -54,6 +55,25 @@
       .catch(() => {
         if (!cancelled) handlersLoaded = true;
       });
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  // Build 8: the collections the clicked file is in, read when the menu
+  // opens for it, so it can be taken out of them.
+  let inCollections = $state<string[]>([]);
+  $effect(() => {
+    const path = target?.path;
+    inCollections = [];
+    if (!path) return;
+    let cancelled = false;
+    annotationsStore
+      .of([path])
+      .then(([file]) => {
+        if (!cancelled) inCollections = file?.collections ?? [];
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -231,6 +251,65 @@
         {c.name || c.program}
       </button>
     {/each}
+
+    <div class="sep" role="separator"></div>
+
+    <!-- Build 8 (TASK-044 to TASK-046): what a person gives the clicked file, or the selection it
+         is part of. Kept beside the index, never in the files. -->
+    <button
+      type="button"
+      role="menuitem"
+      onclick={() => guard(t("ctx-tags"), (_row, paths) => annotationsStore.openTags(paths))}
+    >
+      {t("ctx-tags")}
+    </button>
+    <button
+      type="button"
+      role="menuitem"
+      onclick={() => guard(t("ctx-note"), (row) => annotationsStore.openNote(row.path, row.name))}
+    >
+      {t("ctx-note")}
+    </button>
+    <div class="group" role="group" aria-label={t("ctx-add-to-collection")}>
+      <span class="group-title">{t("ctx-add-to-collection")}</span>
+      {#each annotationsStore.collections as c (c.name)}
+        <button
+          type="button"
+          role="menuitem"
+          onclick={() =>
+            guard(c.name, async (_row, paths) => {
+              await annotationsStore.addToCollection(c.name, paths);
+            })}
+        >
+          {c.name}
+        </button>
+      {/each}
+      <button
+        type="button"
+        role="menuitem"
+        onclick={() =>
+          guard(t("ctx-new-collection"), async (_row, paths) => annotationsStore.openNewCollection(paths))}
+      >
+        {t("ctx-new-collection")}
+      </button>
+    </div>
+    {#if inCollections.length > 0}
+      <div class="group" role="group" aria-label={t("ctx-remove-from-collection")}>
+        <span class="group-title">{t("ctx-remove-from-collection")}</span>
+        {#each inCollections as name (name)}
+          <button
+            type="button"
+            role="menuitem"
+            onclick={() =>
+              guard(name, async (_row, paths) => {
+                await annotationsStore.removeFromCollection(name, paths);
+              })}
+          >
+            {name}
+          </button>
+        {/each}
+      </div>
+    {/if}
 
     <div class="sep" role="separator"></div>
 

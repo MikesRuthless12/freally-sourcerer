@@ -1176,3 +1176,39 @@ titlebar-close = Close
 
 ## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
 hover-preview-label = Preview of { $name }
+
+## Build 8: tags, notes and collections (kept beside the index, never in the files)
+ctx-tags = Tags…
+ctx-note = Note…
+ctx-add-to-collection = Add to collection
+ctx-new-collection = New collection…
+ctx-remove-from-collection = Remove from collection
+tags-title-one = Tags for { $name }
+tags-title-many = Tags for { $count } files
+tags-none = No tags yet.
+tags-remove = Take { $tag } away
+tags-keep = Keep { $tag }
+tags-add-label = Add tags
+tags-add-placeholder = work, urgent
+tags-hint = Separate tags with commas. Tags are kept beside the index, never in the file.
+note-title = Note for { $name }
+note-label = Note
+note-hint = An empty note takes the note away.
+collection-new-title = New collection
+collection-rename-title = Rename { $name }
+collection-name-label = Name
+collection-name-quote = A name cannot hold a double quote.
+collection-delete-confirm = Delete the collection { $name }? Its files stay where they are.
+sidebar-collections = Collections
+sidebar-no-collections = None yet: right-click a result, then Add to collection.
+sidebar-collection-rename = Rename { $name }
+sidebar-collection-delete = Delete { $name }
+annotation-failed = Not saved: { $error }
+toast-tags-saved-one = Tags saved
+toast-tags-saved-many = Tags saved on { $count } files
+toast-note-saved = Note saved
+toast-note-removed = Note taken away
+toast-added-to-collection = Added { $count } to { $name }
+toast-removed-from-collection = Took { $count } out of { $name }
+toast-collection-renamed = Renamed to { $name }
+toast-collection-deleted = Deleted { $name }

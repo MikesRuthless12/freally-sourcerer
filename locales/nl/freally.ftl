@@ -1170,3 +1170,39 @@ titlebar-close = Sluiten
 
 ## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
 hover-preview-label = Voorbeeld van { $name }
+
+## Build 8: tags, notes and collections (kept beside the index, never in the files)
+ctx-tags = Tags…
+ctx-note = Notitie…
+ctx-add-to-collection = Aan verzameling toevoegen
+ctx-new-collection = Nieuwe verzameling…
+ctx-remove-from-collection = Uit verzameling halen
+tags-title-one = Tags voor { $name }
+tags-title-many = Tags voor { $count } bestanden
+tags-none = Nog geen tags.
+tags-remove = { $tag } weghalen
+tags-keep = { $tag } houden
+tags-add-label = Tags toevoegen
+tags-add-placeholder = werk, dringend
+tags-hint = Scheid tags met komma's. Tags worden naast de index bewaard, nooit in het bestand.
+note-title = Notitie bij { $name }
+note-label = Notitie
+note-hint = Een lege notitie haalt de notitie weg.
+collection-new-title = Nieuwe verzameling
+collection-rename-title = { $name } hernoemen
+collection-name-label = Naam
+collection-name-quote = Een naam mag geen dubbel aanhalingsteken bevatten.
+collection-delete-confirm = De verzameling { $name } verwijderen? De bestanden blijven waar ze zijn.
+sidebar-collections = Verzamelingen
+sidebar-no-collections = Nog geen: klik met rechts op een resultaat en kies Aan verzameling toevoegen.
+sidebar-collection-rename = { $name } hernoemen
+sidebar-collection-delete = { $name } verwijderen
+annotation-failed = Niet bewaard: { $error }
+toast-tags-saved-one = Tags bewaard
+toast-tags-saved-many = Tags bewaard op { $count } bestanden
+toast-note-saved = Notitie bewaard
+toast-note-removed = Notitie weggehaald
+toast-added-to-collection = { $count } toegevoegd aan { $name }
+toast-removed-from-collection = { $count } uit { $name } gehaald
+toast-collection-renamed = Hernoemd naar { $name }
+toast-collection-deleted = { $name } verwijderd
