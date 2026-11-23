@@ -41,26 +41,23 @@ class AnnotationsStore {
   collections = $state<CollectionCount[]>([]);
   editing = $state<AnnotationEdit | null>(null);
 
+  private async load() {
+    const listing = await ipc.get([]);
+    this.tags = listing.tags;
+    this.collections = listing.collections;
+  }
+
   /** Read the tags and collections in use. The indexer may still be
    *  starting: an empty list is the right thing to show until it answers. */
   async refresh() {
-    try {
-      const listing = await ipc.get([]);
-      this.tags = listing.tags;
-      this.collections = listing.collections;
-    } catch {
-      /* not yet */
-    }
+    await this.load().catch(() => {});
   }
 
   /** As `refresh`, retried briefly while the indexer starts. */
   async hydrate() {
     for (let attempt = 0; attempt < 20; attempt++) {
       try {
-        const listing = await ipc.get([]);
-        this.tags = listing.tags;
-        this.collections = listing.collections;
-        return;
+        return await this.load();
       } catch {
         await new Promise((r) => setTimeout(r, 500));
       }

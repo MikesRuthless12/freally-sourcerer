@@ -36,6 +36,10 @@ pub enum AnnotationError {
     /// What was asked for is not allowed; the message says why.
     #[error("{0}")]
     Invalid(String),
+    /// The store's file is there but could not be read, so nothing is
+    /// written over it: the message says what happened.
+    #[error("{0}")]
+    Unavailable(String),
     #[error("writing {path}: {source}")]
     Io {
         path: PathBuf,
@@ -272,16 +276,22 @@ fn label(raw: &str, what: &str, max: usize) -> Result<String, AnnotationError> {
 pub struct AnnotationStore {
     path: PathBuf,
     data: RwLock<Arc<Annotations>>,
+    /// Why every edit is refused, when the file is there but could not be
+    /// read (or, unreadable, could not be set aside): an edit would write a
+    /// fresh file over the person's (Build 8's review, slice A).
+    refused: Option<String>,
 }
 
 impl AnnotationStore {
-    /// Open the store at `path`. A missing file is an empty store; a file
-    /// that cannot be read is set aside beside it (`.unreadable-<ms>`) and
-    /// the store starts empty, so nothing is ever written over it.
+    /// Open the store at `path`. A missing file is an empty store. A file
+    /// whose content cannot be read is set aside beside it
+    /// (`.unreadable-<ms>`) and the store starts empty. A file that cannot
+    /// be read at all, or set aside, leaves the store refusing every edit,
+    /// so nothing is ever written over it.
     pub fn open(path: &Path) -> Self {
-        let data = match std::fs::read(path) {
+        let (data, refused) = match std::fs::read(path) {
             Ok(bytes) => match serde_json::from_slice::<Annotations>(&bytes) {
-                Ok(data) => data,
+                Ok(data) => (data, None),
                 Err(e) => {
                     let ms = std::time::SystemTime::now()
                         .duration_since(std::time::UNIX_EPOCH)
@@ -289,15 +299,31 @@ impl AnnotationStore {
                         .unwrap_or(0);
                     let aside = path.with_extension(format!("json.unreadable-{ms}"));
                     tracing::error!(error = %e, aside = %aside.display(), "annotations: unreadable, set aside");
-                    let _ = std::fs::rename(path, &aside);
-                    Annotations::default()
+                    match std::fs::rename(path, &aside) {
+                        Ok(()) => (Annotations::default(), None),
+                        Err(why) => (
+                            Annotations::default(),
+                            Some(format!(
+                                "{} could not be read, nor set aside ({why})",
+                                path.display()
+                            )),
+                        ),
+                    }
                 }
             },
-            Err(_) => Annotations::default(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Annotations::default(), None),
+            Err(e) => {
+                tracing::error!(error = %e, path = %path.display(), "annotations: could not be read");
+                (
+                    Annotations::default(),
+                    Some(format!("{} could not be read ({e})", path.display())),
+                )
+            }
         };
         Self {
             path: path.to_path_buf(),
             data: RwLock::new(Arc::new(data)),
+            refused,
         }
     }
 
@@ -313,6 +339,9 @@ impl AnnotationStore {
         &self,
         edit: impl FnOnce(&mut Annotations) -> Result<bool, AnnotationError>,
     ) -> Result<bool, AnnotationError> {
+        if let Some(why) = &self.refused {
+            return Err(AnnotationError::Unavailable(why.clone()));
+        }
         let mut guard = self.data.write();
         let mut next = (**guard).clone();
         if !edit(&mut next)? {
@@ -651,6 +680,27 @@ mod tests {
         assert_eq!(a.note(&p("a.txt")), "kept");
         assert!(a.in_collection(&p("a.txt"), "keep"));
         assert!(!d.path().join("annotations.json.tmp").exists());
+    }
+
+    /// ⛔ Build 8's review, slice A: a store that is there but cannot be read
+    /// (held by another program at start, a permission) is not an empty one.
+    /// Every edit is refused, saying why, and nothing is written over it.
+    #[test]
+    fn a_store_that_cannot_be_read_refuses_every_edit_and_is_left_alone() {
+        let d = tempfile::tempdir().unwrap();
+        let file = d.path().join(FILE_NAME);
+        // A folder where the file should be: it can be neither read nor replaced.
+        std::fs::create_dir(&file).unwrap();
+        std::fs::write(file.join("inside"), b"kept").unwrap();
+        let s = AnnotationStore::open(&file);
+        let err = s
+            .edit_tags(&[p("a.txt")], &["work".into()], &[])
+            .unwrap_err();
+        assert!(err.to_string().contains("could not be read"), "{err}");
+        assert!(s.set_note(&p("a.txt"), "x").is_err());
+        assert!(s.collection_add("Keep", &[p("a.txt")]).is_err());
+        assert!(s.rename(Path::new(&p("a")), Path::new(&p("b"))).is_ok());
+        assert_eq!(std::fs::read(file.join("inside")).unwrap(), b"kept");
     }
 
     /// ⛔ A store that cannot be read is set aside, never written over: the
