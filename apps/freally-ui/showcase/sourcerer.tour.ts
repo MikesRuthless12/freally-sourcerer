@@ -133,6 +133,8 @@ tour('bookmarks', 'a search kept as a bookmark', async ({ page, director, camera
   await director.click(opened);
   await expect(page.getByTestId('search-input')).toHaveValue('collection:"Taxes 2026"');
   await director.hold(1200);
+  // The poster: the collection open from the sidebar, its file found (Build 8's feature).
+  camera.poster();
   await pick(page, director, 'View', 'Sidebar');
   const path = (await row(page, /srcfx-notes-alpha/).locator('.cell.path').textContent())?.trim();
   if (path) await bridge(page, 'annotations_tags', { paths: [path], add: [], remove: ['work'] });
