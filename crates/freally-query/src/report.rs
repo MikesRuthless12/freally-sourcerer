@@ -190,6 +190,16 @@ pub enum ModifierDetail {
     Volume {
         needle: String,
     },
+    /// Build 8.
+    Tag {
+        needle: String,
+    },
+    Note {
+        needle: String,
+    },
+    Collection {
+        needle: String,
+    },
     Parent {
         needle: String,
     },
@@ -583,6 +593,9 @@ fn modifier_name(kind: &ModifierKind) -> &'static str {
         ModifierKind::Attrib(_) => "attrib",
         ModifierKind::Path(_) => "path",
         ModifierKind::Volume(_) => "volume",
+        ModifierKind::Tag(_) => "tag",
+        ModifierKind::Note(_) => "note",
+        ModifierKind::Collection(_) => "collection",
         ModifierKind::Parent(_) => "parent",
         ModifierKind::Child(_) => "child",
         ModifierKind::NamePrefix(_) => "name^",
@@ -675,6 +688,9 @@ impl From<&ModifierKind> for ModifierDetail {
             }
             ModifierKind::Path(s) => ModifierDetail::Path { needle: s.clone() },
             ModifierKind::Volume(s) => ModifierDetail::Volume { needle: s.clone() },
+            ModifierKind::Tag(s) => ModifierDetail::Tag { needle: s.clone() },
+            ModifierKind::Note(s) => ModifierDetail::Note { needle: s.clone() },
+            ModifierKind::Collection(s) => ModifierDetail::Collection { needle: s.clone() },
             ModifierKind::Parent(s) => ModifierDetail::Parent { needle: s.clone() },
             ModifierKind::Child(s) => ModifierDetail::Child { needle: s.clone() },
             ModifierKind::NamePrefix(s) => ModifierDetail::NamePrefix { needle: s.clone() },

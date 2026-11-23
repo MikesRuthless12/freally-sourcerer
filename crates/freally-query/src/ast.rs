@@ -258,6 +258,14 @@ pub enum ModifierKind {
     /// resolves it as a post-pass over the hydrated result set rather
     /// than per-row.
     Dupe(DupeKey),
+    /// Build 8 `tag:work`: the file carries that tag, compared without
+    /// regard to case. Answered from what the person gave their files
+    /// (`Index::annotations`), never from the disk.
+    Tag(String),
+    /// Build 8 `note:lake`: the file's note holds the word.
+    Note(String),
+    /// Build 8 `collection:"Taxes 2026"`: the file is in that collection.
+    Collection(String),
     /// Future-lens reservations (Phase 10+). Parsed for forward
     /// compatibility but the executor errors with
     /// `QueryError::UnsupportedModifier` until each owning phase

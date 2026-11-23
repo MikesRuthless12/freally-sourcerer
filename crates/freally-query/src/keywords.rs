@@ -26,6 +26,8 @@ pub const MODIFIER_KEYS: &[&str] = &[
     "child",
     "child-count",
     "codec",
+    // Build 8: what a person gave their files.
+    "collection",
     "date",
     "descendant-count",
     "dr",
@@ -40,6 +42,7 @@ pub const MODIFIER_KEYS: &[&str] = &[
     "name$",
     "name-dupe",
     "name^",
+    "note",
     "parent",
     "path",
     "peak",
@@ -53,6 +56,7 @@ pub const MODIFIER_KEYS: &[&str] = &[
     "similar",
     "size",
     "size-dupe",
+    "tag",
     "volume",
 ];
 

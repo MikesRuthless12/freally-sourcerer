@@ -84,6 +84,9 @@ pub fn selectivity_rank(node: &QueryNode) -> u8 {
             // SRC-M14: a string compare on an already-hydrated column,
             // and highly selective — one device out of all of them.
             ModifierKind::Volume(_) => 25,
+            // Build 8: a map lookup by the row's path, and selective: few
+            // files carry a tag, a note or a place in a collection.
+            ModifierKind::Tag(_) | ModifierKind::Note(_) | ModifierKind::Collection(_) => 26,
             // SRC-M08: a hash lookup into the pre-built `DirStats` —
             // the build is per-query, the lookup itself is cheap.
             ModifierKind::Empty(_)

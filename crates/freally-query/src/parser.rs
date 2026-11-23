@@ -639,6 +639,10 @@ pub(crate) fn is_freally_only_modifier(key: &str) -> bool {
             | "peak"
             | "channels"
             | "volume"
+            // Build 8: what a person gave their files.
+            | "tag"
+            | "note"
+            | "collection"
             // SRC-M23 — anchored matching.
             | "name^"
             | "name$"
@@ -685,6 +689,23 @@ fn parse_modifier(
             ModifierKind::Volume(value.to_string())
         }
         "parent" | "folder" => ModifierKind::Parent(value.to_string()),
+        // Build 8. Empty is refused for the reason `volume:` is: a
+        // half-typed search, which answered with every file would hide it.
+        "tag" | "note" | "collection" => {
+            if value.trim().is_empty() {
+                return Err(ParseError::InvalidModifierValue {
+                    name: key.to_string(),
+                    value: value.to_string(),
+                    reason: format!("{key_lower}: requires something to look for"),
+                });
+            }
+            let value = value.trim().to_string();
+            match key_lower.as_str() {
+                "tag" => ModifierKind::Tag(value),
+                "note" => ModifierKind::Note(value),
+                _ => ModifierKind::Collection(value),
+            }
+        }
         "child" | "name" => ModifierKind::Child(value.to_string()),
         // SRC-M23. Empty is rejected for the same reason `volume:` is:
         // `name^:` with nothing after it is a half-typed query, and

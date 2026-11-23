@@ -271,6 +271,9 @@ fn needs_hydration(node: &QueryNode) -> bool {
             // SRC-M14: the volume id lives on the SQLite row, not in
             // the name buffer.
             ModifierKind::Volume(_) => true,
+            // Build 8: answered by the row's path, which the name index
+            // does not carry.
+            ModifierKind::Tag(_) | ModifierKind::Note(_) | ModifierKind::Collection(_) => true,
             ModifierKind::Reserved { .. } => true,
         },
         // Quick filter shortcuts to `ext:` so it doesn't need full
@@ -494,6 +497,9 @@ pub struct Lenses<'a> {
     pub catalogs: Option<&'a dyn VolumeCatalogs>,
     /// SRC-N22 — the content hashes, for `dupe:content`.
     pub content: Option<&'a dyn ContentHashes>,
+    /// Build 8 — what a person gave their files, for `tag:`, `note:` and
+    /// `collection:`. `None` reads the index's own, once per search.
+    pub annotations: Option<&'a freally_index::Annotations>,
 }
 
 /// SRC-N01 entry point — the widest one. Everything else in this module
@@ -583,6 +589,18 @@ fn execute_full(
     q: &Query,
     opts: ExecOpts,
 ) -> Result<ResultSet, QueryError> {
+    // Build 8: one snapshot of the index's annotations for the whole
+    // search, taken only when the search asks about them.
+    let notes;
+    let lenses = if lenses.annotations.is_none() && has_annotation_anywhere(q.root()) {
+        notes = idx.annotations().snapshot();
+        Lenses {
+            annotations: Some(&notes),
+            ..lenses
+        }
+    } else {
+        lenses
+    };
     // Resolved once per query, not per row: a needle maps to the same
     // handful of volume ids for every candidate.
     let volumes = resolve_volume_needles(q.root(), lenses.catalogs);
@@ -1652,6 +1670,7 @@ impl<'a> RowHydrator<'a> {
             dirs: self.dirs,
             volumes: self.volumes,
             phonetic: phonetic.as_deref(),
+            annotations: self.lenses.annotations,
         };
         eval(self.root, row, &ctx)
     }
@@ -1698,6 +1717,8 @@ struct EvalCtx<'a> {
     phonetic: Option<&'a str>,
     /// SRC-M14 `volume:` needles already resolved to volume ids.
     volumes: &'a VolumeNeedles,
+    /// Build 8: what a person gave their files, when the search asks.
+    annotations: Option<&'a freally_index::Annotations>,
 }
 
 /// Put every literal needle in the tree through [`normalized`] once, up
@@ -2161,6 +2182,16 @@ fn eval_modifier(kind: &ModifierKind, row: &FileRow, ctx: &EvalCtx<'_>) -> bool 
         ModifierKind::Parent(needle) => ctx
             .parent_lower(row)
             .is_some_and(|parent| parent.contains(needle)),
+        // Build 8. Each compares without regard to case, inside the store.
+        ModifierKind::Tag(label) => ctx
+            .annotations
+            .is_some_and(|a| a.has_tag(&row.path.to_string_lossy(), label)),
+        ModifierKind::Note(word) => ctx
+            .annotations
+            .is_some_and(|a| a.note_contains(&row.path.to_string_lossy(), word)),
+        ModifierKind::Collection(name) => ctx
+            .annotations
+            .is_some_and(|a| a.in_collection(&row.path.to_string_lossy(), name)),
         // These three run the same normalization ladder as their
         // `eval_name` counterparts, and must keep doing so. Both passes
         // execute on every query: the name pass filters candidates, this
@@ -2733,6 +2764,20 @@ fn has_similar_anywhere(node: &QueryNode) -> bool {
     }
 }
 
+/// Build 8 walk: does the search ask about what a person gave their files?
+/// Only then is a snapshot of the index's annotations taken.
+fn has_annotation_anywhere(node: &QueryNode) -> bool {
+    match node {
+        QueryNode::Modifier(m) => matches!(
+            m.kind,
+            ModifierKind::Tag(_) | ModifierKind::Note(_) | ModifierKind::Collection(_)
+        ),
+        QueryNode::Not(inner) | QueryNode::Lens { inner, .. } => has_annotation_anywhere(inner),
+        QueryNode::And(parts) | QueryNode::Or(parts) => parts.iter().any(has_annotation_anywhere),
+        QueryNode::Text(_) | QueryNode::QuickFilter(_) | QueryNode::True => false,
+    }
+}
+
 /// SRC-N01 walk — does the AST ask about any property? Drives the
 /// per-row provider lookup, exactly as [`has_audio_anywhere`] does.
 fn has_property_anywhere(node: &QueryNode) -> bool {
@@ -3161,6 +3206,7 @@ mod tests {
             dirs: &dirs,
             phonetic: None,
             volumes: &volumes,
+            annotations: None,
         };
         assert_eq!(ctx.parent_lower(&row), Some("archive"));
         // And the cache answers the same on the second read.

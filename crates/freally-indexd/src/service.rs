@@ -373,6 +373,8 @@ async fn query_stats(svc: &IndexdService, params: Value) -> Result<Value, RpcErr
             properties: property_provider,
             catalogs: Some(&catalogs),
             content: Some(svc.state.content_hashes.as_ref()),
+            // Build 8: the executor reads the index's own annotations.
+            annotations: None,
         },
         &query,
         opts,
@@ -647,6 +649,8 @@ async fn similarity_lens_hits(
         properties: property_lens(state),
         catalogs: Some(&catalogs),
         content: Some(state.content_hashes.as_ref()),
+        // Build 8: the executor reads the index's own annotations.
+        annotations: None,
     };
     let opts = freally_query::ExecOpts::default();
     let rows = match freally_query::execute_with_lenses(index, lenses, query, opts) {
@@ -813,6 +817,8 @@ async fn filename_lens_hits(
         properties: property_provider,
         catalogs: Some(&catalogs),
         content: Some(state.content_hashes.as_ref()),
+        // Build 8: the executor reads the index's own annotations.
+        annotations: None,
     };
     let result = match narrowing.as_deref_mut() {
         Some(n) => freally_query::execute_narrowing_with_lenses(index, lenses, n, query, opts),
