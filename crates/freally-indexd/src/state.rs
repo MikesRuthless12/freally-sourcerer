@@ -399,9 +399,17 @@ impl DaemonState {
     }
 }
 
-/// Build 9 (TASK-052): the index generation the counts were worked out at,
-/// and each monitor's name in lower case with its count of new files.
-pub type MonitorCounts = (u64, Vec<(String, usize)>);
+/// Build 9 (TASK-052): monitors' counts as they were last worked out.
+#[derive(Debug, Clone)]
+pub struct MonitorCounts {
+    /// The index generation they were worked out at.
+    pub generation: u64,
+    /// When, and how long it took.
+    pub at: std::time::Instant,
+    pub took: std::time::Duration,
+    /// Each monitor's name in lower case, with its count of new files.
+    pub counts: Vec<(String, usize)>,
+}
 
 /// Build 9 (TASK-050): where the macros are kept, in `config_dir`.
 pub(crate) const MACROS_FILE: &str = "macros.json";

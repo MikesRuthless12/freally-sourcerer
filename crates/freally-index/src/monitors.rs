@@ -48,6 +48,10 @@ pub struct MonitorInfo {
     pub source: String,
     #[serde(default)]
     pub filter: String,
+    /// The search exactly as it was asked (its match options too), so its
+    /// count asks the same (Build 9's review).
+    #[serde(default)]
+    pub request: serde_json::Value,
 }
 
 /// The monitors kept beside one index: their names and searches in one
@@ -236,6 +240,7 @@ mod tests {
             name: name.into(),
             source: "ext:pdf".into(),
             filter: String::new(),
+            request: serde_json::Value::Null,
         }
     }
 

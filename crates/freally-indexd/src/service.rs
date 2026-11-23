@@ -1635,7 +1635,7 @@ async fn files_now(
 /// Keep what a search finds now under a name (over one of the same name).
 async fn snapshots_take(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
     deny_snapshots_if_private(svc).await?;
-    let p: SnapshotTakeParams = serde_json::from_value(params)?;
+    let p: SnapshotTakeParams = serde_json::from_value(params.clone())?;
     let files = files_now(svc, &p.query).await?;
     let taken_ms = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -1647,6 +1647,7 @@ async fn snapshots_take(svc: &IndexdService, params: Value) -> Result<Value, Rpc
         filter: p.query.filter.clone(),
         taken_ms,
         count: 0,
+        request: as_asked(params),
     };
     let kept = svc
         .state
@@ -1674,8 +1675,7 @@ async fn snapshots_compare(svc: &IndexdService, params: Value) -> Result<Value, 
             data: None,
         });
     };
-    let again: QueryRunParams =
-        serde_json::from_value(json!({ "source": info.source, "filter": info.filter }))?;
+    let again = asked_again(&info.request, &info.source, &info.filter)?;
     let now = files_now(svc, &again).await?;
     let c = freally_index::snapshots::compare(&then, &now);
     let cut = |list: Vec<freally_index::SnapshotFile>| {
@@ -1727,16 +1727,38 @@ async fn monitor_files_now(
     svc: &IndexdService,
     info: &freally_index::MonitorInfo,
 ) -> Result<Vec<freally_index::SnapshotFile>, RpcError> {
-    let p: QueryRunParams =
-        serde_json::from_value(json!({ "source": info.source, "filter": info.filter }))?;
-    files_now(svc, &p).await
+    files_now(
+        svc,
+        &asked_again(&info.request, &info.source, &info.filter)?,
+    )
+    .await
+}
+
+/// A snapshot's or monitor's request as it was asked, its name taken off.
+fn as_asked(mut params: Value) -> Value {
+    if let Some(fields) = params.as_object_mut() {
+        fields.remove("name");
+    }
+    params
+}
+
+/// The search a snapshot or monitor was taken from, asked again exactly as it
+/// was (its match options too, Build 9's review); one kept before carries
+/// only its words and kinds.
+fn asked_again(request: &Value, source: &str, filter: &str) -> Result<QueryRunParams, RpcError> {
+    let request = if request.is_object() {
+        request.clone()
+    } else {
+        json!({ "source": source, "filter": filter })
+    };
+    Ok(serde_json::from_value(request)?)
 }
 
 /// Keep watching the search on screen under a name: what it finds now is
 /// seen, and only what it finds later is new.
 async fn monitors_add(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
     deny_snapshots_if_private(svc).await?;
-    let p: SnapshotTakeParams = serde_json::from_value(params)?;
+    let p: SnapshotTakeParams = serde_json::from_value(params.clone())?;
     let seen = files_now(svc, &p.query)
         .await?
         .into_iter()
@@ -1746,6 +1768,7 @@ async fn monitors_add(svc: &IndexdService, params: Value) -> Result<Value, RpcEr
         name: p.name,
         source: p.query.source.clone(),
         filter: p.query.filter.clone(),
+        request: as_asked(params),
     };
     let kept = svc
         .state
@@ -1777,10 +1800,11 @@ async fn monitors_list(svc: &IndexdService) -> Result<Value, RpcError> {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clone()
-        .filter(|(at, _)| *at == generation);
+        .filter(|c| counts_still_answer(c.generation, generation, c.at.elapsed(), c.took));
     let counts = match cached {
-        Some((_, counts)) => counts,
+        Some(c) => c.counts,
         None => {
+            let started = std::time::Instant::now();
             let mut counts = Vec::with_capacity(monitors.len());
             for m in &monitors {
                 let Some((_, seen)) = svc.state.index.monitors().get(&m.name) else {
@@ -1795,7 +1819,12 @@ async fn monitors_list(svc: &IndexdService) -> Result<Value, RpcError> {
             *svc.state
                 .monitor_counts
                 .lock()
-                .unwrap_or_else(|e| e.into_inner()) = Some((generation, counts.clone()));
+                .unwrap_or_else(|e| e.into_inner()) = Some(crate::state::MonitorCounts {
+                generation,
+                at: std::time::Instant::now(),
+                took: started.elapsed(),
+                counts: counts.clone(),
+            });
             counts
         }
     };
@@ -1810,6 +1839,20 @@ async fn monitors_list(svc: &IndexdService) -> Result<Value, RpcError> {
         })
         .collect();
     Ok(Value::Array(listed))
+}
+
+/// Whether monitors' counts worked out before still answer: the index has
+/// not changed since, or working them out took long enough that doing it
+/// again so soon would keep the indexer busy (at most a tenth of its time,
+/// Build 9's review: while the disk is busy the index changes every few
+/// seconds, and each count runs its monitor's whole search).
+fn counts_still_answer(
+    at_generation: u64,
+    generation: u64,
+    age: std::time::Duration,
+    took: std::time::Duration,
+) -> bool {
+    at_generation == generation || age < took * 10
 }
 
 /// The files new to a monitor since it was last opened (up to
@@ -2388,6 +2431,22 @@ async fn settings_apply(svc: &IndexdService, params: Value) -> Result<Value, Rpc
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Build 9's review: counts are worked out again when the index changed,
+    /// unless the last time took long enough that doing it again so soon
+    /// would keep the indexer busy.
+    #[test]
+    fn monitor_counts_are_worked_out_again_at_most_a_tenth_of_the_time() {
+        use std::time::Duration;
+        let ms = Duration::from_millis;
+        // The index unchanged: always the counts kept.
+        assert!(counts_still_answer(7, 7, ms(60_000), ms(1)));
+        // Changed, and quick to work out: at once.
+        assert!(!counts_still_answer(7, 8, ms(1_000), ms(5)));
+        // Changed, but slow: not again until ten times as long has passed.
+        assert!(counts_still_answer(7, 8, ms(5_000), ms(2_000)));
+        assert!(!counts_still_answer(7, 8, ms(25_000), ms(2_000)));
+    }
 
     /// SRC-M24 — the natural-sort opt-out has to survive the wire.
     ///

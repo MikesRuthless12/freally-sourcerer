@@ -244,3 +244,65 @@ fn a_snapshot_is_taken_compared_searched_and_deleted() {
     let _ = stop_tx.send(());
     daemon.join().unwrap().unwrap();
 }
+
+/// Found by Build 9's review: a snapshot kept its search's words and kinds
+/// but not how they were matched, so one taken with Match Case on was
+/// compared with it off, and files it never held came back as added. It is
+/// compared now with the search exactly as it was taken.
+#[test]
+fn a_snapshot_compares_with_its_search_as_it_was_taken() {
+    let files = tempdir().unwrap();
+    std::fs::write(files.path().join("Report.pdf"), b"x").unwrap();
+    std::fs::write(files.path().join("report-old.pdf"), b"x").unwrap();
+    let tmp = tempdir().unwrap();
+    let socket = scratch_socket(tmp.path(), "snapshots-case");
+    let (stop_tx, daemon) = start(tmp.path().join("index"), socket.clone(), false);
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    rt.block_on(async {
+        let c = connect(&socket).await;
+        let _: Value = c
+            .call(
+                "folders.add",
+                json!({
+                    "id": "wizard-snapshots-case",
+                    "path": files.path().to_string_lossy(),
+                    "monitor_changes": false,
+                    "buffer_kb": 64,
+                    "rescan_on_full_buffer": false,
+                    "rescan_schedule": { "kind": "never" },
+                }),
+            )
+            .await
+            .expect("folders.add");
+        let deadline = Instant::now() + Duration::from_secs(30);
+        loop {
+            let state: IndexState = c.call("index.state", json!({})).await.unwrap();
+            if state.files_total >= 2 {
+                break;
+            }
+            assert!(Instant::now() < deadline, "the scan never landed");
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        let kept: Value = c
+            .call(
+                "snapshots.take",
+                json!({ "name": "Case", "source": "Report", "match_case": true }),
+            )
+            .await
+            .expect("snapshots.take");
+        assert_eq!(kept["count"], 1);
+        let compared: Value = c
+            .call("snapshots.compare", json!({ "name": "Case" }))
+            .await
+            .expect("snapshots.compare");
+        assert_eq!(
+            compared["counts"],
+            json!({ "added": 0, "gone": 0, "changed": 0 })
+        );
+    });
+    let _ = stop_tx.send(());
+    daemon.join().unwrap().unwrap();
+}

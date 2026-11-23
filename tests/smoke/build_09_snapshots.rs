@@ -48,6 +48,7 @@ fn names(src: &str) -> Vec<String> {
                 filter: String::new(),
                 taken_ms: 1,
                 count: 0,
+                request: serde_json::Value::Null,
             },
             &[
                 held("/vault/report-final.pdf"),

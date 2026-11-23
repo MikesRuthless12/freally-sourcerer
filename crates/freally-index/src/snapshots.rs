@@ -60,6 +60,11 @@ pub struct SnapshotInfo {
     /// When it was taken, milliseconds since the epoch.
     pub taken_ms: i64,
     pub count: usize,
+    /// The search exactly as it was asked (its match options too), so
+    /// Compare with Now asks the same (Build 9's review). Empty in a
+    /// snapshot kept before: its words and kinds are asked again.
+    #[serde(default)]
+    pub request: serde_json::Value,
 }
 
 /// What changed between a snapshot and now, each list sorted by path.
@@ -281,6 +286,7 @@ mod tests {
             filter: String::new(),
             taken_ms: 1,
             count: 0,
+            request: serde_json::Value::Null,
         }
     }
 
