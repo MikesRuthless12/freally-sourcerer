@@ -1,16 +1,13 @@
 <script lang="ts">
   import type { ColumnId, QueryHit } from "../../lib/ipc/types";
   import { selectionStore } from "../../lib/stores/selection.svelte";
-  import { contextMenuStore } from "../../lib/stores/context_menu.svelte";
   import { columnsStore } from "../../lib/stores/columns.svelte";
   import { propertyByKey, propertyKeyOf } from "../../lib/properties";
   import { settingsStore } from "../../lib/stores/settings.svelte";
   import { iconStore } from "../../lib/stores/icon_store.svelte";
-  import { registry } from "../../lib/commands/registry.svelte";
-  import * as files from "../../lib/ipc/files";
+  import { entryHandlers, isFolder } from "../../lib/result_entry";
   import { formatBytes, formatClock, formatDateMs } from "../../lib/util/format";
   import { queryStore } from "../../lib/stores/query.svelte";
-  import { hoverPeekStore } from "../../lib/stores/hover_peek.svelte";
   import { matchSegments, termsFromTokens } from "../../lib/util/match_marks";
   import { t } from "../../lib/i18n/t";
 
@@ -26,7 +23,7 @@
       ? "var(--row-height-comfortable)"
       : "var(--row-height-compact)"
   );
-  const isDir = $derived(((hit.attrs ?? 0) & 0x10) !== 0);
+  const isDir = $derived(isFolder(hit));
   // Touch iconStore.tick so this $derived re-runs when icons resolve.
   const iconUrl = $derived(
     (iconStore.tick, iconStore.get(hit.ext ?? "", isDir))
@@ -104,57 +101,8 @@
     (settingsStore.state as unknown as { show_tooltips?: boolean }).show_tooltips !== false,
   );
 
-  function onClick(ev: MouseEvent) {
-    console.log("[row] click", { name: hit.name, ext: hit.ext, size: hit.size, path: hit.path });
-    if (ev.metaKey || ev.ctrlKey) {
-      selectionStore.toggle(hit.file_id);
-    } else {
-      selectionStore.clear();
-      selectionStore.toggle(hit.file_id);
-    }
-  }
-
-  async function onDoubleClick() {
-    await files.open(hit.path);
-  }
-
-  function onContextMenu(ev: MouseEvent) {
-    ev.preventDefault();
-    // Right-clicking outside the current selection retargets it, the
-    // way every file manager behaves — otherwise the verbs would act on
-    // rows the user can't see they picked.
-    if (!selectionStore.has(hit.file_id)) {
-      selectionStore.clear();
-      selectionStore.toggle(hit.file_id);
-    }
-    contextMenuStore.openAt(ev, hit);
-  }
-
-  // The hover preview: the pointer resting on the file's entry, any cell of its row, opens a
-  // square beside it after a second and a half (the owner, 2026-11-18: "if you hover over a
-  // file's entry for more than 1.5 seconds, then it gets a preview"). A folder, or a file on a
-  // drive that is not plugged in, has nothing to read.
-  const peekable = $derived(!isDir && !hit.volume_offline);
-  function onPointerOnEntry(ev: PointerEvent) {
-    if (!peekable) return;
-    hoverPeekStore.rest({ path: hit.path, name: hit.name, ext: hit.ext ?? "" }, ev.clientX, ev.clientY);
-  }
-  function onPointerOut(ev: PointerEvent) {
-    const row = ev.currentTarget as Element;
-    if (peekable && !row.contains(ev.relatedTarget as Node | null)) hoverPeekStore.leave();
-  }
-
-  async function onKey(ev: KeyboardEvent) {
-    if (ev.key === "Enter") {
-      if (ev.metaKey || ev.ctrlKey) await files.reveal(hit.path);
-      else await files.open(hit.path);
-    } else if (ev.key === "c" && (ev.metaKey || ev.ctrlKey)) {
-      ev.preventDefault();
-      // Route through the registry so the per-control wiring test covers
-      // this path the same way as the Edit menu.
-      await registry.run("edit.advanced.copy_filename");
-    }
-  }
+  // Selecting, opening, the result menu, the hover preview: the same as a tile's.
+  const entry = entryHandlers(() => hit);
 </script>
 
 <button
@@ -165,13 +113,7 @@
   aria-selected={selected}
   title={showTooltips ? hit.path : undefined}
   style="height: {heightVar};"
-  onclick={onClick}
-  ondblclick={onDoubleClick}
-  oncontextmenu={onContextMenu}
-  onkeydown={onKey}
-  onpointerover={onPointerOnEntry}
-  onpointermove={onPointerOnEntry}
-  onpointerout={onPointerOut}
+  {...entry}
 >
   {#each cols as col (col.id)}
     <span class="cell {col.id}" style="width: {col.width_px}px;">

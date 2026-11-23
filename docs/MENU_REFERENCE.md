@@ -28,6 +28,7 @@ Contains commands for working with Freally Sourcerer.
 | Close File List | — |
 | Close | Ctrl+W |
 | Export Results… | Ctrl+S |
+| Save Snapshot… | — |
 | Export Index Bundle… | — |
 | Exit | Ctrl+Q |
 
@@ -68,10 +69,10 @@ Contains commands for manipulating the view.
 | Preview *(toggle)* | Alt+P |
 | Sidebar *(toggle)* | — |
 | Status Bar *(toggle)* | — |
-| Extra Large Thumbnails | Ctrl+Shift+1 |
-| Large Thumbnails | Ctrl+Shift+2 |
-| Medium Thumbnails | Ctrl+Shift+3 |
-| Details *(toggle)* | Ctrl+Shift+6 |
+| Extra Large Thumbnails *(choice)* | Ctrl+Shift+1 |
+| Large Thumbnails *(choice)* | Ctrl+Shift+2 |
+| Medium Thumbnails *(choice)* | Ctrl+Shift+3 |
+| Details *(choice)* | Ctrl+Shift+6 |
 | Window Size → Small | Alt+1 |
 | Window Size → Medium | Alt+2 |
 | Window Size → Large | Alt+3 |
@@ -128,6 +129,9 @@ Contains search toggles.
 | Search Within Results | Ctrl+Shift+F |
 | Add to Filters… | — |
 | Organize Filters… | Ctrl+Shift+O |
+| Organize Macros… | — |
+| Snapshots… | — |
+| Monitor This Search… | — |
 | Everything *(toggle)* | — |
 | Audio *(toggle)* | — |
 | Compressed (Archive) *(toggle)* | — |

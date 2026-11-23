@@ -17,6 +17,7 @@ pub mod menu_spec;
 pub mod native_menu;
 pub mod preview;
 pub mod report;
+pub mod search_windows;
 pub mod shell_actions;
 pub mod splash;
 pub mod updates;
@@ -579,14 +580,22 @@ pub fn run() {
             commands::history::history_clear,
             // Real shell-extracted icons for result rows.
             commands::icons::icon_for_ext,
+            // Build 10 (TASK-056): File › New Search Window.
+            search_windows::window_new_search,
         ]))
         .build(tauri::generate_context!())
         .expect("error while building Freally Sourcerer")
-        .run(|_app, event| {
+        .run(|app, event| match event {
             // The app's own indexer leaves with it (`daemon::stop_on_exit`).
-            if let tauri::RunEvent::Exit = event {
-                daemon::stop_on_exit();
-            }
+            tauri::RunEvent::Exit => daemon::stop_on_exit(),
+            // Build 10 (TASK-056): the search windows go with the first window, so the app still
+            // ends with it.
+            tauri::RunEvent::WindowEvent {
+                label,
+                event: tauri::WindowEvent::Destroyed,
+                ..
+            } if label == splash::MAIN_WINDOW => search_windows::close_with_the_first(app),
+            _ => {}
         });
 }
 

@@ -21,8 +21,9 @@ export function remove(paths: string[]): Promise<void> {
   return call<void>("files_delete", { paths });
 }
 
-export function thumbnail(path: string, size: number): Promise<string> {
-  return call<string>("files_thumbnail", { path, size });
+/** The thumbnail the system draws for `path`, fitted inside `size` px; null where it has none. */
+export function thumbnail(path: string, size: number): Promise<string | null> {
+  return call<string | null>("files_thumbnail", { path, size });
 }
 
 export function preview(path: string): Promise<PreviewPayload> {

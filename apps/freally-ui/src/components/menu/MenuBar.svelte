@@ -29,7 +29,7 @@
     "view.sort.ext": "ext",
     "view.sort.type": "type",
     "view.sort.modified": "modified",
-    "view.sort.lufs": "lufs",
+    "view.sort.attributes": "attributes",
     "view.sort.length": "length",
     "view.sort.similarity": "similarity"
   };
@@ -68,6 +68,11 @@
     if (id === "search.ignore_whitespace") return searchOptsStore.get("ignore_whitespace");
     if (id === "search.enable_regex") return searchOptsStore.get("enable_regex");
     if (id === "view.sidebar") return settingsStore.state.show_sidebar === true;
+    // Build 10 (TASK-056): one view of the results at a time, tiles of three sizes or rows.
+    if (id === "view.thumbs.xl") return settingsStore.state.thumb_size === "xl";
+    if (id === "view.thumbs.l") return settingsStore.state.thumb_size === "l";
+    if (id === "view.thumbs.m") return settingsStore.state.thumb_size === "m";
+    if (id === "view.details") return settingsStore.state.thumb_size === "details";
     if (id === "view.theme.system") return settingsStore.state.theme === "system";
     if (id === "view.theme.light") return settingsStore.state.theme === "light";
     if (id === "view.theme.dark") return settingsStore.state.theme === "dark";

@@ -28,14 +28,14 @@ use super::{AppHandler, Result, ShellError};
 /// its own — Tauri command handlers run on a pool thread that may not
 /// have one, and leaving it initialised would leak apartment state onto
 /// a thread the runtime reuses for unrelated work.
-struct Apartment {
+pub(crate) struct Apartment {
     /// True only when *our* `CoInitializeEx` call is the one that
     /// incremented this thread's COM init count.
     owned: bool,
 }
 
 impl Apartment {
-    fn enter() -> Result<Self> {
+    pub(crate) fn enter() -> Result<Self> {
         // SAFETY: paired with `CoUninitialize` in `Drop` — but only when
         // this call actually initialized COM. `RPC_E_CHANGED_MODE` means
         // the thread was already in a *different* apartment and COM was

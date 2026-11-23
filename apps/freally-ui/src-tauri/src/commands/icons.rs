@@ -13,10 +13,10 @@
 #[cfg(windows)]
 mod imp {
     use base64::Engine;
-    use image::{ImageBuffer, ImageFormat, Rgba};
+    use image::{ImageFormat, RgbaImage};
     use windows::Win32::Graphics::Gdi::{
         BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, DeleteObject, GetDC,
-        GetDIBits, GetObjectW, HDC, ReleaseDC,
+        GetDIBits, GetObjectW, HBITMAP, HDC, ReleaseDC,
     };
     use windows::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_NORMAL};
     use windows::Win32::UI::Shell::{
@@ -29,12 +29,20 @@ mod imp {
     /// associated with the given extension. `is_dir = true` forces the
     /// generic folder icon. Returns `None` if extraction fails.
     pub fn icon_data_url(ext: &str, is_dir: bool) -> Option<String> {
-        let png = extract_png(ext, is_dir)?;
+        png_data_url(&extract_rgba(ext, is_dir)?)
+    }
+
+    /// `pixels` as a `data:image/png;base64,…` URL.
+    pub fn png_data_url(pixels: &RgbaImage) -> Option<String> {
+        let mut png = Vec::with_capacity(2048);
+        pixels
+            .write_to(&mut std::io::Cursor::new(&mut png), ImageFormat::Png)
+            .ok()?;
         let b64 = base64::engine::general_purpose::STANDARD.encode(png);
         Some(format!("data:image/png;base64,{b64}"))
     }
 
-    fn extract_png(ext: &str, is_dir: bool) -> Option<Vec<u8>> {
+    fn extract_rgba(ext: &str, is_dir: bool) -> Option<RgbaImage> {
         let (path_w, attrs) = if is_dir {
             // Any non-empty path works; SHGFI_USEFILEATTRIBUTES + the
             // DIRECTORY attribute tell Shell to return the folder icon.
@@ -64,46 +72,46 @@ mod imp {
         if ok == 0 || sfi.hIcon.is_invalid() {
             return None;
         }
-        let png = icon_to_png(sfi.hIcon);
+        let pixels = icon_rgba(sfi.hIcon);
         unsafe {
             let _ = DestroyIcon(sfi.hIcon);
         }
-        png
+        pixels
     }
 
-    fn icon_to_png(hicon: HICON) -> Option<Vec<u8>> {
+    fn icon_rgba(hicon: HICON) -> Option<RgbaImage> {
         let mut info = ICONINFO::default();
         unsafe { GetIconInfo(hicon, &mut info).ok()? };
-        let color = info.hbmColor;
-        let mask = info.hbmMask;
+        let pixels = bitmap_rgba(info.hbmColor);
+        unsafe {
+            let _ = DeleteObject(info.hbmColor.into());
+            let _ = DeleteObject(info.hbmMask.into());
+        }
+        pixels
+    }
 
+    /// The pixels of a bitmap the shell gave, read as 32-bit BGRA and turned to RGBA; the bitmap
+    /// stays the caller's to delete. Its alpha is as the shell wrote it.
+    pub fn bitmap_rgba(bitmap: HBITMAP) -> Option<RgbaImage> {
         // Pull the bitmap dimensions.
         let mut bmp = BITMAP::default();
         let got = unsafe {
             GetObjectW(
-                color.into(),
+                bitmap.into(),
                 std::mem::size_of::<BITMAP>() as i32,
                 Some(&mut bmp as *mut _ as *mut _),
             )
         };
         if got == 0 {
-            unsafe {
-                let _ = DeleteObject(color.into());
-                let _ = DeleteObject(mask.into());
-            }
             return None;
         }
         let width = bmp.bmWidth;
         let height = bmp.bmHeight;
         if width <= 0 || height <= 0 {
-            unsafe {
-                let _ = DeleteObject(color.into());
-                let _ = DeleteObject(mask.into());
-            }
             return None;
         }
 
-        // Pull 32-bit BGRA pixels out of the icon's color bitmap.
+        // Pull 32-bit BGRA pixels out of the bitmap.
         let mut bi = BITMAPINFO::default();
         bi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
         bi.bmiHeader.biWidth = width;
@@ -120,7 +128,7 @@ mod imp {
         let scanlines = unsafe {
             GetDIBits(
                 hdc,
-                color,
+                bitmap,
                 0,
                 height as u32,
                 Some(bgra.as_mut_ptr() as *mut _),
@@ -130,8 +138,6 @@ mod imp {
         };
         unsafe {
             ReleaseDC(None, hdc);
-            let _ = DeleteObject(color.into());
-            let _ = DeleteObject(mask.into());
         }
         if scanlines == 0 {
             return None;
@@ -145,18 +151,17 @@ mod imp {
             px.swap(0, 2);
         }
 
-        let img: ImageBuffer<Rgba<u8>, Vec<u8>> =
-            ImageBuffer::from_raw(width as u32, height as u32, rgba)?;
-        let mut out = Vec::with_capacity(2048);
-        let mut cursor = std::io::Cursor::new(&mut out);
-        img.write_to(&mut cursor, ImageFormat::Png).ok()?;
-        Some(out)
+        RgbaImage::from_raw(width as u32, height as u32, rgba)
     }
 
     fn encode_wide(s: &str) -> Vec<u16> {
         s.encode_utf16().chain(std::iter::once(0)).collect()
     }
 }
+
+// Build 10 (TASK-056): the result tiles' thumbnails read the shell's bitmaps the same way.
+#[cfg(windows)]
+pub(crate) use imp::{bitmap_rgba, png_data_url};
 
 #[cfg(not(windows))]
 mod imp {

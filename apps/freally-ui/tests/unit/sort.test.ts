@@ -90,3 +90,53 @@ describe("sorting a property column", () => {
     expect(sortStore.applied(mixed).map((h) => h.file_id)).toEqual(["big", "small", "none"]);
   });
 });
+
+// Build 10 (TASK-056): View › Sort by sorts by what each choice says. Attributes and Length sorted
+// by name before; the choices with nothing to sort by (dates the index does not keep, run counts,
+// LUFS) left the menu.
+describe("Sort by Attributes and Length", () => {
+  const withAttrs = (id: string, name: string, attrs: number, duration?: number): QueryHit => ({
+    ...hits[0]!,
+    file_id: id,
+    name,
+    attrs,
+    props: duration === undefined ? undefined : { duration }
+  });
+
+  beforeEach(() => {
+    sortStore.setOrder("asc");
+  });
+
+  it("Attributes, by their letters as Explorer spells them", async () => {
+    const { attributeLetters } = await import("../../src/lib/util/attributes");
+    expect(attributeLetters(0x21)).toBe("RA");
+    expect(attributeLetters(0x26)).toBe("HSA");
+    expect(attributeLetters(0x10)).toBe("D");
+    expect(attributeLetters(undefined)).toBe("");
+    sortStore.setField("attributes");
+    const sorted = sortStore.applied([
+      withAttrs("1", "zeta", 0x20),
+      withAttrs("2", "alpha", 0x10),
+      withAttrs("3", "mid", 0x22)
+    ]);
+    expect(sorted.map((h) => h.name)).toEqual(["zeta", "alpha", "mid"]);
+  });
+
+  it("Length, by the duration the daemon sends; the rows without one last, either way", () => {
+    sortStore.setField("length");
+    expect(sortStore.propertyKeys).toEqual(["duration"]);
+    const rows = [
+      withAttrs("1", "a-long", 0, 300),
+      withAttrs("2", "b-none", 0),
+      withAttrs("3", "c-short", 0, 2.5)
+    ];
+    expect(sortStore.applied(rows).map((h) => h.name)).toEqual(["c-short", "a-long", "b-none"]);
+    sortStore.setOrder("desc");
+    expect(sortStore.applied(rows).map((h) => h.name)).toEqual(["a-long", "c-short", "b-none"]);
+  });
+
+  it("only Length asks the search for a property", () => {
+    sortStore.setField("name");
+    expect(sortStore.propertyKeys).toEqual([]);
+  });
+});

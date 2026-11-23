@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, invoke, pick, search, searched, test } from "./window";
+import { answerDialogs, expect, FIXTURES, invoke, menuItem, openedSoFar, pick, search, searched, test } from "./window";
 
 /**
  * The View menu on the real app (TASK-031C): each item does what it says on
@@ -102,10 +102,80 @@ test("View › On Top: never, always, while searching @view-on-top", async ({ wi
   }
 });
 
+/**
+ * The pointer moved off the results, onto the title bar: a tile left under it after a pick or a
+ * click would open its hover preview, over the menu bar when the tile is at the window's left.
+ */
+async function park(page: Page): Promise<void> {
+  await page.mouse.move(8, 8);
+}
+
+/** Whether View's `item` carries its tick, read from the open menu and closed again. */
+async function ticked(page: Page, item: string): Promise<string | null> {
+  await page.getByRole("navigation", { name: "Main menu" }).getByRole("button", { name: "View", exact: true }).click();
+  const state = await menuItem(page, item).last().getAttribute("aria-checked");
+  await page.keyboard.press("Escape");
+  return state;
+}
+
 test("View › Details lays the results out in rows @view-details", async ({ window: page }) => {
+  await search(page, "srcfx-notes");
   await pick(page, "View", "Details");
   expect(await setting(page, "thumb_size")).toBe("details");
   expect(await setting(page, "row_density")).toBe("compact");
+  // Rows under their column header, ticked in the menu (Build 10).
+  const lens = page.locator('section.lens[data-lens="filename"]');
+  await expect(lens.locator(".rows")).toHaveAttribute("data-view", "details");
+  await expect(lens.locator(".header-row")).toBeVisible();
+  await expect(lens.getByRole("option", { name: /srcfx-notes-alpha\.txt/ })).toHaveClass(/\brow\b/);
+  expect(await ticked(page, "Details")).toBe("true");
+});
+
+/**
+ * Build 10 (TASK-056): View › Extra Large, Large and Medium Thumbnails draw the results as tiles,
+ * a picture as the system draws it (Windows' shell thumbnail, the one Explorer shows), fitted
+ * inside the size; a file the system has no thumbnail for shows its type's icon. Each size kept in
+ * the settings and ticked in the menu; Details brings the rows back.
+ */
+test("View › Extra Large, Large and Medium Thumbnails draw the results as tiles @view-thumbs", async ({
+  window: page
+}) => {
+  const lens = page.locator('section.lens[data-lens="filename"]');
+  try {
+    await search(page, "srcfx-wide-photo");
+    for (const [item, view, px] of [
+      ["Extra Large Thumbnails", "xl", 256],
+      ["Large Thumbnails", "l", 96],
+      ["Medium Thumbnails", "m", 48]
+    ] as const) {
+      await pick(page, "View", item);
+      await park(page);
+      await expect(lens.locator(".rows"), item).toHaveAttribute("data-view", view);
+      await expect.poll(() => setting(page, "thumb_size"), item).toBe(view);
+      await expect(lens.locator(".header-row"), item).toHaveCount(0);
+      const tile = lens.getByRole("option", { name: /srcfx-wide-photo\.png/ });
+      await expect(tile, item).toHaveClass(/\btile\b/);
+      const picture = tile.locator("img.picture");
+      await expect(picture, item).toHaveAttribute("src", /^data:image\/png;base64,/, { timeout: 20_000 });
+      const drawn = await picture.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight]);
+      expect(Math.min(...drawn), item).toBeGreaterThan(0);
+      expect(Math.max(...drawn), item).toBeLessThanOrEqual(px);
+      expect(await ticked(page, item), item).toBe("true");
+      expect(await ticked(page, "Details"), item).toBe("false");
+    }
+    // A text file has no thumbnail of its own: its type's icon.
+    await search(page, "srcfx-notes-alpha");
+    const words = lens.getByRole("option", { name: /srcfx-notes-alpha\.txt/ });
+    await expect(words.locator("img.icon, .glyph")).toBeVisible();
+    await expect(words.locator("img.picture")).toHaveCount(0);
+    // A tile is selected by a click, as a row is.
+    await words.click();
+    await park(page);
+    await expect(words).toHaveAttribute("aria-selected", "true");
+  } finally {
+    await pick(page, "View", "Details");
+    await expect(lens.locator(".rows")).toHaveAttribute("data-view", "details");
+  }
 });
 
 test("View › Refresh runs the search again @view-refresh", async ({ window: page }) => {
@@ -113,4 +183,112 @@ test("View › Refresh runs the search again @view-refresh", async ({ window: pa
   // The search runs again: a finished search is counted, and it finds the same file.
   await searched(page, () => pick(page, "View", "Refresh"));
   await expect(page.getByRole("option", { name: /srcfx-notes-alpha\.txt/ }).first()).toBeVisible();
+});
+
+/**
+ * Build 10 (TASK-056): File › New Search Window opens a second window of the app, with the title
+ * bar Sourcerer draws, its own search and results over the same index; closed from its own bar,
+ * it goes alone, and the first window still answers.
+ */
+test("File › New Search Window opens a second search window over the same index @new-window", async ({
+  window: page
+}) => {
+  const opened = page.context().waitForEvent("page", { timeout: 30_000 });
+  await pick(page, "File", "New Search Window");
+  const second = await opened;
+  try {
+    await expect(second.getByTestId("search-input")).toBeVisible({ timeout: 30_000 });
+    await expect(second.getByTestId("titlebar")).toBeVisible();
+    // Its own search, over the same index; the first window's stays as it was.
+    await search(page, "srcfx-notes");
+    await search(second, "srcfx-wide-photo");
+    await expect(second.getByRole("option", { name: /srcfx-wide-photo\.png/ }).first()).toBeVisible();
+    await expect(page.getByTestId("search-input")).toHaveValue("srcfx-notes");
+    // Closed from its own title bar: it goes alone (File › Close and Ctrl+W close it the same way;
+    // File › Exit there ends the app).
+    const closed = second.waitForEvent("close", { timeout: 30_000 });
+    await second.getByTestId("window-close").click();
+    await closed;
+  } finally {
+    if (!second.isClosed()) await second.close().catch(() => undefined);
+  }
+  await search(page, "srcfx-notes");
+  await expect(page.getByRole("option", { name: /srcfx-notes-alpha\.txt/ }).first()).toBeVisible();
+});
+
+/**
+ * Build 10 (TASK-056): View › Lenses › Filename, Content and Audio each hide their section and
+ * show it again, the choice kept in the app's own settings (Similarity: `similarity.spec.ts`).
+ */
+test("View › Lenses: Filename, Content and Audio hide and show their sections @view-lenses", async ({
+  window: page
+}) => {
+  await search(page, "srcfx");
+  for (const [item, lens] of [
+    ["Filename", "filename"],
+    ["Content", "content"],
+    ["Audio", "audio"]
+  ] as const) {
+    const section = page.locator(`section.lens[data-lens="${lens}"]`);
+    await expect(section, item).toBeVisible();
+    await pick(page, "View", "Lenses", item);
+    await expect(section, item).toHaveCount(0);
+    await expect
+      .poll(async () => (await setting<Record<string, boolean>>(page, "lens_visibility"))[lens], item)
+      .toBe(false);
+    await pick(page, "View", "Lenses", item);
+    await expect(section, item).toBeVisible();
+    await expect
+      .poll(async () => (await setting<Record<string, boolean>>(page, "lens_visibility"))[lens], item)
+      .toBe(true);
+  }
+});
+
+/**
+ * Build 10 (TASK-056): every View › Sort by choice is ticked when picked (each one's order is
+ * pinned by `sort.test.ts`), and Ascending and Descending turn the order round. The choices with
+ * nothing to sort by left the menu.
+ */
+test("View › Sort by: each choice ticked, and the order turned round @view-sort", async ({ window: page }) => {
+  await search(page, "srcfx");
+  for (const item of ["Path", "Size", "Extension", "Type", "Date Modified", "Attributes", "Length", "Similarity Score", "Name"]) {
+    await pick(page, "View", "Sort by", item);
+    await page.getByRole("navigation", { name: "Main menu" }).getByRole("button", { name: "View", exact: true }).click();
+    await menuItem(page, "Sort by").last().hover();
+    await expect(menuItem(page, item).last(), item).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press("Escape");
+  }
+  // The choices with nothing to sort by are gone, read with the submenu open.
+  await page.getByRole("navigation", { name: "Main menu" }).getByRole("button", { name: "View", exact: true }).click();
+  await menuItem(page, "Sort by").last().hover();
+  await expect(menuItem(page, "Ascending").last()).toBeVisible();
+  for (const gone of ["Date Created", "Date Accessed", "Date Recently Changed", "Run Count", "Date Run", "File List Filename", "LUFS"]) {
+    await expect(menuItem(page, gone), gone).toHaveCount(0);
+  }
+  await page.keyboard.press("Escape");
+  const names = async () =>
+    (await page.locator('section.lens[data-lens="filename"]').getByRole("option").allTextContents()).map(
+      (text) => /srcfx-[^\s/\\]+/.exec(text)?.[0] ?? text
+    );
+  await pick(page, "View", "Sort by", "Ascending");
+  const up = await names();
+  expect(up.length).toBeGreaterThan(2);
+  await pick(page, "View", "Sort by", "Descending");
+  await expect.poll(names).toEqual([...up].reverse());
+  await pick(page, "View", "Sort by", "Ascending");
+});
+
+/**
+ * Build 10 (TASK-056): View › Go To asks for a folder and shows it in the system's file manager
+ * (the leg keeps it from opening, and reads it from its ledger); Cancel opens nothing.
+ */
+test("View › Go To shows the folder chosen in the file manager @view-go-to", async ({ window: page }) => {
+  const before = (await openedSoFar(page)).length;
+  await answerDialogs(page, null);
+  await pick(page, "View", "Go To");
+  await answerDialogs(page, FIXTURES);
+  await pick(page, "View", "Go To");
+  await expect
+    .poll(async () => (await openedSoFar(page)).slice(before).map((o) => o.args.what))
+    .toEqual([`reveal ${FIXTURES}`]);
 });

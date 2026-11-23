@@ -2,8 +2,10 @@
   import type { HitGroup, LensId, QueryHit } from "../../lib/ipc/types";
   import LensTimingBadge from "./LensTimingBadge.svelte";
   import ResultRow from "./ResultRow.svelte";
+  import ResultTile from "./ResultTile.svelte";
   import ColumnHeaderRow from "./ColumnHeaderRow.svelte";
   import { settingsStore } from "../../lib/stores/settings.svelte";
+  import { tilePx } from "../../lib/tiles";
   import { sortStore } from "../../lib/stores/sort.svelte";
   import { formatBytes } from "../../lib/util/format";
   import { t } from "../../lib/i18n/t";
@@ -22,6 +24,8 @@
   let collapsed = $state(false);
 
   const visible = $derived(settingsStore.state.lens_visibility[lens] !== false);
+  // Build 10 (TASK-056): the picture's size when View › Thumbnails draws tiles; null for rows.
+  const tile = $derived(tilePx(settingsStore.state.thumb_size));
   const grouped = $derived(groups.length > 0);
   // Column sorting would break the cluster contiguity the daemon's
   // `start`/`len` offsets depend on, so grouped sections keep the
@@ -72,8 +76,18 @@
       {/if}
     </header>
     {#if !collapsed}
-      <ColumnHeaderRow />
-      <div class="rows" role="listbox" aria-label={title} aria-multiselectable="true">
+      {#if tile === null}
+        <ColumnHeaderRow />
+      {/if}
+      <div
+        class="rows"
+        class:tiles={tile !== null}
+        style={tile === null ? undefined : `--tile-size: ${tile}px;`}
+        data-view={settingsStore.state.thumb_size}
+        role="listbox"
+        aria-label={title}
+        aria-multiselectable="true"
+      >
         {#if grouped}
           {#each clusters as cluster (cluster.label + cluster.start)}
             <div class="group-header" role="presentation">
@@ -86,12 +100,20 @@
               </span>
             </div>
             {#each cluster.rows as hit (hit.file_id)}
-              <ResultRow {hit} />
+              {#if tile === null}
+                <ResultRow {hit} />
+              {:else}
+                <ResultTile {hit} size={tile} />
+              {/if}
             {/each}
           {/each}
         {:else}
           {#each sortedHits as hit (hit.file_id)}
-            <ResultRow {hit} />
+            {#if tile === null}
+              <ResultRow {hit} />
+            {:else}
+              <ResultTile {hit} size={tile} />
+            {/if}
           {/each}
         {/if}
         {#if hits.length === 0}
@@ -159,6 +181,22 @@
     max-height: 360px;
     overflow-y: auto;
     overflow-x: auto;
+  }
+  /* Tiles fill each line and wrap; the section scrolls past two lines of them. */
+  .rows.tiles {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 6px;
+    padding: 8px;
+    max-height: max(360px, calc(2 * (var(--tile-size) + 72px)));
+    overflow-x: hidden;
+  }
+  .rows.tiles .group-header {
+    flex-basis: 100%;
+  }
+  .rows.tiles .empty {
+    flex-basis: 100%;
   }
   .empty {
     padding: 12px;

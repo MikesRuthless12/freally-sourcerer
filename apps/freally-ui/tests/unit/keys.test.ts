@@ -53,6 +53,7 @@ const ROWS: Record<string, { classes: string[]; why: string }> = {
   "results/ColumnHeaderRow.svelte": { classes: ["item"], why: "the column menu's items" },
   "results/ColumnHeader.svelte": { classes: ["title", "remove"], why: "a column's heading, which sorts by it, and its own × (part of the heading)" },
   "results/ResultRow.svelte": { classes: ["row {hit.lens}"], why: "a result row" },
+  "results/ResultTile.svelte": { classes: ["tile {hit.lens}"], why: "a result's tile (View › Thumbnails), as its row is" },
   "search-bar/RefineBar.svelte": { classes: ["chip-remove"], why: "a refine chip's own × (part of the chip)" },
   "results/LensSection.svelte": { classes: ["caret"], why: "a lens section's disclosure" },
   "settings/SettingsTreeNav.svelte": { classes: ["leaf", "leaf top"], why: "Options' tree rows" },

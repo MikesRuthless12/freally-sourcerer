@@ -231,7 +231,8 @@ class ResultsStore {
    *  (SRC-N22), which keeps what is on screen until its answer comes. */
   async run(source: string, { again = false }: { again?: boolean } = {}) {
     const my = ++this.seq;
-    const propertyColumns = columnsStore.propertyKeys;
+    // The property columns on screen, and what the sort reads (Sort by › Length: `duration`).
+    const propertyColumns = [...new Set([...columnsStore.propertyKeys, ...sortStore.propertyKeys])];
     this.askedColumns = propertyColumns;
     if (!again) {
       // SRC-M22 — feed the sidebar's Recent list. Fire-and-forget: a

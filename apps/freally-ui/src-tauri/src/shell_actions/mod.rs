@@ -21,6 +21,9 @@ mod linux;
 mod macos;
 #[cfg(windows)]
 mod windows;
+// Build 10 (TASK-056): the thumbnails' shell calls take the same apartment.
+#[cfg(windows)]
+pub(crate) use windows::Apartment;
 
 // One alias per target so every entry point below is a single
 // delegation rather than a four-arm `#[cfg]` cascade — whose last arm

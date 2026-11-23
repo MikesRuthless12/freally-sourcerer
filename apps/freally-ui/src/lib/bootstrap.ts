@@ -21,6 +21,7 @@ import { selectionStore } from "./stores/selection.svelte";
 import { zoomStore } from "./stores/zoom.svelte";
 import { sortStore, type SortField } from "./stores/sort.svelte";
 import { dialogsStore } from "./stores/dialogs.svelte";
+import { windowRole } from "./window_role";
 import { searchOptsStore, type SearchOptKey } from "./stores/search_opts.svelte";
 import { typeFilterStore, type TypeFilterId } from "./stores/type_filter.svelte";
 import { applyFontsAndColors } from "./stores/fonts_apply.svelte";
@@ -123,14 +124,19 @@ function bindShutdownHooks() {
 async function bindNativeEvents() {
   if (nativeEventsBound) return;
   nativeEventsBound = true;
+  // Build 10 (TASK-056): every window hears what the shell emits. A menu command belongs to the
+  // window in front (on macOS, the one with the focus); the global hotkey and a `freally://` link
+  // belong to the first window.
   try {
     // macOS native menu clicks land here.
-    await listen<string>("menu-command", (event) => {
+    await listen<string>("menu-command", async (event) => {
       const id = event.payload;
-      if (isCommandId(id)) {
-        void registry.run(id);
-      }
+      if (!isCommandId(id)) return;
+      if (!(await getCurrentWindow().isFocused())) return;
+      void registry.run(id);
     });
+
+    if (windowRole() === "search") return;
 
     // Global hotkey: focus the search input.
     await listen<string>("hotkey:fired", () => {
@@ -276,8 +282,9 @@ function isMacPlatform(): boolean {
 
 async function exitApp() {
   try {
-    if (isMacPlatform()) {
-      // On macOS, Cmd+Q quits the *application*, not just the window.
+    // On macOS, Cmd+Q quits the *application*, not just the window; and anywhere, Exit in a
+    // search window (Build 10) ends the app, where File › Close ends that window alone.
+    if (isMacPlatform() || windowRole() === "search") {
       await invoke("app_exit");
       return;
     }
@@ -294,8 +301,13 @@ async function exitApp() {
 
 function registerHandlers() {
   // ---- File ----
+  // Build 10 (TASK-056): a second search window, its own search and results over the same index.
   registry.register("file.new_window", async () => {
-    dialogsStore.open("settings");
+    try {
+      await invoke("window_new_search");
+    } catch (e) {
+      toastStore.show(t("toast-new-window-failed", { error: String(e) }));
+    }
   });
   registry.register("file.open_file_list", async () => {
     // SRC-M03: load an `.efu` (or NDJSON / JSON / TXT) list and search
@@ -540,26 +552,20 @@ function registerHandlers() {
     "view.sort.ext": "ext",
     "view.sort.type": "type",
     "view.sort.modified": "modified",
-    "view.sort.lufs": "lufs",
+    "view.sort.attributes": "attributes",
     "view.sort.length": "length",
     "view.sort.similarity": "similarity"
   };
   for (const [id, field] of Object.entries(sortMap)) {
-    registry.register(id as CommandId, async () => sortStore.setField(field));
+    registry.register(id as CommandId, async () => {
+      sortStore.setField(field);
+      // Build 10 (TASK-056): a field read from a property (Length: `duration`) the rows on screen
+      // were not asked for is fetched with the search again.
+      if (resultsStore.lacksColumns(sortStore.propertyKeys)) await resultsStore.run(queryStore.source);
+    });
   }
   registry.register("view.sort.ascending", async () => sortStore.setOrder("asc"));
   registry.register("view.sort.descending", async () => sortStore.setOrder("desc"));
-  for (const id of [
-    "view.sort.created",
-    "view.sort.accessed",
-    "view.sort.attributes",
-    "view.sort.recently_changed",
-    "view.sort.run_count",
-    "view.sort.run_date",
-    "view.sort.file_list_filename"
-  ] as CommandId[]) {
-    registry.register(id, async () => sortStore.setField("name"));
-  }
 
   registry.register("view.go_to", async () => {
     // Phase 11: prompt for a path via the dialog plugin and reveal it.

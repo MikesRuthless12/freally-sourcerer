@@ -49,10 +49,7 @@ export const BINDINGS: Binding[] = [
   { shortcut: { key: "4", mod: true }, command: "view.sort.ext" },
   { shortcut: { key: "5", mod: true }, command: "view.sort.type" },
   { shortcut: { key: "6", mod: true }, command: "view.sort.modified" },
-  { shortcut: { key: "7", mod: true }, command: "view.sort.created" },
   { shortcut: { key: "8", mod: true }, command: "view.sort.attributes" },
-  { shortcut: { key: "9", mod: true }, command: "view.sort.recently_changed" },
-  { shortcut: { key: "l", mod: true }, command: "view.sort.lufs" },
   { shortcut: { key: "l", mod: true, shift: true }, command: "view.sort.length" },
   { shortcut: { key: "F5" }, command: "view.refresh" },
   // Search

@@ -242,17 +242,16 @@ pub async fn files_thumbnail(
     path: String,
     size: u32,
     known: State<'_, KnownPaths>,
-) -> Result<String, String> {
+) -> Result<Option<String>, String> {
     verify_readable(&path, &known)?;
-    // Clamp size so a hostile caller can't request a 4-billion-pixel SVG.
+    // Clamp size so a hostile caller can't ask the system for a 4-billion-pixel bitmap.
     let size = size.clamp(16, 512);
-    let path_for_task = path.clone();
-    let host_result: Option<String> =
-        tokio::task::spawn_blocking(move || preview::thumbnail(&path_for_task, size))
-            .await
-            .map_err(|e| e.to_string())?
-            .map_err(|e: anyhow::Error| e.to_string())?;
-    Ok(host_result.unwrap_or_else(|| typed_icon_svg(&path, size)))
+    // Build 10 (TASK-056): `None` where the system has no thumbnail of the file's own; the
+    // result's tile then shows the file's type icon.
+    tokio::task::spawn_blocking(move || preview::thumbnail(&path, size))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e: anyhow::Error| e.to_string())
 }
 
 #[tauri::command]
@@ -296,30 +295,6 @@ pub async fn files_preview(
             message: Some(e.to_string()),
         }),
     }
-}
-
-/// Typed-icon SVG fallback used when the OS-native thumbnail provider
-/// declines to handle the file (e.g. on Linux where Sushi / KIO is
-/// unavailable, or on Windows for an extension without a registered
-/// `IThumbnailProvider`). Color matches the extension family.
-fn typed_icon_svg(path: &str, size: u32) -> String {
-    let ext = std::path::Path::new(path)
-        .extension()
-        .map(|e| e.to_string_lossy().to_ascii_lowercase())
-        .unwrap_or_default();
-    let color = match ext.as_str() {
-        "flac" | "mp3" | "wav" | "aiff" | "aac" | "ogg" => "#8E6BD9",
-        "pdf" | "docx" | "xlsx" | "pptx" | "txt" | "md" => "#39C5CF",
-        "zip" | "7z" | "tar" => "#FF6A00",
-        _ => "#C77DFF",
-    };
-    let svg = format!(
-        "<svg xmlns='http://www.w3.org/2000/svg' width='{size}' height='{size}'><rect width='{size}' height='{size}' rx='6' fill='{color}'/></svg>"
-    );
-    format!(
-        "data:image/svg+xml;base64,{}",
-        base64_encode(svg.as_bytes())
-    )
 }
 
 pub(crate) fn base64_encode(bytes: &[u8]) -> String {
