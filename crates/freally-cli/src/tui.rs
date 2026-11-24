@@ -530,7 +530,9 @@ fn row_line(hit: &QueryHit, width: usize, picked: bool) -> Line {
     line
 }
 
-/// `line`, cut to `width` columns (a character two columns wide is not split).
+/// `line`, cut to `width` columns (a character two columns wide is not split), every control
+/// character drawn as `?`: a file's name is the file's to choose, and its control codes must
+/// never reach the terminal as codes.
 fn fit(line: Line, width: usize) -> Line {
     let mut left = width;
     let mut out = Vec::new();
@@ -540,6 +542,7 @@ fn fit(line: Line, width: usize) -> Line {
         }
         let mut text = String::new();
         for c in s.text.chars() {
+            let c = if c.is_control() { '?' } else { c };
             let w = c.width().unwrap_or(0);
             if w > left {
                 left = 0;
@@ -643,6 +646,9 @@ pub async fn run(socket: &SocketPath, words: Words) -> Result<u8> {
     let mut model = Model::default();
     let mut current: Option<String> = None;
     let mut due: Option<tokio::time::Instant> = None;
+    // Once the indexer closes the connection its stream answers at once, forever: it is no
+    // longer listened to, or the loop would spin drawing the same screen.
+    let mut listening = true;
     screen.draw(&mut model, &words)?;
     loop {
         let wait = due.unwrap_or_else(|| tokio::time::Instant::now() + Duration::from_secs(3600));
@@ -683,8 +689,11 @@ pub async fn run(socket: &SocketPath, words: Words) -> Result<u8> {
                     }
                 }
             },
-            note = notes.next() => match note {
-                None => model.failed("the indexer closed the connection".into()),
+            note = notes.next(), if listening => match note {
+                None => {
+                    listening = false;
+                    model.failed("the indexer closed the connection".into());
+                }
                 Some(n) => {
                     let params = n.params.unwrap_or(serde_json::Value::Null);
                     match n.method.as_str() {
@@ -880,6 +889,17 @@ mod tests {
         );
         m.failed("pipe closed".into());
         assert!(text(&m.lines(80, 6, &words).0[1]).contains("pipe closed"));
+    }
+
+    /// A file's name is the file's to choose, and a name can hold the terminal's own control
+    /// codes (Linux allows them): drawn as they are, `ESC ]` and its kin would retitle or redraw
+    /// the terminal. Every control character is drawn as `?`, and counted as a column.
+    #[test]
+    fn a_control_character_in_a_name_is_drawn_as_a_question_mark() {
+        let line = vec![span("a\u{1b}]0;owned\u{7}b\u{9b}c\nd", PLAIN)];
+        let drawn = text(&fit(line, 40));
+        assert_eq!(drawn, "a?]0;owned?b?c?d");
+        assert!(!drawn.chars().any(char::is_control), "{drawn:?}");
     }
 
     #[test]
