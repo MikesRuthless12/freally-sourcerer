@@ -4,7 +4,7 @@ Freally Sourcerer is built on the work of others. This file credits every third-
 
 It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`; a gate fails when it no longer matches what ships.
 
-## Rust crates (868)
+## Rust crates (877)
 
 | Name | Version | Licence | Authors | Home |
 |---|---|---|---|---|
@@ -110,6 +110,7 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | const-random-macro | 0.1.16 | MIT OR Apache-2.0 | Tom Kaitchuck | https://github.com/tkaitchuck/constrandom |
 | constant_time_eq | 0.4.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 | Cesar Eduardo Barros | https://github.com/cesarb/constant_time_eq |
 | constant_time_eq | 0.6.1 | CC0-1.0 OR MIT-0 OR Apache-2.0 | Cesar Eduardo Barros | https://codeberg.org/cesarb/constant_time_eq |
+| convert_case | 0.10.0 | MIT | rutrum | https://github.com/rutrum/convert-case |
 | cookie | 0.18.3 | MIT OR Apache-2.0 | Sergio Benitez, Alex Crichton | https://github.com/SergioBenitez/cookie-rs |
 | core-foundation | 0.10.1 | MIT OR Apache-2.0 | The Servo Project Developers | https://github.com/servo/core-foundation-rs |
 | core-foundation | 0.9.4 | MIT OR Apache-2.0 | The Servo Project Developers | https://github.com/servo/core-foundation-rs |
@@ -138,6 +139,8 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | crossbeam-epoch | 0.9.20 | MIT OR Apache-2.0 |  | https://github.com/crossbeam-rs/crossbeam |
 | crossbeam-epoch | 0.9.21 | MIT OR Apache-2.0 |  | https://github.com/crossbeam-rs/crossbeam |
 | crossbeam-utils | 0.8.21 | MIT OR Apache-2.0 |  | https://github.com/crossbeam-rs/crossbeam |
+| crossterm | 0.29.0 | MIT | T. Post | https://github.com/crossterm-rs/crossterm |
+| crossterm_winapi | 0.9.1 | MIT | T. Post | https://github.com/crossterm-rs/crossterm-winapi |
 | crunchy | 0.2.4 | MIT | Eira Fransham | https://github.com/eira-fransham/crunchy |
 | crypto-common | 0.1.7 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/traits |
 | crypto-common | 0.2.1 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/traits |
@@ -176,6 +179,7 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | dlopen2 | 0.8.2 | MIT | Szymon Wieloch, Ahmed Masud, OpenByte | https://github.com/OpenByteDev/dlopen2 |
 | dlopen2_derive | 0.4.3 | MIT | Szymon Wieloch, OpenByte | https://github.com/OpenByteDev/dlopen2 |
 | dlv-list | 0.5.2 | MIT OR Apache-2.0 | Scott Godwin | https://github.com/sgodwincs/dlv-list-rs |
+| document-features | 0.2.12 | MIT OR Apache-2.0 | Slint Developers | https://github.com/slint-ui/document-features |
 | dom_query | 0.28.0 | MIT | niklak, importcjj | https://github.com/niklak/dom_query |
 | dom_query | 0.29.0 | MIT | niklak, importcjj | https://github.com/niklak/dom_query |
 | downcast-rs | 1.2.1 | MIT/Apache-2.0 | Ashish Myles, Runji Wang | https://github.com/marcianx/downcast-rs |
@@ -345,6 +349,7 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | link-section | 0.19.4 | Apache-2.0 OR MIT | Matt Mastracci | https://github.com/mmastrac/linktime |
 | linux-raw-sys | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | Dan Gohman | https://github.com/sunfishcode/linux-raw-sys |
 | litemap | 0.8.2 | Unicode-3.0 | The ICU4X Project Developers | https://github.com/unicode-org/icu4x |
+| litrs | 1.0.1 | MIT OR Apache-2.0 | Lukas Kalbertodt | https://github.com/LukasKalbertodt/litrs |
 | lock_api | 0.4.14 | MIT OR Apache-2.0 | Amanieu d'Antras | https://github.com/Amanieu/parking_lot |
 | log | 0.4.29 | MIT OR Apache-2.0 | The Rust Project Developers | https://github.com/rust-lang/log |
 | lopdf | 0.42.0 | MIT | Junfeng Liu, Emulator | https://github.com/J-F-Liu/lopdf.git |
@@ -539,6 +544,8 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | sha2 | 0.11.0 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/hashes |
 | sharded-slab | 0.1.7 | MIT | Eliza Weisman | https://github.com/hawkw/sharded-slab |
 | shlex | 2.0.1 | MIT OR Apache-2.0 | comex, Fenhl, Adrian Taylor, Alex Touchet, Daniel Parks, Garrett Berg | https://github.com/comex/rust-shlex |
+| signal-hook | 0.3.18 | Apache-2.0/MIT | Michal 'vorner' Vaner, Thomas Himmelstoss | https://github.com/vorner/signal-hook |
+| signal-hook-mio | 0.2.5 | MIT OR Apache-2.0 | Michal 'vorner' Vaner, Thomas Himmelstoss | https://github.com/vorner/signal-hook |
 | signal-hook-registry | 1.4.8 | MIT OR Apache-2.0 | Michal 'vorner' Vaner, Masaki Hara | https://github.com/vorner/signal-hook |
 | simd-adler32 | 0.3.9 | MIT | Marvin Countryman | https://github.com/mcountryman/simd-adler32 |
 | simd_cesu8 | 1.1.1 | Apache-2.0 OR MIT | Sean C. Roach | https://github.com/seancroach/simd_cesu8 |
@@ -707,6 +714,8 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | unicode-normalization | 0.1.25 | MIT OR Apache-2.0 | kwantam, Manish Goregaokar | https://github.com/unicode-rs/unicode-normalization |
 | unicode-properties | 0.1.4 | MIT/Apache-2.0 | Charles Lew, Manish Goregaokar | https://github.com/unicode-rs/unicode-properties |
 | unicode-segmentation | 1.13.2 | MIT OR Apache-2.0 | kwantam, Manish Goregaokar | https://github.com/unicode-rs/unicode-segmentation |
+| unicode-segmentation | 1.13.3 | MIT OR Apache-2.0 | kwantam, Manish Goregaokar | https://github.com/unicode-rs/unicode-segmentation |
+| unicode-width | 0.2.3 | MIT OR Apache-2.0 | kwantam, Manish Goregaokar | https://github.com/unicode-rs/unicode-width |
 | unicode-xid | 0.2.6 | MIT OR Apache-2.0 | erick.tryzelaar, kwantam, Manish Goregaokar | https://github.com/unicode-rs/unicode-xid |
 | unsafe-libyaml-norway | 0.2.15 | MIT | Christina Sørensen, David Tolnay | https://github.com/cafkafk/unsafe-libyaml-norway |
 | untrusted | 0.9.0 | ISC | Brian Smith | https://github.com/briansmith/untrusted |
