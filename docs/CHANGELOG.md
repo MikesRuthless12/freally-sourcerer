@@ -6,6 +6,28 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.32.0] — 2026-11-23 — Build 12 · CLI, TUI and automation
+
+### Added
+
+- **[all platforms]** **The terminal interface.** `freally tui` searches in a
+  terminal: the results by lens as you type, moved through with the arrow
+  keys and Tab. Enter prints the chosen file's path, so
+  `code "$(freally tui)"` opens it; Escape prints nothing. It speaks the
+  app's language, or the one `--lang` names.
+- **[all platforms]** **Bookmarks from the command line.**
+  `freally bookmark list` lists the bookmarks you keep in the app, and
+  `freally search --bookmark <name>` runs one.
+
+### Fixed
+
+- **[all platforms]** **`|` means OR**, as the documentation always said:
+  `(budget | forecast) !draft` read the bar as a word and found nothing.
+- **[all platforms]** **`freally bookmark` did nothing.** `save`, `list` and
+  `delete` printed a note and ended as if they had worked. `list` works
+  now; `save` and `delete` say that bookmarks are saved and deleted in the
+  app.
+
 ## [0.31.0] — 2026-11-23 — Build 11 · Launcher and OS integration
 
 ### Added

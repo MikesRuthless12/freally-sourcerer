@@ -5,7 +5,7 @@
 > One search bar that conjures any file from any source on any OS — instant filename, full-text, audio attributes, and fuzzy-name matches, all from the same realtime journal-fed index.
 
 [![license](https://img.shields.io/badge/license-All%20Rights%20Reserved-d33)](LICENSE.md)
-[![version](https://img.shields.io/badge/version-0.31.0-79d920)](#status)
+[![version](https://img.shields.io/badge/version-0.32.0-79d920)](#status)
 [![platforms](https://img.shields.io/badge/platforms-Win%20%7C%20macOS%20%7C%20Linux-success)](#)
 [![rust](https://img.shields.io/badge/rust-2024%20edition-orange)](https://www.rust-lang.org)
 
@@ -110,7 +110,7 @@ The aim is **every** feature voidtools' *Everything* offers, on **all three** op
 | Service mode (background daemon) | ✅ (Win Service) | ✅ — Win Service / launchd agent / systemd user unit |
 | HTTP server for browser search | ✅ | *Planned* (v0.33.0): a placeholder today |
 | ETP/FTP server for remote search | ✅ | *Planned* (v0.33.0): an HTTPS API, off by default; a placeholder today |
-| CLI | ✅ (`es.exe`) | ✅ — `freally` CLI on every OS |
+| CLI | ✅ (`es.exe`) | ✅ — `freally` CLI on every OS, and `freally tui` in a terminal |
 | URL protocol handler (`everything://`) | ✅ | ✅ — `freally://` |
 | Database file format | ✅ | ✅ — its own index, on your own disk |
 | Volume / path / extension excludes | ✅ | ✅ |
@@ -158,7 +158,7 @@ tracked in this repository.
 
 ## Status
 
-The current release is **v0.31.0** (23 November 2026), built and tagged: the launcher and the tray. A result opened from the app counts as a run, and **View › Sort by › Run Count** and **Date Run** sort by them (never recorded in Privacy Mode); the tray / menu-bar icon brings the app forward or opens a new search window. Before it, **v0.30.0** (23 November 2026): views and windows, with thumbnails and a second search window. The next, **v0.32.0** (the command line, a terminal interface, and automation), is planned. A version that is done is built and tagged, never a download: **there are no downloads before version 1.0.0**, and none is offered anywhere.
+The current release is **v0.32.0** (23 November 2026), built and tagged: the command line and the terminal. `freally tui` searches in a terminal with the keyboard alone and prints the path you choose; `freally bookmark list` and `freally search --bookmark` reach the bookmarks kept in the app; and a test proves the command line and the app return the same rows. Before it, **v0.31.0** (23 November 2026): the launcher and the tray. The next, **v0.33.0**, is planned. A version that is done is built and tagged, never a download: **there are no downloads before version 1.0.0**, and none is offered anywhere.
 
 Where every version stands, done and still to come, is on the site: [the road to 1.0](https://freallyproducts.com/freally-sourcerer/). What changed in each is in [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 
