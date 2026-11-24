@@ -12,7 +12,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = resolve("../..");
-const FORMAT_NAMES = new Set(["settings-flists-format-srcb", "menu-edit-copy-as-bundle-ref"]);
+const FORMAT_NAMES = new Set(["settings-flists-format-srcb"]);
 // "Freally" not followed by "Sourcerer" (German joins compounds with a
 // hyphen: Freally-Sourcerer-Hilfe; Dutch: Freally Sourcerer-website).
 const BARE = /Freally(?![ -]Sourcerer)/;

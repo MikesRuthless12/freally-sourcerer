@@ -51,7 +51,7 @@ test.afterAll(() => {
   });
 });
 
-test("Edit › Advanced copies the full name, the folder, the name, JSON, metadata and a bundle reference @edit-copy", async ({
+test("Edit › Advanced copies the full name, the folder, the name, JSON and metadata @edit-copy", async ({
   window: page
 }) => {
   await selectNotes(page);
@@ -79,10 +79,6 @@ test("Edit › Advanced copies the full name, the folder, the name, JSON, metada
   expect(fields).toHaveLength(4);
   expect(fields.join(" ")).not.toMatch(/undefined|null|NaN/);
 
-  clear();
-  await pick(page, "Edit", "Advanced", "Copy as Freally Bundle reference");
-  await expect.poll(clipboard).toMatch(/^freally:\/\/bundle\/\?path=/);
-  expect(new URL(clipboard()).searchParams.get("path")).toBe(FULL);
 });
 
 test("the result menu copies the contents, the file, and the path list four ways @result-copy", async ({

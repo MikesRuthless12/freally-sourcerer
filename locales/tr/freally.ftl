@@ -569,7 +569,6 @@ menu-file-open-list = Dosya Listesi Aç…
 menu-file-close-list = Dosya Listesini Kapat
 menu-file-close = Kapat
 menu-file-export-results = Sonuçları Dışa Aktar…
-menu-file-export-bundle = Dizin Paketini Dışa Aktar…
 menu-file-exit = Çıkış
 
 # Edit menu.
@@ -596,7 +595,6 @@ menu-edit-copy-path = Yolu Kopyala
 menu-edit-copy-filename = Dosya Adını Kopyala
 menu-edit-copy-as-json = JSON Olarak Kopyala
 menu-edit-copy-with-metadata = Üst Veriyle Kopyala
-menu-edit-copy-as-bundle-ref = Freally Paketi referansı olarak kopyala
 
 # View menu.
 menu-view-hint = Görünümü değiştirmeye yönelik komutları içerir.

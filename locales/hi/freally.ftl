@@ -569,7 +569,6 @@ menu-file-open-list = फ़ाइल सूची खोलें…
 menu-file-close-list = फ़ाइल सूची बंद करें
 menu-file-close = बंद करें
 menu-file-export-results = परिणाम निर्यात करें…
-menu-file-export-bundle = अनुक्रमणिका बंडल निर्यात करें…
 menu-file-exit = बाहर निकलें
 
 # Edit menu.
@@ -596,7 +595,6 @@ menu-edit-copy-path = पथ कॉपी करें
 menu-edit-copy-filename = फ़ाइल नाम कॉपी करें
 menu-edit-copy-as-json = JSON के रूप में कॉपी करें
 menu-edit-copy-with-metadata = मेटाडेटा सहित कॉपी करें
-menu-edit-copy-as-bundle-ref = Freally Bundle संदर्भ के रूप में कॉपी करें
 
 # View menu.
 menu-view-hint = दृश्य में बदलाव के कमांड शामिल हैं।

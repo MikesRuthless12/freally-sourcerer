@@ -569,7 +569,6 @@ menu-file-open-list = ファイルリストを開く…
 menu-file-close-list = ファイルリストを閉じる
 menu-file-close = 閉じる
 menu-file-export-results = 結果をエクスポート…
-menu-file-export-bundle = インデックスバンドルをエクスポート…
 menu-file-exit = 終了
 
 # Edit menu.
@@ -596,7 +595,6 @@ menu-edit-copy-path = パスをコピー
 menu-edit-copy-filename = ファイル名をコピー
 menu-edit-copy-as-json = JSON としてコピー
 menu-edit-copy-with-metadata = メタデータ付きでコピー
-menu-edit-copy-as-bundle-ref = Freally バンドル参照としてコピー
 
 # View menu.
 menu-view-hint = 表示を操作するためのコマンドが含まれます。

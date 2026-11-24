@@ -569,7 +569,6 @@ menu-file-open-list = Mở danh sách tệp…
 menu-file-close-list = Đóng danh sách tệp
 menu-file-close = Đóng
 menu-file-export-results = Xuất kết quả…
-menu-file-export-bundle = Xuất gói chỉ mục…
 menu-file-exit = Thoát
 
 # Edit menu.
@@ -596,7 +595,6 @@ menu-edit-copy-path = Sao chép đường dẫn
 menu-edit-copy-filename = Sao chép tên tệp
 menu-edit-copy-as-json = Sao chép dưới dạng JSON
 menu-edit-copy-with-metadata = Sao chép kèm siêu dữ liệu
-menu-edit-copy-as-bundle-ref = Sao chép dưới dạng tham chiếu Gói Freally
 
 # View menu.
 menu-view-hint = Chứa các lệnh để thao tác khung xem.

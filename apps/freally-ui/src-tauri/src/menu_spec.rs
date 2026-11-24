@@ -89,7 +89,6 @@ pub fn menu_bar() -> Vec<RootSpec> {
                 item_a("file.close", "Close", "Ctrl+W"),
                 item_a("file.export_results", "Export Results…", "Ctrl+S"),
                 item("file.save_snapshot", "Save Snapshot…"),
-                item("file.export_index_bundle", "Export Index Bundle…"),
                 sep(),
                 item_a("file.exit", "Exit", "Ctrl+Q"),
             ],
@@ -114,10 +113,6 @@ pub fn menu_bar() -> Vec<RootSpec> {
                         item("edit.advanced.copy_filename", "Copy Filename"),
                         item("edit.advanced.copy_as_json", "Copy as JSON"),
                         item("edit.advanced.copy_with_metadata", "Copy with metadata"),
-                        item(
-                            "edit.advanced.copy_as_bundle_ref",
-                            "Copy as Freally Bundle reference",
-                        ),
                     ],
                 },
             ],

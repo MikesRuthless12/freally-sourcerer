@@ -569,7 +569,6 @@ menu-file-open-list = Buka Daftar Berkas…
 menu-file-close-list = Tutup Daftar Berkas
 menu-file-close = Tutup
 menu-file-export-results = Ekspor Hasil…
-menu-file-export-bundle = Ekspor Paket Indeks…
 menu-file-exit = Keluar
 
 # Edit menu.
@@ -596,7 +595,6 @@ menu-edit-copy-path = Salin Path
 menu-edit-copy-filename = Salin Nama Berkas
 menu-edit-copy-as-json = Salin sebagai JSON
 menu-edit-copy-with-metadata = Salin dengan metadata
-menu-edit-copy-as-bundle-ref = Salin sebagai referensi Freally Bundle
 
 # View menu.
 menu-view-hint = Berisi perintah untuk memanipulasi tampilan.

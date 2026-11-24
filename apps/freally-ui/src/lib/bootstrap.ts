@@ -376,9 +376,6 @@ function registerHandlers() {
       toastStore.error(t("toast-export-failed", { error: String(e) }), e);
     }
   });
-  registry.register("file.export_index_bundle", async () => {
-    dialogsStore.open("settings");
-  });
   registry.register("file.exit", async () => exitApp());
 
   // ---- Edit ----
@@ -497,15 +494,6 @@ function registerHandlers() {
       .map((h) => `${h.path}\t${h.size}\t${h.modified_ms}\t${h.type}`)
       .join("\n");
     await files.copyText(text);
-  });
-  registry.register("edit.advanced.copy_as_bundle_ref", async () => {
-    // Build URL via URL.searchParams so encoding is safe + round-trips.
-    const refs = selectedPaths().map((p) => {
-      const u = new URL("freally://bundle/");
-      u.searchParams.set("path", p);
-      return u.toString();
-    });
-    await files.copyText(refs.join("\n"));
   });
 
   // ---- View ----

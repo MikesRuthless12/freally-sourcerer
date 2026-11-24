@@ -63,7 +63,6 @@ export const MENU_BAR: MenuRoot[] = [
       { kind: "item", id: "file.close", label: "Close", l10n: "menu-file-close", accelerator: "Ctrl+W" },
       { kind: "item", id: "file.export_results", label: "Export Results…", l10n: "menu-file-export-results", accelerator: "Ctrl+S" },
       { kind: "item", id: "file.save_snapshot", label: "Save Snapshot…", l10n: "menu-file-save-snapshot" },
-      { kind: "item", id: "file.export_index_bundle", label: "Export Index Bundle…", l10n: "menu-file-export-bundle" },
       { kind: "separator" },
       { kind: "item", id: "file.exit", label: "Exit", l10n: "menu-file-exit", accelerator: "Ctrl+Q" }
     ]
@@ -107,7 +106,6 @@ export const MENU_BAR: MenuRoot[] = [
           { kind: "item", id: "edit.advanced.copy_filename", label: "Copy Filename", l10n: "menu-edit-copy-filename" },
           { kind: "item", id: "edit.advanced.copy_as_json", label: "Copy as JSON", l10n: "menu-edit-copy-as-json" },
           { kind: "item", id: "edit.advanced.copy_with_metadata", label: "Copy with metadata", l10n: "menu-edit-copy-with-metadata" },
-          { kind: "item", id: "edit.advanced.copy_as_bundle_ref", label: "Copy as Freally Bundle reference", l10n: "menu-edit-copy-as-bundle-ref" }
         ]
       }
     ]

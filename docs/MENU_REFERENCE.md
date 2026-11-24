@@ -29,7 +29,6 @@ Contains commands for working with Freally Sourcerer.
 | Close | Ctrl+W |
 | Export Results… | Ctrl+S |
 | Save Snapshot… | — |
-| Export Index Bundle… | — |
 | Exit | Ctrl+Q |
 
 ## Edit
@@ -57,7 +56,6 @@ Contains commands for editing search results.
 | Advanced → Copy Filename | — |
 | Advanced → Copy as JSON | — |
 | Advanced → Copy with metadata | — |
-| Advanced → Copy as Freally Bundle reference | — |
 
 ## View
 

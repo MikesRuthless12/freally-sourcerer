@@ -569,7 +569,6 @@ menu-file-open-list = Abrir lista de archivos…
 menu-file-close-list = Cerrar lista de archivos
 menu-file-close = Cerrar
 menu-file-export-results = Exportar resultados…
-menu-file-export-bundle = Exportar paquete de índice…
 menu-file-exit = Salir
 
 # Edit menu.
@@ -596,7 +595,6 @@ menu-edit-copy-path = Copiar la ruta
 menu-edit-copy-filename = Copiar el nombre de archivo
 menu-edit-copy-as-json = Copiar como JSON
 menu-edit-copy-with-metadata = Copiar con metadatos
-menu-edit-copy-as-bundle-ref = Copiar como referencia de paquete de Freally
 
 # View menu.
 menu-view-hint = Contiene comandos para manipular la vista.

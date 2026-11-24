@@ -569,7 +569,6 @@ menu-file-open-list = 打开文件列表…
 menu-file-close-list = 关闭文件列表
 menu-file-close = 关闭
 menu-file-export-results = 导出结果…
-menu-file-export-bundle = 导出索引捆绑包…
 menu-file-exit = 退出
 
 # Edit menu.
@@ -596,7 +595,6 @@ menu-edit-copy-path = 复制路径
 menu-edit-copy-filename = 复制文件名
 menu-edit-copy-as-json = 复制为 JSON
 menu-edit-copy-with-metadata = 连同元数据一起复制
-menu-edit-copy-as-bundle-ref = 复制为 Freally 捆绑包引用
 
 # View menu.
 menu-view-hint = 包含用于操控视图的命令。

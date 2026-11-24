@@ -10,7 +10,6 @@ export const COMMAND_IDS = [
   "file.close",
   "file.export_results",
   "file.save_snapshot",
-  "file.export_index_bundle",
   "file.exit",
 
   // Edit
@@ -33,7 +32,6 @@ export const COMMAND_IDS = [
   "edit.advanced.copy_filename",
   "edit.advanced.copy_as_json",
   "edit.advanced.copy_with_metadata",
-  "edit.advanced.copy_as_bundle_ref",
 
   // View
   "view.filters",

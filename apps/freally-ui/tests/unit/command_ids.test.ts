@@ -46,3 +46,16 @@ describe("MENU_BAR ↔ COMMAND_IDS lockstep", () => {
     ]);
   });
 });
+
+// Build 13 (TASK-072): a menu item works or leaves the menu. File › Export Index Bundle… opened
+// Options, and Edit › Advanced › Copy as Freally Bundle reference copied a link nothing opens:
+// both left, until the bundle is built (open decision 29).
+describe("the bundle's items", () => {
+  it("are not in the menus while nothing makes or opens a bundle", () => {
+    const ids = [...iterItems(MENU_BAR)].map((i) => i.id);
+    for (const gone of ["file.export_index_bundle", "edit.advanced.copy_as_bundle_ref"]) {
+      expect(ids).not.toContain(gone);
+      expect(isCommandId(gone)).toBe(false);
+    }
+  });
+});

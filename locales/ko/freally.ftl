@@ -569,7 +569,6 @@ menu-file-open-list = 파일 목록 열기…
 menu-file-close-list = 파일 목록 닫기
 menu-file-close = 닫기
 menu-file-export-results = 결과 내보내기…
-menu-file-export-bundle = 색인 번들 내보내기…
 menu-file-exit = 종료
 
 # Edit menu.
@@ -596,7 +595,6 @@ menu-edit-copy-path = 경로 복사
 menu-edit-copy-filename = 파일 이름 복사
 menu-edit-copy-as-json = JSON으로 복사
 menu-edit-copy-with-metadata = 메타데이터와 함께 복사
-menu-edit-copy-as-bundle-ref = Freally 번들 참조로 복사
 
 # View menu.
 menu-view-hint = 보기 조작용 명령이 들어 있습니다.

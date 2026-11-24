@@ -569,7 +569,6 @@ menu-file-open-list = Bestandslijst openen…
 menu-file-close-list = Bestandslijst sluiten
 menu-file-close = Sluiten
 menu-file-export-results = Resultaten exporteren…
-menu-file-export-bundle = Indexbundel exporteren…
 menu-file-exit = Afsluiten
 
 # Edit menu.
@@ -596,7 +595,6 @@ menu-edit-copy-path = Pad kopiëren
 menu-edit-copy-filename = Bestandsnaam kopiëren
 menu-edit-copy-as-json = Kopiëren als JSON
 menu-edit-copy-with-metadata = Kopiëren met metadata
-menu-edit-copy-as-bundle-ref = Kopiëren als Freally Bundle-verwijzing
 
 # View menu.
 menu-view-hint = Bevat opdrachten om de weergave aan te passen.

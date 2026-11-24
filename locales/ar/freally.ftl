@@ -569,7 +569,6 @@ menu-file-open-list = فتح قائمة ملفات…
 menu-file-close-list = إغلاق قائمة الملفات
 menu-file-close = إغلاق
 menu-file-export-results = تصدير النتائج…
-menu-file-export-bundle = تصدير حزمة الفهرس…
 menu-file-exit = خروج
 
 # Edit menu.
@@ -596,7 +595,6 @@ menu-edit-copy-path = نسخ المسار
 menu-edit-copy-filename = نسخ اسم الملف
 menu-edit-copy-as-json = نسخ كـ JSON
 menu-edit-copy-with-metadata = نسخ مع البيانات الوصفية
-menu-edit-copy-as-bundle-ref = نسخ كمرجع حزمة Freally
 
 # View menu.
 menu-view-hint = يحتوي على أوامر للتحكّم في العرض.
