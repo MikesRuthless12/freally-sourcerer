@@ -1258,3 +1258,21 @@ tui-type-to-search = Ketik untuk mencari
 tui-searching = Mencari…
 tui-no-matches = Tidak ada yang cocok
 tui-error = Pengindeks tidak menjawab: { $error }
+
+# Options › Indexes › Catalogues (Build 13).
+settings-node-catalogues = Katalog
+catalogues-hint = Setiap drive yang pernah diindeks Sourcerer, tercolok atau tidak. Berkas drive yang dicabut tetap bisa ditemukan; ganti nama katalog untuk membedakan drive, atau lupakan drive yang tidak akan Anda colokkan lagi.
+catalogues-empty = Belum ada drive yang diindeks.
+catalogues-online = Tercolok
+catalogues-offline = Tidak tercolok
+catalogues-name = Nama
+catalogues-rename = Ganti nama
+catalogues-mount = Dipasang di
+catalogues-last-seen = Terakhir terlihat
+catalogues-holds = Berisi
+catalogues-totals = Berkas: { $files } · { $size }
+catalogues-forget = Lupakan…
+catalogues-forget-plugged-in = Drive yang tercolok tidak bisa dilupakan.
+catalogues-forget-confirm = Lupakan “{ $name }”? Berkasnya keluar dari indeks Sourcerer (berkas: { $files }, { $size }); berkas di drive tidak disentuh. Jika dicolokkan lagi, drive diindeks ulang.
+catalogues-forgotten = “{ $name }” dilupakan (berkas: { $files }).
+catalogues-failed = Katalog tidak dapat diubah: { $error }

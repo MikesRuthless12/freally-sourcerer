@@ -344,6 +344,30 @@ impl Store {
         Ok(())
     }
 
+    /// Build 13 (TASK-069): how many rows a volume's catalogue holds, and their bytes.
+    pub fn volume_totals(&self, volume: &str) -> Result<(u64, u64), IndexError> {
+        let conn = self.inner.lock();
+        let (files, bytes): (i64, Option<i64>) = conn.query_row(
+            "SELECT COUNT(*), SUM(size) FROM files WHERE volume = ?1",
+            [volume],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
+        Ok((files.max(0) as u64, bytes.unwrap_or(0).max(0) as u64))
+    }
+
+    /// Build 13 (TASK-069): every path stamped with `volume`.
+    pub fn paths_on_volume(&self, volume: &str) -> Result<Vec<PathBuf>, IndexError> {
+        let conn = self.inner.lock();
+        let mut stmt = conn.prepare("SELECT path FROM files WHERE volume = ?1")?;
+        let mut rows = stmt.query([volume])?;
+        let mut out = Vec::new();
+        while let Some(r) = rows.next()? {
+            let path: String = r.get(0)?;
+            out.push(PathBuf::from(path));
+        }
+        Ok(out)
+    }
+
     /// Scan all rows — used by recovery to rebuild the in-memory name
     /// index after a crash.
     pub fn iter_all<F>(&self, mut f: F) -> Result<(), IndexError>

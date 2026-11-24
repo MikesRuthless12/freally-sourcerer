@@ -486,6 +486,29 @@ impl Index {
         Ok(gone.len() as u64)
     }
 
+    /// Build 13 (TASK-069): forget every row stamped with `volume`, a catalogue a person chose to
+    /// forget; the files themselves, wherever they are, are not touched. Through the same deletes
+    /// the journal makes, so the full-text index, the store and the names agree. Rows indexed
+    /// before volumes were stamped carry none, and `""` forgets nothing. Returns how many rows
+    /// were forgotten.
+    pub fn forget_volume(&self, volume: &str) -> Result<u64, IndexError> {
+        if volume.is_empty() {
+            return Ok(0);
+        }
+        let gone: Vec<JournalEvent> = self
+            .store
+            .paths_on_volume(volume)?
+            .into_iter()
+            .map(|path| JournalEvent::Delete { path })
+            .collect();
+        if gone.is_empty() {
+            return Ok(0);
+        }
+        self.apply(&gone)?;
+        self.commit()?;
+        Ok(gone.len() as u64)
+    }
+
     /// Apply a batch of events. Tantivy mutations and SQLite mutations
     /// are issued sequentially; commit() durably flushes both.
     pub fn apply(&self, events: &[JournalEvent]) -> Result<(), IndexError> {
@@ -981,6 +1004,45 @@ mod tests {
             "only the file gone from the disk"
         );
         assert_eq!(idx.store().count().unwrap(), 2);
+    }
+
+    /// Build 13 (TASK-069): a catalogue forgotten takes its own rows out of the index, and only
+    /// its own: another drive's, mounted at a neighbouring path, stay; its totals say what it held.
+    #[test]
+    fn forgetting_a_volume_takes_only_its_rows() {
+        let dir = tempdir().unwrap();
+        let idx = Index::open(dir.path()).unwrap();
+        let a = dir.path().join("drive-a");
+        let b = dir.path().join("drive-b");
+        idx.set_volume_map(VolumeMap::new([
+            (a.clone(), "vol-a".to_string()),
+            (b.clone(), "vol-b".to_string()),
+        ]));
+        let create = |path: PathBuf, size: u64| JournalEvent::Create {
+            path,
+            size,
+            mtime_ns: 1,
+            ctime_ns: 0,
+            attrs: 0,
+        };
+        idx.apply(&[
+            create(a.join("one.txt"), 10),
+            create(a.join("two.txt"), 20),
+            create(b.join("three.txt"), 5),
+        ])
+        .unwrap();
+        idx.commit().unwrap();
+
+        assert_eq!(idx.store().volume_totals("vol-a").unwrap(), (2, 30));
+        assert_eq!(idx.forget_volume("vol-a").unwrap(), 2);
+        assert_eq!(idx.store().volume_totals("vol-a").unwrap(), (0, 0));
+        assert_eq!(idx.store().volume_totals("vol-b").unwrap(), (1, 5));
+        assert_eq!(idx.store().count().unwrap(), 1);
+        assert_eq!(
+            idx.forget_volume("").unwrap(),
+            0,
+            "rows with no volume are never forgotten so"
+        );
     }
 
     #[test]

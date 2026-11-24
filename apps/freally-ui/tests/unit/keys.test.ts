@@ -60,6 +60,7 @@ const ROWS: Record<string, { classes: string[]; why: string }> = {
   "dialogs/PermissionHealthDialog.svelte": { classes: ["group-head"], why: "a volume's disclosure row" },
   "settings/panels/FileListsPanel.svelte": { classes: ["-"], why: "the file lists' rows (one chosen at a time)" },
   "settings/panels/FoldersPanel.svelte": { classes: ["-"], why: "the folders' rows (one chosen at a time)" },
+  "settings/panels/CataloguesPanel.svelte": { classes: ["-"], why: "the catalogues' rows (one chosen at a time), as the folders' are" },
   "settings/panels/VolumesPanel.svelte": { classes: ["-"], why: "the volumes' rows (one chosen at a time)" },
   "sidebar/Sidebar.svelte": {
     classes: ["-", "open", "icon"],

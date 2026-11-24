@@ -1258,3 +1258,21 @@ tui-type-to-search = Aramak için yazın
 tui-searching = Aranıyor…
 tui-no-matches = Eşleşme yok
 tui-error = Dizinleyici yanıt vermedi: { $error }
+
+# Options › Indexes › Catalogues (Build 13).
+settings-node-catalogues = Kataloglar
+catalogues-hint = Sourcerer'ın dizinlediği her sürücü, takılı olsun ya da olmasın. Çıkarılmış bir sürücünün dosyaları bulunabilir kalır; sürücüleri ayırt etmek için bir kataloğu yeniden adlandırın ya da bir daha takmayacağınızı unutun.
+catalogues-empty = Henüz hiçbir sürücü dizinlenmedi.
+catalogues-online = Takılı
+catalogues-offline = Takılı değil
+catalogues-name = Ad
+catalogues-rename = Yeniden adlandır
+catalogues-mount = Bağlama noktası
+catalogues-last-seen = Son görülme
+catalogues-holds = İçerik
+catalogues-totals = Dosyalar: { $files } · { $size }
+catalogues-forget = Unut…
+catalogues-forget-plugged-in = Takılı bir sürücü unutulamaz.
+catalogues-forget-confirm = “{ $name }” unutulsun mu? Dosyaları Sourcerer'ın dizininden çıkar (dosyalar: { $files }, { $size }); sürücüdeki dosyalara dokunulmaz. Yeniden takılırsa baştan dizinlenir.
+catalogues-forgotten = “{ $name }” unutuldu (dosyalar: { $files }).
+catalogues-failed = Kataloglar değiştirilemedi: { $error }

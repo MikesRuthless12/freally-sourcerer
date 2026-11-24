@@ -1264,3 +1264,21 @@ tui-type-to-search = Type to search
 tui-searching = Searching…
 tui-no-matches = No matches
 tui-error = The indexer did not answer: { $error }
+
+# Options › Indexes › Catalogues (Build 13).
+settings-node-catalogues = Catalogues
+catalogues-hint = Every drive Sourcerer has indexed, plugged in or not. An unplugged drive's files stay findable; rename a catalogue to tell drives apart, or forget one you will not plug in again.
+catalogues-empty = No drive has been indexed yet.
+catalogues-online = Plugged in
+catalogues-offline = Not plugged in
+catalogues-name = Name
+catalogues-rename = Rename
+catalogues-mount = Mounted at
+catalogues-last-seen = Last seen
+catalogues-holds = Holds
+catalogues-totals = Files: { $files } · { $size }
+catalogues-forget = Forget…
+catalogues-forget-plugged-in = A drive that is plugged in cannot be forgotten.
+catalogues-forget-confirm = Forget “{ $name }”? Its files leave Sourcerer's index (files: { $files }, { $size }); the files on the drive are not touched. Plugged in again, it is indexed afresh.
+catalogues-forgotten = Forgot “{ $name }” (files: { $files }).
+catalogues-failed = The catalogues could not be changed: { $error }

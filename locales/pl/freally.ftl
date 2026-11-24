@@ -1258,3 +1258,21 @@ tui-type-to-search = Pisz, aby wyszukać
 tui-searching = Wyszukiwanie…
 tui-no-matches = Brak wyników
 tui-error = Indekser nie odpowiedział: { $error }
+
+# Options › Indexes › Catalogues (Build 13).
+settings-node-catalogues = Katalogi
+catalogues-hint = Każdy dysk zindeksowany przez Sourcerera, podłączony czy nie. Pliki odłączonego dysku nadal da się znaleźć; zmień nazwę katalogu, by odróżnić dyski, albo zapomnij ten, którego już nie podłączysz.
+catalogues-empty = Nie zindeksowano jeszcze żadnego dysku.
+catalogues-online = Podłączony
+catalogues-offline = Niepodłączony
+catalogues-name = Nazwa
+catalogues-rename = Zmień nazwę
+catalogues-mount = Zamontowany w
+catalogues-last-seen = Ostatnio widziany
+catalogues-holds = Zawiera
+catalogues-totals = Pliki: { $files } · { $size }
+catalogues-forget = Zapomnij…
+catalogues-forget-plugged-in = Podłączonego dysku nie można zapomnieć.
+catalogues-forget-confirm = Zapomnieć „{ $name }”? Jego pliki opuszczą indeks Sourcerera (pliki: { $files }, { $size }); plików na dysku nic nie dotknie. Podłączony ponownie zostanie zindeksowany od nowa.
+catalogues-forgotten = Zapomniano „{ $name }” (pliki: { $files }).
+catalogues-failed = Nie udało się zmienić katalogów: { $error }

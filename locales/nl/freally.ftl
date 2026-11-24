@@ -1258,3 +1258,21 @@ tui-type-to-search = Typ om te zoeken
 tui-searching = Zoeken…
 tui-no-matches = Geen resultaten
 tui-error = De indexeerder antwoordde niet: { $error }
+
+# Options › Indexes › Catalogues (Build 13).
+settings-node-catalogues = Catalogi
+catalogues-hint = Elke schijf die Sourcerer heeft geïndexeerd, aangesloten of niet. De bestanden van een losgekoppelde schijf blijven vindbaar; hernoem een catalogus om schijven uit elkaar te houden, of vergeet er een die je niet meer aansluit.
+catalogues-empty = Er is nog geen schijf geïndexeerd.
+catalogues-online = Aangesloten
+catalogues-offline = Niet aangesloten
+catalogues-name = Naam
+catalogues-rename = Hernoemen
+catalogues-mount = Gekoppeld op
+catalogues-last-seen = Laatst gezien
+catalogues-holds = Bevat
+catalogues-totals = Bestanden: { $files } · { $size }
+catalogues-forget = Vergeten…
+catalogues-forget-plugged-in = Een aangesloten schijf kan niet worden vergeten.
+catalogues-forget-confirm = “{ $name }” vergeten? De bestanden verlaten de index van Sourcerer (bestanden: { $files }, { $size }); de bestanden op de schijf blijven onaangeroerd. Opnieuw aangesloten wordt hij opnieuw geïndexeerd.
+catalogues-forgotten = “{ $name }” vergeten (bestanden: { $files }).
+catalogues-failed = De catalogi konden niet worden gewijzigd: { $error }

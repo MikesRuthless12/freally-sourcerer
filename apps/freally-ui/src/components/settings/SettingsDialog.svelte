@@ -16,6 +16,7 @@
   import HistoryPanel from "./panels/HistoryPanel.svelte";
   import IndexesTopPanel from "./panels/IndexesTopPanel.svelte";
   import VolumesPanel from "./panels/VolumesPanel.svelte";
+  import CataloguesPanel from "./panels/CataloguesPanel.svelte";
   import FoldersPanel from "./panels/FoldersPanel.svelte";
   import FileListsPanel from "./panels/FileListsPanel.svelte";
   import ExcludePanel from "./panels/ExcludePanel.svelte";
@@ -84,6 +85,8 @@
         <IndexesTopPanel />
       {:else if settingsDialog.selected === "indexes.volumes"}
         <VolumesPanel />
+      {:else if settingsDialog.selected === "indexes.catalogs"}
+        <CataloguesPanel />
       {:else if settingsDialog.selected === "indexes.folders"}
         <FoldersPanel />
       {:else if settingsDialog.selected === "indexes.file_lists"}

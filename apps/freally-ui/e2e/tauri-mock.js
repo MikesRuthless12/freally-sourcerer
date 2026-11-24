@@ -449,6 +449,10 @@
         online: false,
       },
     ],
+    // Build 13 (TASK-069): Options › Indexes › Catalogues.
+    catalogs_rename: () => null,
+    catalogs_stats: () => ({ files: 1234, bytes: 5_678_901 }),
+    catalogs_forget: () => ({ forgotten: 1234 }),
 
     // SRC-M15. Covers every preview status the table styles: a row that
     // will apply, one the rule left alone, and a blocking collision.

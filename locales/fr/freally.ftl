@@ -1258,3 +1258,21 @@ tui-type-to-search = Tapez pour rechercher
 tui-searching = Recherche…
 tui-no-matches = Aucun résultat
 tui-error = L'indexeur n'a pas répondu : { $error }
+
+# Options › Indexes › Catalogues (Build 13).
+settings-node-catalogues = Catalogues
+catalogues-hint = Chaque disque que Sourcerer a indexé, branché ou non. Les fichiers d'un disque débranché restent trouvables ; renommez un catalogue pour distinguer les disques, ou oubliez celui que vous ne rebrancherez pas.
+catalogues-empty = Aucun disque n'a encore été indexé.
+catalogues-online = Branché
+catalogues-offline = Non branché
+catalogues-name = Nom
+catalogues-rename = Renommer
+catalogues-mount = Monté sur
+catalogues-last-seen = Vu pour la dernière fois
+catalogues-holds = Contient
+catalogues-totals = Fichiers : { $files } · { $size }
+catalogues-forget = Oublier…
+catalogues-forget-plugged-in = Un disque branché ne peut pas être oublié.
+catalogues-forget-confirm = Oublier « { $name } » ? Ses fichiers quittent l'index de Sourcerer (fichiers : { $files }, { $size }) ; les fichiers du disque ne sont pas touchés. Rebranché, il est indexé à nouveau.
+catalogues-forgotten = « { $name } » oublié (fichiers : { $files }).
+catalogues-failed = Les catalogues n'ont pas pu être modifiés : { $error }

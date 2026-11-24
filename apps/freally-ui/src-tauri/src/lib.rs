@@ -542,6 +542,10 @@ pub fn run() {
             commands::volumes::volumes_list,
             commands::volumes::volumes_update,
             commands::volumes::catalogs_list,
+            // Build 13 (TASK-069): Options › Indexes › Catalogues.
+            commands::volumes::catalogs_rename,
+            commands::volumes::catalogs_stats,
+            commands::volumes::catalogs_forget,
             commands::rename::files_rename_preview,
             commands::rename::files_rename_apply,
             commands::rename::ops_undo,

@@ -1258,3 +1258,21 @@ tui-type-to-search = 入力して検索
 tui-searching = 検索中…
 tui-no-matches = 一致なし
 tui-error = インデクサーが応答しませんでした: { $error }
+
+# Options › Indexes › Catalogues (Build 13).
+settings-node-catalogues = カタログ
+catalogues-hint = Sourcerer がインデックスしたすべてのドライブです。接続の有無は問いません。取り外したドライブのファイルも見つけられます。ドライブを見分けるにはカタログの名前を変え、もう接続しないものは忘れます。
+catalogues-empty = まだインデックスされたドライブはありません。
+catalogues-online = 接続中
+catalogues-offline = 未接続
+catalogues-name = 名前
+catalogues-rename = 名前を変更
+catalogues-mount = マウント先
+catalogues-last-seen = 最後に確認
+catalogues-holds = 内容
+catalogues-totals = ファイル: { $files } · { $size }
+catalogues-forget = 忘れる…
+catalogues-forget-plugged-in = 接続中のドライブは忘れられません。
+catalogues-forget-confirm = 「{ $name }」を忘れますか? そのファイルは Sourcerer のインデックスから外れます (ファイル: { $files }、{ $size })。ドライブ上のファイルには触れません。再び接続すると、改めてインデックスされます。
+catalogues-forgotten = 「{ $name }」を忘れました (ファイル: { $files })。
+catalogues-failed = カタログを変更できませんでした: { $error }

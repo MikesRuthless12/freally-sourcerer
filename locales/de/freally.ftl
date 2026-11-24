@@ -1258,3 +1258,21 @@ tui-type-to-search = Tippe, um zu suchen
 tui-searching = Suche läuft…
 tui-no-matches = Keine Treffer
 tui-error = Der Indexer hat nicht geantwortet: { $error }
+
+# Options › Indexes › Catalogues (Build 13).
+settings-node-catalogues = Kataloge
+catalogues-hint = Jedes Laufwerk, das Sourcerer indexiert hat, angeschlossen oder nicht. Die Dateien eines getrennten Laufwerks bleiben auffindbar; benenne einen Katalog um, um Laufwerke zu unterscheiden, oder vergiss eines, das du nicht mehr anschließt.
+catalogues-empty = Noch kein Laufwerk wurde indexiert.
+catalogues-online = Angeschlossen
+catalogues-offline = Nicht angeschlossen
+catalogues-name = Name
+catalogues-rename = Umbenennen
+catalogues-mount = Eingehängt unter
+catalogues-last-seen = Zuletzt gesehen
+catalogues-holds = Enthält
+catalogues-totals = Dateien: { $files } · { $size }
+catalogues-forget = Vergessen…
+catalogues-forget-plugged-in = Ein angeschlossenes Laufwerk kann nicht vergessen werden.
+catalogues-forget-confirm = „{ $name }“ vergessen? Seine Dateien verlassen den Index von Sourcerer (Dateien: { $files }, { $size }); die Dateien auf dem Laufwerk bleiben unberührt. Wieder angeschlossen, wird es neu indexiert.
+catalogues-forgotten = „{ $name }“ vergessen (Dateien: { $files }).
+catalogues-failed = Die Kataloge konnten nicht geändert werden: { $error }

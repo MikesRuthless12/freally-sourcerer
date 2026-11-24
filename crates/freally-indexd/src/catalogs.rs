@@ -34,6 +34,10 @@ pub struct Catalog {
     pub last_seen_ms: u64,
     /// Whether the device was mounted at the last reconcile.
     pub online: bool,
+    /// Build 13 (TASK-069): the name was given by a person, so the device's label no longer
+    /// replaces it when the device is seen again.
+    #[serde(default)]
+    pub named_by_person: bool,
 }
 
 /// Every catalog the daemon knows about, keyed by volume id.
@@ -103,7 +107,9 @@ impl CatalogRegistry {
             self.catalogs
                 .entry(key.to_string())
                 .and_modify(|c| {
-                    c.name = pick_name(&c.name, &v.label, key);
+                    if !c.named_by_person {
+                        c.name = pick_name(&c.name, &v.label, key);
+                    }
                     c.mount_point = v.mount_point.clone();
                     c.fs_kind = v.fs_kind.clone();
                     c.last_seen_ms = now_ms;
@@ -117,6 +123,7 @@ impl CatalogRegistry {
                     first_seen_ms: now_ms,
                     last_seen_ms: now_ms,
                     online: true,
+                    named_by_person: false,
                 });
         }
 
@@ -159,6 +166,41 @@ impl CatalogRegistry {
             .collect()
     }
 
+    /// Build 13 (TASK-069): the catalogue `id` called `name` from now on, the device's own label
+    /// no longer replacing it. A name is one line of at most 120 characters, and not empty.
+    pub fn rename(&mut self, id: &str, name: &str) -> Result<(), String> {
+        let name = name.trim();
+        if name.is_empty() {
+            return Err("a catalogue needs a name".into());
+        }
+        if name.chars().count() > MAX_NAME || name.chars().any(char::is_control) {
+            return Err(format!(
+                "a catalogue's name is one line of at most {MAX_NAME} characters"
+            ));
+        }
+        let c = self
+            .catalogs
+            .get_mut(id)
+            .ok_or_else(|| format!("no catalogue `{id}`"))?;
+        c.name = name.to_string();
+        c.named_by_person = true;
+        Ok(())
+    }
+
+    /// Build 13 (TASK-069): the catalogue `id` taken off the list, and returned so its rows can be
+    /// forgotten. Only a device that is not plugged in: a plugged-in one would be seen again at
+    /// the next look, and its rows are the files in front of the person.
+    pub fn forget(&mut self, id: &str) -> Result<Catalog, String> {
+        match self.catalogs.get(id) {
+            None => Err(format!("no catalogue `{id}`")),
+            Some(c) if c.online => Err(format!(
+                "`{}` is plugged in: only a drive that is not can be forgotten",
+                c.name
+            )),
+            Some(_) => Ok(self.catalogs.remove(id).expect("just found")),
+        }
+    }
+
     pub fn to_dto(&self) -> Vec<CatalogInfo> {
         self.catalogs
             .values()
@@ -174,6 +216,9 @@ impl CatalogRegistry {
             .collect()
     }
 }
+
+/// The longest name a person may give a catalogue.
+const MAX_NAME: usize = 120;
 
 /// Prefer a real label over a synthesized one. Detection falls back to
 /// the mount point when a device reports no label, and an unlabelled USB
@@ -231,6 +276,47 @@ mod tests {
         assert_eq!(c.name, "Orange WD 4TB");
         assert!(c.online);
         assert_eq!(c.first_seen_ms, 100);
+    }
+
+    /// Build 13 (TASK-069): a name a person gives a catalogue stays, whatever label the device
+    /// reports the next time it is seen; a name that is empty, too long or more than one line is
+    /// refused.
+    #[test]
+    fn a_name_a_person_gives_stays_when_the_device_is_seen_again() {
+        let mut r = CatalogRegistry::default();
+        r.reconcile(&[vol("win-D", "Orange WD 4TB", VolumeStatus::Indexed)], 100);
+        r.rename("dev-win-D", "  Photo backup  ").unwrap();
+        r.reconcile(&[vol("win-D", "NEW LABEL", VolumeStatus::Indexed)], 200);
+        assert_eq!(r.catalogs["dev-win-D"].name, "Photo backup");
+        assert!(r.rename("dev-win-D", "   ").is_err());
+        assert!(r.rename("dev-win-D", "two\nlines").is_err());
+        assert!(r.rename("dev-win-D", &"x".repeat(121)).is_err());
+        assert!(r.rename("nobody", "x").is_err());
+        assert_eq!(
+            r.catalogs["dev-win-D"].name, "Photo backup",
+            "a refused name changes nothing"
+        );
+    }
+
+    /// Build 13 (TASK-069): only a drive that is not plugged in can be forgotten.
+    #[test]
+    fn only_a_drive_not_plugged_in_is_forgotten() {
+        let mut r = CatalogRegistry::default();
+        r.reconcile(
+            &[
+                vol("win-D", "Orange WD 4TB", VolumeStatus::Indexed),
+                vol("win-E", "Old stick", VolumeStatus::Indexed),
+            ],
+            100,
+        );
+        r.reconcile(&[vol("win-D", "Orange WD 4TB", VolumeStatus::Indexed)], 200);
+        let err = r.forget("dev-win-D").unwrap_err();
+        assert!(err.contains("plugged in"), "{err}");
+        assert!(r.catalogs.contains_key("dev-win-D"));
+        let gone = r.forget("dev-win-E").unwrap();
+        assert_eq!(gone.name, "Old stick");
+        assert!(!r.catalogs.contains_key("dev-win-E"));
+        assert!(r.forget("dev-win-E").is_err(), "forgotten once");
     }
 
     #[test]

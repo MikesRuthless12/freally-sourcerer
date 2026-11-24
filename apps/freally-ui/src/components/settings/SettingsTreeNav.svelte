@@ -31,6 +31,7 @@
       children: [
         { id: "indexes.top", labelKey: "settings-node-indexes-top", keywords: ["force rebuild", "compact", "verify"] },
         { id: "indexes.volumes", labelKey: "settings-node-volumes", keywords: ["ntfs", "apfs", "ext4", "journal"] },
+        { id: "indexes.catalogs", labelKey: "settings-node-catalogues", keywords: ["unplugged", "drive", "rename", "forget"] },
         { id: "indexes.folders", labelKey: "settings-node-folders", keywords: ["watched", "rescan"] },
         { id: "indexes.file_lists", labelKey: "settings-node-file-lists", keywords: ["import", "export"] },
         { id: "indexes.exclude", labelKey: "settings-node-exclude", keywords: ["hidden", "system", "cache"] }

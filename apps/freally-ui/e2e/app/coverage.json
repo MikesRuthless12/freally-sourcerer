@@ -50,6 +50,7 @@
     {"id":"tray-icon","what":"Build 11 (TASK-061A): the tray / menu-bar icon shows while Options › UI › Show tray / menu-bar icon is on, its menu in the app's language, and goes when it is switched off"},
     {"id":"tray-press","what":"Build 11 (TASK-061A): a press on the tray icon brings the first window forward (on Windows a double click, or a single one when Single click tray / menu bar is on), or opens a new search window when Open new window from tray icon is on"},
     {"id":"tray-menu","what":"Build 11 (TASK-061A): the tray icon's menu: Show Freally Sourcerer brings the first window forward, New Search Window opens one, Options… opens Options in the first window (Exit ends the app: by hand)"},
+    {"id":"catalogues","what":"Build 13 (TASK-069): Options › Indexes › Catalogues lists every drive indexed, plugged in or not; a drive chosen says what it holds; a name given is kept by the indexer; a drive plugged in cannot be forgotten (forgetting an unplugged one: build_13_catalogs.rs and the panel's unit test)"},
     {"id":"view-refresh","what":"View â€º Refresh runs the search again"},
     {"id":"help-topics","what":"Help: each topic opens its own page of the public documentation (Sponsor: Open decision 18)"},
     {"id":"help-about","what":"Help › About says the version that is running, shows the third-party notices written from what ships (Build 5, TASK-018), and reads the EULA again in its own frame"},
@@ -145,7 +146,7 @@
   "commandsNotDriven": {
     "eula_decline_quit": "ends the app the leg drives, recording nothing; the unit test (eula_gate.test.ts) presses Decline & Quit and sees the command sent, and quitting is a Live-To-Do row (by hand)",
     "app_exit": "ends the app the leg drives: the leg reads what the app handled from the app itself, and the app is gone after it; File › Exit is a Live-To-Do row (by hand) until the leg can watch the process end from outside",
-    "catalogs_list": "no control calls it: the interface has a wrapper and no caller (found 2026-11-17, Live-To-Do record 43); wired or removed with the catalogs' own panel (Build 13, LAN, catalogs and index pro)",
+    "catalogs_forget": "forgets only a drive that is not plugged in, and the leg has none it can unplug: forgetting is proven over the wire (crates/freally-indexd/tests/build_13_catalogs.rs) and by the panel's unit test (catalogues_panel.test.ts)",
     "custom_extractors_set_trusted": "needs an installed community extractor (a TOML manifest and its .wasm), and the leg's fixtures have none yet: a fixture extractor is the next step of TASK-031C",
     "extractors_list": "no control calls it: the interface has a wrapper and no caller (found 2026-11-17, Live-To-Do record 43); wired or removed with a per-extractor list in Options › Lenses (open decision 26)",
     "extractors_set_mode": "no control calls it: the interface has a wrapper and no caller (found 2026-11-17, Live-To-Do record 43); wired or removed with a per-extractor list in Options › Lenses (open decision 26)",

@@ -1258,3 +1258,21 @@ tui-type-to-search = 输入以搜索
 tui-searching = 正在搜索…
 tui-no-matches = 无匹配项
 tui-error = 索引器没有响应：{ $error }
+
+# Options › Indexes › Catalogues (Build 13).
+settings-node-catalogues = 目录
+catalogues-hint = Sourcerer 索引过的每个驱动器，无论是否接入。拔下的驱动器上的文件仍能找到；给目录改名以区分驱动器，或忘掉不会再接入的那个。
+catalogues-empty = 还没有索引任何驱动器。
+catalogues-online = 已接入
+catalogues-offline = 未接入
+catalogues-name = 名称
+catalogues-rename = 重命名
+catalogues-mount = 挂载于
+catalogues-last-seen = 上次见到
+catalogues-holds = 包含
+catalogues-totals = 文件：{ $files } · { $size }
+catalogues-forget = 忘掉…
+catalogues-forget-plugged-in = 已接入的驱动器不能忘掉。
+catalogues-forget-confirm = 忘掉“{ $name }”？它的文件会离开 Sourcerer 的索引（文件：{ $files }，{ $size }）；驱动器上的文件不受影响。再次接入时会重新索引。
+catalogues-forgotten = 已忘掉“{ $name }”（文件：{ $files }）。
+catalogues-failed = 无法更改目录：{ $error }

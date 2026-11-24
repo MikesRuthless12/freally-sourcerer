@@ -1258,3 +1258,21 @@ tui-type-to-search = Digite para pesquisar
 tui-searching = Pesquisando…
 tui-no-matches = Nenhum resultado
 tui-error = O indexador não respondeu: { $error }
+
+# Options › Indexes › Catalogues (Build 13).
+settings-node-catalogues = Catálogos
+catalogues-hint = Cada unidade que o Sourcerer indexou, conectada ou não. Os arquivos de uma unidade desconectada continuam encontráveis; renomeie um catálogo para distinguir as unidades, ou esqueça uma que você não vai reconectar.
+catalogues-empty = Nenhuma unidade foi indexada ainda.
+catalogues-online = Conectada
+catalogues-offline = Desconectada
+catalogues-name = Nome
+catalogues-rename = Renomear
+catalogues-mount = Montada em
+catalogues-last-seen = Vista pela última vez
+catalogues-holds = Contém
+catalogues-totals = Arquivos: { $files } · { $size }
+catalogues-forget = Esquecer…
+catalogues-forget-plugged-in = Uma unidade conectada não pode ser esquecida.
+catalogues-forget-confirm = Esquecer “{ $name }”? Os arquivos dela saem do índice do Sourcerer (arquivos: { $files }, { $size }); os arquivos na unidade não são tocados. Reconectada, ela é indexada de novo.
+catalogues-forgotten = “{ $name }” esquecida (arquivos: { $files }).
+catalogues-failed = Não foi possível alterar os catálogos: { $error }

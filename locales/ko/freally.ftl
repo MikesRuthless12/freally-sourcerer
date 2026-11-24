@@ -1258,3 +1258,21 @@ tui-type-to-search = 입력하여 검색
 tui-searching = 검색 중…
 tui-no-matches = 일치 항목 없음
 tui-error = 인덱서가 응답하지 않았습니다: { $error }
+
+# Options › Indexes › Catalogues (Build 13).
+settings-node-catalogues = 카탈로그
+catalogues-hint = Sourcerer가 색인한 모든 드라이브입니다. 연결 여부와 관계없습니다. 분리한 드라이브의 파일도 계속 찾을 수 있으며, 드라이브를 구분하려면 카탈로그 이름을 바꾸고, 다시 연결하지 않을 드라이브는 잊습니다.
+catalogues-empty = 아직 색인된 드라이브가 없습니다.
+catalogues-online = 연결됨
+catalogues-offline = 연결 안 됨
+catalogues-name = 이름
+catalogues-rename = 이름 바꾸기
+catalogues-mount = 마운트 위치
+catalogues-last-seen = 마지막으로 확인
+catalogues-holds = 포함
+catalogues-totals = 파일: { $files } · { $size }
+catalogues-forget = 잊기…
+catalogues-forget-plugged-in = 연결된 드라이브는 잊을 수 없습니다.
+catalogues-forget-confirm = “{ $name }”을(를) 잊을까요? 그 파일들이 Sourcerer 색인에서 빠집니다(파일: { $files }, { $size }). 드라이브의 파일은 건드리지 않습니다. 다시 연결하면 새로 색인됩니다.
+catalogues-forgotten = “{ $name }”을(를) 잊었습니다(파일: { $files }).
+catalogues-failed = 카탈로그를 바꾸지 못했습니다: { $error }

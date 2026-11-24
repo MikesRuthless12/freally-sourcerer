@@ -1258,3 +1258,21 @@ tui-type-to-search = اكتب للبحث
 tui-searching = جارٍ البحث…
 tui-no-matches = لا توجد نتائج
 tui-error = لم يُجب المفهرس: { $error }
+
+# Options › Indexes › Catalogues (Build 13).
+settings-node-catalogues = الفهارس
+catalogues-hint = كل قرص فهرسه Sourcerer، موصولًا كان أم لا. تبقى ملفات القرص المفصول قابلة للعثور عليها؛ أعد تسمية فهرس لتمييز الأقراص، أو انسَ قرصًا لن تصله مجددًا.
+catalogues-empty = لم يُفهرس أي قرص بعد.
+catalogues-online = موصول
+catalogues-offline = غير موصول
+catalogues-name = الاسم
+catalogues-rename = إعادة التسمية
+catalogues-mount = نقطة التركيب
+catalogues-last-seen = آخر ظهور
+catalogues-holds = يحتوي
+catalogues-totals = الملفات: { $files } · { $size }
+catalogues-forget = نسيان…
+catalogues-forget-plugged-in = لا يمكن نسيان قرص موصول.
+catalogues-forget-confirm = نسيان «{ $name }»؟ تخرج ملفاته من فهرس Sourcerer (الملفات: { $files }، { $size })؛ ولا تُمسّ الملفات على القرص. وإن وُصل مجددًا فُهرس من جديد.
+catalogues-forgotten = نُسي «{ $name }» (الملفات: { $files }).
+catalogues-failed = تعذّر تغيير الفهارس: { $error }

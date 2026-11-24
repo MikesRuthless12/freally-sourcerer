@@ -1258,3 +1258,21 @@ tui-type-to-search = Gõ để tìm kiếm
 tui-searching = Đang tìm…
 tui-no-matches = Không có kết quả
 tui-error = Trình lập chỉ mục không phản hồi: { $error }
+
+# Options › Indexes › Catalogues (Build 13).
+settings-node-catalogues = Danh mục
+catalogues-hint = Mọi ổ đĩa Sourcerer đã lập chỉ mục, dù đang cắm hay không. Tệp trên ổ đã rút vẫn tìm thấy được; đổi tên một danh mục để phân biệt các ổ, hoặc quên ổ bạn sẽ không cắm lại.
+catalogues-empty = Chưa có ổ đĩa nào được lập chỉ mục.
+catalogues-online = Đang cắm
+catalogues-offline = Không cắm
+catalogues-name = Tên
+catalogues-rename = Đổi tên
+catalogues-mount = Gắn tại
+catalogues-last-seen = Thấy lần cuối
+catalogues-holds = Chứa
+catalogues-totals = Tệp: { $files } · { $size }
+catalogues-forget = Quên…
+catalogues-forget-plugged-in = Không thể quên một ổ đang cắm.
+catalogues-forget-confirm = Quên “{ $name }”? Các tệp của nó rời khỏi chỉ mục của Sourcerer (tệp: { $files }, { $size }); các tệp trên ổ không bị động đến. Khi cắm lại, ổ được lập chỉ mục lại từ đầu.
+catalogues-forgotten = Đã quên “{ $name }” (tệp: { $files }).
+catalogues-failed = Không thể thay đổi danh mục: { $error }

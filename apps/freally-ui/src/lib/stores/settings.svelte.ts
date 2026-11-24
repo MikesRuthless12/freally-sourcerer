@@ -342,6 +342,7 @@ const PANEL_KEYS: Record<PanelId, (keyof SettingsState)[]> = {
   history: [],
   "indexes.top": ["index_core"],
   "indexes.volumes": [],
+  "indexes.catalogs": [],
   "indexes.folders": [],
   "indexes.file_lists": [],
   "indexes.exclude": [],

@@ -1258,3 +1258,21 @@ tui-type-to-search = खोजने के लिए टाइप करें
 tui-searching = खोज जारी है…
 tui-no-matches = कोई मिलान नहीं
 tui-error = इंडेक्सर ने उत्तर नहीं दिया: { $error }
+
+# Options › Indexes › Catalogues (Build 13).
+settings-node-catalogues = कैटलॉग
+catalogues-hint = Sourcerer ने जिस भी ड्राइव को इंडेक्स किया है, जुड़ी हो या नहीं। निकाली गई ड्राइव की फ़ाइलें मिलती रहती हैं; ड्राइवों को अलग पहचानने के लिए कैटलॉग का नाम बदलें, या वह भूल जाएँ जिसे आप फिर नहीं जोड़ेंगे।
+catalogues-empty = अभी तक कोई ड्राइव इंडेक्स नहीं हुई है।
+catalogues-online = जुड़ी हुई
+catalogues-offline = जुड़ी नहीं
+catalogues-name = नाम
+catalogues-rename = नाम बदलें
+catalogues-mount = माउंट स्थान
+catalogues-last-seen = अंतिम बार देखी गई
+catalogues-holds = रखती है
+catalogues-totals = फ़ाइलें: { $files } · { $size }
+catalogues-forget = भूलें…
+catalogues-forget-plugged-in = जुड़ी हुई ड्राइव को भुलाया नहीं जा सकता।
+catalogues-forget-confirm = “{ $name }” भूलें? इसकी फ़ाइलें Sourcerer के इंडेक्स से निकल जाती हैं (फ़ाइलें: { $files }, { $size }); ड्राइव की फ़ाइलों को छुआ नहीं जाता। फिर जोड़ने पर यह नए सिरे से इंडेक्स होती है।
+catalogues-forgotten = “{ $name }” भुला दी गई (फ़ाइलें: { $files })।
+catalogues-failed = कैटलॉग बदले नहीं जा सके: { $error }

@@ -1258,3 +1258,21 @@ tui-type-to-search = Начните вводить для поиска
 tui-searching = Поиск…
 tui-no-matches = Ничего не найдено
 tui-error = Индексатор не ответил: { $error }
+
+# Options › Indexes › Catalogues (Build 13).
+settings-node-catalogues = Каталоги
+catalogues-hint = Все диски, которые проиндексировал Sourcerer, подключённые или нет. Файлы отключённого диска по-прежнему находятся; переименуйте каталог, чтобы различать диски, или забудьте тот, который больше не подключите.
+catalogues-empty = Пока не проиндексировано ни одного диска.
+catalogues-online = Подключён
+catalogues-offline = Не подключён
+catalogues-name = Имя
+catalogues-rename = Переименовать
+catalogues-mount = Подключён в
+catalogues-last-seen = Последний раз
+catalogues-holds = Содержит
+catalogues-totals = Файлы: { $files } · { $size }
+catalogues-forget = Забыть…
+catalogues-forget-plugged-in = Подключённый диск нельзя забыть.
+catalogues-forget-confirm = Забыть «{ $name }»? Его файлы уйдут из индекса Sourcerer (файлы: { $files }, { $size }); файлов на самом диске это не коснётся. Если подключить его снова, он проиндексируется заново.
+catalogues-forgotten = «{ $name }» забыт (файлы: { $files }).
+catalogues-failed = Не удалось изменить каталоги: { $error }

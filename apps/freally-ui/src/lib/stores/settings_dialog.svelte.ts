@@ -40,6 +40,7 @@ export type PanelId =
   | "history"
   | "indexes.top"
   | "indexes.volumes"
+  | "indexes.catalogs"
   | "indexes.folders"
   | "indexes.file_lists"
   | "indexes.exclude"
@@ -70,6 +71,7 @@ export const PANEL_IDS: PanelId[] = [
   "history",
   "indexes.top",
   "indexes.volumes",
+  "indexes.catalogs",
   "indexes.folders",
   "indexes.file_lists",
   "indexes.exclude",
@@ -237,6 +239,10 @@ class SettingsDialogModel {
       case "indexes.folders":
       case "indexes.file_lists":
         await foldersStore.reset();
+        break;
+      // Build 13 (TASK-069): nothing to restore. A name given and a drive forgotten are acts, done
+      // at once, never settings waiting for OK.
+      case "indexes.catalogs":
         break;
       case "indexes.exclude":
         await excludesStore.reset();

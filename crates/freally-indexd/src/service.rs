@@ -113,6 +113,9 @@ impl Service for IndexdService {
                 "extractors.set_mode" => extractors_set_mode(&self, params).await,
                 "volumes.list" => volumes_list(&self).await,
                 "catalogs.list" => catalogs_list(&self).await,
+                "catalogs.rename" => catalogs_rename(&self, params).await,
+                "catalogs.stats" => catalogs_stats(&self, params).await,
+                "catalogs.forget" => catalogs_forget(&self, params).await,
                 "ops.list" => ops_list(&self).await,
                 "ops.record" => ops_record(&self, params).await,
                 "ops.set_undone" => ops_set_undone(&self, params).await,
@@ -1360,6 +1363,103 @@ async fn catalogs_list(svc: &IndexdService) -> Result<Value, RpcError> {
     svc.state.reconcile_catalogs().await;
     let dto = svc.state.catalogs.read().await.to_dto();
     Ok(serde_json::to_value(dto)?)
+}
+
+/// A catalogue, by its id.
+#[derive(Debug, Deserialize)]
+struct CatalogParams {
+    id: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct CatalogRenameParams {
+    id: String,
+    name: String,
+}
+
+/// What the person asked of a catalogue that cannot be: the caller's to fix.
+fn catalog_refused(message: String) -> RpcError {
+    RpcError::Remote {
+        code: codes::INVALID_PARAMS,
+        message,
+        data: None,
+    }
+}
+
+/// Build 13 (TASK-069): a catalogue named by a person; the device's label no longer replaces it.
+async fn catalogs_rename(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
+    let p: CatalogRenameParams = serde_json::from_value(params)?;
+    svc.state
+        .catalogs
+        .write()
+        .await
+        .rename(&p.id, &p.name)
+        .map_err(catalog_refused)?;
+    svc.state
+        .persist()
+        .await
+        .map_err(|e| RpcError::Other(e.to_string()))?;
+    Ok(json!({ "ok": true }))
+}
+
+/// Build 13 (TASK-069): how many files a catalogue's rows hold, and their bytes: what forgetting
+/// it would take out of the index.
+async fn catalogs_stats(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
+    let p: CatalogParams = serde_json::from_value(params)?;
+    if !svc.state.catalogs.read().await.catalogs.contains_key(&p.id) {
+        return Err(catalog_refused(format!("no catalogue `{}`", p.id)));
+    }
+    let index = svc.state.index.clone();
+    let (files, bytes) = tokio::task::spawn_blocking(move || index.store().volume_totals(&p.id))
+        .await
+        .map_err(|e| RpcError::Other(e.to_string()))?
+        .map_err(|e| RpcError::Other(e.to_string()))?;
+    Ok(json!({ "files": files, "bytes": bytes }))
+}
+
+/// Build 13 (TASK-069): a catalogue forgotten, only one whose drive is not plugged in: its rows
+/// leave the index and it leaves the list; the files themselves, on the drive, are not touched.
+/// Refused on a daemon that serves every user of the machine: one person's choice would take
+/// every user's rows.
+async fn catalogs_forget(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
+    if svc.state.shared_multi_user {
+        return Err(catalog_refused(
+            "a catalogue is forgotten only by the app's own indexer, never by one every user shares"
+                .into(),
+        ));
+    }
+    let p: CatalogParams = serde_json::from_value(params)?;
+    let gone = svc
+        .state
+        .catalogs
+        .write()
+        .await
+        .forget(&p.id)
+        .map_err(catalog_refused)?;
+    let index = svc.state.index.clone();
+    let id = gone.id.clone();
+    let forgotten = tokio::task::spawn_blocking(move || index.forget_volume(&id))
+        .await
+        .map_err(|e| RpcError::Other(e.to_string()))
+        .and_then(|r| r.map_err(|e| RpcError::Other(e.to_string())));
+    let forgotten = match forgotten {
+        Ok(n) => n,
+        Err(e) => {
+            // Its rows could not be forgotten: the catalogue stays on the list, badging them.
+            svc.state
+                .catalogs
+                .write()
+                .await
+                .catalogs
+                .insert(gone.id.clone(), gone);
+            return Err(e);
+        }
+    };
+    svc.state
+        .persist()
+        .await
+        .map_err(|e| RpcError::Other(e.to_string()))?;
+    Ok(json!({ "forgotten": forgotten }))
 }
 
 // ---------- operation journal (SRC-M16) ----------
