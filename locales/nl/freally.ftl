@@ -1250,3 +1250,11 @@ sidebar-no-monitors = Geen volgers
 
 ## Build 9 (TASK-053): file hashes
 checksum-ask = Om deze controlesom te vinden worden { $files } bestanden gelezen ({ $size }). Nu lezen?
+
+# The terminal interface (`freally tui`, Build 12).
+tui-prompt = Zoeken
+tui-hint = ↑↓ verplaatsen · Tab volgende lens · Enter pad afdrukken · Esc stoppen
+tui-type-to-search = Typ om te zoeken
+tui-searching = Zoeken…
+tui-no-matches = Geen resultaten
+tui-error = De indexeerder antwoordde niet: { $error }

@@ -14,7 +14,11 @@
 //! - `freally index pause` / `resume` — daemon-side controls.
 //! - `freally index add-root <path>` / `rm-root <path>` — adds /
 //!   removes a watched folder.
-//! - `freally bookmark save <name> <query>` / `list` / `delete <name>`.
+//! - `freally bookmark list` — the bookmarks kept in the app (Build 12);
+//!   `freally search --bookmark <name>` runs one. `save` and `delete` are
+//!   the app's: they say so and end with an error.
+//! - `freally tui` — the terminal interface (Build 12, [`tui`]): live
+//!   results by lens, the keyboard alone; Enter prints the chosen path.
 //! - `freally theme system|light|dark` — flip the running app's
 //!   theme; opens the Settings IPC if the UI is up.
 //!
@@ -23,6 +27,7 @@
 
 mod completions;
 mod output;
+mod tui;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -72,9 +77,13 @@ enum Command {
         /// files or 10 GB to read (asked first otherwise).
         #[arg(long)]
         yes: bool,
+        /// Build 12 (TASK-065A): run a bookmark kept in the app, by its name, instead of a
+        /// query (its query only: a bookmark's quick filters are the app's).
+        #[arg(long, conflicts_with = "query")]
+        bookmark: Option<String>,
         /// The query string.
-        #[arg(add = completions::query_value_candidates())]
-        query: String,
+        #[arg(add = completions::query_value_candidates(), required_unless_present = "bookmark")]
+        query: Option<String>,
     },
     /// Inspect or control the running indexer.
     Index {
@@ -88,6 +97,13 @@ enum Command {
     },
     /// Switch the running app's theme.
     Theme { choice: ThemeChoice },
+    /// Build 12 (TASK-064): search in the terminal, live, with the keyboard alone. Enter prints
+    /// the chosen file's path and ends; Escape ends printing nothing.
+    Tui {
+        /// The language to speak (`de`, `pt-BR`, …); else the app's, else the environment's.
+        #[arg(long)]
+        lang: Option<String>,
+    },
     /// Print the shell-completion registration stub for <SHELL>.
     Completions { shell: completions::Shell },
 }
@@ -247,8 +263,14 @@ async fn run(cli: Cli) -> Result<u8> {
             strict_everything,
             parse_only,
             output,
+            bookmark,
             query,
         } => {
+            let query = match (bookmark, query) {
+                (Some(name), _) => bookmark_query(&completions::saved_bookmarks()?, &name)?,
+                (None, Some(q)) => q,
+                (None, None) => anyhow::bail!("a query or --bookmark is needed"),
+            };
             let asked = Asked {
                 hash: hash.map(Into::into),
                 yes,
@@ -264,8 +286,14 @@ async fn run(cli: Cli) -> Result<u8> {
             .await
         }
         Command::Index { sub } => cmd_index(&socket, sub).await.map(|()| EXIT_HITS),
-        Command::Bookmark { sub } => cmd_bookmark(sub).await.map(|()| EXIT_HITS),
+        Command::Bookmark { sub } => cmd_bookmark(sub),
         Command::Theme { choice } => cmd_theme(&socket, choice).await.map(|()| EXIT_HITS),
+        Command::Tui { lang } => {
+            let app = completions::app_locale();
+            let env = tui::env_language();
+            let code = tui::language(lang.as_deref(), app.as_deref(), env.as_deref());
+            tui::run(&socket, tui::Words::of(code)).await
+        }
         Command::Completions { shell } => {
             completions::print(shell, &mut std::io::stdout().lock())?;
             Ok(EXIT_HITS)
@@ -488,15 +516,56 @@ async fn cmd_index(socket: &SocketPath, sub: IndexCommand) -> Result<()> {
     Ok(())
 }
 
-async fn cmd_bookmark(_sub: BookmarkCommand) -> Result<()> {
-    // Bookmarks are UI-side state. A future Phase 13 commit migrates
-    // them onto the daemon transport so this CLI can save / list /
-    // delete from outside the running app.
-    eprintln!(
-        "bookmarks: managed by the running Freally Sourcerer app; CLI access lands in Phase 13. \
-         Run the desktop app and use Bookmarks → Add (Ctrl+D) for now."
-    );
-    Ok(())
+/// Build 12 (TASK-065A): the bookmarks kept in the app. `list` prints each as `name<TAB>query`,
+/// a line a script can split (exit 1 when there are none). `save` and `delete` are the app's:
+/// the running app holds its bookmarks and writes them back, so a second writer here would lose
+/// one. They say so, and end with an error rather than seeming to work (until Build 12 they
+/// printed a note and ended as if they had).
+fn cmd_bookmark(sub: BookmarkCommand) -> Result<u8> {
+    match sub {
+        BookmarkCommand::List => {
+            let saved = completions::saved_bookmarks()?;
+            let mut out = std::io::stdout().lock();
+            for (name, query) in &saved {
+                use std::io::Write;
+                writeln!(out, "{name}\t{query}")?;
+            }
+            Ok(if saved.is_empty() {
+                output::EXIT_NO_HITS
+            } else {
+                EXIT_HITS
+            })
+        }
+        BookmarkCommand::Save { .. } | BookmarkCommand::Delete { .. } => anyhow::bail!(
+            "bookmarks are saved and deleted in the app (Bookmarks › Add to Bookmarks, Organize Bookmarks…); \
+             here they are listed (`freally bookmark list`) and run (`freally search --bookmark <name>`)"
+        ),
+    }
+}
+
+/// The query of the bookmark called `name` (as written, then without regard to case); when
+/// there is none, an error naming the ones there are.
+fn bookmark_query(saved: &[(String, String)], name: &str) -> Result<String> {
+    saved
+        .iter()
+        .find(|(n, _)| n == name)
+        .or_else(|| {
+            saved
+                .iter()
+                .find(|(n, _)| n.to_lowercase() == name.to_lowercase())
+        })
+        .map(|(_, q)| q.clone())
+        .ok_or_else(|| {
+            let names: Vec<&str> = saved.iter().map(|(n, _)| n.as_str()).collect();
+            if names.is_empty() {
+                anyhow::anyhow!("no bookmark called `{name}`: the app has none saved")
+            } else {
+                anyhow::anyhow!(
+                    "no bookmark called `{name}`; there are: {}",
+                    names.join(", ")
+                )
+            }
+        })
 }
 
 async fn cmd_theme(socket: &SocketPath, choice: ThemeChoice) -> Result<()> {

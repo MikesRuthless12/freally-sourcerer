@@ -1250,3 +1250,11 @@ sidebar-no-monitors = Tidak ada pantauan
 
 ## Build 9 (TASK-053): file hashes
 checksum-ask = Menemukan checksum ini membaca { $files } berkas ({ $size }). Baca sekarang?
+
+# The terminal interface (`freally tui`, Build 12).
+tui-prompt = Cari
+tui-hint = ↑↓ pindah · Tab lensa berikutnya · Enter cetak jalur · Esc keluar
+tui-type-to-search = Ketik untuk mencari
+tui-searching = Mencari…
+tui-no-matches = Tidak ada yang cocok
+tui-error = Pengindeks tidak menjawab: { $error }

@@ -1250,3 +1250,11 @@ sidebar-no-monitors = İzleme yok
 
 ## Build 9 (TASK-053): file hashes
 checksum-ask = Bu sağlama toplamını bulmak için { $files } dosya okunur ({ $size }). Şimdi okunsun mu?
+
+# The terminal interface (`freally tui`, Build 12).
+tui-prompt = Ara
+tui-hint = ↑↓ hareket · Tab sonraki mercek · Enter yolu yazdır · Esc çık
+tui-type-to-search = Aramak için yazın
+tui-searching = Aranıyor…
+tui-no-matches = Eşleşme yok
+tui-error = Dizinleyici yanıt vermedi: { $error }

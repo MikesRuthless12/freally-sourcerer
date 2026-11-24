@@ -1250,3 +1250,11 @@ sidebar-no-monitors = لا مراقبات
 
 ## Build 9 (TASK-053): file hashes
 checksum-ask = يتطلّب العثور على هذا المجموع الاختباري قراءة { $files } ملفًا ({ $size }). هل تُقرأ الآن؟
+
+# The terminal interface (`freally tui`, Build 12).
+tui-prompt = بحث
+tui-hint = ↑↓ تنقّل · Tab العدسة التالية · Enter اطبع المسار · Esc خروج
+tui-type-to-search = اكتب للبحث
+tui-searching = جارٍ البحث…
+tui-no-matches = لا توجد نتائج
+tui-error = لم يُجب المفهرس: { $error }

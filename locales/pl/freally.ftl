@@ -1250,3 +1250,11 @@ sidebar-no-monitors = Brak monitorów
 
 ## Build 9 (TASK-053): file hashes
 checksum-ask = Znalezienie tej sumy kontrolnej wymaga odczytu plików: { $files } ({ $size }). Odczytać je teraz?
+
+# The terminal interface (`freally tui`, Build 12).
+tui-prompt = Szukaj
+tui-hint = ↑↓ przesuń · Tab następna soczewka · Enter wypisz ścieżkę · Esc wyjdź
+tui-type-to-search = Pisz, aby wyszukać
+tui-searching = Wyszukiwanie…
+tui-no-matches = Brak wyników
+tui-error = Indekser nie odpowiedział: { $error }

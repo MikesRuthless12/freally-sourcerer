@@ -1250,3 +1250,11 @@ sidebar-no-monitors = Không có mục theo dõi
 
 ## Build 9 (TASK-053): file hashes
 checksum-ask = Để tìm mã kiểm tra này cần đọc { $files } tệp ({ $size }). Đọc ngay?
+
+# The terminal interface (`freally tui`, Build 12).
+tui-prompt = Tìm kiếm
+tui-hint = ↑↓ di chuyển · Tab ống kính tiếp theo · Enter in đường dẫn · Esc thoát
+tui-type-to-search = Gõ để tìm kiếm
+tui-searching = Đang tìm…
+tui-no-matches = Không có kết quả
+tui-error = Trình lập chỉ mục không phản hồi: { $error }

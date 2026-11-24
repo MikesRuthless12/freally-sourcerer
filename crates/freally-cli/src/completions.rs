@@ -157,6 +157,39 @@ fn macro_names() -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// Build 12 (TASK-064): the language the app was set to, for `freally tui` to speak it too; none
+/// when the app has never saved one, or its settings cannot be read.
+pub fn app_locale() -> Option<String> {
+    let path = app_file("settings.json")?;
+    let bytes = std::fs::read(path).ok()?;
+    let value = serde_json::from_slice::<serde_json::Value>(&bytes).ok()?;
+    value.get("locale")?.as_str().map(str::to_string)
+}
+
+/// The bookmarks the app keeps (`bookmarks.json`), every one as saved: its name and its query.
+/// None when the app has never saved one; an error when the file is there and cannot be read,
+/// so a script is not told "no bookmarks" when it should be told why.
+pub fn saved_bookmarks() -> anyhow::Result<Vec<(String, String)>> {
+    let Some(path) = bookmarks_path() else {
+        return Ok(Vec::new());
+    };
+    let bytes = match std::fs::read(&path) {
+        Ok(b) => b,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(anyhow::anyhow!("reading {}: {e}", path.display())),
+    };
+    let items: Vec<serde_json::Value> = serde_json::from_slice(&bytes)
+        .map_err(|e| anyhow::anyhow!("reading {}: {e}", path.display()))?;
+    Ok(items
+        .iter()
+        .filter_map(|b| {
+            let name = b.get("name")?.as_str()?;
+            let query = b.get("query")?.as_str()?;
+            Some((name.to_string(), query.to_string()))
+        })
+        .collect())
+}
+
 /// Build 9 (TASK-050): the app's macros as the indexer reads them, for
 /// `search`'s own reading of a query; none when there are none or they
 /// cannot be read.

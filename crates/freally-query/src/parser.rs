@@ -290,7 +290,9 @@ pub(crate) fn tokenize(s: &str) -> Result<Vec<Token>, ParseError> {
             .to_string();
         let kind = match lex.to_ascii_uppercase().as_str() {
             "AND" => TokKind::And,
-            "OR" => TokKind::Or,
+            // A bar on its own is OR, as voidtools' Everything reads it (Build 12, record 103);
+            // glued inside a word it stays part of the word.
+            "OR" | "|" => TokKind::Or,
             "NOT" => TokKind::Not,
             _ => TokKind::Word,
         };
@@ -1759,6 +1761,29 @@ mod tests {
             }
             n => panic!("unexpected: {n:?}"),
         }
+    }
+
+    /// Build 12 (TASK-066's parity test, Live-To-Do record 103): `|` on its own is OR, as the
+    /// documentation's own example says (`(budget | forecast) !draft`) and voidtools' Everything
+    /// reads it. It was read as a word, so the example looked for names holding "|" and found
+    /// nothing. Glued inside a word it stays part of the word (`regex:^(a|b)` keeps its pattern).
+    #[test]
+    fn a_bar_on_its_own_is_or() {
+        match pp("budget | forecast").root() {
+            QueryNode::Or(alts) => assert_eq!(alts.len(), 2),
+            n => panic!("unexpected: {n:?}"),
+        }
+        match pp("(budget | forecast) !draft").root() {
+            QueryNode::And(parts) => {
+                assert!(matches!(&parts[0], QueryNode::Or(_)), "{parts:?}");
+                assert!(matches!(&parts[1], QueryNode::Not(_)), "{parts:?}");
+            }
+            n => panic!("unexpected: {n:?}"),
+        }
+        assert!(
+            matches!(pp("budget|forecast").root(), QueryNode::Text(_)),
+            "glued, it is one word"
+        );
     }
 
     #[test]

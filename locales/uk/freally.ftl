@@ -1250,3 +1250,11 @@ sidebar-no-monitors = Немає спостережень
 
 ## Build 9 (TASK-053): file hashes
 checksum-ask = Щоб знайти цю контрольну суму, треба прочитати файлів: { $files } ({ $size }). Прочитати зараз?
+
+# The terminal interface (`freally tui`, Build 12).
+tui-prompt = Пошук
+tui-hint = ↑↓ переміщення · Tab наступна лінза · Enter вивести шлях · Esc вихід
+tui-type-to-search = Почніть вводити для пошуку
+tui-searching = Пошук…
+tui-no-matches = Нічого не знайдено
+tui-error = Індексатор не відповів: { $error }

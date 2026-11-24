@@ -1250,3 +1250,11 @@ sidebar-no-monitors = 无监视
 
 ## Build 9 (TASK-053): file hashes
 checksum-ask = 查找此校验和需要读取 { $files } 个文件（{ $size }）。现在读取吗？
+
+# The terminal interface (`freally tui`, Build 12).
+tui-prompt = 搜索
+tui-hint = ↑↓ 移动 · Tab 下一个透镜 · Enter 输出路径 · Esc 退出
+tui-type-to-search = 输入以搜索
+tui-searching = 正在搜索…
+tui-no-matches = 无匹配项
+tui-error = 索引器没有响应：{ $error }

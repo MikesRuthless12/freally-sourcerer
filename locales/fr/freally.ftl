@@ -1250,3 +1250,11 @@ sidebar-no-monitors = Aucune surveillance
 
 ## Build 9 (TASK-053): file hashes
 checksum-ask = Trouver cette somme de contrôle lit { $files } fichiers ({ $size }). Les lire maintenant ?
+
+# The terminal interface (`freally tui`, Build 12).
+tui-prompt = Rechercher
+tui-hint = ↑↓ se déplacer · Tab lentille suivante · Entrée afficher le chemin · Échap quitter
+tui-type-to-search = Tapez pour rechercher
+tui-searching = Recherche…
+tui-no-matches = Aucun résultat
+tui-error = L'indexeur n'a pas répondu : { $error }
