@@ -18,7 +18,7 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { addressesIn, CONTACT, isLockfile, problemsIn } from './check-contact.mjs';
+import { addressesIn, CONTACT, isLockfile, isSkill, problemsIn } from './check-contact.mjs';
 
 const GATE = fileURLToPath(new URL('./check-contact.mjs', import.meta.url));
 /** An address that is neither the contact nor an example: made here, written nowhere. */
@@ -71,6 +71,22 @@ describe('the contact gate', () => {
       assert.equal(isLockfile(path), true, path);
     for (const path of ['Cargo.toml', 'apps/freally-ui/package.json', 'docs/lock.md'])
       assert.equal(isLockfile(path), false, path);
+  });
+
+  // 2026-11-30: the planning docs are tracked (the owner: every doc on GitHub).
+  // The roadmap quotes the co-author trailer, and a skill copied under
+  // `.claude/skills/` is another author's, with that author's address.
+  it('lets the co-author trailer’s sender through: nobody reads it', () => {
+    const text = 'Co-Authored-By: Claude <noreply@anthropic.com>\n';
+    assert.deepEqual(problemsIn([['product-roadmap.md', text]]), []);
+    assert.equal(problemsIn([['product-roadmap.md', `ask ${PLANTED}\n`]]).length, 1);
+  });
+
+  it('does not read a skill copied under .claude/skills/: its words are its author’s', () => {
+    for (const path of ['.claude/skills/x/README.md', 'apps/a/.claude/skills/y/SKILL.md'])
+      assert.equal(isSkill(path), true, path);
+    for (const path of ['.claude/CLAUDE.md', 'docs/skills.md', 'skills/README.md'])
+      assert.equal(isSkill(path), false, path);
   });
 
   it('exits 1 on a file that names another address, and 0 on one that does not', () => {

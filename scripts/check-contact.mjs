@@ -11,7 +11,11 @@
  *
  *  - the contact itself;
  *  - an address at a reserved example domain (`example.com`, `.org`, `.net`,
- *    RFC 2606), which is nobody's: the tests and the docs use `ada@example.com`.
+ *    RFC 2606), which is nobody's: the tests and the docs use `ada@example.com`;
+ *  - `noreply@anthropic.com`, the co-author trailer's sender (`Co-Authored-By:
+ *    Claude <noreply@anthropic.com>`), which nobody reads. Since 2026-11-30 the
+ *    planning docs are tracked (the owner: every doc on GitHub), and the roadmap
+ *    quotes that trailer.
  *
  * ⚠ Not an address: a file name (`128x128@2x.png`) or a package at a version
  * (`playwright@1.49.1`, `checkout@v4`). An address ends in letters.
@@ -19,7 +23,8 @@
  * ⚠ Not read: a lockfile (`Cargo.lock`, `pnpm-lock.yaml`, `package-lock.json`).
  * It is written by the package manager in its packages' own words (one carries
  * a package's deprecation notice with its author's address), and editing it
- * breaks `--frozen-lockfile`.
+ * breaks `--frozen-lockfile`. Nor is a skill under `.claude/skills/` (tracked
+ * since 2026-11-30): another author's work, copied whole, in its own words.
  *
  * Usage: node scripts/check-contact.mjs [file …]
  *   with no file, every file git tracks; with files, those (the gate's test).
@@ -42,11 +47,16 @@ export const CONTACT = 'freallyproducts@gmail.com';
 const ADDRESS = /[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}/g;
 /** A reserved example domain (RFC 2606), or a host under one. */
 const EXAMPLE = /@(?:[A-Za-z0-9-]+\.)*example\.(?:com|org|net)$/i;
+/** Senders nobody reads: the co-author trailer's. */
+const NOBODY = new Set(['noreply@anthropic.com']);
 /** A picture's name at a density (`icon@2x.png`), which only looks like one. */
 const PICTURE = /\.(?:png|jpe?g|gif|webp|svg|ico|icns|bmp|avif)$/i;
 
 /** Whether `path` is a package manager's lockfile: its packages' words, never this product's. */
 export const isLockfile = (path) => /(?:^|[\\/])(?:Cargo\.lock|pnpm-lock\.yaml|package-lock\.json)$/.test(path);
+
+/** Whether `path` is in a skill copied under `.claude/skills/`: another author's words. */
+export const isSkill = (path) => /(?:^|[\\/])\.claude[\\/]skills[\\/]/.test(path);
 
 /** Every address in `text`, each with the line it is on. */
 export function addressesIn(text) {
@@ -63,7 +73,7 @@ export function problemsIn(files) {
   const problems = [];
   for (const [path, text] of files)
     for (const { address, line } of addressesIn(text))
-      if (address.toLowerCase() !== CONTACT && !EXAMPLE.test(address))
+      if (address.toLowerCase() !== CONTACT && !EXAMPLE.test(address) && !NOBODY.has(address.toLowerCase()))
         problems.push(`${path}:${line}: ${address} is not ${CONTACT}`);
   return problems;
 }
@@ -80,7 +90,7 @@ if (argv[1] === fileURLToPath(import.meta.url)) {
     ? given
     : execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 2 ** 26 })
         .split('\0')
-        .filter((path) => path && !isLockfile(path))
+        .filter((path) => path && !isLockfile(path) && !isSkill(path))
         .map((path) => join(ROOT, path));
   const files = [];
   for (const file of paths) {
