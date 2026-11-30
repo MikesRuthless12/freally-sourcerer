@@ -1,0 +1,99 @@
+# HANDOFF — Freally Sourcerer
+
+⛔ **Private** (gitignored, `/HANDOFF.md`; Open decision 1). Never copied into `docs/`, which is published.
+
+Written 2026-11-23 at about 23:45 by the session that closed Builds 4 to 12 and began Build 13 (the owner away, his word: *"keep working until all tasks are done"*). Read with `product-roadmap.md` (the Status line, the Done blocks, Build 13) and `Live-To-Do-List.md` (§ 1 is the owner's). The earlier states are in the roadmap's Done blocks for Builds 6 to 12.
+
+## ⛔ READ THIS FIRST — what the owner may have missed on the night of 2026-11-23
+
+He went to bed while Builds 11 to 13 were being done and asked (*"put anything in the handoff that is vital that might be left because i haven't been paying attention too well tonight"*). **The next session goes through this list with him before anything else.**
+
+**1. Decisions only he can make** (each is also in Live-To-Do § 1):
+- **Build 13 is blocked on him.** What may Sourcerer do on his local network: who may connect (the same subnet only, or any typed address), found by discovery or only by a typed address, HTTPS with a token copied to the other machine, whether Tools › *Connect to FTP Server…* keeps the "FTP" words, how often network folders are rescanned. Nothing of the server, connecting, or network folders is built until he answers; Build 13 is not tagged until then.
+- ***Run in background*** (Options › UI, shown ticked, his saved settings have it on, and it has never done anything: closing the window quits): (a) make it real, on by default, so closing leaves Sourcerer in the tray; (b) real, off by default; (c) take the setting out.
+- **Approve the item lists chosen under his go-ahead:** Builds 9, 10, 11, 12 (and the draft for 13), and Build 8's storage design. Any he dislikes can be undone; see 2 for what each changed.
+- Whether the site's clips may show his user folder (`C:\Users\miken\Desktop\…` in every clip with a Path column).
+- An off-PC copy of `..\freally-updater-key-BACKUP\`; GitHub's release secret before `v1.0.0`.
+
+**2. What now behaves differently** (he may notice these; each was chosen under his go-ahead and can be reversed):
+- **A tray icon now appears by default** (Build 11): *Show tray / menu-bar icon* was always ticked but did nothing; now it shows the icon. A double click brings the window forward; its menu has Show, New Search Window, Options…, Exit. Closing the window still quits.
+- **Opening a file from Sourcerer now records it** (Build 11, `run_history.json` in the app's data folder) for View › Sort by › Run Count and Date Run. Never in Privacy Mode or with Options › History › Run History off; Clear Now forgets it.
+- **The global hotkey now also restores a minimized window** (Build 11: the tray and the hotkey share `splash::bring_forward`).
+- **`|` now means OR** in a search (Build 12, record 103), as the documentation always said; before, `a | b` looked for names holding a literal `|`. Glued (`a|b`) it is still one word.
+- **`freally bookmark save` and `delete` now end with an error** (Build 12, record 102) saying bookmarks are saved and deleted in the app; before they printed a note and ended as if they had worked. `freally bookmark list` and `freally search --bookmark <name>` are new.
+- **`freally tui`** is new: search in a terminal; Enter prints the chosen path.
+- **Two menu items are gone** (Build 13): File › *Export Index Bundle…* (it only opened Options) and Edit › Advanced › *Copy as Freally Bundle reference* (it copied a link nothing opens). They return if he wants bundles built (open decision 29).
+- **Options › Indexes › Catalogues** is new (Build 13): rename a drive's catalogue; forget one that is not plugged in (asks first; the files on the drive are never touched).
+
+**3. Bugs found tonight, and what was done:**
+- Record 101: **twelve settings in Options › UI, and the whole Context Menu panel, are saved and do nothing.** Only the three tray settings were made real; the rest are listed as "known unwired" (the app leg prints them every run) and are due at the RC mark at the latest.
+- Record 102: `freally bookmark` was a stub the docs called working: made honest (above).
+- Record 103: `|` was not OR: fixed (above). Found by the new test that the command line and the app return the same rows.
+- **A security fix** (Build 12 review): a file's name could carry terminal control codes, and `freally tui` would have drawn them raw (retitling or redrawing the terminal); they are drawn as `?` now.
+- The tray's first draft showed the window past the intro (the intro's own test caught it); fixed. The tray on Linux would have crashed the app on a desktop without the AppIndicator library; it is looked for first now.
+- **The timed gate** (`magic_moment_realistic_query_under_budget`, 4,000 µs) went red four times on 2026-11-23, each time at the end of a busy `ci:local`, and passed every time it was re-run alone. If it keeps happening, the owner may want its budget or its run order looked at; the code has not been found at fault.
+
+**4. Not yet proven** (honest list):
+- **Build 13's committed work has not been through `ci:local`, `ci:linux` or the app leg** (his rule: runs at a build's end). Its own tests pass (the index, the registry, over the wire, the panel's unit test), but **`catalogues.spec.ts` has never run on the real app**, and `copy.spec.ts` was edited. `main` is three commits past `v0.32.0` (`867ddf1`, `25957b0`, `b596c2e`): building from `main` is not `v0.32.0`.
+- `freally tui` in a real terminal (Live-To-Do § 3); the tray icon as Windows shows it (§ 1, by eye).
+- Everything macOS (the tray in the menu bar included) and the Linux tray: unproven until those systems run it.
+- `v0.32.0` is built in `target\release-app\0.32.0\` but **not installed**: `npm run app:install` (one UAC click).
+
+**5. Known gaps written down, not built:** Restore Defaults is lit on panels with nothing to restore (About, Catalogues); a setting changed in one window reaches the others only when they reopen; catalogue merge and export/import; Run Count and Date Run as columns; the rest in Build 13's proposed list below.
+
+## Where it stands
+
+- **Tagged and pushed** (the repository private): `v0.24.0` (Build 4, `7610256`), `v0.26.0` (Builds 5, 5.9 and 6 in one closeout, `8f6e311`), `v0.27.0` (Build 7, `7df1da1`), `v0.28.0` (Build 8, `547e9e8`), `v0.29.0` (Build 9, power query, `45eb283`), `v0.30.0` (Build 10, views and windows, `a71f65e`), `v0.31.0` (Build 11, the launcher and the tray, `ef7b142`), **`v0.32.0` (Build 12, the command line and the terminal: `freally tui`, bookmarks from the command line, the parity test, `0117730`)**. Every closeout step run; the Done blocks say how.
+- **The release build of `v0.32.0`** is in `target\release-app\0.32.0\` (signed with the updater key `DA2929B739F95309`, read from `..\freally-updater-key-BACKUP\`); `install-release.ps1 -WhatIf` passed. `target:clean` run after; nothing else is in `target\`, so the next builds are cold (~20 min at 8 jobs on a quiet machine, ~45 to 60 at 2 beside a peer).
+- **The site is published** (2026-11-23 22:15, Sourcerer's from `0117730`, the pages commit `7fad78e`): `v0.32.0` done, `v0.33.0` next, no downloads.
+- **Status 84/110.** `main` is clean and matches origin.
+
+## What Build 11 built and found
+
+- **The run history** (`src-tauri/src/run_history.rs`): a result opened from the app (Open, Open With) is a run, kept **by the app** beside its settings (`run_history.json`), never by the indexer: on Windows the installed indexer serves every user of the machine. The indexer is asked Options › History's settings at each run, so Privacy Mode or Run History off records nothing, in every window at once. View › Sort by › Run Count and Date Run are back; Clear Now forgets every run.
+- **The tray icon** (`src-tauri/src/tray.rs`): Options › UI's three tray settings, which nothing read, made real; the menu's words come from the page (`tray.svelte.ts`), so the icon waits for the first window. ⛔ Any door that brings the window forward goes through `splash::bring_forward` (the intro's own test caught the tray's first draft showing the window directly). ⛔ On Linux the AppIndicator library is looked for first (`libloading`): the icon's own loader panics without it.
+- **Record 101:** twelve of Options › UI's settings and the Context Menu panel are saved and read by nothing; the settings sweep passed them because it reads back what was *saved*. The three tray ones are real now; the rest are named in `coverage.json`'s known unwired (the leg prints them every run). *Run in background* waits on the owner (§ 1); the others are for the RC mark's wiring check at the latest.
+- **The showcase films the shipped build**, which has no test doors: ⛔ never open a file on camera there (it would start the program on the owner's screen). The results clip ends on Sort by › Run Count, ticked; nothing is opened in it. The tray icon is outside the page the camera films.
+- **The timed gate** went red a third time as the last gate of a loaded `ci:local` (4,279 µs of 4,000) and green alone; re-run it by itself before suspecting the code.
+
+## What Build 12 built and found
+
+- **`freally tui`** (`crates/freally-cli/src/tui.rs`): a search line and live results by lens, the keyboard alone; **Enter prints the chosen path and ends**, Escape prints nothing; drawn on standard error so standard output carries the path alone; `crossterm` alone and `unicode-width`. Its model and drawing are plain data, tested without a terminal; the live loop needs one (Live-To-Do § 3). ⛔ Anything drawn from a file's name goes through `fit()`, which draws control characters as `?` (the review found names could send the terminal its own codes).
+- **Record 102:** `freally bookmark` was a stub the documentation called working. `list` and `search --bookmark` read the app's `bookmarks.json`; `save` and `delete` are the app's (the running app holds its bookmarks and writes them back).
+- **The parity test** (`tests/smoke/build_12_cli_parity.rs`, run from `crates/freally-cli/tests/`): the app's `query.run` at its defaults against `freally search --json`. **Record 103**, its first run: `|` was read as a word, not OR (the docs' own example found nothing); a bar on its own is OR now.
+- ⛔ **A new crate must be credited:** `cargo run -p xtask -- third-party-notices` after adding a dependency, or the notices gate goes red.
+
+## Build 13 — LAN, Catalogs and Index Pro (`v0.33.0`): in progress, waiting on the owner
+
+- **Done, committed, not yet through a closeout's runs** (the runs come at the build's end, his rule): **TASK-069** catalogue management (`867ddf1`): Options › Indexes › Catalogues; `catalogs.rename`, `catalogs.stats`, `catalogs.forget` in the indexer (forget only an unplugged drive, asking first, refused on a shared daemon; `Index::forget_volume` deletes by the volume each row is stamped with); its wire test `crates/freally-indexd/tests/build_13_catalogs.rs`, the panel's unit test, the leg's `catalogues.spec.ts` (**never yet run on the real app**: the closeout's leg runs it first). **TASK-072, its menu items** (`b596c2e`): Export Index Bundle… and Copy as Freally Bundle reference left the menus (open decision 29). **TASK-073** (`25957b0`): with the server off, nothing listens (`tests/smoke/build_13_no_listen.rs`).
+- **Waiting on the owner** (Live-To-Do § 1, the network question): TASK-068's list stays open; **TASK-070** the server (the product's first listening socket: who may connect, discovery or typed addresses, TLS and tokens), **TASK-071** connecting to it (and the menu's "FTP" wording), **TASK-072's network folders** (how often a share is rescanned). Build 13 is not closed or tagged until they are built: its rung on the site promises network search.
+- When he answers: build TASK-070 with the security review treating it as the first listening socket (authentication, rate limits, only what the index shows, nothing listening when off: `build_13_no_listen.rs` then also asserts it listens when on); TASK-071; network folders; then the closeout (TASK-074), whose app leg runs `catalogues.spec.ts` for the first time.
+- First, per the global `CLAUDE.md`: check that Build 13 carries every fleet task due for the next phase not yet started; add any missing.
+- Proposed follow-ups (not built): catalogue merge and export/import; a watch mode for the command line; running a program on each result; bookmarks saved from the command line once they live with the indexer; starting at sign-in; a folder's *Search in Sourcerer* entry in Explorer, Finder and the Linux file managers (the Context Menu panel's entries); a jump list or Dock menu; closing to the tray (*Run in background*, the owner's word first); Run Count and Date Run as columns; thumbnails from macOS's Quick Look and Linux's freedesktop cache; settings changed in one window reaching the others at once; a LUFS value kept per file; the hash column; Restore Defaults lit on panels with nothing to restore (About, Catalogues).
+
+## Open for the owner (Live-To-Do § 1)
+
+- **Build 13's network: what may Sourcerer do on your local network?** (who may connect, discovery or typed addresses, TLS and tokens, the "FTP" wording, how often network folders are rescanned). Build 13 waits on it.
+- **Approve Build 12's, Build 11's, Build 10's and Build 9's item lists, and Build 8's storage design** (chosen under his go-ahead).
+- **`freally tui` in a real terminal**, if he likes (§ 3): type, the arrows, Tab, Enter.
+- **Run in background:** should closing the window leave Sourcerer in the tray? His settings have it on and it has never done anything: (a) real, on by default; (b) real, off by default; (c) taken out.
+- **The tray icon by eye** (the notification area, its menu); on a Mac and on Linux unproven until one runs it.
+- **Whether the site's clips may show his user folder** (the leg's fixtures live under `C:\Users\miken\Desktop\…`, shown in every clip with a Path column since Build 5.9).
+- The installer's UAC click (`npm run app:install`, `0.32.0`), with the upgrade over the 0.23.2 install.
+- A copy of `..\freally-updater-key-BACKUP\` off this PC; GitHub's release secret before `v1.0.0`.
+- The three Similarity settings nothing reads; whether the indexer should wait for the EULA.
+- By eye and ear: the intro's beat, the hover preview, Windows' arrow by the title bar, the intro taking no mouse.
+- **A WSL shutdown on 2026-11-23 06:14:** this session shut WSL down after its own `ci:linux` was stopped by its memory guard. Oscillate's session had asked for the same thing a moment earlier, its own permissions having refused it; this session had already done it for its own run before reading that, and did nothing on Oscillate's behalf. Said here so the owner knows.
+
+## How the machine is shared
+
+- Several Claude sessions share this PC (Oscillate, File Manager, MIDI Master, Freally OS and others). Announce every heavy run with its peak RAM; at most two CI runs; never under 4 GB free (a CI run starts at once when a slot is free and over 12 GB is free, and the peers are told); one Docker run at a time (capped at 7.25 GB, the WSL cache dropped under 9 GB free); the screen (the CDP leg, clips) one session at a time, and only while the owner is away or says so. Oscillate's long on-screen probes hold the screen for hours: ask, and build ahead off screen so the screen window is short (on 2026-11-23 it held probe 7 for this session's leg and clip, 15 minutes).
+- ⛔ **Docker Desktop is started only when no other session is on the screen**: its window can come to the front.
+- Heavy runs on the efficiency cores, below normal (8 to 16 jobs when the machine is quiet, 2 beside another build or an on-screen probe); the timed gate on the performance cores (`SOURCERER_CLOCK_AFFINITY=FFFF`). The app leg's release apps can be built ahead, off screen (`--built` then skips the builds); the build that stops itself at 5 GB free is the safe way beside a peer. ci:linux can run beside the app leg (the leg takes little memory).
+- Every CI run reported gate by gate, naming the next gate and its time on the last comparable run (a global rule since 2026-11-22; `ci-gates.mjs watch` prints the `NEXT` line; for an app leg run with `--built` its NEXT names the skipped builds, so say the real next). A watch expires after 30 minutes: re-arm it.
+- After a Docker run, WSL's VM keeps what it grew into; with no container running and no peer mid-run, `docker desktop stop` and `wsl --shutdown` give it back.
+- `publish.py` takes no arguments but `--dry`: anything else (even `--help`) publishes for real. After the dry run, `git -C ~/.freally-bugs/pages status --short` names whose files would change.
+- The site's source is `docs/src/*.html`; `docs/*.html` are built by `npm run site:build` (an edit there is overwritten). The changelog's blocks are translated by their text's hash (`docs/i18n/changelog/<lang>.json`, in `en.json`'s key order); `npm run site:build` names any block a language lacks, but not a key whose English changed: rewrite those in every language too. Each language names menus as its `freally.ftl` does.
+- `--grep` for a showcase tour matches the whole title path: `--grep "results: the result menu, duplicates and a column"`; two tours in one run with `|`. A tour writes its clip to `target\showcase\videos\`; copy it into `docs/demos/` by hand. A tour that rests on a result opens its hover preview over the menu bar: move to the title bar after each pick.
+- The app leg's projects after the window's run only when it passes: a red window spec shows as "N did not run".
+- Scripted edits: Python or sed through a Bash heredoc lose doubled backslashes here, and Python's `read_text`/`write_text` turn LF files into CRLF on Windows: write the script with the Write tool, use `read_bytes`/`write_bytes`, and run it by path. In PowerShell, `[IO.File]` resolves relative paths from the process's folder, not `Set-Location`'s: give it absolute paths.
