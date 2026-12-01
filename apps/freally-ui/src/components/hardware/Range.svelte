@@ -8,7 +8,7 @@
 </script>
 
 <script lang="ts">
-  // A horizontal slider — Freally Oscillate's `hardware/Range.tsx` (Freally Flipcopy's `Range`,
+  // A horizontal slider — Freally Wavelyne's `hardware/Range.tsx` (Freally Flipcopy's `Range`,
   // exactly), ported to Svelte 5 (Build 5.9, TASK-027). A native `<input type="range">`, its keys,
   // its value and its label all the browser's, drawn as hardware: the thumb is the playbook's
   // render (`slider_thumb.webp`); the groove, the lit run up to the thumb and the thumb's shadow

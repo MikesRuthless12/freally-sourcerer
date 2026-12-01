@@ -1,5 +1,5 @@
 <script lang="ts">
-  // ⛔⛔ THE ICON BUTTON AND THE ICON TOGGLE'S ONE CAP — Freally Oscillate's `kit/IconButton.tsx`
+  // ⛔⛔ THE ICON BUTTON AND THE ICON TOGGLE'S ONE CAP — Freally Wavelyne's `kit/IconButton.tsx`
   // (TASK-437B), ported to Svelte 5 (Build 5.9, TASK-027).
   //
   // A real `<button>` drawn as direction C's flush cap: its icon this app's own (a snippet), its

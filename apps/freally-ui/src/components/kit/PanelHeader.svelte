@@ -1,5 +1,5 @@
 <script lang="ts">
-  // ⛔ A panel's header (Oscillate's `kit/Panel.tsx`, MASTER §3 rule 4): the title at the start,
+  // ⛔ A panel's header (Wavelyne's `kit/Panel.tsx`, MASTER §3 rule 4): the title at the start,
   // the panel's switch beside it, its icon actions at the end, on the chassis with a lit edge.
   import type { Snippet } from "svelte";
 

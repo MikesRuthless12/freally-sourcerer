@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The icon button: an action, drawn as the kit's cap (Oscillate's `IconButton`).
+  // The icon button: an action, drawn as the kit's cap (Wavelyne's `IconButton`).
   import type { ComponentProps } from "svelte";
 
   import Cap from "./Cap.svelte";

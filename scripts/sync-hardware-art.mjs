@@ -15,15 +15,15 @@
  *                                                machine with the playbook, the manifest is the
  *                                                playbook's renders exactly
  *
- * ⚠ **Only the pieces this app draws** (TASK-023's inventory, after Freally Oscillate's): the
+ * ⚠ **Only the pieces this app draws** (TASK-023's inventory, after Freally Wavelyne's): the
  * rendered key (`button`: one main key per panel), the slider's thumb (`slider`: the preview's
  * seek and volume), the state lamp (`lamp`: the LED beside a word) and the on/off switch's track
- * and knob (`switch`: every on/off setting, as Oscillate's Settings have it; TASK-029). **All of each piece's
+ * and knob (`switch`: every on/off setting, as Wavelyne's Settings have it; TASK-029). **All of each piece's
  * states**: its files are the ones `hardware.json` names for it, so a state the set gains comes
  * with the next sync. `hardware.json` (the anchors) is copied whole. A piece this app takes up
  * later (the meter, TASK-031F; a knob, TASK-031E) joins `PIECES`.
  *
- * The shape is Freally Oscillate's `scripts/sync-fader-art.mjs` (itself Freally Flipcopy's).
+ * The shape is Freally Wavelyne's `scripts/sync-fader-art.mjs` (itself Freally Flipcopy's).
  */
 
 import { createHash } from 'node:crypto';

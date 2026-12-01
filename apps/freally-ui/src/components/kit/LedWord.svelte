@@ -3,7 +3,7 @@
 </script>
 
 <script lang="ts">
-  // An LED and its word (Oscillate's `kit/Panel.tsx`): ⛔ never the LED alone, colour is never
+  // An LED and its word (Wavelyne's `kit/Panel.tsx`): ⛔ never the LED alone, colour is never
   // the only signal.
   import type { Snippet } from "svelte";
 

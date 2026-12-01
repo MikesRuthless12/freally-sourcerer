@@ -1,5 +1,5 @@
-// ⛔⛔ THE FINISH (Build 5.9, TASK-025): Freally Oscillate's direction C, "Hardware Modern"
-// (`design-system/freally-oscillate/MASTER.md`; the owner, 2026-11-17: "it should be the same as
+// ⛔⛔ THE FINISH (Build 5.9, TASK-025): Freally Wavelyne's direction C, "Hardware Modern"
+// (`design-system/freally-wavelyne/MASTER.md`; the owner, 2026-11-17: "it should be the same as
 // Oscillates look"), on the Freally UI kit's two themes. Same layout and behaviour; new surfaces:
 // panels on the chassis, inputs in recessed wells with a lit lower edge, dialogs on glass, menus
 // raised, engraved group labels, one focus ring, mechanical motion that reduced motion stills.
@@ -14,7 +14,7 @@ import { APP_CSS, blocks, DARK, LIGHT, lowPairs, OWN, ownFiles, SRC, uncommented
 const read = (path: string) => readFileSync(join(SRC, path), "utf8");
 const ANIMATIONS = read("theme/animations.css");
 
-/** Oscillate's direction C tokens (its `src/styles/tokens.css`), same names and values. */
+/** Wavelyne's direction C tokens (its `src/styles/tokens.css`), same names and values. */
 const DIRECTION_C = [
   "--color-ctl-line",
   "--color-ctl-line-hover",
@@ -43,8 +43,8 @@ const DIRECTION_C = [
 const declaredIn = (css: string, selectors: string[]) =>
   new Set(blocks(css).filter((block) => selectors.includes(block.selector)).flatMap((block) => [...block.tokens.keys()]));
 
-describe("the finish: Oscillate's direction C on the kit", () => {
-  it("every direction C token is set for both themes, at Oscillate's values", () => {
+describe("the finish: Wavelyne's direction C on the kit", () => {
+  it("every direction C token is set for both themes, at Wavelyne's values", () => {
     const dark = declaredIn(OWN[1], DARK);
     const light = declaredIn(OWN[2], [LIGHT]);
     expect(DIRECTION_C.filter((name) => !dark.has(name))).toEqual([]);

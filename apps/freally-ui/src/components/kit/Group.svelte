@@ -1,5 +1,5 @@
 <script lang="ts">
-  // ⛔ A labelled group of controls (Oscillate's `kit/Panel.tsx`): `role="group"`, named by its
+  // ⛔ A labelled group of controls (Wavelyne's `kit/Panel.tsx`): `role="group"`, named by its
   // engraved label.
   import type { Snippet } from "svelte";
 

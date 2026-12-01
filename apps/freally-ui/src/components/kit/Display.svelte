@@ -7,7 +7,7 @@
 </script>
 
 <script lang="ts">
-  // ⛔ A display strip (Oscillate's `kit/Panel.tsx`): each figure under its label, in a recessed
+  // ⛔ A display strip (Wavelyne's `kit/Panel.tsx`): each figure under its label, in a recessed
   // window, tabular digits.
   interface Props {
     readouts: readonly Readout[];

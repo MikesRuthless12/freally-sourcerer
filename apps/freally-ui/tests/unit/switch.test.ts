@@ -1,6 +1,6 @@
 // ⛔ The on/off switch (Build 5.9, TASK-029): every Options row that is on or off, drawn as the
-// hardware set's switch, as Oscillate's Settings draw theirs. Ported input for input from Freally
-// Oscillate's `controls/controls.test.tsx` (Toggle) and `hardware/hardware.test.tsx` (the on/off
+// hardware set's switch, as Wavelyne's Settings draw theirs. Ported input for input from Freally
+// Wavelyne's `controls/controls.test.tsx` (Toggle) and `hardware/hardware.test.tsx` (the on/off
 // switch).
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";

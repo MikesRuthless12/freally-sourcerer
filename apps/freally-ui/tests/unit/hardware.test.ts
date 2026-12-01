@@ -1,6 +1,6 @@
 // ⛔ The playbook's hardware, in Svelte 5 (Build 5.9, TASK-027): each control stays the native thing
 // underneath (its role, its keys, its value), drawn with the renders. Ported input for input from
-// Freally Oscillate's `src/components/hardware/hardware.test.tsx` and `art.test.ts`, for the pieces
+// Freally Wavelyne's `src/components/hardware/hardware.test.tsx` and `art.test.ts`, for the pieces
 // this app draws: the command key and the slider, and every layer's token in both themes.
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";

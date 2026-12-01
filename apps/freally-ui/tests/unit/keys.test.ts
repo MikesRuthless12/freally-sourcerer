@@ -1,4 +1,4 @@
-// ⛔⛔ NO FLAT BUTTON (Build 5.9, TASK-028; Freally Oscillate's MASTER §3, the owner, 2026-11-17: "it
+// ⛔⛔ NO FLAT BUTTON (Build 5.9, TASK-028; Freally Wavelyne's MASTER §3, the owner, 2026-11-17: "it
 // should be the same as Oscillates look"). Every button the app writes by hand is one of the kit's:
 // - the rendered key (`HardButton`), one per panel, its main action;
 // - a text button (`freally-textbutton`): a lesser action with words;
@@ -46,7 +46,7 @@ const ROWS: Record<string, { classes: string[]; why: string }> = {
   "menu/MenuBar.svelte": { classes: ["root-btn", "submenu-trigger", "item"], why: "the menu bar's menus and their items" },
   "titlebar/TitleBar.svelte": {
     classes: ["control", "control close"],
-    why: "− □ ✕, the window's own controls, drawn as the system's are (Oscillate's WindowControls)"
+    why: "− □ ✕, the window's own controls, drawn as the system's are (Wavelyne's WindowControls)"
   },
   "results/ResultContextMenu.svelte": { classes: ["-"], why: "the result menu's items" },
   "bookmarks/BookmarksDropdown.svelte": { classes: ["bm-trigger", "bm-item"], why: "the Bookmarks menu and its items" },

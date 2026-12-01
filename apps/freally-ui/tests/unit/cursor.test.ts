@@ -50,7 +50,7 @@ describe("what the ring stands in for", () => {
       ))
         asked.add(m[1].trim());
     // the results' column splitter, and what can be pressed. ⚠ A disabled control is the kit's
-    // since Build 5.9 (TASK-027 to 029): dimmed, with the arrow (`cursor: default`), as Oscillate's
+    // since Build 5.9 (TASK-027 to 029): dimmed, with the arrow (`cursor: default`), as Wavelyne's
     // are; no style of the app's asks for `not-allowed` any more.
     for (const known of ["col-resize", "pointer", "default"]) expect(asked).toContain(known);
     for (const value of asked) {

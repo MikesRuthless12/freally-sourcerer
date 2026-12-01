@@ -11,7 +11,7 @@
  * ▶ And what the layers share besides: a list's arrow keys past its disabled
  * rows (the dropdowns' and the menu's), and a cap's tooltip text.
  *
- * ▶ Freally Oscillate's `src/components/kit/layer.ts`, as it is (Build 5.9, TASK-027), with this
+ * ▶ Freally Wavelyne's `src/components/kit/layer.ts`, as it is (Build 5.9, TASK-027), with this
  * app's `uid` and `portal` beside it.
  */
 

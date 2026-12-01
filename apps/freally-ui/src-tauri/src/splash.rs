@@ -1,11 +1,11 @@
 //! The Freally intro (the owner, 2026-11-17: *"i want all my apps to have the same type of intro
-//! to start the app as Oscillate does … it will be a "Freally" staple"*): a transparent, frameless
+//! to start the app as Wavelyne does … it will be a "Freally" staple"*): a transparent, frameless
 //! window centred on the screen, nothing else in it, playing Sourcerer's own scene and trap beat
 //! from the fleet's intro engine (`src/intro-kit/`, synced from `Freally Bugs/intro-kit`). The
 //! application's window starts hidden and appears behind it when it ends. The window takes no
 //! mouse: clicks go through it to the apps beneath, the system's pointer over it (2026-11-22).
 //!
-//! After Freally Oscillate's (`src-tauri/src/main.rs`: `open_splash`, `splash_finished`,
+//! After Freally Wavelyne's (`src-tauri/src/main.rs`: `open_splash`, `splash_finished`,
 //! `SPLASH_MS`): the page hands over when its animation ends, and a watchdog hands over if the
 //! page never does, so the application always appears.
 //!

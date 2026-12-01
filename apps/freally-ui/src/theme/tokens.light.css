@@ -5,10 +5,10 @@
  */
 
 :root[data-theme='light'] {
-  /* The audio lens's mark: Oscillate's light violet for a category (its `--light-track-midi`). */
+  /* The audio lens's mark: Wavelyne's light violet for a category (its `--light-track-midi`). */
   --lens-audio: #7e22ce;
 
-  /* ⛔⛔ THE FINISH, light: brushed aluminium, designed in its own right (Oscillate's
+  /* ⛔⛔ THE FINISH, light: brushed aluminium, designed in its own right (Wavelyne's
      `--light-*` values, Build 5.9, TASK-025). The tooltip's two follow the theme on their own. */
   --color-ctl-line: #7a8479;
   --color-ctl-line-hover: #3a4339;

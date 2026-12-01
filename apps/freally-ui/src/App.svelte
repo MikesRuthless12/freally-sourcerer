@@ -135,7 +135,7 @@
 <HoverPeek />
 <ToastHost />
 <!-- The kit's one tooltip layer: every cap says its name (and its shortcut) on hover and on
-     keyboard focus (Oscillate's MASTER §2; Build 5.9, TASK-028). -->
+     keyboard focus (Wavelyne's MASTER §2; Build 5.9, TASK-028). -->
 <TooltipLayer />
 
 <style>

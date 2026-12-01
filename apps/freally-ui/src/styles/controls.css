@@ -1,8 +1,8 @@
 /*
- * ⛔ Freally Oscillate's `src/styles/controls.css`, only the sections this app draws (Build 5.9,
- * TASK-027, TASK-029): the on/off switch, the command key, the slider and the text button. Each section as Oscillate wrote it, with only the
- * class prefix changed (`oscillate-` to `freally-`); `hardware-parity.test.ts` holds every rule to
- * Oscillate's, declaration for declaration.
+ * ⛔ Freally Wavelyne's `src/styles/controls.css`, only the sections this app draws (Build 5.9,
+ * TASK-027, TASK-029): the on/off switch, the command key, the slider and the text button. Each section as Wavelyne wrote it, with only the
+ * class prefix changed (`wavelyne-` to `freally-`); `hardware-parity.test.ts` holds every rule to
+ * Wavelyne's, declaration for declaration.
  */
 
 /* ── The toggle ────────────────────────────────────────────────────────────*/
@@ -336,7 +336,7 @@ html[data-motion='reduce'] .freally-hard-button[data-held='true'] .freally-hard-
   outline-offset: 2px;
 }
 
-/* ⛔⛔ **THE TEXT BUTTON** — THE LAYOUT PASS, TASK-437I (`design-system/freally-oscillate/MASTER.md`
+/* ⛔⛔ **THE TEXT BUTTON** — THE LAYOUT PASS, TASK-437I (`design-system/freally-wavelyne/MASTER.md`
    § 2): a lesser action that has words, beside or under a panel's one rendered key (*Not now*,
    *Skip*, *Cancel*). Outlined, 28 px, its words in the green ink. ⛔ Disabled means disabled
    (TASK-430A): no hover, and the app's capture guard keeps the press from its handler. */

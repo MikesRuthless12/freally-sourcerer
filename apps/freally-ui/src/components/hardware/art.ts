@@ -6,7 +6,7 @@
  * one; `scripts/sync-hardware-art.mjs` copies the pieces this app draws into `public/ui/hardware/`
  * byte for byte and its `--check` holds them there.
  *
- * ▶ Freally Oscillate's `src/components/hardware/art.ts` (Build 5.9, TASK-027), only the pieces
+ * ▶ Freally Wavelyne's `src/components/hardware/art.ts` (Build 5.9, TASK-027), only the pieces
  * this app draws (the key and the slider; the lamp's layers have their tokens too). The layers'
  * addresses are `--hw-art-*` tokens (dark in `tokens.dark.css`, light in `tokens.light.css`), so a
  * theme switch repaints every key with no re-render. ⚠ The anchors are read from the dark

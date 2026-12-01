@@ -4,7 +4,7 @@
   // color needs to change with the light and dark … like my other apps do"*. The system's bar
   // can't show the fleet ring (it isn't the page's) and was fixed to dark, so the window is
   // borderless (`tauri.conf.json`: `decorations: false`) and this bar stands in: the icon, the
-  // name, and − □ ✕, after Freally Oscillate's `Titlebar.tsx` and `WindowControls.tsx`.
+  // name, and − □ ✕, after Freally Wavelyne's `Titlebar.tsx` and `WindowControls.tsx`.
   //
   // ⛔ The drag region is the bar minus its buttons: Tauri starts the system's move loop (and a
   // double-click maximises) only from an element carrying `data-tauri-drag-region` itself, so the

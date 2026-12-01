@@ -2,7 +2,7 @@
 // the circle and the dot in the middle works on the title bar … too"*, and *"the titlebar color
 // needs to change with the light and dark … like my other apps do"*. The system's bar can't show
 // the fleet ring and was fixed to dark, so the window is borderless and the page draws the bar:
-// the icon, the name, and − □ ✕, after Freally Oscillate's `Titlebar.tsx` and `WindowControls.tsx`.
+// the icon, the name, and − □ ✕, after Freally Wavelyne's `Titlebar.tsx` and `WindowControls.tsx`.
 //
 // Pinned here, each a way it goes wrong unseen:
 //   * the window has no system bar, and may do what the drawn one asks (the permissions);

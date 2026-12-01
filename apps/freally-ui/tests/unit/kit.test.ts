@@ -1,5 +1,5 @@
-// ⛔ Freally Oscillate's kit, in Svelte 5 (Build 5.9, TASK-027): each a real control with its role,
-// its keys, its name, and disabled meaning disabled. Ported input for input from Oscillate's
+// ⛔ Freally Wavelyne's kit, in Svelte 5 (Build 5.9, TASK-027): each a real control with its role,
+// its keys, its name, and disabled meaning disabled. Ported input for input from Wavelyne's
 // `src/components/kit/kit.test.tsx` and `numberfield.test.tsx`, for the pieces this app takes (the
 // cap and the toggle, the dropdown, the segmented switch, the number field, the tooltip, the
 // panel's header, LED word and display, a floating layer's place).
@@ -196,7 +196,7 @@ describe("the dropdown: one of many", () => {
     try {
       const change = vi.fn();
       hearAs(change);
-      // opened by a press, as Oscillate's test opens it: the field's own keys are not the list's
+      // opened by a press, as Wavelyne's test opens it: the field's own keys are not the list's
       await fireEvent.click(screen.getByTestId("hear"));
       const list = screen.getByRole("listbox");
       await fireEvent.keyDown(list, { key: "ArrowDown" });

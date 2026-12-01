@@ -1,6 +1,6 @@
 <script lang="ts">
-  // ⛔⛔ THE ON/OFF SWITCH — Freally Oscillate's `controls/Toggle.tsx` (Freally Flipcopy's switch),
-  // ported to Svelte 5 (Build 5.9, TASK-029): every setting that is on or off, as Oscillate's
+  // ⛔⛔ THE ON/OFF SWITCH — Freally Wavelyne's `controls/Toggle.tsx` (Freally Flipcopy's switch),
+  // ported to Svelte 5 (Build 5.9, TASK-029): every setting that is on or off, as Wavelyne's
   // Settings have it.
   //
   // ⛔ A real `<button>` with `role="switch"` and `aria-checked`, not a styled box and not a

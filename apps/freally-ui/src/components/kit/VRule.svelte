@@ -1,2 +1,2 @@
-<!-- A toolbar's vertical rule between groups (Oscillate's `kit/Panel.tsx`). -->
+<!-- A toolbar's vertical rule between groups (Wavelyne's `kit/Panel.tsx`). -->
 <span class="freally-kit-vrule" aria-hidden="true"></span>

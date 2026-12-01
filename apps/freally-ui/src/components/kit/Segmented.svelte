@@ -8,14 +8,14 @@
 </script>
 
 <script lang="ts" generics="T extends string">
-  // ⛔ THE SEGMENTED SWITCH — Freally Oscillate's `kit/Segmented.tsx` (TASK-437B), ported to
+  // ⛔ THE SEGMENTED SWITCH — Freally Wavelyne's `kit/Segmented.tsx` (TASK-437B), ported to
   // Svelte 5 (Build 5.9, TASK-027): one of two to five short choices, each worth seeing at once.
   // Caps side by side inside a well; the chosen one raised and green.
   //
   // ⚠ A radio group, as the platform has always said one: `role="radiogroup"`, each choice
   // `role="radio"` with `aria-checked`, one tab stop (the chosen one), and the arrow keys move AND
   // choose (the radio rule); Home and End go to the ends. ⛔ A disabled choice is skipped and takes
-  // no press. ▶ This app's segments are words: Oscillate's glyph segments wait for a glyph family.
+  // no press. ▶ This app's segments are words: Wavelyne's glyph segments wait for a glyph family.
   import { pageIsRtl } from "./layer";
 
   interface Props {

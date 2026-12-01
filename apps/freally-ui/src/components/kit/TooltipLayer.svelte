@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-  // ⛔⛔ THE TOOLTIP: ON HOVER AND ON KEYBOARD FOCUS — Freally Oscillate's `kit/Tooltip.tsx`
+  // ⛔⛔ THE TOOLTIP: ON HOVER AND ON KEYBOARD FOCUS — Freally Wavelyne's `kit/Tooltip.tsx`
   // (TASK-437B), ported to Svelte 5 (Build 5.9, TASK-027).
   //
   // Every icon-only control says its name, and its shortcut where it has one (*Refresh · F5*),

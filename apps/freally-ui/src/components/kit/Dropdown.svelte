@@ -14,7 +14,7 @@
 </script>
 
 <script lang="ts" generics="T extends string">
-  // ⛔⛔ THE DROPDOWN: ONE OF MANY — Freally Oscillate's `kit/Dropdown.tsx` (TASK-437B), ported to
+  // ⛔⛔ THE DROPDOWN: ONE OF MANY — Freally Wavelyne's `kit/Dropdown.tsx` (TASK-437B), ported to
   // Svelte 5 (Build 5.9, TASK-027). Direction C's selector window (a recessed field, its value, a
   // chevron behind a rule) opening a list in a floating layer, `role="listbox"`, the chosen option
   // ticked.

@@ -13,7 +13,7 @@
  *
  *   node scripts/check-ui-kit.mjs
  *
- * The kit ships no gate of its own, so this is Freally Oscillate's `check-ui-kit.mjs` in the
+ * The kit ships no gate of its own, so this is Freally Wavelyne's `check-ui-kit.mjs` in the
  * shape of this app's other kit gates: self-contained, the web UI's root this script's folder's
  * parent, and the source `FREALLY_UI_KIT_DIR`, else `Freally Bugs/ui-kit/kit` beside any folder
  * above the root.
@@ -81,7 +81,7 @@ export function problems(dir = KIT) {
 
 /**
  * Everything that says `kit` is not the kit's `source`. ⛔ The source's files are held to its
- * own manifest first (Oscillate's code review, 2026-10-09): comparing the two manifests alone
+ * own manifest first (Wavelyne's code review, 2026-10-09): comparing the two manifests alone
  * passed a source edited without a sync, whose manifest still named the old bytes.
  */
 export function sourceProblems(source, kit = KIT) {

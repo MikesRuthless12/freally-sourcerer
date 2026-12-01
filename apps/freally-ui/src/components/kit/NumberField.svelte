@@ -8,7 +8,7 @@
 </script>
 
 <script lang="ts">
-  // ⛔⛔ THE KIT'S NUMBER FIELD — Freally Oscillate's `kit/NumberField.tsx` (TASK-437T), ported to
+  // ⛔⛔ THE KIT'S NUMBER FIELD — Freally Wavelyne's `kit/NumberField.tsx` (TASK-437T), ported to
   // Svelte 5 (Build 5.9, TASK-027). Direction C's well, a real `spinbutton`:
   // - its keys: ↑ / ↓ step (with Shift, ten steps), Page Up / Page Down ten, Home / End the ends,
   //   each committing at once; a typed number commits on Enter or on leaving the field, stepped

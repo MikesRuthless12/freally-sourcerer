@@ -25,7 +25,7 @@
   --text-secondary: var(--color-text-2);
   --border: var(--color-border);
 
-  /* The title bar the app draws (`TitleBar.svelte`; the owner, 2026-11-17), as tall as Oscillate's;
+  /* The title bar the app draws (`TitleBar.svelte`; the owner, 2026-11-17), as tall as Wavelyne's;
      its ✕ under the pointer is the desktop's red, white on it, in both themes. */
   --titlebar-height: 32px;
   --color-window-close: #c42b1c;
@@ -41,7 +41,7 @@
   --warning: var(--color-warning);
   --danger: var(--color-error);
 
-  /* ── The four lenses' marks: categories, told apart as Oscillate's tracks are (Settings ›
+  /* ── The four lenses' marks: categories, told apart as Wavelyne's tracks are (Settings ›
      Fonts & Colors may give each its own). The file-name lens is Freally green; the audio
      lens's violet is per theme (tokens.dark.css, tokens.light.css). ──────────────────────── */
   --lens-filename: var(--color-primary-ink);
@@ -51,7 +51,7 @@
   /* A video's own black, behind its letterbox, in both themes. */
   --video-ground: #000;
 
-  /* ── The finish's motion and radii (Oscillate's MASTER §1, Build 5.9, TASK-025): mechanical,
+  /* ── The finish's motion and radii (Wavelyne's MASTER §1, Build 5.9, TASK-025): mechanical,
      exits faster than entries; `animations.css` makes each 0 under reduced motion. ──────── */
   --kit-t-press: 90ms;
   --kit-t-hover: 120ms;
@@ -63,7 +63,7 @@
   --kit-r-md: 7px; /* wells, displays, menus */
   --kit-r-lg: 10px; /* a window's corners */
 
-  /* ── Oscillate's own names that its kit stylesheet asks for (`src/styles/kit.css`,
+  /* ── Wavelyne's own names that its kit stylesheet asks for (`src/styles/kit.css`,
      `controls.css`, Build 5.9, TASK-027), at its values (its `src/styles/tokens.css`). ──── */
   --space-1: 4px;
   --space-2: 8px;

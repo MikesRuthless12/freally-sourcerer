@@ -5,7 +5,7 @@ import { beforeEach } from "vitest";
 import { setIpcMock } from "../src/lib/ipc/client";
 
 /**
- * jsdom has no `PointerEvent` (Freally Oscillate's `src/test/setup.ts`, Build 5.9, TASK-027).
+ * jsdom has no `PointerEvent` (Freally Wavelyne's `src/test/setup.ts`, Build 5.9, TASK-027).
  * Without one, `fireEvent.pointerDown(el, { button: 0 })` builds a plain `Event`, so `event.button`
  * is `undefined`, every "left button only" guard bails, and a test passes over a press that never
  * began: green against nothing at all.

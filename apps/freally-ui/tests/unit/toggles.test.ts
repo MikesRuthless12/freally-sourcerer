@@ -3,7 +3,7 @@
 // green when it is toggled on when the cursor is over it and green when the cursor isn't over it and
 // its toggled on and gray when its toggled off when the mouse cursor isn't over it").
 //
-// ▶ After Freally Oscillate's `src/styles/toggles.test.ts` (Freally Flipcopy's the reference),
+// ▶ After Freally Wavelyne's `src/styles/toggles.test.ts` (Freally Flipcopy's the reference),
 // pointed at this app's stylesheets AND its components' `<style>` blocks. Every rule that draws a
 // toggle on (`[aria-pressed='true']`, `[aria-checked='true']`, `[data-on]`) is Freally green: its words
 // and lines `--color-primary-ink`, or a `--color-primary` fill; a chosen segment may keep its line), never the

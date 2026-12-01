@@ -17,7 +17,7 @@
   .sect {
     margin-bottom: 18px;
   }
-  /* Groups are split by rules, never boxes in boxes (Oscillate's MASTER §2): a 1 px rule with
+  /* Groups are split by rules, never boxes in boxes (Wavelyne's MASTER §2): a 1 px rule with
      its lit edge under it. */
   .sect + :global(.sect) {
     padding-top: 14px;

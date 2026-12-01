@@ -48,7 +48,7 @@
   }
 </script>
 
-<!-- ⛔ One main key per panel (Oscillate's MASTER §3, Build 5.9, TASK-028): OK is the rendered key;
+<!-- ⛔ One main key per panel (Wavelyne's MASTER §3, Build 5.9, TASK-028): OK is the rendered key;
      Restore Defaults, Cancel and Apply are text buttons. ⚠ Each stays a `<button>` straight in the
      bar, in this order: the app leg's sweep finds Apply and Cancel by their place. -->
 <div class="bar">

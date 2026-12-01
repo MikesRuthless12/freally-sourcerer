@@ -129,7 +129,7 @@
     {:else if step === 2}
       <h3>{t("wizard-step-theme")}</h3>
       <p class="hint">{t("wizard-theme-hint")}</p>
-      <!-- One of three short choices: the kit's segmented switch (Oscillate's MASTER §3). -->
+      <!-- One of three short choices: the kit's segmented switch (Wavelyne's MASTER §3). -->
       <Segmented
         label={t("wizard-step-theme")}
         value={themeChoice}

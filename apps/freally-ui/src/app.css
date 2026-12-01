@@ -5,7 +5,7 @@
 @import "./theme/tokens.dark.css";
 @import "./theme/tokens.light.css";
 @import "./theme/animations.css";
-/* Freally Oscillate's kit (Build 5.9, TASK-027): its components' stylesheet, and the sections of
+/* Freally Wavelyne's kit (Build 5.9, TASK-027): its components' stylesheet, and the sections of
    its controls' sheet this app draws, with only the class prefix changed. */
 @import "./styles/kit.css";
 @import "./styles/controls.css";
@@ -38,7 +38,7 @@ body {
 }
 
 /* Visible focus rings in both themes (Rule #10 keyboard-reachable): one ring, the kit's focus
-   green, 2 px off the control (Oscillate's MASTER §3.7). */
+   green, 2 px off the control (Wavelyne's MASTER §3.7). */
 :focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
@@ -54,7 +54,7 @@ body {
   }
 }
 
-/* ⛔ The link action (Oscillate's MASTER §2; Build 5.9, TASK-028): a tertiary action inside a
+/* ⛔ The link action (Wavelyne's MASTER §2; Build 5.9, TASK-028): a tertiary action inside a
    sentence (Did you mean, the credits, Open externally). Green ink, underlined 1 px, 2 px under
    the pointer; disabled means disabled. */
 .freally-link {
@@ -77,7 +77,7 @@ body {
   opacity: 0.45;
 }
 
-/* Said to a screen reader, never shown: a cap's description (Oscillate's `modal.css` rule). */
+/* Said to a screen reader, never shown: a cap's description (Wavelyne's `modal.css` rule). */
 .freally-visually-hidden {
   position: absolute;
   overflow: hidden;
