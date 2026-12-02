@@ -25,3 +25,20 @@ describe("Help › About", () => {
     expect(notices.textContent).toMatch(/\| tauri \| 2\./);
   });
 });
+
+// Gemini's review, B-41 (2026-12-01): Settings › About opened
+// "THIRD-PARTY-NOTICES.md" by a relative path, which names no file in an
+// installed or portable copy, so the notices the licences ask to be shown
+// could not be read from there. It shows them as Help › About does.
+describe("Settings › About", () => {
+  it("shows the third-party notices in the app", async () => {
+    setIpcMock(async () => ({ version: "0.25.0", portable: false }));
+    const { default: AboutPanel } = await import(
+      "../../src/components/settings/panels/AboutPanel.svelte"
+    );
+    const view = render(AboutPanel);
+    await fireEvent.click(view.getByRole("button", { name: /notices/i }));
+    const notices = view.getByRole("region", { name: /notices/i });
+    expect(notices.textContent).toContain("Third-Party Notices");
+  });
+});
