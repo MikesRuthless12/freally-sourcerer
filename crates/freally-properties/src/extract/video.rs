@@ -249,7 +249,7 @@ fn walk_boxes(
     }
     let mut at = start;
     let mut nodes = 0usize;
-    while at + 8 <= end && nodes < MAX_NODES {
+    while at.checked_add(8).is_some_and(|head| head <= end) && nodes < MAX_NODES {
         nodes += 1;
         if opts.expired() {
             return;
@@ -266,14 +266,22 @@ fn walk_boxes(
                 let Some(large) = b.be_u64(at + 8) else {
                     return;
                 };
-                (at + 16, large as usize)
+                // an extended box holds at least its own 16-byte header (B-9)
+                if large < 16 {
+                    return;
+                }
+                (at + 16, usize::try_from(large).unwrap_or(usize::MAX))
             }
             n => (at + 8, n as usize),
         };
         if size < 8 {
             return;
         }
-        let body_end = (at + size).min(end);
+        // A 64-bit size overflowed `at + size` (Gemini's review, B-9).
+        let Some(box_end) = at.checked_add(size) else {
+            return;
+        };
+        let body_end = box_end.min(end);
 
         match kind {
             b"mvhd" => {
@@ -573,12 +581,16 @@ fn read_vint(b: &Bytes<'_>, at: usize, keep_marker: bool) -> Option<(u64, usize)
     if len > 8 {
         return None;
     }
+    // `0xFF >> 8` shifts by the whole width: a panic in a debug build, and in
+    // release the marker bit kept (Gemini's review, B-6). An 8-byte number's
+    // first byte holds no value bits.
+    let mask = 0xFFu8.checked_shr(len as u32).unwrap_or(0);
     let mut value = if keep_marker {
         u64::from(first)
     } else {
-        u64::from(first & (0xFF >> len))
+        u64::from(first & mask)
     };
-    let mut all_ones = !keep_marker && value == u64::from(0xFFu8 >> len);
+    let mut all_ones = !keep_marker && value == u64::from(mask);
     for i in 1..len {
         let byte = b.u8(at + i)?;
         value = (value << 8) | u64::from(byte);
@@ -699,6 +711,36 @@ mod tests {
     use super::*;
     use crate::extract::extract as extract_path;
     use tempfile::TempDir;
+
+    /// B-6 (Gemini, 2026-12-01): an 8-byte EBML number shifted `0xFF` by 8,
+    /// which panics in a debug build and kept the marker bit in release.
+    #[test]
+    fn an_eight_byte_ebml_number_reads_without_overflow() {
+        let bytes = [0x01, 0, 0, 0, 0, 0, 0, 5];
+        assert_eq!(read_vint(&Bytes::new(&bytes), 0, false), Some((5, 8)));
+    }
+
+    /// B-9 (Gemini, 2026-12-01): an MP4 box claiming a 64-bit size overflowed
+    /// `at + size`, and an extended-size box under its own 16-byte header
+    /// passed the check meant for 8.
+    #[test]
+    fn an_mp4_box_claiming_an_enormous_size_is_read_safely() {
+        let mut mp4 = Vec::new();
+        mp4.extend_from_slice(&16u32.to_be_bytes());
+        mp4.extend_from_slice(b"ftypisom");
+        mp4.extend_from_slice(&0u32.to_be_bytes());
+        for large in [u64::MAX, 9] {
+            let mut file = mp4.clone();
+            file.extend_from_slice(&1u32.to_be_bytes());
+            file.extend_from_slice(b"moov");
+            file.extend_from_slice(&large.to_be_bytes());
+            file.extend_from_slice(&[0u8; 32]);
+            let dir = TempDir::new().unwrap();
+            let path = dir.path().join("x.mp4");
+            std::fs::write(&path, &file).unwrap();
+            let _ = extract_path(&path);
+        }
+    }
 
     /// A Matroska walk's state starts at the spec's own default scale, a
     /// millisecond a tick, wherever it is made (Build 4 closeout's code

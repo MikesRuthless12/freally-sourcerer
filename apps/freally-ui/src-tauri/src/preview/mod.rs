@@ -63,9 +63,17 @@ pub fn thumbnail(path: &str, size: u32) -> anyhow::Result<Option<String>> {
 /// produced few replacement characters.
 pub fn text_head_fallback(path: &str) -> Option<PreviewPayload> {
     use crate::commands::files::PreviewKind;
-    let bytes = std::fs::read(path).ok()?;
-    let head_len = bytes.len().min(4096);
-    let head = &bytes[..head_len];
+    use std::io::Read;
+    // The first 4 KiB only: the whole file was read into memory first, so a
+    // multi-GB file could take the app down (Gemini's review, B-4).
+    let mut bytes = Vec::with_capacity(4096);
+    std::fs::File::open(path)
+        .ok()?
+        .take(4096)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    let head_len = bytes.len();
+    let head = &bytes[..];
     if head.contains(&0u8) {
         return Some(PreviewPayload {
             kind: PreviewKind::Unsupported,

@@ -132,13 +132,16 @@ fn lnk(b: &Bytes<'_>, props: &mut PropertyMap) {
         if header_size >= 0x24 {
             let uni_off = b.le_u32(info + 28).unwrap_or(0) as usize;
             if uni_off != 0 {
-                if let Some(rest) = b.slice(info + uni_off, b.len() - (info + uni_off)) {
+                // an offset past the end underflowed the length (B-8)
+                let from = info + uni_off;
+                if let Some(rest) = b.slice(from, b.len().saturating_sub(from)) {
                     props.insert_text(PropertyId::LinkTarget, utf16le_string(rest));
                 }
             }
         }
         if !props.contains(PropertyId::LinkTarget) && ansi_off != 0 {
-            if let Some(rest) = b.slice(info + ansi_off, b.len() - (info + ansi_off)) {
+            let from = info + ansi_off;
+            if let Some(rest) = b.slice(from, b.len().saturating_sub(from)) {
                 props.insert_text(PropertyId::LinkTarget, cstr(rest));
             }
         }
@@ -317,6 +320,23 @@ mod tests {
     use crate::extract::extract as extract_path;
     use crate::value::PropertyValue;
     use tempfile::TempDir;
+
+    /// B-8 (Gemini, 2026-12-01): a link-info offset past the end of the file
+    /// underflowed `b.len() - (info + offset)` and panicked.
+    #[test]
+    fn a_link_info_offset_past_the_end_is_ignored() {
+        let mut v = lnk_bytes("C:\\x", None);
+        let info = 0x4C;
+        v.truncate(info);
+        v.extend_from_slice(&0x40u32.to_le_bytes()); // LinkInfoSize
+        v.extend_from_slice(&0x24u32.to_le_bytes()); // LinkInfoHeaderSize (extended)
+        v.resize(info + 0x24, 0);
+        v[info + 16..info + 20].copy_from_slice(&0xFFFFu32.to_le_bytes()); // ANSI offset
+        v[info + 28..info + 32].copy_from_slice(&0xFFFFu32.to_le_bytes()); // Unicode offset
+        let mut props = PropertyMap::new();
+        lnk(&Bytes::new(&v), &mut props);
+        assert!(!props.contains(PropertyId::LinkTarget));
+    }
 
     fn lnk_bytes(target: &str, args: Option<&str>) -> Vec<u8> {
         let mut v = Vec::new();

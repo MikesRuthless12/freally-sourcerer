@@ -130,6 +130,18 @@ pub(crate) fn extract(path: &Path, opts: &ExtractOpts) -> Result<PropertyMap, Pr
 /// Percent-encoding matters here for correctness as much as for safety:
 /// a `?` or `#` in a filename would otherwise start the query or
 /// fragment part and silently open a different file — or none.
+/// Cut `line` to at most `max` bytes, on a character boundary: cut at the byte
+/// count, a multi-byte character there panicked (Gemini's review, B-7).
+fn truncate_chars(line: &mut String, max: usize) {
+    if line.len() > max {
+        let mut cut = max;
+        while !line.is_char_boundary(cut) {
+            cut -= 1;
+        }
+        line.truncate(cut);
+    }
+}
+
 fn read_only_uri(path: &Path) -> String {
     let raw = path.to_string_lossy().replace('\\', "/");
     let mut out = String::from("file:");
@@ -216,7 +228,7 @@ pub fn peek_rows(
                     line.push_str(&v);
                 }
                 if line.len() >= max_chars {
-                    line.truncate(max_chars);
+                    truncate_chars(&mut line, max_chars);
                     break;
                 }
             }
@@ -237,6 +249,18 @@ mod tests {
     use crate::extract::extract as extract_path;
     use crate::value::PropertyValue;
     use tempfile::TempDir;
+
+    /// B-7 (Gemini, 2026-12-01): a peeked row was cut at a byte count, which
+    /// panics inside a multi-byte character.
+    #[test]
+    fn a_peeked_row_is_cut_on_a_character_boundary() {
+        let mut line = "aé".repeat(10);
+        truncate_chars(&mut line, 2);
+        assert_eq!(line, "a");
+        let mut short = "ok".to_string();
+        truncate_chars(&mut short, 10);
+        assert_eq!(short, "ok");
+    }
 
     /// S-9 (Gemini, 2026-12-01): a database file someone else made is opened
     /// so its schema can run no function it defines, and no value longer
