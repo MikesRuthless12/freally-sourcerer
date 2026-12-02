@@ -712,6 +712,13 @@ const OPTIONAL_PATCH_KEYS: &[&str] = &[
     "volumes_config",
 ];
 
+/// The most the settings may weigh, as JSON. The real worst case (64
+/// custom commands of 32 arguments, 256 macros) is about 1.3 MiB. A key
+/// under `extras` takes any JSON and nothing bounded its size, so a patch
+/// could store, and send to every window, megabytes (Gemini's review,
+/// S-36). Nesting is already bounded: serde_json refuses past 128 levels.
+const MAX_SETTINGS_BYTES: usize = 4 * 1024 * 1024;
+
 const MAX_HOTKEY_LEN: usize = 64;
 const MAX_LOCALE_LEN: usize = 16;
 const MAX_PROFILE_NAME_LEN: usize = 128;
@@ -903,6 +910,12 @@ fn validate_and_clamp(s: &mut SettingsState) -> Result<(), String> {
         for col in &mut profile.columns {
             col.width_px = col.width_px.clamp(MIN_COL_WIDTH_PX, MAX_COL_WIDTH_PX);
         }
+    }
+    let size = serde_json::to_vec(s).map_err(|e| e.to_string())?.len();
+    if size > MAX_SETTINGS_BYTES {
+        return Err(format!(
+            "settings too large ({size} bytes; at most {MAX_SETTINGS_BYTES})"
+        ));
     }
     Ok(())
 }
@@ -1115,6 +1128,21 @@ mod payload_tests {
 
     /// A list the indexer would refuse is never stored: a name the syntax
     /// already has, two of one name, or one past the bounds.
+    /// S-36 (Gemini, 2026-12-01): a key under `extras` takes any JSON, and
+    /// nothing bounded its size: a patch could store, and send to every
+    /// window, megabytes.
+    #[test]
+    fn settings_heavier_than_the_ceiling_are_refused() {
+        let mut state = SettingsState::defaults();
+        state.extras.insert(
+            "recent_searches".into(),
+            serde_json::json!("x".repeat(MAX_SETTINGS_BYTES)),
+        );
+        let err = validate_and_clamp(&mut state).unwrap_err();
+        assert!(err.contains("too large"), "{err}");
+        assert!(validate_and_clamp(&mut SettingsState::defaults()).is_ok());
+    }
+
     #[test]
     fn a_macro_the_indexer_would_refuse_is_never_stored() {
         let with = |list: serde_json::Value| {
