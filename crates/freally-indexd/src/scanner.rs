@@ -128,9 +128,20 @@ pub fn scan_folder(
             .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
             .map(|d| d.as_nanos() as i128)
             .unwrap_or(mtime_ns);
-        // Mark directories via the `attrs` bit so downstream UI / lens code
-        // can distinguish them. Bit 0x10 matches Win32's
+        // On Windows, the file's own attributes, as the MFT scan and the
+        // journal record them: the walk kept only the folder bit, so
+        // `attrib:` missed every file it scanned, and a cloud-only OneDrive
+        // file looked readable here, so `dupe:content` downloaded it
+        // (Gemini's review, B-11).
+        #[cfg(windows)]
+        let attrs: u32 = {
+            use std::os::windows::fs::MetadataExt;
+            metadata.file_attributes()
+        };
+        // Elsewhere, directories via the `attrs` bit so downstream UI / lens
+        // code can distinguish them. Bit 0x10 matches Win32's
         // FILE_ATTRIBUTE_DIRECTORY for cross-platform consistency.
+        #[cfg(not(windows))]
         let attrs: u32 = if ft.is_dir() { 0x10 } else { 0 };
         seen.insert(Index::file_id(entry.path()));
         batch.push(JournalEvent::Create {
