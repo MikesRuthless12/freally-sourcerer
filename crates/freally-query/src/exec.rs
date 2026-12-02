@@ -648,6 +648,13 @@ fn execute_full(
     if groups_duplicates(q) && has_similar_anywhere(q.root()) {
         return Err(QueryError::DupeWithSimilar);
     }
+    // A checksum is a whole-set pass too, and the similarity route has
+    // none: beside `similar:` it reached the per-row matcher, a debug
+    // assertion and a silent miss in a release build (Gemini's review,
+    // B-36).
+    if has_similar_anywhere(q.root()) && !collect_checksums(q.root()).is_empty() {
+        return Err(QueryError::ChecksumWithSimilar);
+    }
     if let Some(needle) = top_level_similar(q.root()) {
         return execute_similar(idx, lenses, q, &opts, needle, &volumes);
     }
@@ -3171,6 +3178,8 @@ fn execute_similar(
     } else {
         sort_rows(&mut rows, opts.sort);
     }
+    // The total the UI shows, before the limit: it stayed 0 here (B-36).
+    stats.total_matches = rows.len();
     if opts.limit > 0 && rows.len() > opts.limit {
         rows.truncate(opts.limit);
     }
@@ -3208,9 +3217,14 @@ fn similarity_row_matches(root: &Prepared, row: &FileRow, ctx: &EvalCtx<'_>) -> 
 fn similarity_node_matches(node: &QueryNode, row: &FileRow, ctx: &EvalCtx<'_>) -> bool {
     match node {
         QueryNode::True => true,
+        // The phonetic reading too, as the main route's `eval_full` reads
+        // it: `similar:文件 wenjian` found nothing (B-36).
         QueryNode::Text(p) => {
             let target = text_target(row, ctx);
             match_text(p, target.as_bytes(), ctx.mm)
+                || ctx
+                    .phonetic
+                    .is_some_and(|ph| match_text(p, ph.as_bytes(), ctx.mm))
         }
         QueryNode::Not(inner) => !similarity_node_matches(inner, row, ctx),
         QueryNode::And(parts) => parts.iter().all(|p| similarity_node_matches(p, row, ctx)),

@@ -155,6 +155,81 @@ fn a_wildcard_takes_any_letter_and_follows_match_case() {
     assert_eq!(names(&idx, "Report*.txt", case), ["Report1.txt"]);
 }
 
+/// `similar:` with the rest of a search (Gemini's review, B-36). The
+/// similarity route runs before the checksum pass and has none of its own,
+/// so a checksum beside `similar:` reached the per-row matcher; it never
+/// set the total the UI shows; and its text terms ignored the phonetic
+/// reading the main route matches.
+#[test]
+fn similar_beside_a_checksum_is_refused() {
+    let idx = idx_with_files(vec![create("/vault/report-final.pdf", 10, 0)]);
+    let similar = freally_query::NameSimilarity(&idx);
+    let lenses = freally_query::Lenses {
+        similarity: Some(&similar),
+        ..freally_query::Lenses::default()
+    };
+    let q = parse(&format!("similar:report-final sha256:{}", "ab".repeat(32))).unwrap();
+    let Err(err) = freally_query::execute_with_lenses(&idx, lenses, &q, ExecOpts::default()) else {
+        panic!("refused");
+    };
+    assert!(
+        matches!(err, freally_query::QueryError::ChecksumWithSimilar),
+        "{err:?}"
+    );
+}
+
+#[test]
+fn similar_counts_every_match_before_the_limit() {
+    let idx = idx_with_files(vec![
+        create("/vault/report-final.pdf", 10, 0),
+        create("/vault/report-final-v2.pdf", 10, 0),
+        create("/vault/weekly-report-final.docx", 10, 0),
+    ]);
+    let similar = freally_query::NameSimilarity(&idx);
+    let lenses = freally_query::Lenses {
+        similarity: Some(&similar),
+        ..freally_query::Lenses::default()
+    };
+    let q = parse("similar:report-final").unwrap();
+    let opts = ExecOpts {
+        limit: 1,
+        ..Default::default()
+    };
+    let rs = freally_query::execute_with_lenses(&idx, lenses, &q, opts).unwrap();
+    assert_eq!(rs.rows().len(), 1);
+    assert_eq!(rs.stats.total_matches, 3, "the total before the limit");
+}
+
+#[test]
+fn similar_text_terms_read_the_phonetic_name_too() {
+    let idx = idx_with_files(vec![
+        create("/vault/文件.txt", 10, 0),
+        create("/vault/文件夹.txt", 10, 0),
+    ]);
+    let similar = freally_query::NameSimilarity(&idx);
+    let lenses = freally_query::Lenses {
+        similarity: Some(&similar),
+        ..freally_query::Lenses::default()
+    };
+    let opts = || ExecOpts {
+        match_mode: MatchMode {
+            match_phonetic: true,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let all = parse("similar:文件").unwrap();
+    let found = freally_query::execute_with_lenses(&idx, lenses, &all, opts()).unwrap();
+    assert!(!found.rows().is_empty(), "the similar names are found");
+    let q = parse("similar:文件 wenjian").unwrap();
+    let rs = freally_query::execute_with_lenses(&idx, lenses, &q, opts()).unwrap();
+    assert_eq!(
+        rs.rows().len(),
+        found.rows().len(),
+        "`wenjian` is how 文件 is typed"
+    );
+}
+
 /// The trigram seed takes only what every match must contain (the code
 /// review: `|` and `{` ended the literal run and kept it, so a name the
 /// other branch or the optional letter matched was never a candidate).

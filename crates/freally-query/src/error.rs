@@ -98,6 +98,13 @@ pub enum QueryError {
          near a word, the other groups the whole result"
     )]
     DupeWithSimilar,
+    /// Gemini's review, B-36: a checksum is a whole-set pass, which the
+    /// similarity route has none of.
+    #[error(
+        "`similar:` and a checksum (`sha256:`, `sha1:`, `md5:`, `crc32:`) cannot be asked \
+         together: one ranks the names near a word, the other reads the whole result"
+    )]
+    ChecksumWithSimilar,
     #[error("execution cancelled")]
     Cancelled,
 }
