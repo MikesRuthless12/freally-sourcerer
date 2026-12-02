@@ -10,7 +10,7 @@ use std::fs::File;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use symphonia::core::audio::SampleBuffer;
 use symphonia::core::codecs::{CODEC_TYPE_NULL, DecoderOptions};
@@ -31,10 +31,9 @@ use crate::measure::silence::SilenceCounter;
 /// from another thread to abort a long decode.
 ///
 /// `time_budget` is the higher-level "give up after N seconds" knob
-/// the cache uses by default. When set, the analyzer spawns a
-/// detached supervisor thread that flips the cancel flag once the
-/// budget is exhausted. The supervisor self-cleans when the analyzer
-/// returns normally — there is no leaked thread on the success path.
+/// the cache uses by default. When set, the decode checks its deadline
+/// once per packet, beside the cancel flag, and gives up as
+/// [`AudioError::Cancelled`]. The caller's flag is left alone.
 #[derive(Debug, Clone, Default)]
 pub struct AnalysisOpts {
     pub cancel: Option<Arc<AtomicBool>>,
@@ -71,47 +70,6 @@ impl AnalysisOpts {
 /// hostile single-packet file that out-runs the cancel check still
 /// finishes the packet, but cannot loop indefinitely.
 pub const DEFAULT_AUDIO_TIME_BUDGET: Duration = Duration::from_secs(5);
-
-/// Time-budget supervisor. Spawns a background thread that blocks on
-/// a `done` flag with timeout; on timeout it flips `cancel`. On clean
-/// completion the analyzer's `Drop` flips `done`, which signals the
-/// supervisor to exit immediately rather than waiting out the budget.
-struct TimeBudgetSupervisor {
-    done: Arc<AtomicBool>,
-}
-
-impl TimeBudgetSupervisor {
-    fn spawn(budget: Duration, cancel: Arc<AtomicBool>) -> Self {
-        let done = Arc::new(AtomicBool::new(false));
-        let done_clone = Arc::clone(&done);
-        // Detached thread. The thread's only state is the two
-        // `Arc<AtomicBool>`s; it sleeps in 50 ms ticks and exits when
-        // either the budget elapses (flip `cancel`) or the analyzer
-        // calls `Drop` on the supervisor (flip `done`).
-        std::thread::Builder::new()
-            .name("freally-audio-budget".into())
-            .spawn(move || {
-                let start = std::time::Instant::now();
-                let tick = Duration::from_millis(50);
-                while !done_clone.load(Ordering::Acquire) {
-                    if start.elapsed() >= budget {
-                        cancel.store(true, Ordering::Release);
-                        return;
-                    }
-                    std::thread::sleep(tick);
-                }
-            })
-            .expect("supervisor thread spawn");
-        Self { done }
-    }
-}
-
-impl Drop for TimeBudgetSupervisor {
-    fn drop(&mut self) {
-        // Signal the supervisor to exit early on the success path.
-        self.done.store(true, Ordering::Release);
-    }
-}
 
 /// Analyze a file at `path`, returning a fresh [`AudioAttributes`].
 /// Equivalent to `analyze_with_opts(path, AnalysisOpts::default())`.
@@ -159,28 +117,19 @@ fn analyze_inner(
     opts: AnalysisOpts,
     peaks_out: &mut Option<crate::peaks::WaveEnvelope>,
 ) -> Result<AudioAttributes, AudioError> {
-    // Resolve the cancel flag early so the time-budget supervisor (if
-    // any) can flip it. If the caller did not supply one, allocate a
-    // private flag so the supervisor still has a wire to pull.
-    let cancel = opts
-        .cancel
-        .clone()
-        .unwrap_or_else(|| Arc::new(AtomicBool::new(false)));
-    let _supervisor: Option<TimeBudgetSupervisor> = opts
-        .time_budget
-        .map(|budget| TimeBudgetSupervisor::spawn(budget, Arc::clone(&cancel)));
-
-    let opts = AnalysisOpts {
-        cancel: Some(cancel),
-        time_budget: None,
-        peak_buckets: opts.peak_buckets,
-    };
-    do_analyze(path, opts, peaks_out)
+    // The budget is a deadline the decode checks per packet. It ran on a
+    // thread of its own per file, an `.expect()` away from taking the
+    // daemon down when the OS refused a thread, and on timing out it
+    // flipped the caller's cancel flag, cancelling every file sharing it
+    // (Gemini's review, B-28).
+    let deadline = opts.time_budget.map(|budget| Instant::now() + budget);
+    do_analyze(path, opts, deadline, peaks_out)
 }
 
 fn do_analyze(
     path: &Path,
     opts: AnalysisOpts,
+    deadline: Option<Instant>,
     peaks_out: &mut Option<crate::peaks::WaveEnvelope>,
 ) -> Result<AudioAttributes, AudioError> {
     // Extension gate — keeps the analyzer from probing arbitrary
@@ -267,13 +216,15 @@ fn do_analyze(
         // Cooperative cancel — checked once per packet. Symphonia
         // packets are typically 10-50 ms of audio so a multi-hour
         // decode aborts within tens of milliseconds of the flag flip.
-        // `Acquire` here pairs with the `Release` flip from
-        // `TimeBudgetSupervisor::spawn` (and from any external
-        // setter, which is the documented contract on
-        // `AnalysisOpts::cancel`).
+        // `Acquire` here pairs with the `Release` flip from the
+        // caller, which is the documented contract on
+        // `AnalysisOpts::cancel`. The time budget is the deadline.
         if let Some(c) = &opts.cancel
             && c.load(Ordering::Acquire)
         {
+            return Err(AudioError::Cancelled);
+        }
+        if deadline.is_some_and(|d| Instant::now() >= d) {
             return Err(AudioError::Cancelled);
         }
         let packet = match format.next_packet() {
@@ -606,6 +557,30 @@ mod tests {
         assert!(
             matches!(err, AudioError::Cancelled),
             "expected Cancelled, got {err:?}"
+        );
+    }
+
+    /// B-28 (Gemini, 2026-12-01): the budget ran on a thread of its own per
+    /// file (an `.expect()` away from taking the daemon down when the OS
+    /// refused a thread) and, on timing out, flipped the caller's own cancel
+    /// flag: one slow file cancelled every file sharing that flag.
+    #[test]
+    fn a_spent_budget_leaves_the_callers_cancel_flag_alone() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("long.wav");
+        let samples = sine_wave_s16(0.5, 44_100, 2, 60.0);
+        write_wav_s16(&path, 44_100, 2, &samples).unwrap();
+
+        let shared = Arc::new(AtomicBool::new(false));
+        let opts = AnalysisOpts {
+            cancel: Some(Arc::clone(&shared)),
+            ..AnalysisOpts::with_time_budget(Duration::from_millis(100))
+        };
+        let err = analyze_with_opts(&path, opts).unwrap_err();
+        assert!(matches!(err, AudioError::Cancelled), "got {err:?}");
+        assert!(
+            !shared.load(Ordering::Acquire),
+            "the batch's flag is the batch's to set"
         );
     }
 
