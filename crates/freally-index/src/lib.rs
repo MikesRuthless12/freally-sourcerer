@@ -676,6 +676,13 @@ impl Index {
             self.apply_delete(writer, old_path)?;
             return self.apply_create(writer, new_path, 0, 0, 0, 0);
         };
+        // A rename over a file the index holds (an atomic save) replaces it:
+        // its row goes first, as a delete would take it. The UPDATE below hit
+        // the UNIQUE constraint and aborted the whole batch (Gemini's review,
+        // B-1).
+        if new_id != old_id {
+            self.apply_delete(writer, new_path)?;
+        }
         writer.delete_term(Term::from_field_u64(self.fields.file_id, old_id as u64));
         let new_path_str = new_path.to_string_lossy().into_owned();
         let new_name = file_name_str(new_path);
@@ -1093,6 +1100,40 @@ mod tests {
         assert!(idx.name_index().candidates("beta").contains(&new_id));
         let old_id = derive_file_id(&old_p) as u64;
         assert!(!idx.name_index().candidates("alpha").contains(&old_id));
+    }
+
+    /// B-1 (Gemini, 2026-12-01): an atomic save renames a temporary file over
+    /// one the index already holds. The rename's UPDATE hit the path's UNIQUE
+    /// constraint, and the error aborted the whole batch of events.
+    #[test]
+    fn a_rename_over_an_indexed_file_replaces_it() {
+        let dir = tempdir().unwrap();
+        let idx = Index::open(dir.path()).unwrap();
+        let doc = PathBuf::from("/tmp/saved-doc.md");
+        let tmp = PathBuf::from("/tmp/saved-doc.md.tmp");
+        for (path, size) in [(&doc, 1), (&tmp, 7)] {
+            idx.apply(&[JournalEvent::Create {
+                path: path.clone(),
+                size,
+                mtime_ns: 0,
+                ctime_ns: 0,
+                attrs: 0,
+            }])
+            .unwrap();
+        }
+        idx.apply(&[JournalEvent::Rename {
+            old_path: tmp.clone(),
+            new_path: doc.clone(),
+        }])
+        .expect("the rename lands");
+        idx.commit().unwrap();
+        let row = idx
+            .store
+            .get(derive_file_id(&doc))
+            .unwrap()
+            .expect("indexed");
+        assert_eq!(row.size, 7, "the saved file replaced the old one");
+        assert!(idx.store.get(derive_file_id(&tmp)).unwrap().is_none());
     }
 
     /// Build 8 (TASK-044): a rename the journal reports carries the file's
