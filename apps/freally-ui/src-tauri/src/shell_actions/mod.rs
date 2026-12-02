@@ -179,12 +179,36 @@ pub fn expand_placeholders(template: &str, path: &Path) -> String {
         .extension()
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_default();
-    template
-        .replace("{path}", &path.to_string_lossy())
-        .replace("{dir}", &dir)
-        .replace("{name}", &name)
-        .replace("{stem}", &stem)
-        .replace("{ext}", &ext)
+    // One pass, left to right: each placeholder of the template is replaced,
+    // and what a value holds is never read again. They were replaced one
+    // after another over the result, so a name holding `{dir}` had it
+    // expanded inside the path (Gemini's review, S-44).
+    let full = path.to_string_lossy();
+    let tokens = [
+        ("{path}", full.as_ref()),
+        ("{dir}", dir.as_str()),
+        ("{name}", name.as_str()),
+        ("{stem}", stem.as_str()),
+        ("{ext}", ext.as_str()),
+    ];
+    let mut out = String::with_capacity(template.len() + full.len());
+    let mut rest = template;
+    while let Some(open) = rest.find('{') {
+        out.push_str(&rest[..open]);
+        let at = &rest[open..];
+        match tokens.iter().find(|(token, _)| at.starts_with(token)) {
+            Some((token, value)) => {
+                out.push_str(value);
+                rest = &at[token.len()..];
+            }
+            None => {
+                out.push('{');
+                rest = &at[1..];
+            }
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 /// Run a user-defined command against `path`.
@@ -235,6 +259,22 @@ mod tests {
             "name keeps every dot"
         );
         assert_eq!(expand_placeholders("{stem}", &path), "report.final");
+        // S-44 (Gemini, 2026-12-01): each placeholder was replaced over the
+        // result of the one before, so a name holding `{dir}` had it
+        // expanded inside the path.
+        let odd = p("/vault/report_{dir}.txt");
+        assert_eq!(
+            expand_placeholders("{path}", &odd),
+            "/vault/report_{dir}.txt"
+        );
+        assert_eq!(
+            expand_placeholders("{name}|{dir}", &odd),
+            "report_{dir}.txt|/vault"
+        );
+        assert_eq!(
+            expand_placeholders("{unknown} {{ext}", &path),
+            "{unknown} {pdf"
+        );
         assert_eq!(expand_placeholders("{ext}", &path), "pdf");
         assert_eq!(expand_placeholders("{dir}", &path), "/vault/docs");
         assert_eq!(
