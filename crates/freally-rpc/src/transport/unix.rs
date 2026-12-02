@@ -119,7 +119,23 @@ pub async fn connect(path: &Path) -> RpcResult<UnixStream> {
         )));
     }
     let stream = UnixStream::connect(path).await?;
+    // The checks above read the path; the path can be swapped for
+    // another socket before the connection is made. The connected peer
+    // is checked too (Gemini's review, S-31).
+    check_peer(&stream, me)?;
     Ok(stream)
+}
+
+/// Refuse a connected stream whose peer is not `me`.
+fn check_peer(stream: &UnixStream, me: u32) -> RpcResult<()> {
+    let peer = stream.peer_cred()?.uid();
+    if peer != me {
+        return Err(RpcError::Io(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            format!("refusing the connection: the peer is uid {peer}, not {me}"),
+        )));
+    }
+    Ok(())
 }
 
 /// Resolve a typed `SocketPath::Path` for the listener / connect helpers.
@@ -153,6 +169,20 @@ mod tests {
         client.read_exact(&mut buf).await.unwrap();
         assert_eq!(&buf, b"hi");
         server.await.unwrap();
+    }
+
+    /// S-31 (Gemini, 2026-12-01): the owner was checked on the path, then
+    /// the connection made to whatever the path was by then. The
+    /// connected peer is checked too.
+    #[tokio::test]
+    async fn a_connected_peer_of_another_user_is_refused() {
+        let tmp = TempDir::new().unwrap();
+        let sock = tmp.path().join("peer.sock");
+        let _listener = listen(&sock).unwrap();
+        let stream = UnixStream::connect(&sock).await.unwrap();
+        let me = unsafe { libc::getuid() };
+        assert!(check_peer(&stream, me).is_ok());
+        assert!(check_peer(&stream, me.wrapping_add(1)).is_err());
     }
 
     #[tokio::test]
