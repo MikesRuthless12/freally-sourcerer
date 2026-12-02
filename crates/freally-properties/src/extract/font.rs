@@ -165,6 +165,10 @@ fn woff_to_sfnt(raw: &[u8]) -> Option<Vec<u8>> {
     let mut records = Vec::with_capacity(num_tables * 16);
     let mut body = Vec::new();
     let mut offset = 12 + num_tables * 16;
+    // One budget for the whole rebuilt font, the same as a font file's own
+    // cap: a table's claimed original length is the file's word, not a fact,
+    // and a 4 GiB claim used to be allocated up front (Gemini's review, S-10).
+    let mut budget = MAX_FONT_BYTES as usize;
 
     for i in 0..num_tables {
         let e = 44 + i * 20;
@@ -174,9 +178,13 @@ fn woff_to_sfnt(raw: &[u8]) -> Option<Vec<u8>> {
         let orig_len = b.be_u32(e + 12)? as usize;
         let checksum = b.be_u32(e + 16)?;
         let compressed = b.slice(table_off, comp_len)?;
+        if orig_len > budget {
+            return None;
+        }
+        budget -= orig_len;
 
         let table = if comp_len < orig_len {
-            let mut out = Vec::with_capacity(orig_len);
+            let mut out = Vec::with_capacity(orig_len.min(64 * 1024));
             flate2::read::ZlibDecoder::new(compressed)
                 .take(orig_len as u64)
                 .read_to_end(&mut out)
@@ -210,6 +218,24 @@ mod tests {
     use crate::extract::extract as extract_path;
     use crate::value::PropertyValue;
     use tempfile::TempDir;
+
+    /// S-10 (Gemini, 2026-12-01): a ~100-byte WOFF whose table claims a
+    /// 4 GiB original length is refused, not allocated (a 4 GiB
+    /// `with_capacity` aborted the indexer); the whole font's inflation has
+    /// one budget.
+    #[test]
+    fn a_woff_claiming_a_huge_table_is_refused() {
+        let mut raw = vec![0u8; 44 + 20 + 8];
+        raw[0..4].copy_from_slice(b"wOFF");
+        raw[4..8].copy_from_slice(&0x0001_0000u32.to_be_bytes());
+        raw[12..14].copy_from_slice(&1u16.to_be_bytes());
+        let entry = 44;
+        raw[entry..entry + 4].copy_from_slice(b"glyf");
+        raw[entry + 4..entry + 8].copy_from_slice(&64u32.to_be_bytes()); // table at 64
+        raw[entry + 8..entry + 12].copy_from_slice(&8u32.to_be_bytes()); // 8 bytes compressed
+        raw[entry + 12..entry + 16].copy_from_slice(&u32::MAX.to_be_bytes()); // claims 4 GiB
+        assert!(woff_to_sfnt(&raw).is_none());
+    }
 
     /// A minimal but structurally valid TrueType face: `head`, `maxp`,
     /// `cmap` (format 4 covering `A`), `hhea`, `hmtx`, `loca`, `glyf`.

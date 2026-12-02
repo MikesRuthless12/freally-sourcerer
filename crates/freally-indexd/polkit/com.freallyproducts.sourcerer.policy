@@ -24,15 +24,18 @@
     <description xml:lang="en_US">Enable Freally fanotify upgrade</description>
     <message>Authentication is required to enable Freally's fanotify-based file watcher. The unprivileged inotify watcher is also available; the fanotify watcher offers correct rename tracking on overlayfs and Btrfs subvolumes.</message>
 
-    <!-- The default policy: prompt for the active user's password each time
-         the agent attempts to elevate. `auth_self_keep` keeps the auth alive
-         for ~5 minutes so a daemon restart inside that window does not
-         re-prompt. We never want `auth_admin*` here — fanotify on the
-         user's own files is a per-user concern, not a sysadmin concern. -->
+    <!-- The default policy: an administrator's password, from the active
+         local session only (Gemini's review, S-2, 2026-12-01). `pkexec`
+         runs the indexer as root, and a root fanotify watcher sees every
+         account's files, so a user's own password (the old self-auth
+         default) let any account, over SSH too, watch everyone's. `_keep` holds the
+         auth for ~5 minutes so a daemon restart inside that window does not
+         re-prompt. Users who are not administrators keep the unprivileged
+         inotify watcher. -->
     <defaults>
-      <allow_any>auth_self_keep</allow_any>
-      <allow_inactive>auth_self_keep</allow_inactive>
-      <allow_active>auth_self_keep</allow_active>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
     </defaults>
 
     <!-- The agent invokes the elevation via:

@@ -155,6 +155,29 @@ fn deb(path: &Path, props: &mut PropertyMap, opts: &ExtractOpts) -> Result<(), P
     Ok(())
 }
 
+/// A `Write` that keeps at most `limit` bytes and refuses the rest, so a
+/// decoder that writes into it stops at the cap.
+struct Capped {
+    out: Vec<u8>,
+    limit: usize,
+}
+
+impl std::io::Write for Capped {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        let room = self.limit - self.out.len();
+        if room == 0 && !buf.is_empty() {
+            return Err(std::io::Error::other("inflated past the cap"));
+        }
+        let n = buf.len().min(room);
+        self.out.extend_from_slice(&buf[..n]);
+        Ok(n)
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
 /// Inflate a `control.tar.*` member. Bounded so a decompression bomb
 /// costs four megabytes rather than the machine.
 fn decompress(name: &str, raw: &[u8]) -> Option<Vec<u8>> {
@@ -167,11 +190,20 @@ fn decompress(name: &str, raw: &[u8]) -> Option<Vec<u8>> {
         }
         "xz" => {
             let mut reader = std::io::BufReader::new(raw);
-            // lzma-rs writes into a `Vec`, so the cap is checked after
-            // the fact; the input is already bounded by the ar member
-            // size, which bounds the plausible output too.
-            lzma_rs::xz_decompress(&mut reader, &mut out).ok()?;
-            out.truncate(MAX_INFLATED as usize);
+            // lzma-rs writes into a `Write`, so the cap is enforced as it
+            // writes: a 2 MiB xz bomb used to inflate whole into memory and
+            // only then be truncated (Gemini's review, S-11). Reaching the
+            // cap is not a failure: the first MAX_INFLATED bytes are kept,
+            // as the other formats' `take` keeps them.
+            let mut capped = Capped {
+                out: Vec::new(),
+                limit: MAX_INFLATED as usize,
+            };
+            let done = lzma_rs::xz_decompress(&mut reader, &mut capped);
+            if done.is_err() && capped.out.len() < capped.limit {
+                return None;
+            }
+            out = capped.out;
         }
         "zst" => {
             let dec = zstd::stream::read::Decoder::new(raw).ok()?;
@@ -403,6 +435,31 @@ mod tests {
     use crate::extract::extract as extract_path;
     use crate::value::PropertyValue;
     use std::io::Write;
+
+    /// S-11 (Gemini, 2026-12-01): an xz member that inflates far past the cap
+    /// keeps its first MAX_INFLATED bytes and stops there, like the other
+    /// formats, instead of inflating whole first.
+    #[test]
+    fn an_xz_bomb_stops_at_the_cap() {
+        let big = vec![0u8; MAX_INFLATED as usize * 4];
+        let mut xz = Vec::new();
+        // lzma-rs' own encoder hardly compresses, so this is a long member
+        // rather than a small bomb; the cap is the same either way.
+        lzma_rs::xz_compress(&mut &big[..], &mut xz).unwrap();
+        let out = decompress("control.tar.xz", &xz).expect("the head is kept");
+        assert_eq!(out.len(), MAX_INFLATED as usize);
+        // A small member comes back whole.
+        let mut small = Vec::new();
+        lzma_rs::xz_compress(&mut &b"hello"[..], &mut small).unwrap();
+        assert_eq!(decompress("control.tar.xz", &small).unwrap(), b"hello");
+        // The writer itself refuses past its cap.
+        let mut capped = Capped {
+            out: Vec::new(),
+            limit: 3,
+        };
+        assert_eq!(capped.write(b"abcd").unwrap(), 3);
+        assert!(capped.write(b"e").is_err());
+    }
     use tempfile::TempDir;
 
     #[test]

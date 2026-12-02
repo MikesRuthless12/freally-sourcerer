@@ -268,7 +268,10 @@ impl Iterator for UsnRecordIter<'_> {
             let record_len =
                 u32::from_le_bytes(self.buf[self.offset..self.offset + 4].try_into().ok()?)
                     as usize;
-            if record_len == 0 || self.offset + record_len > self.buf.len() {
+            // Every record carries at least its length and its version (6
+            // bytes); one shorter, or running past the buffer, ends the walk
+            // rather than panicking on the slices below (Gemini's review, S-3).
+            if record_len < 6 || self.offset + record_len > self.buf.len() {
                 return None;
             }
             // We consume V2; V3/V4 records (FILE_ID_128 — only ReFS today)
@@ -276,6 +279,11 @@ impl Iterator for UsnRecordIter<'_> {
             let major =
                 u16::from_le_bytes(self.buf[self.offset + 4..self.offset + 6].try_into().ok()?);
             if major == 2 {
+                // The V2 header is read whole below: a V2 record shorter than
+                // it would be read past its end (S-3).
+                if record_len < std::mem::size_of::<USN_RECORD_V2>() {
+                    return None;
+                }
                 break record_len;
             }
             self.offset += record_len;
@@ -470,6 +478,26 @@ fn wide_str_truncated_to_string(buf: &[u16]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// S-3 (Gemini, 2026-12-01): a record too short to carry its version
+    /// ends the walk instead of panicking on the version's slice.
+    #[test]
+    fn a_record_too_short_for_its_version_ends_the_walk() {
+        let mut buf = vec![0u8; 8];
+        buf.extend_from_slice(&4u32.to_le_bytes());
+        assert!(UsnRecordIter::after_initial_frn(&buf).next().is_none());
+    }
+
+    /// S-3: a V2 record shorter than the V2 header is refused, never read
+    /// past its end into whatever follows the buffer.
+    #[test]
+    fn a_v2_record_shorter_than_its_header_is_refused() {
+        let mut buf = vec![0u8; 8];
+        buf.extend_from_slice(&16u32.to_le_bytes()); // RecordLength 16 < size_of::<USN_RECORD_V2>()
+        buf.extend_from_slice(&2u16.to_le_bytes()); // MajorVersion 2
+        buf.extend_from_slice(&[0u8; 10]);
+        assert!(UsnRecordIter::after_initial_frn(&buf).next().is_none());
+    }
 
     #[test]
     fn drive_letter_parses_root_forms() {

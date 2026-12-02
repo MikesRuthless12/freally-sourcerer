@@ -2493,21 +2493,53 @@ struct PathParams {
     max_bytes: Option<usize>,
 }
 
+/// Whether `path` is an absolute path on a local disk: on Windows a drive path
+/// (`C:\…`) and nothing else, so not a network share (`\\host\…`), a verbatim
+/// or device path (`\\?\…`, `\\.\…`) or a drive-relative one; on Unix an
+/// absolute path that is not `//host/…`. The service runs as SYSTEM: opening
+/// `\\host\share\…` would authenticate SYSTEM to another machine (Gemini's
+/// review, S-1).
+fn local_drive_path(path: &str) -> bool {
+    let path = std::path::Path::new(path);
+    #[cfg(windows)]
+    {
+        use std::path::{Component, Prefix};
+        let on_a_drive = matches!(
+            path.components().next(),
+            Some(Component::Prefix(prefix)) if matches!(prefix.kind(), Prefix::Disk(_))
+        );
+        on_a_drive && path.is_absolute()
+    }
+    #[cfg(not(windows))]
+    {
+        path.is_absolute() && !path.to_string_lossy().starts_with("//")
+    }
+}
+
+/// The first `cap` bytes of `path`, read no further (S-1: the whole file was
+/// read into memory first, a multi-GB one included, and then cut).
+async fn read_head(path: &std::path::Path, cap: usize) -> std::io::Result<Vec<u8>> {
+    use tokio::io::AsyncReadExt;
+    let file = tokio::fs::File::open(path).await?;
+    let mut head = Vec::with_capacity(cap.min(64 * 1024));
+    file.take(cap as u64).read_to_end(&mut head).await?;
+    Ok(head)
+}
+
 async fn preview_text_head(_svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
     let p: PathParams = serde_json::from_value(params)?;
     let cap = p.max_bytes.unwrap_or(64 * 1024).min(1024 * 1024);
-    let bytes = tokio::fs::read(&p.path)
-        .await
-        .map_err(|e| RpcError::Remote {
-            code: codes::INTERNAL_ERROR,
-            message: format!("preview read failed: {e}"),
-            data: None,
-        })?;
-    let view = if bytes.len() <= cap {
-        bytes
-    } else {
-        bytes.into_iter().take(cap).collect()
+    let failed = |message: String| RpcError::Remote {
+        code: codes::INTERNAL_ERROR,
+        message,
+        data: None,
     };
+    if !local_drive_path(&p.path) {
+        return Err(failed("preview read failed: not a local path".to_string()));
+    }
+    let view = read_head(std::path::Path::new(&p.path), cap)
+        .await
+        .map_err(|e| failed(format!("preview read failed: {e}")))?;
     let text = String::from_utf8_lossy(&view).to_string();
     Ok(json!({ "kind": "text", "text": text }))
 }
@@ -2531,6 +2563,54 @@ async fn settings_apply(svc: &IndexdService, params: Value) -> Result<Value, Rpc
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// S-2 (Gemini, 2026-12-01): `pkexec … elevate` runs the indexer as root,
+    /// and a root fanotify watcher sees every account's files. So it takes an
+    /// administrator's password, from the active local session only: never a
+    /// user's own password, and never over SSH or from an inactive session.
+    #[test]
+    fn root_elevation_takes_an_administrator_locally_only() {
+        let policy = include_str!("../polkit/com.freallyproducts.sourcerer.policy");
+        assert!(
+            !policy.contains("auth_self"),
+            "no user's own password elevates to root"
+        );
+        assert!(policy.contains("<allow_any>no</allow_any>"));
+        assert!(policy.contains("<allow_inactive>no</allow_inactive>"));
+        assert!(policy.contains("<allow_active>auth_admin_keep</allow_active>"));
+    }
+
+    /// S-1 (Gemini, 2026-12-01): the service runs as SYSTEM, so a preview of
+    /// `\\host\share\…` would make SYSTEM authenticate to another machine; a
+    /// network or device path is refused before anything is opened.
+    #[cfg(windows)]
+    #[test]
+    fn a_preview_reads_only_local_drive_paths() {
+        assert!(local_drive_path(r"C:\Users\someone\notes.txt"));
+        for path in [
+            r"\\attacker\share\x.txt",
+            r"\\?\UNC\attacker\share\x.txt",
+            r"\\.\PhysicalDrive0",
+            r"\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy1\x",
+            r"relative\x.txt",
+            r"C:x.txt",
+        ] {
+            assert!(!local_drive_path(path), "{path}");
+        }
+    }
+
+    /// S-1: the preview reads at most the cap, rather than the whole file
+    /// first (a multi-GB file was read into SYSTEM's memory and then cut).
+    #[tokio::test]
+    async fn a_preview_reads_no_more_than_its_cap() {
+        let dir = std::env::temp_dir().join(format!("sourcerer-preview-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("big.txt");
+        std::fs::write(&file, vec![b'a'; 10_000]).unwrap();
+        let head = read_head(&file, 100).await.unwrap();
+        assert_eq!(head.len(), 100);
+        let _ = std::fs::remove_file(&file);
+    }
 
     /// Build 9's review: counts are worked out again when the index changed,
     /// unless the last time took long enough that doing it again so soon
