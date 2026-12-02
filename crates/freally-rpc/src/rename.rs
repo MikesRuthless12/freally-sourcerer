@@ -338,30 +338,24 @@ fn replace_literal(haystack: &str, find: &str, replace: &str, ignore_case: bool)
     if !ignore_case {
         return haystack.replace(find, replace);
     }
-    // Case-insensitive literal replace, walking the original bytes so
-    // the untouched parts keep their original casing.
-    let hay_l = haystack.to_lowercase();
-    let find_l = find.to_lowercase();
-    if find_l.is_empty() {
+    if find.is_empty() {
         return haystack.to_string();
     }
-    let mut out = String::with_capacity(haystack.len());
-    let mut cursor = 0usize;
-    // Lowercasing can change byte lengths (e.g. `İ`), which would make
-    // offsets from the folded string unsafe to slice the original with.
-    // Fall back to the exact-case replace in that case rather than
-    // risking a panic or a mangled name.
-    if hay_l.len() != haystack.len() || find_l.len() != find.len() {
-        return haystack.replace(find, replace);
+    // Case-insensitive literal replace, matched on the original string so
+    // the untouched parts keep their casing and every offset is its own.
+    // It matched on a lowercased copy: `İ` grows when lowercased and the
+    // Kelvin sign shrinks, so offsets could land inside a character (a
+    // panic), and a length guard fell back to an exact-case replace that
+    // found nothing (Gemini's review, B-13).
+    match regex::RegexBuilder::new(&regex::escape(find))
+        .case_insensitive(true)
+        .build()
+    {
+        Ok(re) => re
+            .replace_all(haystack, regex::NoExpand(replace))
+            .into_owned(),
+        Err(_) => haystack.replace(find, replace),
     }
-    while let Some(rel) = hay_l[cursor..].find(&find_l) {
-        let at = cursor + rel;
-        out.push_str(&haystack[cursor..at]);
-        out.push_str(replace);
-        cursor = at + find_l.len();
-    }
-    out.push_str(&haystack[cursor..]);
-    out
 }
 
 /// Expand `{n}` and `{n:0N}` counter tokens.
@@ -1026,6 +1020,24 @@ mod tests {
             names(&plan(&["/a/.gitignore".into()], &r)),
             vec![".hgignore"]
         );
+    }
+
+    #[test]
+    fn case_insensitive_literal_replace_survives_shifting_case_folds() {
+        // B-13 (Gemini, 2026-12-01): `İ` grows by a byte when lowercased and
+        // the Kelvin sign `K` shrinks by two, so the folded name kept its
+        // length while its offsets moved, and slicing the original at them
+        // cut into `K` and panicked.
+        let kelvin = "\u{130}\u{130}a\u{212A}";
+        assert_eq!(
+            replace_literal(kelvin, "a", "b", true),
+            "\u{130}\u{130}b\u{212A}"
+        );
+        // A name whose folding changes its length fell back to an
+        // exact-case replace: case-insensitive, it found nothing.
+        assert_eq!(replace_literal("İİAK", "a", "b", true), "İİbK");
+        // The replacement is taken as written, `$` and all.
+        assert_eq!(replace_literal("Photo", "PHOTO", "$1 x", true), "$1 x");
     }
 
     #[test]
