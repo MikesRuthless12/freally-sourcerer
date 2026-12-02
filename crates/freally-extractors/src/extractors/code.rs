@@ -366,16 +366,12 @@ impl Extractor for CodeExtractor {
     }
 }
 
-/// Recursive descent over the tree-sitter parse tree. Phase-13
-/// perf-pass note: this is recursive, which a deeply-nested
-/// adversarial source (10k-deep nested calls in JS, say) could
-/// stack-overflow. The default 8 MiB stack handles ~10k levels of
-/// trivial recursion comfortably; tree-sitter's own recursion
-/// budget caps grammars long before we hit that. If a real-world
-/// source surfaces a stack issue, refactor to an iterative
-/// `TreeCursor` walk.
+/// Pre-order walk over the tree-sitter parse tree, every node (named and
+/// anonymous) in source order, with a `TreeCursor` rather than recursion: a
+/// few-KB file nested thousands deep overflowed the worker's stack, and a
+/// stack overflow aborts the whole daemon (Gemini's review, S-21).
 fn walk_tree(
-    node: Node<'_>,
+    root: Node<'_>,
     source: &[u8],
     sink: &TextSink,
     idents: &mut BTreeSet<String>,
@@ -383,34 +379,42 @@ fn walk_tree(
     comments: &mut Vec<String>,
     counter: &mut usize,
 ) -> Result<(), ExtractError> {
-    *counter += 1;
-    if *counter % CANCEL_CHECK_EVERY == 0 && sink.is_cancelled() {
-        return Err(ExtractError::Cancelled);
-    }
-    let kind = node.kind();
-    if is_identifier_kind(kind) {
-        if let Some(text) = node_text(node, source) {
-            // Skip empty / whitespace-only identifiers — defensive
-            // against grammar quirks (some grammars expose "" for
-            // ERROR nodes).
-            if !text.trim().is_empty() {
-                idents.insert(text.to_owned());
+    let mut cursor = root.walk();
+    loop {
+        *counter += 1;
+        if *counter % CANCEL_CHECK_EVERY == 0 && sink.is_cancelled() {
+            return Err(ExtractError::Cancelled);
+        }
+        let node = cursor.node();
+        let kind = node.kind();
+        if is_identifier_kind(kind) {
+            if let Some(text) = node_text(node, source) {
+                // Skip empty / whitespace-only identifiers — defensive
+                // against grammar quirks (some grammars expose "" for
+                // ERROR nodes).
+                if !text.trim().is_empty() {
+                    idents.insert(text.to_owned());
+                }
+            }
+        } else if is_string_kind(kind) {
+            if let Some(text) = node_text(node, source) {
+                strings.push(text.to_owned());
+            }
+        } else if is_comment_kind(kind) {
+            if let Some(text) = node_text(node, source) {
+                comments.push(text.to_owned());
             }
         }
-    } else if is_string_kind(kind) {
-        if let Some(text) = node_text(node, source) {
-            strings.push(text.to_owned());
+        if cursor.goto_first_child() {
+            continue;
         }
-    } else if is_comment_kind(kind) {
-        if let Some(text) = node_text(node, source) {
-            comments.push(text.to_owned());
+        // No child: the next sibling, or the nearest ancestor's next one.
+        while !cursor.goto_next_sibling() {
+            if !cursor.goto_parent() {
+                return Ok(());
+            }
         }
     }
-    let mut cursor = node.walk();
-    for child in node.children(&mut cursor) {
-        walk_tree(child, source, sink, idents, strings, comments, counter)?;
-    }
-    Ok(())
 }
 
 fn node_text<'a>(node: Node<'a>, source: &'a [u8]) -> Option<&'a str> {
@@ -497,6 +501,25 @@ mod tests {
         let mut f = File::create(&path).unwrap();
         f.write_all(contents).unwrap();
         path
+    }
+
+    /// S-21 (Gemini, 2026-12-01): a small file nested a few thousand deep
+    /// made the recursive walk overflow its worker's stack, and a stack
+    /// overflow aborts the whole daemon. Run here on a 256 KiB stack.
+    #[test]
+    fn a_deeply_nested_file_does_not_overflow_the_stack() {
+        let source = format!("x = {}1{};", "[".repeat(20_000), "]".repeat(20_000));
+        let path = write_fixture("deep.js", source.as_bytes());
+        let walked = std::thread::Builder::new()
+            .stack_size(256 * 1024)
+            .spawn(move || {
+                let mut sink = TextSink::new(1 << 20);
+                CodeExtractor::default().extract(&path, &mut sink).is_ok()
+            })
+            .unwrap()
+            .join()
+            .expect("the walk did not overflow its stack");
+        assert!(walked);
     }
 
     fn extract_to_string(name: &str, contents: &[u8]) -> String {

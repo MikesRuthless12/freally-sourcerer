@@ -899,16 +899,23 @@ fn iloc_extent(b: &Bytes<'_>, iloc: &IsoBox<'_>, id: u32) -> Option<(u8, u64, u6
         };
         at += 2; // data reference index: this file
         let base = read(&mut at, base_size)?;
-        let extents = read_u16(b, &mut at)?;
-        let mut first = None;
-        for _ in 0..extents {
-            read(&mut at, index_size)?;
-            let offset = read(&mut at, offset_size)?;
-            let length = read(&mut at, length_size)?;
-            first.get_or_insert((offset, length));
+        let extents = read_u16(b, &mut at)? as usize;
+        if extents == 0 {
+            if item == id {
+                return None;
+            }
+            continue;
         }
+        // Only the first extent is read; the rest are skipped by arithmetic.
+        // With every size 0 they read nothing, and walking 65,535 of them for
+        // each of 4,096 items took ~268 million empty steps (Gemini's review,
+        // S-23).
+        read(&mut at, index_size)?;
+        let offset = read(&mut at, offset_size)?;
+        let length = read(&mut at, length_size)?;
+        let each = usize::from(index_size) + usize::from(offset_size) + usize::from(length_size);
+        at = at.checked_add((extents - 1).checked_mul(each)?)?;
         if item == id {
-            let (offset, length) = first?;
             return Some((method, base.checked_add(offset)?, length));
         }
     }
@@ -924,6 +931,42 @@ fn read_u16(b: &Bytes<'_>, at: &mut usize) -> Option<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// S-23 (Gemini, 2026-12-01): with every field size 0, each of 4,096 items
+    /// could claim 65,535 extents that read nothing, about 268 million empty
+    /// steps from a 1 KB file. Only the first extent is read now; the rest are
+    /// skipped by arithmetic.
+    #[test]
+    fn an_iloc_claiming_endless_empty_extents_is_read_at_once() {
+        // version 1, every size 0, 4,096 items of 65,535 extents each
+        let mut body = vec![1, 0, 0, 0, 0x00, 0x00];
+        body.extend_from_slice(&4096u16.to_be_bytes());
+        for id in 0..4096u16 {
+            body.extend_from_slice(&id.wrapping_add(1).to_be_bytes()); // item id
+            body.extend_from_slice(&[0, 0]); // construction method
+            body.extend_from_slice(&[0, 0]); // data reference index
+            body.extend_from_slice(&u16::MAX.to_be_bytes()); // extents
+        }
+        let b = Bytes::new(&body);
+        let iloc = IsoBox {
+            kind: b"iloc",
+            body: 0,
+            end: body.len(),
+            whole: true,
+        };
+        let started = std::time::Instant::now();
+        assert_eq!(iloc_extent(&b, &iloc, 0), None);
+        assert!(
+            started.elapsed() < std::time::Duration::from_millis(250),
+            "{:?}",
+            started.elapsed()
+        );
+        assert_eq!(
+            iloc_extent(&b, &iloc, 4096),
+            Some((0, 0, 0)),
+            "a real item is still found"
+        );
+    }
     use crate::extract::extract as extract_path;
     use tempfile::TempDir;
 

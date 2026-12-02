@@ -555,6 +555,9 @@ impl ErrorInfo {
             ParseError::UnbalancedParens { pos } => {
                 (*pos, pos + 1, ErrorCode::UnbalancedParens, format!("{err}"))
             }
+            ParseError::TooDeep { pos } => {
+                (*pos, pos + 1, ErrorCode::UnexpectedToken, format!("{err}"))
+            }
             ParseError::InvalidRegex { regex, .. } => (
                 0,
                 source.len().min(regex.len() + 6),

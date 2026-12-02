@@ -219,12 +219,16 @@ pub(crate) fn verify_pe(path: &std::path::Path) -> Option<(&'static str, Option<
                 &mut needed,
             )
         };
-        if ok == 0 || needed == 0 {
+        let header = std::mem::size_of::<CMSG_SIGNER_INFO>();
+        if ok == 0 || (needed as usize) < header {
             return None;
         }
-        let mut buf = vec![0u8; needed as usize];
-        // SAFETY: `buf` is `needed` bytes, which is what the sizing
-        // call above asked for.
+        // In u64 words: 8-byte aligned, as CMSG_SIGNER_INFO (its pointers)
+        // needs; a Vec<u8> promises only 1, and the cast below would be
+        // unaligned (Gemini's review, S-24).
+        let mut buf = vec![0u64; (needed as usize).div_ceil(8)];
+        // SAFETY: `buf` holds at least `needed` bytes, which is what the
+        // sizing call above asked for.
         let ok = unsafe {
             CryptMsgGetParam(
                 msg,
@@ -234,13 +238,14 @@ pub(crate) fn verify_pe(path: &std::path::Path) -> Option<(&'static str, Option<
                 &mut needed,
             )
         };
-        if ok == 0 {
+        if ok == 0 || (needed as usize) < header {
             return None;
         }
-        // SAFETY: crypt32 filled `buf` with a CMSG_SIGNER_INFO whose
-        // trailing blobs point into the same allocation, so the borrow
-        // is valid for as long as `buf` is.
-        let signer = unsafe { &*(buf.as_ptr() as *const CMSG_SIGNER_INFO) };
+        // SAFETY: crypt32 filled `buf` with a CMSG_SIGNER_INFO (at least
+        // `header` bytes, checked) whose trailing blobs point into the same
+        // allocation, which is 8-byte aligned, so the borrow is valid for as
+        // long as `buf` is.
+        let signer = unsafe { &*(buf.as_ptr().cast::<CMSG_SIGNER_INFO>()) };
         let mut find = unsafe { std::mem::zeroed::<CERT_INFO>() };
         find.Issuer = signer.Issuer;
         find.SerialNumber = signer.SerialNumber;
@@ -317,6 +322,22 @@ mod tests {
         assert_eq!(STATUS_INVALID, "invalid");
         assert_eq!(STATUS_UNSIGNED, "unsigned");
         assert_eq!(STATUS_EMBEDDED, "embedded");
+    }
+
+    /// The signer is read from crypt32's CMSG_SIGNER_INFO, now through an
+    /// 8-byte-aligned buffer (S-24). Edge's binary carries an embedded
+    /// Authenticode signature; skipped where it is not installed.
+    #[cfg(windows)]
+    #[test]
+    fn the_signer_of_an_embedded_signature_is_read() {
+        let edge =
+            std::path::Path::new(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe");
+        if !edge.is_file() {
+            eprintln!("skip: no Edge binary here");
+            return;
+        }
+        let (_, publisher) = verify_pe(edge).expect("a signed binary");
+        assert!(publisher.is_some_and(|p| p.contains("Microsoft")));
     }
 
     #[test]

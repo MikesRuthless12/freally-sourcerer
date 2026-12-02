@@ -143,7 +143,7 @@ impl Macros {
                         if value.is_empty() {
                             return Err(MacroError::MissingValue { name: key });
                         }
-                        body.replace("$1$", value)
+                        fill(body, value)?
                     } else if value.is_empty() {
                         body.clone()
                     } else {
@@ -241,6 +241,18 @@ fn check_name(name: &str) -> Result<String, MacroError> {
     }
 }
 
+/// `body` with every `$1$` filled by `value`, refused past [`MAX_EXPANSION`]
+/// before it is built: a body using `$1$` a thousand times with a 60 KB value
+/// built a 60 MB string first (Gemini's review, S-25).
+fn fill(body: &str, value: &str) -> Result<String, MacroError> {
+    let uses = body.matches("$1$").count();
+    let length = (body.len() - uses * 3).saturating_add(uses.saturating_mul(value.len()));
+    if length > MAX_EXPANSION {
+        return Err(MacroError::TooLong { length });
+    }
+    Ok(body.replace("$1$", value))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -254,6 +266,20 @@ mod tests {
             })
             .collect();
         Macros::new(&list).unwrap()
+    }
+
+    /// S-25 (Gemini, 2026-12-01): `$1$` was replaced before any size check, so
+    /// a body using it a thousand times with a 60 KB value built a 60 MB string
+    /// first. The fill is refused before it is built.
+    #[test]
+    fn a_fill_past_the_limit_is_refused_before_it_is_built() {
+        let body = "$1$ ".repeat(1_000);
+        let value = "x".repeat(60_000);
+        assert!(matches!(
+            fill(&body, &value),
+            Err(MacroError::TooLong { .. })
+        ));
+        assert_eq!(fill("ext:$1$", "pdf").unwrap(), "ext:pdf");
     }
 
     #[test]

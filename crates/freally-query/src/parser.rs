@@ -311,7 +311,15 @@ struct Parser<'a> {
     tokens: &'a [Token],
     pos: usize,
     opts: ParseOpts,
+    /// How many `(` and `!` the parser is inside: each is a level of
+    /// recursion, bounded by [`MAX_NESTING`].
+    depth: usize,
 }
+
+/// The deepest a query may nest `(` and `!`: a few thousand overflowed the
+/// stack and aborted the process (Gemini's review, S-25). No real search
+/// comes near it.
+const MAX_NESTING: usize = 64;
 
 impl<'a> Parser<'a> {
     fn new(tokens: &'a [Token], opts: ParseOpts) -> Self {
@@ -319,7 +327,18 @@ impl<'a> Parser<'a> {
             tokens,
             pos: 0,
             opts,
+            depth: 0,
         }
+    }
+
+    /// One level deeper, refused past [`MAX_NESTING`]; the caller steps back
+    /// out with `self.depth -= 1`.
+    fn enter(&mut self, pos: usize) -> Result<(), ParseError> {
+        if self.depth >= MAX_NESTING {
+            return Err(ParseError::TooDeep { pos });
+        }
+        self.depth += 1;
+        Ok(())
     }
 
     fn peek(&self) -> Option<&Token> {
@@ -370,9 +389,12 @@ impl<'a> Parser<'a> {
     fn parse_unary(&mut self) -> Result<QueryNode, ParseError> {
         match self.peek().map(|t| &t.kind) {
             Some(TokKind::Bang) | Some(TokKind::Not) => {
+                let pos = self.peek().map_or(0, |t| t.byte_pos);
                 self.bump();
-                let inner = self.parse_unary()?;
-                Ok(QueryNode::Not(Box::new(inner)))
+                self.enter(pos)?;
+                let inner = self.parse_unary();
+                self.depth -= 1;
+                Ok(QueryNode::Not(Box::new(inner?)))
             }
             _ => self.parse_atom(),
         }
@@ -394,7 +416,10 @@ impl<'a> Parser<'a> {
                     self.bump();
                     return Ok(QueryNode::True);
                 }
-                let inner = self.parse_or()?;
+                self.enter(pos)?;
+                let inner = self.parse_or();
+                self.depth -= 1;
+                let inner = inner?;
                 match self.peek().map(|t| &t.kind) {
                     Some(TokKind::RParen) => {
                         self.bump();
@@ -1590,6 +1615,28 @@ fn parse_attrib(value: &str, key: &str) -> Result<ModifierKind, ParseError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// S-25 (Gemini, 2026-12-01): every `(` and `!` was a level of recursion, so
+    /// a query (a `freally://` link's included) a few thousand deep overflowed
+    /// the stack and aborted the process. Past 64 levels it is refused.
+    #[test]
+    fn a_query_nested_past_the_limit_is_refused_not_a_crash() {
+        // 2 MiB, a spawned thread's default: 5,000 levels overflowed it.
+        let refused = std::thread::Builder::new()
+            .stack_size(2 * 1024 * 1024)
+            .spawn(|| {
+                let parens = format!("{}a{}", "(".repeat(5_000), ")".repeat(5_000));
+                let bangs = format!("{}a", "!".repeat(5_000));
+                [parse(&parens), parse(&bangs)]
+                    .iter()
+                    .all(|r| matches!(r, Err(ParseError::TooDeep { .. })))
+            })
+            .unwrap()
+            .join()
+            .expect("the parser did not overflow its stack");
+        assert!(refused);
+        assert!(parse(&format!("{}a{}", "(".repeat(50), ")".repeat(50))).is_ok());
+    }
 
     fn pp(s: &str) -> Query {
         parse(s).expect("parse")

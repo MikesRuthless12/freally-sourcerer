@@ -8,6 +8,8 @@ pub enum ParseError {
     UnexpectedToken { pos: usize, token: String },
     #[error("unbalanced parentheses at byte {pos}")]
     UnbalancedParens { pos: usize },
+    #[error("nested more than 64 levels deep at byte {pos}")]
+    TooDeep { pos: usize },
     #[error("invalid regex `{regex}`: {source}")]
     InvalidRegex {
         regex: String,

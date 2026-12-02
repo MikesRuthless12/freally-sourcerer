@@ -47,6 +47,11 @@ pub struct Manifest {
 fn default_time_budget_ms() -> u32 {
     1000
 }
+
+/// The most a manifest may ask for (Gemini's review, S-19): its own budgets
+/// had no ceiling, four billion milliseconds of fuel and any memory.
+pub const MAX_TIME_BUDGET_MS: u32 = 10_000;
+pub const MAX_MEMORY_BUDGET_MB: u32 = 1_024;
 fn default_memory_budget_mb() -> u32 {
     64
 }
@@ -76,18 +81,17 @@ impl Manifest {
         {
             return Err(ManifestError::InvalidId(m.id.clone()));
         }
-        // Validate sidecar — must be a single path component (no
-        // separators, no `..`, not absolute) so the join below cannot
-        // escape the extractor's directory.
-        if m.sidecar.contains("..")
-            || m.sidecar.starts_with('/')
-            || m.sidecar.starts_with('\\')
-            || std::path::Path::new(&m.sidecar).components().any(|c| {
-                matches!(
-                    c,
-                    std::path::Component::ParentDir | std::path::Component::RootDir
-                )
-            })
+        m.time_budget_ms = m.time_budget_ms.min(MAX_TIME_BUDGET_MS);
+        m.memory_budget_mb = m.memory_budget_mb.min(MAX_MEMORY_BUDGET_MB);
+        // Validate sidecar — one file name in the extractor's own folder: no
+        // separator, no drive (`C:evil.wasm` is drive-relative), no `..`, no
+        // leading dot — so the join below cannot leave the folder (Gemini's
+        // review, S-20: a drive prefix and a subfolder both passed).
+        if m.sidecar.starts_with('.')
+            || !m
+                .sidecar
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
         {
             return Err(ManifestError::SidecarTraversal(m.sidecar.clone()));
         }
@@ -97,6 +101,11 @@ impl Manifest {
             .unwrap_or_else(|| std::path::PathBuf::from(&m.sidecar));
         if !sidecar_path.exists() {
             return Err(ManifestError::SidecarMissing(m.sidecar.clone()));
+        }
+        // and a real file there, not a link to one elsewhere
+        if std::fs::symlink_metadata(&sidecar_path).is_ok_and(|meta| meta.file_type().is_symlink())
+        {
+            return Err(ManifestError::SidecarTraversal(m.sidecar.clone()));
         }
         // Validate magic specs are parseable so the registry can reject
         // bad manifests at load time.
@@ -153,6 +162,49 @@ sidecar = "ext.wasm"
         assert_eq!(m.id, "ext.test");
         assert_eq!(m.formats, vec!["test"]);
         assert_eq!(m.time_budget_ms, 1000);
+    }
+
+    fn load_with(sidecar: &str, extra: &str) -> Result<Manifest, ManifestError> {
+        let tmp = TempDir::new().unwrap();
+        std::fs::create_dir_all(tmp.path().join("sub")).unwrap();
+        std::fs::write(tmp.path().join("ext.wasm"), b"\x00asm\x01\x00\x00\x00").unwrap();
+        std::fs::write(tmp.path().join("sub").join("evil.wasm"), b"x").unwrap();
+        let toml_path = tmp.path().join("ext.toml");
+        std::fs::write(
+            &toml_path,
+            format!(
+                "id = \"ext.test\"\ndisplay_name = \"T\"\nversion = \"0.1.0\"\nformats = [\"t\"]\nsidecar = \"{sidecar}\"\n{extra}"
+            ),
+        )
+        .unwrap();
+        Manifest::load(&toml_path)
+    }
+
+    /// S-20 (Gemini, 2026-12-01): the sidecar is one file name in the
+    /// extractor's own folder: a drive-relative `C:evil.wasm` or a subfolder
+    /// passed the check that promised a single path component.
+    #[test]
+    fn the_sidecar_is_one_file_name_in_its_folder() {
+        assert!(load_with("ext.wasm", "").is_ok());
+        for bad in ["C:evil.wasm", "sub/evil.wasm"] {
+            assert!(
+                matches!(load_with(bad, ""), Err(ManifestError::SidecarTraversal(_))),
+                "{bad}"
+            );
+        }
+    }
+
+    /// S-19 (Gemini, 2026-12-01): a manifest's own budgets have a ceiling: it
+    /// could ask for four billion milliseconds and any amount of memory.
+    #[test]
+    fn a_manifest_cannot_raise_its_budgets_without_limit() {
+        let m = load_with(
+            "ext.wasm",
+            "time_budget_ms = 4000000000\nmemory_budget_mb = 100000\n",
+        )
+        .unwrap();
+        assert_eq!(m.time_budget_ms, MAX_TIME_BUDGET_MS);
+        assert_eq!(m.memory_budget_mb, MAX_MEMORY_BUDGET_MB);
     }
 
     #[test]

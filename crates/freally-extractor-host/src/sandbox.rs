@@ -83,6 +83,23 @@ struct CallState {
     memory_budget_bytes: usize,
 }
 
+/// The most a guest may log in one call, in all: each `host_log` adds up to
+/// 4 KiB, and it could call as often as its fuel allowed (Gemini's review,
+/// S-19).
+const MAX_LOG_BYTES: usize = 64 * 1024;
+
+/// The most entries a guest's table may hold.
+const MAX_TABLE_ELEMENTS: usize = 100_000;
+
+impl CallState {
+    /// Keep `text` in the log, as far as [`MAX_LOG_BYTES`] allows.
+    fn log(&mut self, text: &str) {
+        let room = MAX_LOG_BYTES - self.log_buf.len();
+        self.log_buf
+            .extend_from_slice(&text.as_bytes()[..text.len().min(room)]);
+    }
+}
+
 /// `ResourceLimiter` that rejects linear-memory growth past the per-call
 /// budget at the `memory.grow` syscall — *before* the host process
 /// commits the pages, so a hostile guest cannot OOM the daemon by
@@ -102,10 +119,24 @@ impl ResourceLimiter for CallState {
     fn table_growing(
         &mut self,
         _current: usize,
-        _desired: usize,
+        desired: usize,
         _maximum: Option<usize>,
     ) -> wasmtime::Result<bool> {
-        Ok(true)
+        Ok(desired <= MAX_TABLE_ELEMENTS)
+    }
+
+    // One instance and one linear memory: the memory budget is per memory,
+    // and wasmtime allows 10,000 of them by default (S-19).
+    fn instances(&self) -> usize {
+        1
+    }
+
+    fn memories(&self) -> usize {
+        1
+    }
+
+    fn tables(&self) -> usize {
+        4
     }
 }
 
@@ -199,7 +230,7 @@ impl Host {
                     let _ = mem.read(&mut caller, ptr as usize, &mut buf);
                     if let Ok(s) = std::str::from_utf8(&buf) {
                         tracing::debug!(extractor_log = s);
-                        caller.data_mut().log_buf.extend_from_slice(s.as_bytes());
+                        caller.data_mut().log(s);
                     }
                 },
             )
@@ -342,6 +373,26 @@ mod tests {
     // phase_12_custom_extractor.rs builds one with `wat` instead).
     // These tests just check the `Host::new` path and trap
     // classification without instantiating.
+    /// S-19 (Gemini, 2026-12-01): a guest has one instance, one memory and a
+    /// few tables, each table bounded; its log is bounded in all, not only
+    /// per call (each call could add 4 KiB, as often as its fuel allowed).
+    #[test]
+    fn a_guest_is_held_to_its_limits() {
+        let mut state = CallState {
+            log_buf: Vec::new(),
+            memory_budget_bytes: 1 << 20,
+        };
+        assert!(!matches!(state.table_growing(0, 1_000_000, None), Ok(true)));
+        assert!(matches!(state.table_growing(0, 100, None), Ok(true)));
+        assert_eq!((state.instances(), state.memories()), (1, 1));
+        assert!(state.tables() <= 4);
+        let chunk = "x".repeat(4096);
+        for _ in 0..1_000 {
+            state.log(&chunk);
+        }
+        assert_eq!(state.log_buf.len(), MAX_LOG_BYTES);
+    }
+
     #[test]
     fn host_new_succeeds() {
         let _ = Host::new().expect("engine init");
