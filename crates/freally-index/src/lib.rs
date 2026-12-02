@@ -331,6 +331,11 @@ impl Index {
         // Read the map once for the whole batch — a full-volume bootstrap
         // runs this loop a million times.
         let volumes = self.volume_map();
+        // A rescan comes through here too, onto an index that already holds
+        // these files: each document's old copy is deleted first, or every
+        // rescan multiplied every search hit (Gemini's review, B-2). A
+        // first scan, onto an empty index, keeps the add-only fast path.
+        let rescan = self.reader.searcher().num_docs() > 0;
         for ev in events {
             if let JournalEvent::Create {
                 path,
@@ -349,6 +354,12 @@ impl Index {
                     &volumes,
                 );
                 let path_str = row.path.to_string_lossy().into_owned();
+                if rescan {
+                    writer.delete_term(Term::from_field_u64(
+                        self.fields.file_id,
+                        row.file_id as u64,
+                    ));
+                }
                 writer.add_document(doc!(
                     self.fields.file_id => row.file_id as u64,
                     self.fields.name => row.name.clone(),
@@ -1100,6 +1111,27 @@ mod tests {
         assert!(idx.name_index().candidates("beta").contains(&new_id));
         let old_id = derive_file_id(&old_p) as u64;
         assert!(!idx.name_index().candidates("alpha").contains(&old_id));
+    }
+
+    /// B-2 (Gemini, 2026-12-01): a rescan reuses the bootstrap path, which
+    /// added every document again without deleting the old one, so each
+    /// rescan multiplied every search hit.
+    #[test]
+    fn a_rescan_through_the_bootstrap_path_adds_no_duplicates() {
+        let dir = tempdir().unwrap();
+        let idx = Index::open(dir.path()).unwrap();
+        let event = JournalEvent::Create {
+            path: PathBuf::from("/tmp/rescanned.txt"),
+            size: 3,
+            mtime_ns: 0,
+            ctime_ns: 0,
+            attrs: 0,
+        };
+        for _ in 0..2 {
+            idx.bootstrap_apply(std::slice::from_ref(&event)).unwrap();
+            idx.finalize_bootstrap().unwrap();
+        }
+        assert_eq!(idx.reader.searcher().num_docs(), 1);
     }
 
     /// B-1 (Gemini, 2026-12-01): an atomic save renames a temporary file over
