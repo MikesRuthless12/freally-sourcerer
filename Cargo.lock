@@ -1356,7 +1356,6 @@ dependencies = [
  "csv",
  "freally-properties",
  "libc",
- "memmap2",
  "parking_lot",
  "pdf-extract",
  "quick-xml 0.41.0",

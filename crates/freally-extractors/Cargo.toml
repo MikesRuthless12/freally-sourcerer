@@ -20,7 +20,6 @@ serde_json = { workspace = true }
 parking_lot = "0.12"
 blake3 = "1"
 zstd = "0.13"
-memmap2 = "0.9"
 # SRC-N14 / N15 — the property lens owns the SQLite schema read and
 # the RFC-2047 word decoding; the content extractors reuse it rather
 # than growing a second copy.

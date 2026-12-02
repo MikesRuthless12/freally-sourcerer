@@ -21,12 +21,11 @@
 //! at minimum so the daemon's status pane can surface it.
 
 use std::fs::{self, File};
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use memmap2::Mmap;
 use parking_lot::Mutex;
 use thiserror::Error;
 use tracing::{debug, warn};
@@ -116,6 +115,12 @@ impl std::fmt::Display for BlobId {
 /// good trade-off between ratio and CPU. Phase 13 perf pass evaluates
 /// switching to level 1 if compression dominates extraction time.
 pub const DEFAULT_ZSTD_LEVEL: i32 = 3;
+
+/// The most a blob is read back as: sixteen times the default text
+/// cap. A blob was decompressed whole, however far it
+/// expanded, so a small tampered file could fill memory (Gemini's review,
+/// S-34).
+pub const MAX_BLOB_BYTES: u64 = 256 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct BlobStoreStats {
@@ -276,14 +281,21 @@ impl BlobStore {
             }
             Err(e) => return Err(BlobStoreError::io(&final_path, e)),
         };
-        // SAFETY: memmap2's `Mmap::map` is unsafe because the OS may
-        // have someone else write to the file behind our back, which
-        // would tear our reads. The blob store only ever writes via
-        // tmp+rename (so the destination inode never changes once the
-        // file is visible) and the daemon is the sole writer. Same
-        // safety posture Phase 4 documents on `name.idx`.
-        let mmap = unsafe { Mmap::map(&f) }.map_err(|e| BlobStoreError::io(&final_path, e))?;
-        let bytes = zstd::stream::decode_all(&mmap[..]).map_err(BlobStoreError::Decompress)?;
+        // Read through the decoder, no further than the ceiling. It was a
+        // memory map (unsafe, and a file changed under it tears the read)
+        // decoded whole (S-34); a plain read needs neither.
+        let mut bytes = Vec::new();
+        zstd::stream::Decoder::new(f)
+            .map_err(BlobStoreError::Decompress)?
+            .take(MAX_BLOB_BYTES + 1)
+            .read_to_end(&mut bytes)
+            .map_err(BlobStoreError::Decompress)?;
+        if bytes.len() as u64 > MAX_BLOB_BYTES {
+            return Err(BlobStoreError::Decompress(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("blob {} expands past {MAX_BLOB_BYTES} bytes", id.to_hex()),
+            )));
+        }
         let mut stats = self.inner.stats.lock();
         stats.get_hits = stats.get_hits.saturating_add(1);
         stats.bytes_decompressed = stats.bytes_decompressed.saturating_add(bytes.len() as u64);
@@ -363,6 +375,22 @@ impl Inner {
 mod tests {
     use super::*;
     use tempfile::tempdir;
+
+    /// S-34 (Gemini, 2026-12-01): a blob was decompressed whole, however
+    /// far it expanded, so a small tampered file could fill memory.
+    #[test]
+    fn a_blob_that_expands_past_the_ceiling_is_refused() {
+        use std::io::Read;
+        let dir = tempdir().unwrap();
+        let store = BlobStore::open(dir.path()).unwrap();
+        let id = BlobId::from_content(b"bomb");
+        let (shard, file) = store.shard_path(id);
+        std::fs::create_dir_all(&shard).unwrap();
+        // The ceiling plus one byte, of zeros: a few KiB compressed.
+        let bomb = zstd::stream::encode_all(io::repeat(0).take(MAX_BLOB_BYTES + 1), 3).unwrap();
+        std::fs::write(&file, bomb).unwrap();
+        assert!(matches!(store.get(id), Err(BlobStoreError::Decompress(_))));
+    }
 
     #[test]
     fn put_then_get_round_trips() {

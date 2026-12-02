@@ -117,10 +117,15 @@ impl Extractor for ArchivePeekExtractor {
             ExtractError::Unsupported("path does not look like zip/7z/tar".into())
         })?;
         let cap = self.cap();
-        let archive_name = path
-            .file_name()
-            .and_then(|s| s.to_str())
-            .unwrap_or("archive");
+        // The archive's own name is cleaned as its entries' are: it went
+        // into every line as it was, so a newline in it wrote rows of its
+        // own (Gemini's review, S-34).
+        let archive_name = super::util::sanitize_inline(
+            path.file_name()
+                .and_then(|s| s.to_str())
+                .unwrap_or("archive"),
+        );
+        let archive_name: &str = &archive_name;
 
         let bytes_in = match format {
             Format::Zip => list_zip(path, archive_name, cap, sink)?,
@@ -340,6 +345,24 @@ mod tests {
     /// B-25 (Gemini, 2026-12-01): an extensionless archive matched by its
     /// first bytes was refused by `extract`, which looked for its kind again
     /// without them.
+    /// S-34 (Gemini, 2026-12-01): the archive's own file name went into
+    /// every line as it was, so a name holding a newline wrote rows of its
+    /// own (entry names were already cleaned).
+    #[cfg(unix)]
+    #[test]
+    fn an_archive_name_with_a_newline_writes_no_extra_row() {
+        let path = write_fixture(
+            "a\nforged!evil size=1",
+            &make_zip(&[("inside.txt", b"hello")]),
+        );
+        let mut sink = TextSink::new(4096);
+        ArchivePeekExtractor::default()
+            .extract(&path, &mut sink)
+            .expect("read as a zip");
+        let text = String::from_utf8_lossy(sink.as_bytes()).into_owned();
+        assert_eq!(text.lines().count(), 1, "{text}");
+    }
+
     #[test]
     fn an_extensionless_zip_is_listed() {
         let path = write_fixture("no-ext", &make_zip(&[("inside.txt", b"hello")]));
