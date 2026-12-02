@@ -65,6 +65,16 @@ pub fn decode_to_wav(path: &Path, max_bytes: u64) -> Result<Vec<u8>, AudioError>
             reason: e.to_string(),
         })?;
 
+    // A rate a WAV header cannot hold is refused: the byte rate overflowed
+    // u32, a panic in a debug build and a wrong header in a release one
+    // (Gemini's review, B-27).
+    let byte_rate = rate
+        .checked_mul(u32::from(channels) * 2)
+        .filter(|_| rate > 0)
+        .ok_or_else(|| AudioError::Unsupported(format!("sample rate {rate} past a WAV's")))?;
+    // A WAV says its lengths in u32: past that it would lie about them.
+    let max_bytes = max_bytes.min(u64::from(u32::MAX) - 8);
+
     // The header first, its two lengths filled in at the end.
     let mut wav = Vec::with_capacity(44);
     wav.extend_from_slice(b"RIFF\0\0\0\0WAVEfmt ");
@@ -72,13 +82,16 @@ pub fn decode_to_wav(path: &Path, max_bytes: u64) -> Result<Vec<u8>, AudioError>
     wav.extend_from_slice(&1u16.to_le_bytes()); // PCM
     wav.extend_from_slice(&channels.to_le_bytes());
     wav.extend_from_slice(&rate.to_le_bytes());
-    wav.extend_from_slice(&(rate * u32::from(channels) * 2).to_le_bytes());
+    wav.extend_from_slice(&byte_rate.to_le_bytes());
     wav.extend_from_slice(&(channels * 2).to_le_bytes());
     wav.extend_from_slice(&16u16.to_le_bytes());
     wav.extend_from_slice(b"data\0\0\0\0");
 
     let mut samples: Option<SampleBuffer<i16>> = None;
     let mut packet_idx = 0usize;
+    // Damaged packets in a row before the file is given up on.
+    const DAMAGED_IN_A_ROW: usize = 1_000;
+    let mut damaged = 0usize;
     loop {
         let packet = match format.next_packet() {
             Ok(p) => p,
@@ -98,6 +111,7 @@ pub fn decode_to_wav(path: &Path, max_bytes: u64) -> Result<Vec<u8>, AudioError>
         }
         match decoder.decode(&packet) {
             Ok(decoded) => {
+                damaged = 0;
                 let buf = samples.get_or_insert_with(|| {
                     SampleBuffer::<i16>::new(decoded.capacity() as u64, *decoded.spec())
                 });
@@ -111,8 +125,19 @@ pub fn decode_to_wav(path: &Path, max_bytes: u64) -> Result<Vec<u8>, AudioError>
                     wav.extend_from_slice(&s.to_le_bytes());
                 }
             }
-            // A damaged packet is skipped, as the analysis skips it.
-            Err(SymphoniaError::DecodeError(_)) => {}
+            // A damaged packet is skipped, as the analysis skips it, but not
+            // without end (B-27).
+            Err(SymphoniaError::DecodeError(e)) => {
+                damaged += 1;
+                if damaged >= DAMAGED_IN_A_ROW {
+                    return Err(AudioError::Decode {
+                        packet: packet_idx,
+                        reason: format!("{damaged} damaged packets in a row: {e}"),
+                    });
+                }
+            }
+            // The stream changed under the decoder: it starts afresh (B-27).
+            Err(SymphoniaError::ResetRequired) => decoder.reset(),
             Err(e) => {
                 return Err(AudioError::Decode {
                     packet: packet_idx,
@@ -121,7 +146,8 @@ pub fn decode_to_wav(path: &Path, max_bytes: u64) -> Result<Vec<u8>, AudioError>
             }
         }
     }
-    let data = (wav.len() - 44) as u32;
+    // Within u32: `max_bytes` was held under it above.
+    let data = u32::try_from(wav.len() - 44).unwrap_or(u32::MAX - 36);
     wav[4..8].copy_from_slice(&(data + 36).to_le_bytes());
     wav[40..44].copy_from_slice(&data.to_le_bytes());
     Ok(wav)
@@ -210,6 +236,17 @@ mod tests {
             .map(|b| i16::from_le_bytes([b[0], b[1]]))
             .collect();
         assert_eq!(back, samples, "sample for sample");
+    }
+
+    /// B-27 (Gemini, 2026-12-01): a header with a sample rate near u32::MAX
+    /// overflowed the byte rate (`rate × channels × 2`), a panic in a debug
+    /// build and a wrong header in a release one. It is refused.
+    #[test]
+    fn a_sample_rate_past_what_a_wav_can_say_is_refused() {
+        let dir = tempdir().unwrap();
+        let p = dir.path().join("odd.aif");
+        std::fs::write(&p, aiff(u32::MAX, 2, &ramp(64, 2))).unwrap();
+        assert!(decode_to_wav(&p, 1 << 20).is_err());
     }
 
     #[test]
