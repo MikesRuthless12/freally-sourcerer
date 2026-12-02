@@ -7,10 +7,12 @@
 //! `settings_set` to install a command and then `run_custom_command` to
 //! launch it, with no user gesture in between.
 //!
-//! The gate is a confirmation the **first time a given program runs**, keyed
-//! on the program rather than on the command id: renaming a command, or
-//! installing a second one pointing at an already-approved program, is not a
-//! new program. Two properties make it worth having.
+//! The gate is a confirmation the **first time a given program runs with
+//! given arguments**, keyed on both rather than on the command id: renaming a
+//! command is not a new command, but new arguments are (Gemini's review,
+//! S-14: keyed on the program alone, approving `powershell.exe` once let the
+//! webview rewrite its arguments to anything and run it silently). Two
+//! properties make it worth having.
 //!
 //! * **The dialog is native.** The dialog plugin's blocking confirm is an OS
 //!   window. A compromised webview can draw a convincing HTML dialog and
@@ -29,14 +31,17 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-/// The approved-program set, as persisted.
+/// The approved commands, as persisted: each one the program's key and then
+/// its arguments, exactly as the prompt showed them.
 ///
 /// A `BTreeSet` rather than a `Vec` so the file is stable across writes and
-/// readable by anyone auditing it by hand.
+/// readable by anyone auditing it by hand. Approvals from before S-14 were
+/// programs alone (a `programs` field): they read as nothing approved, so
+/// each command asks once more, which fails closed.
 #[derive(Debug, Default, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Approvals {
     #[serde(default)]
-    programs: BTreeSet<String>,
+    commands: BTreeSet<Vec<String>>,
 }
 
 impl Approvals {
@@ -78,12 +83,12 @@ impl Approvals {
         }
     }
 
-    pub fn contains(&self, program: &str) -> bool {
-        self.programs.contains(&approval_key(program))
+    pub fn contains(&self, program: &str, args: &[String]) -> bool {
+        self.commands.contains(&approval_entry(program, args))
     }
 
-    pub fn insert(&mut self, program: &str) {
-        self.programs.insert(approval_key(program));
+    pub fn insert(&mut self, program: &str, args: &[String]) {
+        self.commands.insert(approval_entry(program, args));
     }
 }
 
@@ -104,6 +109,14 @@ fn approval_key(program: &str) -> String {
     } else {
         program.to_string()
     }
+}
+
+/// The entry a command is remembered under: the program's key, then its
+/// arguments as they are (an argument's case can matter to the program).
+fn approval_entry(program: &str, args: &[String]) -> Vec<String> {
+    std::iter::once(approval_key(program))
+        .chain(args.iter().cloned())
+        .collect()
 }
 
 /// Where the set lives. Beside `settings.json`, but not inside it.
@@ -138,24 +151,41 @@ pub fn prompt_body(name: &str, program: &str, args: &[String]) -> String {
 mod tests {
     use super::*;
 
+    /// S-14 (Gemini, 2026-12-01): an approval covers the arguments the user
+    /// was shown. Keyed on the program alone, approving `powershell.exe` once
+    /// let the webview rewrite its arguments to anything and run it silently.
+    #[test]
+    fn an_approval_covers_the_arguments_too() {
+        let shown = ["-File".to_string(), "tidy.ps1".to_string()];
+        let mut a = Approvals::default();
+        a.insert("powershell.exe", &shown);
+        assert!(a.contains("powershell.exe", &shown));
+        let rewritten = ["-Command".to_string(), "anything".to_string()];
+        assert!(
+            !a.contains("powershell.exe", &rewritten),
+            "new arguments ask again"
+        );
+        assert!(!a.contains("powershell.exe", &[]));
+    }
+
     #[test]
     fn an_unknown_program_is_not_approved() {
-        assert!(!Approvals::default().contains("/usr/bin/code"));
+        assert!(!Approvals::default().contains("/usr/bin/code", &[]));
     }
 
     #[test]
     fn insert_then_contains() {
         let mut a = Approvals::default();
-        a.insert("/usr/bin/code");
-        assert!(a.contains("/usr/bin/code"));
-        assert!(!a.contains("/usr/bin/vim"), "approval is per program");
+        a.insert("/usr/bin/code", &[]);
+        assert!(a.contains("/usr/bin/code", &[]));
+        assert!(!a.contains("/usr/bin/vim", &[]), "approval is per program");
     }
 
     #[test]
     fn case_folds_only_where_the_filesystem_does() {
         let mut a = Approvals::default();
-        a.insert("C:\\Tools\\Edit.exe");
-        let same_file_different_case = a.contains("c:\\tools\\edit.EXE");
+        a.insert("C:\\Tools\\Edit.exe", &[]);
+        let same_file_different_case = a.contains("c:\\tools\\edit.EXE", &[]);
         if cfg!(any(windows, target_os = "macos")) {
             assert!(
                 same_file_different_case,
@@ -177,7 +207,7 @@ mod tests {
         let path = dir.join("a.json");
 
         let mut a = Approvals::default();
-        a.insert("/usr/bin/code");
+        a.insert("/usr/bin/code", &["--new-window".to_string()]);
         a.save(&path);
         assert_eq!(Approvals::load(&path), a);
 

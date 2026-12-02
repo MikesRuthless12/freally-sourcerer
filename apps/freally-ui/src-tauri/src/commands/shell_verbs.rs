@@ -288,7 +288,7 @@ pub async fn run_custom_command(
 fn approve_program_blocking(app: &AppHandle, command: &CustomCommand) -> Result<bool, String> {
     let path = command_approvals::approvals_path(app);
     let mut approvals = command_approvals::Approvals::load(&path);
-    if approvals.contains(&command.program) {
+    if approvals.contains(&command.program, &command.args) {
         return Ok(true);
     }
     // In the app leg's build the leg answers (`dialog_kept_by_the_leg`).
@@ -312,7 +312,7 @@ fn approve_program_blocking(app: &AppHandle, command: &CustomCommand) -> Result<
     if !approved {
         return Ok(false);
     }
-    approvals.insert(&command.program);
+    approvals.insert(&command.program, &command.args);
     approvals.save(&path);
     Ok(true)
 }
