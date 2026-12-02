@@ -66,15 +66,32 @@ struct Inner {
 
 pub struct NotificationStream {
     rx: broadcast::Receiver<Notification>,
+    /// The connection's end ([`ClientHandle::closed`]).
+    closed: watch::Receiver<bool>,
 }
 
 impl NotificationStream {
+    /// The next notification, or `None` once the connection has ended.
+    ///
+    /// The channel lives as long as the handle, so it never closed when the
+    /// indexer went: a search or the TUI waiting here waited for good. The
+    /// stream ends with the connection now, after what already arrived
+    /// (Gemini's review, B-15). Falling behind is never the end either: a
+    /// second lag in a row ended the stream, and with it the app's event
+    /// delivery for the session (B-14).
     pub async fn next(&mut self) -> Option<Notification> {
-        match self.rx.recv().await {
-            Ok(n) => Some(n),
-            Err(broadcast::error::RecvError::Closed) => None,
-            // Lagging is non-fatal — drop and resync.
-            Err(broadcast::error::RecvError::Lagged(_)) => self.rx.recv().await.ok(),
+        loop {
+            tokio::select! {
+                biased;
+                got = self.rx.recv() => match got {
+                    Ok(n) => return Some(n),
+                    Err(broadcast::error::RecvError::Closed) => return None,
+                    Err(broadcast::error::RecvError::Lagged(dropped)) => {
+                        tracing::warn!(dropped, "notifications fell behind; resyncing");
+                    }
+                },
+                _ = self.closed.wait_for(|ended| *ended) => return None,
+            }
         }
     }
 }
@@ -219,6 +236,7 @@ impl ClientHandle {
     pub fn notifications(&self) -> NotificationStream {
         NotificationStream {
             rx: self.inner.notifications.subscribe(),
+            closed: self.inner.closed.clone(),
         }
     }
 

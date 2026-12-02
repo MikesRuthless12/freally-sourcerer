@@ -64,3 +64,21 @@ async fn the_end_of_the_connection_is_heard() {
         .await
         .expect("a later listener missed the end");
 }
+
+/// Gemini's review, B-15 (2026-12-01): the notifications' channel lives as
+/// long as the handle, so a search or the TUI waiting on the next
+/// notification waited for good when the indexer went mid-query. The stream
+/// itself ends with the connection now.
+#[tokio::test]
+async fn a_notification_stream_ends_when_the_indexer_goes() {
+    let (ours, theirs) = tokio::io::duplex(64 * 1024);
+    let client = ClientHandle::from_stream(ours);
+    let mut notes = client.notifications();
+    drop(theirs);
+    let next = tokio::time::timeout(Duration::from_secs(5), notes.next())
+        .await
+        .expect("the stream outlived the connection");
+    assert!(next.is_none());
+    // The handle is alive all along.
+    drop(client);
+}

@@ -128,7 +128,7 @@ impl Launch {
 
 /// Every notification the indexer sends, re-emitted as a Tauri event for the
 /// page, its hits registered first ([`register_hit_paths`]). It ends with the
-/// connection's handle.
+/// connection; a new connection starts a new one.
 fn forward_notifications(
     runtime: &tokio::runtime::Runtime,
     app: &AppHandle,

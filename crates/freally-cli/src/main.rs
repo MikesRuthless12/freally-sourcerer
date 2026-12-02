@@ -412,6 +412,11 @@ async fn cmd_search(
             _ => {}
         }
     }
+    // The stream ends with the connection: an indexer gone mid-query is an
+    // error, not a short result (Gemini's review, B-15).
+    if !done {
+        anyhow::bail!("the indexer closed the connection before the search finished");
+    }
     writer.finish(&timings)?;
     Ok(writer.exit_code())
 }
