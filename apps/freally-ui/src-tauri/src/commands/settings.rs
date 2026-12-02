@@ -705,6 +705,11 @@ fn allowed_patch_keys() -> &'static HashSet<String> {
 const OPTIONAL_PATCH_KEYS: &[&str] = &[
     // Written by the View → Window Size presets, restored on bootstrap.
     "window_size",
+    // Written by the Volumes panel's auto-include switches; `daemon_payload`
+    // tells the indexer. The panel nested it under `extras`, which is no key
+    // of its own, and the refused patch failed every Apply after it
+    // (Gemini's review, B-37).
+    "volumes_config",
 ];
 
 const MAX_HOTKEY_LEN: usize = 64;
@@ -1025,6 +1030,31 @@ mod payload_tests {
     fn with_lens_property(mut state: SettingsState, lens: serde_json::Value) -> SettingsState {
         state.extras.insert("lens_property".into(), lens);
         state
+    }
+
+    /// Gemini's review, B-37 (2026-12-01): the Volumes panel patched
+    /// `{ extras: { volumes_config } }`, but `extras` is flattened into the
+    /// top level and is no key of its own, so the patch was refused, and
+    /// every Apply after it too (the page sends its whole state). The panel's
+    /// choice is a top-level `volumes_config`, which a patch may set and the
+    /// indexer is told.
+    #[test]
+    fn volumes_config_is_a_key_a_patch_may_set_and_the_indexer_hears() {
+        assert!(allowed_patch_keys().contains("volumes_config"));
+        assert!(!allowed_patch_keys().contains("extras"));
+        let mut json = serde_json::to_value(SettingsState::defaults()).unwrap();
+        json["volumes_config"] =
+            serde_json::json!({ "auto_include_fixed": false, "auto_include_removable": true });
+        let state: SettingsState = serde_json::from_value(json).unwrap();
+        let payload = daemon_payload(&state);
+        assert_eq!(
+            payload.get("auto_include_fixed"),
+            Some(&serde_json::json!(false))
+        );
+        assert_eq!(
+            payload.get("auto_include_removable"),
+            Some(&serde_json::json!(true))
+        );
     }
 
     #[test]

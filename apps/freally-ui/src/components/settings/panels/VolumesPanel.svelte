@@ -43,9 +43,8 @@
     auto_include_fixed: boolean;
     auto_include_removable: boolean;
   } {
-    const extras =
-      (settingsStore.state as unknown as { extras?: Record<string, unknown> }).extras ?? {};
-    const vc = (extras.volumes_config as VolumesConfigPatch | undefined) ?? {};
+    const vc =
+      (settingsStore.state as unknown as { volumes_config?: VolumesConfigPatch }).volumes_config ?? {};
     return {
       auto_include_fixed: vc.auto_include_fixed ?? true,
       auto_include_removable: vc.auto_include_removable ?? false
@@ -53,13 +52,13 @@
   }
 
   async function patchTopLevel(p: VolumesConfigPatch) {
-    const extras =
-      (settingsStore.state as unknown as { extras?: Record<string, unknown> }).extras ?? {};
-    const cur = (extras.volumes_config as VolumesConfigPatch | undefined) ?? {};
+    // A top-level key, as the settings keep it: nested under `extras`, which
+    // is no key of its own, the patch was refused, and so was every Apply
+    // after it (Gemini's review, B-37).
+    const cur =
+      (settingsStore.state as unknown as { volumes_config?: VolumesConfigPatch }).volumes_config ?? {};
     const next = { ...cur, ...p };
-    settingsStore.patch({
-      extras: { ...extras, volumes_config: next }
-    } as never);
+    settingsStore.patch({ volumes_config: next } as never);
     settingsDialog.markDirty("indexes.volumes");
     // Push the change to the daemon's settings.apply so VolumesConfig
     // updates immediately (rather than only on the dialog's Apply).
