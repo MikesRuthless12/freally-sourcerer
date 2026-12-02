@@ -176,13 +176,23 @@ foreach ($copy in $older) {
   $line = $copy.QuietUninstallString
   if (-not $line) { $line = $copy.UninstallString }
   if (-not $line) { Fail "$($copy.DisplayName) $($copy.DisplayVersion) has no uninstaller - remove it from Settings, Apps, then run this again" }
+  # This half runs elevated, and HKCU's uninstall keys can be written by any process of the
+  # user: nothing from them runs unless it is what it says (Gemini's review, S-27).
   if ($line -match '(?i)msiexec') {
     $code = $copy.PSChildName
+    if ($code -notmatch '^\{[0-9A-Fa-f-]{36}\}$') { Fail "$($copy.DisplayName) $($copy.DisplayVersion)'s product code is not a GUID - remove it from Settings, Apps, then run this again" }
     $run = Start-Process -FilePath 'msiexec.exe' -ArgumentList "/x $code /qn /norestart" -Wait -PassThru
   } else {
-    # An NSIS uninstaller, quoted or not, run silently.
+    # An NSIS uninstaller, quoted or not, run silently: only from the copy's own install
+    # folder, under Program Files.
     $exe = $line
     if ($line -match '^"([^"]+)"') { $exe = $Matches[1] }
+    $under = @($env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\') + '\' }
+    $ownFolder = "$($copy.InstallLocation)".Trim('"').TrimEnd('\') + '\'
+    $inProgramFiles = @($under | Where-Object { $ownFolder.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0
+    if (-not ($inProgramFiles -and (Test-Path -LiteralPath $exe -PathType Leaf) -and $exe.StartsWith($ownFolder, [StringComparison]::OrdinalIgnoreCase))) {
+      Fail "$($copy.DisplayName) $($copy.DisplayVersion)'s uninstaller is not in its install folder under Program Files - remove it from Settings, Apps, then run this again"
+    }
     $run = Start-Process -FilePath $exe -ArgumentList '/S' -Wait -PassThru
   }
   if ($run.ExitCode -ne 0) { Fail "uninstalling $($copy.DisplayName) $($copy.DisplayVersion) failed (exit $($run.ExitCode))" }

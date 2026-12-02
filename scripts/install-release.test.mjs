@@ -24,3 +24,16 @@ test('an older copy\'s freally-ui is closed only from that copy\'s install folde
   assert.match(script, /Get-Process -Name 'freally-ui'/);
   assert.match(script, /InstallLocation/);
 });
+
+// S-27 (Gemini, 2026-12-01): the elevated half reads HKCU's uninstall keys,
+// which any process of the user can write. It runs no uninstaller from them
+// unless the MSI product code is a GUID, or the NSIS uninstaller lies inside
+// the copy's own install folder under Program Files.
+test("an older copy's uninstaller runs elevated only when it is what it says", () => {
+  const msi = script.indexOf("Start-Process -FilePath 'msiexec.exe'");
+  const nsis = script.indexOf("Start-Process -FilePath $exe");
+  const guid = script.indexOf(String.raw`$code -notmatch '^\{[0-9A-Fa-f-]{36}\}$'`);
+  const programFiles = script.indexOf('$under = @($env:ProgramFiles');
+  assert.ok(guid > -1 && guid < msi, 'the product code is checked before msiexec runs');
+  assert.ok(programFiles > -1 && programFiles < nsis, 'the uninstaller folder is checked before it runs');
+});
