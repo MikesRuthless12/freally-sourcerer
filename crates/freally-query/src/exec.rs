@@ -2784,7 +2784,17 @@ fn whole_word_contains(haystack: &str, needle: &str) -> bool {
         if before_ok && after_ok {
             return true;
         }
-        start = abs + needle.chars().next().map(|c| c.len_utf8()).unwrap_or(1);
+        // Step past this match's first character: the needle's, or for an
+        // empty needle the name's own here. A one-byte step went into the
+        // middle of a multi-byte letter and panicked (Gemini's review, B-32).
+        let Some(first) = needle
+            .chars()
+            .next()
+            .or_else(|| haystack[abs..].chars().next())
+        else {
+            break;
+        };
+        start = abs + first.len_utf8();
     }
     false
 }
@@ -3204,6 +3214,20 @@ fn similarity_node_matches(node: &QueryNode, row: &FileRow, ctx: &EvalCtx<'_>) -
 
 #[cfg(test)]
 mod tests {
+    /// B-32 (Gemini, 2026-12-01): an empty whole-word needle matched at 0
+    /// in a name starting with a multi-byte letter, and the next search
+    /// began one byte into that letter: a panic.
+    #[test]
+    fn whole_word_with_an_empty_needle_never_splits_a_character() {
+        assert!(!whole_word_contains("日本語.txt", ""));
+        assert!(
+            whole_word_contains("x..y", ""),
+            "between two non-word characters"
+        );
+        assert!(whole_word_contains("日本 語", "語"));
+        assert!(!whole_word_contains("日本語", "本"));
+    }
+
     use super::*;
 
     /// Build 9 (TASK-053): past the bounds the person is asked first, before
