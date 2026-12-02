@@ -49,6 +49,12 @@ fn families() -> Vec<String> {
     // callback only writes to `found`, which outlives the call.
     unsafe {
         let screen = GetDC(None);
+        // No screen to ask (a service session, a remote session going away):
+        // no families, rather than enumerating on a null context (Gemini's
+        // review, B-47).
+        if screen.is_invalid() {
+            return found;
+        }
         EnumFontFamiliesExW(
             screen,
             &every,

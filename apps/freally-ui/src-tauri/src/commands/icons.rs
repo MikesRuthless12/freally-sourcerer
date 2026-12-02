@@ -19,6 +19,7 @@ mod imp {
         GetDIBits, GetObjectW, HBITMAP, HDC, ReleaseDC,
     };
     use windows::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_NORMAL};
+    use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize};
     use windows::Win32::UI::Shell::{
         SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON, SHGFI_USEFILEATTRIBUTES, SHGetFileInfoW,
     };
@@ -59,6 +60,10 @@ mod imp {
             (encode_wide(&dummy), FILE_ATTRIBUTE_NORMAL)
         };
 
+        // SHGetFileInfo needs COM on the thread that calls it (its own
+        // documentation), and this runs on a blocking worker that has none
+        // (Gemini's review, B-47).
+        let _com = ComGuard::enter();
         let mut sfi = SHFILEINFOW::default();
         let ok = unsafe {
             SHGetFileInfoW(
@@ -77,6 +82,26 @@ mod imp {
             let _ = DestroyIcon(sfi.hIcon);
         }
         pixels
+    }
+
+    /// COM on this thread for as long as it lives. Uninitialised only if this
+    /// initialised it: a thread that already has COM another way
+    /// (`RPC_E_CHANGED_MODE`) keeps it, and that serves.
+    struct ComGuard(bool);
+
+    impl ComGuard {
+        fn enter() -> Self {
+            // S_OK or S_FALSE: this call owes a CoUninitialize.
+            Self(unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.is_ok())
+        }
+    }
+
+    impl Drop for ComGuard {
+        fn drop(&mut self) {
+            if self.0 {
+                unsafe { CoUninitialize() };
+            }
+        }
     }
 
     fn icon_rgba(hicon: HICON) -> Option<RgbaImage> {
@@ -107,7 +132,11 @@ mod imp {
         }
         let width = bmp.bmWidth;
         let height = bmp.bmHeight;
-        if width <= 0 || height <= 0 {
+        // The shell's pictures are an icon or a tile's thumbnail: past this
+        // on a side, a bitmap is refused rather than read into a buffer as
+        // big as its own header says (Gemini's review, B-47).
+        const MAX_SIDE: i32 = 2048;
+        if width <= 0 || height <= 0 || width > MAX_SIDE || height > MAX_SIDE {
             return None;
         }
 
@@ -121,10 +150,15 @@ mod imp {
         bi.bmiHeader.biBitCount = 32;
         bi.bmiHeader.biCompression = BI_RGB.0;
 
-        let pixel_count = (width as usize) * (height as usize);
-        let mut bgra = vec![0u8; pixel_count * 4];
+        let bytes = (width as usize)
+            .checked_mul(height as usize)?
+            .checked_mul(4)?;
+        let mut bgra = vec![0u8; bytes];
 
         let hdc: HDC = unsafe { GetDC(None) };
+        if hdc.is_invalid() {
+            return None;
+        }
         let scanlines = unsafe {
             GetDIBits(
                 hdc,
@@ -196,4 +230,31 @@ pub async fn icon_for_ext(ext: String, is_dir: bool) -> Option<String> {
         ok = result.is_some(),
         "icon_for_ext EXIT");
     result
+}
+
+#[cfg(all(test, windows))]
+mod bitmap_tests {
+    use windows::Win32::Graphics::Gdi::{CreateBitmap, DeleteObject};
+
+    /// B-47 (Gemini, 2026-12-01): a bitmap's own size was trusted, its bytes
+    /// counted unchecked and read into a buffer that big. The shell's
+    /// pictures are an icon or a tile's thumbnail: past 2048 on a side, one
+    /// is refused.
+    #[test]
+    fn a_bitmap_past_any_icon_or_thumbnail_is_refused() {
+        let big = unsafe { CreateBitmap(4096, 4096, 1, 32, None) };
+        assert!(!big.is_invalid(), "the test's bitmap");
+        let read = super::bitmap_rgba(big);
+        unsafe {
+            let _ = DeleteObject(big.into());
+        }
+        assert!(read.is_none());
+
+        let icon = unsafe { CreateBitmap(48, 48, 1, 32, None) };
+        let small = super::bitmap_rgba(icon);
+        unsafe {
+            let _ = DeleteObject(icon.into());
+        }
+        assert_eq!(small.map(|p| p.dimensions()), Some((48, 48)));
+    }
 }
