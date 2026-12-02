@@ -13,6 +13,12 @@
   import type { PreviewPayload } from "../../lib/ipc/types";
   import IconButton from "../kit/IconButton.svelte";
 
+  // Quick Look's own keys go on to the window's handler, which steps,
+  // closes and toggles it; the rest stay with the panel. All were stopped
+  // here, so once a control inside had focus, Space, Escape and the arrows
+  // did nothing (Gemini's review, B-40).
+  const QUICK_LOOK_KEYS = new Set([" ", "Escape", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+
   let payload = $state<PreviewPayload | null>(null);
   let loading = $state(false);
   let nativeError = $state<string | null>(null);
@@ -84,7 +90,9 @@
     tabindex="-1"
     aria-label={t("quicklook-title")}
     onclick={(e) => e.stopPropagation()}
-    onkeydown={(e) => e.stopPropagation()}
+    onkeydown={(e) => {
+      if (!QUICK_LOOK_KEYS.has(e.key)) e.stopPropagation();
+    }}
   >
     <header>
       <div class="name" title={hit?.path}>{hit?.name ?? ""}</div>
