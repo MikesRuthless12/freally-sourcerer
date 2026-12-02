@@ -120,10 +120,31 @@ impl Extractor for EmailExtractor {
         // Content-Transfer-Encoding of the part currently being read.
         let mut encoding = Encoding::None;
         let mut skipping_part = false;
+        // The multipart boundaries declared so far (`boundary=`), in any
+        // header or part header, folded lines included.
+        let mut boundaries: Vec<String> = Vec::new();
 
         for (i, line) in text.lines().enumerate() {
             if i % CANCEL_CHECK_EVERY == 0 && sink.is_cancelled() {
                 return Err(ExtractError::Cancelled);
+            }
+
+            if let Some(b) = boundary_of(line) {
+                boundaries.push(b);
+            }
+            // A boundary line starts the next part, with none of the last
+            // part's encoding or skipping: a text part declaring no
+            // encoding after a base64 attachment was read as base64, failed
+            // to decode, and was dropped (Gemini's review, B-26).
+            if !in_headers
+                && let Some(rest) = line.trim_end().strip_prefix("--")
+                && boundaries
+                    .iter()
+                    .any(|b| rest == b || rest.strip_suffix("--") == Some(b.as_str()))
+            {
+                encoding = Encoding::None;
+                skipping_part = false;
+                continue;
             }
 
             // A `From ` line at column zero starts the next message in
@@ -273,6 +294,19 @@ fn push_line(sink: &mut TextSink, s: &str) -> Result<(), ExtractError> {
 }
 
 /// `filename="q3.pdf"` or `name=q3.pdf`, from a `Content-*` line.
+/// The `boundary=` parameter on a `Content-Type` line or its folded
+/// continuation, quoted or not.
+fn boundary_of(line: &str) -> Option<String> {
+    let lower = line.to_ascii_lowercase();
+    let at = lower.find("boundary=")? + "boundary=".len();
+    let rest = line.get(at..)?.trim();
+    let value = match rest.strip_prefix('"') {
+        Some(quoted) => quoted.split('"').next().unwrap_or(""),
+        None => rest.split(';').next().unwrap_or("").trim(),
+    };
+    (!value.is_empty()).then(|| value.to_string())
+}
+
 fn filename_of(line: &str) -> Option<String> {
     let lower = line.to_ascii_lowercase();
     let at = lower
@@ -335,6 +369,34 @@ mod tests {
         assert!(out.contains("The engine is finished"), "{out}");
         // The attachment is a virtual entry, spelled like archive-peek.
         assert!(out.contains("note.eml!q3-figures.pdf"), "{out}");
+    }
+
+    /// B-26 (Gemini, 2026-12-01): a part's encoding was never reset at the
+    /// next part, so a text part that declares none (7bit) after a base64
+    /// attachment was read as base64, failed to decode, and was dropped.
+    #[test]
+    fn a_plain_part_after_a_base64_attachment_is_read() {
+        let message = concat!(
+            "From: Ada Lovelace <ada@example.com>\r\n",
+            "Subject: Minutes\r\n",
+            "Content-Type: multipart/mixed;\r\n",
+            "\tboundary=\"XyZ\"\r\n",
+            "\r\n",
+            "--XyZ\r\n",
+            "Content-Type: application/pdf; name=\"a.pdf\"\r\n",
+            "Content-Transfer-Encoding: base64\r\n",
+            "Content-Disposition: attachment; filename=\"a.pdf\"\r\n",
+            "\r\n",
+            "JVBERi0xLjQK\r\n",
+            "--XyZ\r\n",
+            "Content-Type: text/plain\r\n",
+            "\r\n",
+            "Meeting notes are here.\r\n",
+            "--XyZ--\r\n",
+        );
+        let out = extract_to_string("minutes.eml", message);
+        assert!(out.contains("Meeting notes are here."), "{out}");
+        assert!(!out.contains("JVBERi0"), "{out}");
     }
 
     #[test]
