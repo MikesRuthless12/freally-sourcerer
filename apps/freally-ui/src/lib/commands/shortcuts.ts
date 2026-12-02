@@ -90,6 +90,26 @@ export function isMac(): boolean {
 }
 
 /** Whether the key event runs `binding`: its shortcut, and not a held key's repeat of a once-only one. */
+/**
+ * What a text field does for itself: in a field, the field's own undo,
+ * redo, cut, copy, paste and select all win. Ctrl+Z in the search box undid
+ * the last delete or rename on disk (Gemini's review, B-39).
+ */
+const FIELD_OWNS = new Set<string>([
+  "edit.undo",
+  "edit.redo",
+  "edit.cut",
+  "edit.copy",
+  "edit.paste",
+  "edit.select_all",
+]);
+
+/** Does the app take this key for `binding`? Not a field's own editing keys while typing in one. */
+export function claimsKey(ev: KeyboardEvent, binding: Binding, inTextEntry: boolean): boolean {
+  if (!shortcutMatches(ev, binding.shortcut)) return false;
+  return !(inTextEntry && FIELD_OWNS.has(binding.command));
+}
+
 export function bindingRuns(ev: KeyboardEvent, binding: Binding): boolean {
   return shortcutMatches(ev, binding.shortcut) && !(ev.repeat && binding.once === true);
 }
@@ -97,7 +117,10 @@ export function bindingRuns(ev: KeyboardEvent, binding: Binding): boolean {
 export function shortcutMatches(ev: KeyboardEvent, sc: Shortcut): boolean {
   const key = (ev.key || "").toLowerCase();
   const wantKey = sc.key.toLowerCase();
-  if (key !== wantKey && ev.code.toLowerCase() !== wantKey) return false;
+  // A digit by its key's place too: with Shift it types a symbol (`!` for
+  // 1), so Ctrl+Shift+1 never matched (B-39).
+  const digit = /^[0-9]$/.test(wantKey) && ev.code.toLowerCase() === `digit${wantKey}`;
+  if (key !== wantKey && ev.code.toLowerCase() !== wantKey && !digit) return false;
   const mac = isMac();
   const wantMod = sc.mod === true;
   const modPressed = mac ? ev.metaKey : ev.ctrlKey;

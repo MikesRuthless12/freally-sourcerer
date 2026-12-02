@@ -9,7 +9,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { registry } from "./commands/registry.svelte";
 import type { CommandId } from "./commands/ids";
 import { COMMAND_IDS, isCommandId } from "./commands/ids";
-import { BINDINGS, bindingRuns, shortcutMatches } from "./commands/shortcuts";
+import { BINDINGS, bindingRuns, claimsKey, shortcutMatches } from "./commands/shortcuts";
 import { settingsStore } from "./stores/settings.svelte";
 import { themeStore } from "./stores/theme.svelte";
 import { indexStateStore } from "./stores/index_state.svelte";
@@ -195,8 +195,11 @@ function bindKeyboard() {
       void registry.run("edit.delete");
       return;
     }
+    const inField = isTextEntry(ev.target);
     for (const b of BINDINGS) {
       if (shortcutMatches(ev, b.shortcut)) {
+        // In a field, its own editing keys are the field's (B-39).
+        if (!claimsKey(ev, b, inField)) return;
         ev.preventDefault();
         if (bindingRuns(ev, b)) void registry.run(b.command);
         return;
