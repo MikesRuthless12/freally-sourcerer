@@ -47,10 +47,13 @@
     patchKbd({ per_action: next });
   }
 
+  // Each row with its place in the whole list: its place in the filtered
+  // list was used, so with a filter on, Remove deleted and typing changed a
+  // different shortcut (Gemini's review, B-44).
   let visible = $derived(
-    settingsStore.state.keyboard.per_action.filter((c) =>
-      c.command.toLowerCase().includes(filter.toLowerCase())
-    )
+    settingsStore.state.keyboard.per_action
+      .map((chord, at) => ({ chord, at }))
+      .filter(({ chord }) => chord.command.toLowerCase().includes(filter.toLowerCase()))
   );
 </script>
 
@@ -78,15 +81,15 @@
     onChange={(v) => (filter = v)} />
   <button type="button" class="freally-textbutton add" onclick={addChord}>{t("settings-keyboard-add-chord")}</button>
   <ul>
-    {#each visible as chord, i (i)}
+    {#each visible as { chord, at } (at)}
       <li>
         <input class="cmd" placeholder={t("keyboard-placeholder-command")}
           value={chord.command}
-          oninput={(e) => setChord(i, { command: (e.currentTarget as HTMLInputElement).value })} />
+          oninput={(e) => setChord(at, { command: (e.currentTarget as HTMLInputElement).value })} />
         <input class="bind" placeholder={t("keyboard-placeholder-binding")}
           value={chord.binding}
-          oninput={(e) => setChord(i, { binding: (e.currentTarget as HTMLInputElement).value })} />
-        <button class="freally-textbutton" type="button" onclick={() => removeChord(i)}>{t("settings-keyboard-remove-chord")}</button>
+          oninput={(e) => setChord(at, { binding: (e.currentTarget as HTMLInputElement).value })} />
+        <button class="freally-textbutton" type="button" onclick={() => removeChord(at)}>{t("settings-keyboard-remove-chord")}</button>
       </li>
     {/each}
   </ul>
