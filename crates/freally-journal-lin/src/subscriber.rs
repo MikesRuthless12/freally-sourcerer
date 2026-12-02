@@ -390,7 +390,7 @@ fn subscribe_inotify(
                     let attrs = std::fs::symlink_metadata(&path)
                         .map(|m| {
                             use std::os::unix::fs::MetadataExt;
-                            m.mode()
+                            crate::event::windows_attrs(m.mode(), path.file_name())
                         })
                         .unwrap_or(0);
                     if tx
@@ -732,7 +732,7 @@ fn subscribe_fanotify(
                     let attrs = std::fs::symlink_metadata(&path)
                         .map(|m| {
                             use std::os::unix::fs::MetadataExt;
-                            m.mode()
+                            crate::event::windows_attrs(m.mode(), path.file_name())
                         })
                         .unwrap_or(0);
                     let _ = tx.unbounded_send(JournalEvent::AttrChange { path, attrs });
@@ -828,7 +828,7 @@ fn file_create_event(path: &Path, meta: &std::fs::Metadata) -> JournalEvent {
         size: meta.len(),
         mtime_ns,
         ctime_ns,
-        attrs: meta.mode(),
+        attrs: crate::event::windows_attrs(meta.mode(), path.file_name()),
     }
 }
 
@@ -838,7 +838,11 @@ fn modify_event_for(path: PathBuf) -> JournalEvent {
         Some(m) => {
             use std::os::unix::fs::MetadataExt;
             let mtime_ns = (i128::from(m.mtime())) * 1_000_000_000 + i128::from(m.mtime_nsec());
-            (m.len(), mtime_ns, m.mode())
+            (
+                m.len(),
+                mtime_ns,
+                crate::event::windows_attrs(m.mode(), path.file_name()),
+            )
         }
         None => (0, 0, 0),
     };

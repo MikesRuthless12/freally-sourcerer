@@ -97,3 +97,55 @@ pub enum JournalError {
     #[error("operation not supported on this platform; freally-journal-mac is macOS-only")]
     UnsupportedPlatform,
 }
+
+/// A Unix mode (and the file's name) projected onto the Windows attribute bits
+/// the index reads (`FILE_ATTRIBUTE_*`): directory 0x10, link 0x400 (a reparse
+/// point there), read-only 0x1 (no owner write), hidden 0x2 (a leading dot).
+/// The raw mode was sent, so a plain `rw-r--r--` file read as System (0x4) and
+/// a directory not as one (Gemini's review, B-3).
+pub fn windows_attrs(mode: u32, name: Option<&std::ffi::OsStr>) -> u32 {
+    const S_IFMT: u32 = 0o170_000;
+    const S_IFDIR: u32 = 0o040_000;
+    const S_IFLNK: u32 = 0o120_000;
+    let mut attrs = 0;
+    match mode & S_IFMT {
+        S_IFDIR => attrs |= 0x10,
+        S_IFLNK => attrs |= 0x400,
+        _ => {}
+    }
+    if mode & 0o200 == 0 {
+        attrs |= 0x1;
+    }
+    if name.is_some_and(|n| n.as_encoded_bytes().first() == Some(&b'.')) {
+        attrs |= 0x2;
+    }
+    attrs
+}
+
+#[cfg(test)]
+mod attrs_tests {
+    use super::*;
+
+    /// B-3 (Gemini, 2026-12-01): the index reads `attrs` as Windows
+    /// attribute bits, and this subscriber sent the raw Unix mode: a plain
+    /// `rw-r--r--` file read as System (0x4), and a directory not as one.
+    #[test]
+    fn a_unix_mode_is_projected_onto_the_windows_bits() {
+        use std::ffi::OsStr;
+        let plain = windows_attrs(0o100644, Some(OsStr::new("a.txt")));
+        assert_eq!(plain, 0, "no flag at all");
+        assert_eq!(
+            windows_attrs(0o040755, Some(OsStr::new("dir"))) & 0x10,
+            0x10
+        );
+        assert_eq!(
+            windows_attrs(0o120777, Some(OsStr::new("ln"))) & 0x400,
+            0x400
+        );
+        assert_eq!(windows_attrs(0o100444, Some(OsStr::new("ro"))) & 0x1, 0x1);
+        assert_eq!(
+            windows_attrs(0o100644, Some(OsStr::new(".bashrc"))) & 0x2,
+            0x2
+        );
+    }
+}
