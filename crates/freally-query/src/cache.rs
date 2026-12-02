@@ -86,11 +86,9 @@ impl PlanCache {
         // running it twice on the same input is a no-op.
         let q = crate::optimizer::optimize(&q);
         let p = plan(&q, opts);
-        let mut inner = self.inner.lock();
-        evict_to_cap(&mut inner);
-        inner.keys.push_back(key.to_string());
-        inner.plans.insert(
-            key.to_string(),
+        remember(
+            &mut self.inner.lock(),
+            key,
             CachedEntry {
                 query: q.clone(),
                 plan: p.clone(),
@@ -98,6 +96,20 @@ impl PlanCache {
         );
         Ok((q, p))
     }
+}
+
+/// Store a freshly planned entry. Another thread may have stored the same
+/// query while this one parsed it (the lock is let go for that): then it
+/// is only touched, never listed twice, or the older copy would reach the
+/// front first and evict the live plan (Gemini's review, B-34).
+fn remember(inner: &mut Inner, key: &str, entry: CachedEntry) {
+    if inner.plans.contains_key(key) {
+        touch(inner, key);
+        return;
+    }
+    evict_to_cap(inner);
+    inner.keys.push_back(key.to_string());
+    inner.plans.insert(key.to_string(), entry);
 }
 
 fn touch(inner: &mut Inner, key: &str) {
@@ -120,6 +132,34 @@ fn evict_to_cap(inner: &mut Inner) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// B-34 (Gemini, 2026-12-01): the lock is let go while a query is
+    /// parsed, so two threads missing on the same query both stored it, and
+    /// its key went into the recency list twice. The older copy reached the
+    /// front first and evicted the live plan with it.
+    #[test]
+    fn a_query_stored_twice_is_remembered_once() {
+        let c = PlanCache::new(2);
+        let opts = ExecOpts::default();
+        let (q, p) = c.get_or_plan("report", &opts).unwrap();
+        let entry = || CachedEntry {
+            query: q.clone(),
+            plan: p.clone(),
+        };
+        // A second thread's miss on the same query lands after the first.
+        remember(&mut c.inner.lock(), "report", entry());
+        assert_eq!(
+            c.inner.lock().keys.len(),
+            1,
+            "one place in the recency list"
+        );
+        c.get_or_plan("other", &opts).unwrap();
+        assert_eq!(c.len(), 2);
+        assert!(
+            c.inner.lock().plans.contains_key("report"),
+            "the live plan is kept"
+        );
+    }
 
     #[test]
     fn cache_hit_returns_same_plan() {
