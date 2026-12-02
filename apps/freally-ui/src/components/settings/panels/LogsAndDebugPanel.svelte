@@ -9,6 +9,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import type { LogsAndDebugSettings } from "../../../lib/ipc/types";
   import { t } from "../../../lib/i18n/t";
+  import { openLogFolder } from "../../../lib/ipc/files";
   import { crashStore } from "../../../lib/stores/report.svelte";
   import { forceCrash as forceTestCrash, simulateCrash as keepTestCrash } from "../../../lib/ipc/report";
 
@@ -17,12 +18,11 @@
     settingsDialog.markDirty("logs");
   }
 
+  // The app opens its own log folder: the typed "Log file location" was handed
+  // to the opener as it was (Gemini's review, S-40).
   async function openFolder() {
-    const path = settingsStore.state.logs_and_debug.log_file_location;
-    if (!path) return;
     try {
-      const opener = await import("@tauri-apps/plugin-opener");
-      await opener.openPath(path);
+      await openLogFolder();
     } catch (e) {
       console.warn("open log folder failed", e);
     }

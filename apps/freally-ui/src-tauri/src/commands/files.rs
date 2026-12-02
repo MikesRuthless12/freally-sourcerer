@@ -84,6 +84,25 @@ pub async fn files_reveal(
         .map_err(|e| opener_failed(&parent, e))
 }
 
+/// Options › Logs & Debug › Open log folder: the folder the app writes its
+/// log to, opened in the system's file manager. The button handed whatever
+/// the "Log file location" field held, a string anyone could type, to the
+/// opener (Gemini's review, S-40); only the app's own log folder is opened
+/// now. An install that is not portable writes no log file (its log goes to
+/// the console), and says so.
+#[tauri::command]
+pub fn logs_open_folder(app: AppHandle) -> Result<(), String> {
+    let dir = freally_rpc::portable::log_dir()
+        .ok_or("this install writes no log file: its log goes to the console")?;
+    let dir = dir.to_string_lossy().into_owned();
+    if crate::kept_by_the_leg(&format!("reveal {dir}")) {
+        return Ok(());
+    }
+    app.opener()
+        .open_path(&dir, None::<&str>)
+        .map_err(|e| opener_failed(&dir, e))
+}
+
 /// The OS opener's `error` on `path`, as the command answers it.
 ///
 /// ⛔ A reportable fault ([`report::faults::OS_FAILED`]) only while the file

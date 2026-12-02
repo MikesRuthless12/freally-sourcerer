@@ -9,6 +9,11 @@ export function reveal(path: string): Promise<void> {
   return call<void>("files_reveal", { path });
 }
 
+/** The app's own log folder, opened by the app (S-40). */
+export function openLogFolder(): Promise<void> {
+  return call<void>("logs_open_folder");
+}
+
 export function copyPath(paths: string[]): Promise<void> {
   return call<void>("files_copy_path", { paths });
 }
