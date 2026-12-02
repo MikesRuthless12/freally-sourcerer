@@ -125,7 +125,12 @@ impl WatcherMetrics {
     }
 
     fn note_drop(&self) {
-        self.events_dropped.fetch_add(1, Ordering::Relaxed);
+        self.note_drops(1);
+    }
+
+    /// `n` events lost at once: a batch the index would not take.
+    fn note_drops(&self, n: u64) {
+        self.events_dropped.fetch_add(n, Ordering::Relaxed);
         self.last_drop_ms.store(now_ms(), Ordering::Relaxed);
     }
 
@@ -454,6 +459,10 @@ fn spawn_producer(
         .expect("spawn journal producer")
 }
 
+/// The first wait after a failed commit, doubling up to [`COMMIT_RETRY_MAX`].
+const COMMIT_RETRY_FIRST: Duration = Duration::from_secs(1);
+const COMMIT_RETRY_MAX: Duration = Duration::from_secs(30);
+
 fn spawn_consumer(
     root: PathBuf,
     index: Arc<Index>,
@@ -471,9 +480,37 @@ fn spawn_consumer(
             let mut pending_applied: u64 = 0;
             let mut pending_coalesced: u64 = 0;
             let mut last_commit = std::time::Instant::now();
+            // After a failed commit, not before this: it was tried again at
+            // every poll for as long as it failed (Gemini's review, B-20).
+            let mut retry_at: Option<std::time::Instant> = None;
+            let mut backoff = COMMIT_RETRY_FIRST;
+            // A drained batch, folded and handed to the index. What the
+            // index will not take is counted as dropped, not just logged.
+            let apply = |batch: Vec<JournalEvent>, applied: &mut u64, coalesced: &mut u64| {
+                let raw = batch.len() as u64;
+                let events = coalesce(batch);
+                *coalesced += raw - events.len() as u64;
+                match index.apply(&events) {
+                    Ok(()) => *applied += events.len() as u64,
+                    Err(e) => {
+                        metrics.note_drops(events.len() as u64);
+                        warn!(root = %root.display(), error = %e, "apply failed; batch lost")
+                    }
+                }
+            };
 
             loop {
                 if stop.load(Ordering::Relaxed) {
+                    // What the producer had already queued goes in too:
+                    // stopping without it lost up to the queue's whole
+                    // capacity of changes at every shutdown (B-20).
+                    loop {
+                        let batch = queue.drain(APPLY_BATCH);
+                        if batch.is_empty() {
+                            break;
+                        }
+                        apply(batch, &mut pending_applied, &mut pending_coalesced);
+                    }
                     // Deferring the commit means shutdown can arrive with
                     // work already handed to the writer but not yet
                     // published. Committing here is what keeps "applied"
@@ -494,15 +531,7 @@ fn spawn_consumer(
                 if queue.wait_for_events(CONSUMER_POLL) {
                     let batch = queue.drain(APPLY_BATCH);
                     if !batch.is_empty() {
-                        let raw = batch.len() as u64;
-                        let events = coalesce(batch);
-                        pending_coalesced += raw - events.len() as u64;
-                        match index.apply(&events) {
-                            Ok(()) => pending_applied += events.len() as u64,
-                            Err(e) => {
-                                warn!(root = %root.display(), error = %e, "apply failed; batch lost")
-                            }
-                        }
+                        apply(batch, &mut pending_applied, &mut pending_coalesced);
                     }
                 }
 
@@ -516,13 +545,18 @@ fn spawn_consumer(
                 let due = pending_applied >= APPLY_BATCH as u64
                     || last_commit.elapsed() >= COMMIT_INTERVAL
                     || queue.is_empty();
-                if !due {
+                if !due || retry_at.is_some_and(|at| std::time::Instant::now() < at) {
                     continue;
                 }
                 if let Err(e) = index.commit() {
-                    warn!(root = %root.display(), error = %e, "commit failed; batch not yet visible");
+                    warn!(root = %root.display(), error = %e, retry_in = ?backoff,
+                        "commit failed; batch not yet visible");
+                    retry_at = Some(std::time::Instant::now() + backoff);
+                    backoff = (backoff * 2).min(COMMIT_RETRY_MAX);
                     continue;
                 }
+                retry_at = None;
+                backoff = COMMIT_RETRY_FIRST;
                 last_commit = std::time::Instant::now();
                 metrics.note_applied(pending_applied, pending_coalesced);
                 pending_applied = 0;
@@ -712,6 +746,26 @@ mod tests {
             mtime_ns: 0,
             attrs: 0,
         }
+    }
+
+    /// B-20 (Gemini, 2026-12-01): stopped, the consumer committed what it
+    /// had applied and dropped what was still queued: up to the queue's whole
+    /// capacity of changes lost at every shutdown. What is queued when it
+    /// stops is applied and committed too.
+    #[test]
+    fn a_stopped_consumer_commits_what_was_still_queued() {
+        let dir = tempfile::tempdir().unwrap();
+        let index = Index::open(dir.path()).unwrap();
+        let queue = EventQueue::new(1024);
+        for i in 0..50 {
+            queue.try_push(create(&format!("/w/f{i}.txt"))).unwrap();
+        }
+        let stop = Arc::new(AtomicBool::new(true));
+        let metrics = Arc::new(WatcherMetrics::default());
+        spawn_consumer(PathBuf::from("/w"), index.clone(), queue, metrics, stop)
+            .join()
+            .unwrap();
+        assert_eq!(index.store().count().unwrap(), 50);
     }
 
     #[test]
