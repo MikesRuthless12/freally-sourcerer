@@ -150,6 +150,13 @@ impl Sandbox {
             })?;
 
         let start = Instant::now();
+        // What the process held when the extraction began: the ceiling is on
+        // what the extraction adds. The whole process was compared with it,
+        // so once the indexer's own index passed the ceiling (256 MiB by
+        // default), every extraction past one tick failed (Gemini's review,
+        // B-23). Other work running at once still counts, so it is a bound,
+        // not an exact share.
+        let baseline = current_rss().unwrap_or(0);
         loop {
             match rx.recv_timeout(self.config.tick) {
                 Ok(Ok((bytes, stats))) => {
@@ -180,7 +187,7 @@ impl Sandbox {
                             budget_ms: self.config.time_budget.as_millis() as u64,
                         })
                     } else if let Some(rss) = current_rss()
-                        && rss > self.config.memory_ceiling_bytes
+                        && rss.saturating_sub(baseline) > self.config.memory_ceiling_bytes
                     {
                         Some(SandboxError::MemoryCeiling {
                             ceiling_bytes: self.config.memory_ceiling_bytes,
