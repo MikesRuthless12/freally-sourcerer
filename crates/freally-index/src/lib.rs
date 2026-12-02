@@ -476,19 +476,26 @@ impl Index {
         seen: &std::collections::HashSet<i64>,
         spared: &[PathBuf],
     ) -> Result<u64, IndexError> {
-        let mut gone: Vec<JournalEvent> = Vec::new();
+        // The candidates under the store's lock, the disk asked after it: a
+        // `symlink_metadata` per row under the lock stalled every query and
+        // commit for the length of the walk (Gemini's review, B-21).
+        let mut candidates: Vec<PathBuf> = Vec::new();
         self.store.iter_path_attrs(|path, _| {
             let path = Path::new(path);
-            if path.starts_with(root)
+            if is_under(path, root)
                 && !seen.contains(&derive_file_id(path))
-                && !spared.iter().any(|s| path.starts_with(s))
-                && matches!(std::fs::symlink_metadata(path), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
+                && !spared.iter().any(|s| is_under(path, s))
             {
-                gone.push(JournalEvent::Delete {
-                    path: path.to_path_buf(),
-                });
+                candidates.push(path.to_path_buf());
             }
         })?;
+        let gone: Vec<JournalEvent> = candidates
+            .into_iter()
+            .filter(|path| {
+                matches!(std::fs::symlink_metadata(path), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
+            })
+            .map(|path| JournalEvent::Delete { path })
+            .collect();
         if gone.is_empty() {
             return Ok(0);
         }
@@ -865,6 +872,26 @@ fn file_ext_lower(path: &Path) -> Option<String> {
         .map(|s| s.to_ascii_lowercase())
 }
 
+/// `path` is `root` or lies below it. On Windows without regard to case, as
+/// its file systems name things: an exact comparison missed every row under
+/// a root given in other letters (Gemini's review, B-21).
+fn is_under(path: &Path, root: &Path) -> bool {
+    #[cfg(windows)]
+    {
+        let mut below = path.components();
+        root.components().all(|r| {
+            below.next().is_some_and(|p| {
+                p.as_os_str().to_string_lossy().to_lowercase()
+                    == r.as_os_str().to_string_lossy().to_lowercase()
+            })
+        })
+    }
+    #[cfg(not(windows))]
+    {
+        path.starts_with(root)
+    }
+}
+
 fn derive_file_id(path: &Path) -> i64 {
     // Stable 64-bit identifier derived from the first 8 bytes of
     // `blake3(OsStr::as_encoded_bytes())`. We hash the OS-string bytes
@@ -1022,6 +1049,36 @@ mod tests {
             "only the file gone from the disk"
         );
         assert_eq!(idx.store().count().unwrap(), 2);
+    }
+
+    /// B-21 (Gemini, 2026-12-01): on Windows a path is the same whatever its
+    /// case, but rows were matched under the root with an exact comparison,
+    /// so a rescan given `...\files` in other letters forgot nothing.
+    #[cfg(windows)]
+    #[test]
+    fn a_rescan_forgets_under_its_root_whatever_the_roots_case() {
+        let dir = tempdir().unwrap();
+        let idx = Index::open(&dir.path().join("index")).unwrap();
+        let root = dir.path().join("Files");
+        std::fs::create_dir_all(&root).unwrap();
+        let gone = root.join("gone.txt");
+        idx.apply(&[JournalEvent::Create {
+            path: gone.clone(),
+            size: 1,
+            mtime_ns: 0,
+            ctime_ns: 0,
+            attrs: 0,
+        }])
+        .unwrap();
+        idx.commit().unwrap();
+
+        let shouted = PathBuf::from(root.to_string_lossy().to_uppercase());
+        assert_eq!(
+            idx.forget_unseen_under(&shouted, &Default::default(), &[])
+                .unwrap(),
+            1,
+            "the file gone from the disk, under the same folder in other letters"
+        );
     }
 
     /// Build 13 (TASK-069): a catalogue forgotten takes its own rows out of the index, and only
