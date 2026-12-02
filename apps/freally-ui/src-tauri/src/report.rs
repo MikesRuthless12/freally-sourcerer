@@ -689,11 +689,16 @@ fn without_homes(text: &str, homes: &[String]) -> String {
             .and_then(|name| name.to_str())
             .filter(|name| !name.is_empty())
         {
+            // A whole path component: after a separator, with nothing glued
+            // on after it. It had to sit between two separators, so it stayed
+            // where it ended a path (`D:\Users\mike`, `\\nas\mike`; Gemini's
+            // review, S-38).
             for sep in ['\\', '/'] {
-                out = replace_ignoring_case(
+                out = replace_bounded_ignoring_case(
                     &out,
-                    &format!("{sep}{user}{sep}"),
-                    &format!("{sep}<user>{sep}"),
+                    &format!("{sep}{user}"),
+                    &format!("{sep}<user>"),
+                    false,
                 );
             }
         }
@@ -733,6 +738,12 @@ fn spellings(home: &str) -> Vec<String> {
 /// `/rootkit` (found by ci:linux, 2026-11-17). ⚠ A full stop is not glue: a home that ends a
 /// sentence is still written `~` (a report carries no home, even at the cost of `~.old`).
 fn replace_whole_path_ignoring_case(text: &str, from: &str, to: &str) -> String {
+    replace_bounded_ignoring_case(text, from, to, true)
+}
+
+/// [`replace_whole_path_ignoring_case`], with nothing glued on after the match, and before it
+/// only when `before` says so: a `from` that starts with a separator is bounded there already.
+fn replace_bounded_ignoring_case(text: &str, from: &str, to: &str, before: bool) -> String {
     if from.is_empty() {
         return text.to_owned();
     }
@@ -744,28 +755,10 @@ fn replace_whole_path_ignoring_case(text: &str, from: &str, to: &str) -> String 
     while let Some(found) = lower[at..].find(&from_lower) {
         let (start, end) = (at + found, at + found + from.len());
         out.push_str(&text[at..start]);
-        let whole = !glued(text[..start].chars().next_back()) && !glued(text[end..].chars().next());
+        let whole = !(before && glued(text[..start].chars().next_back()))
+            && !glued(text[end..].chars().next());
         out.push_str(if whole { to } else { &text[start..end] });
         at = end;
-    }
-    out.push_str(&text[at..]);
-    out
-}
-
-/// `text` with every `from` (ASCII case ignored) made `to`.
-fn replace_ignoring_case(text: &str, from: &str, to: &str) -> String {
-    if from.is_empty() {
-        return text.to_owned();
-    }
-    // ⚠ ASCII lowering keeps every byte where it was, so an index into one
-    // is an index into the other, on the same character boundary
-    let (lower, from) = (text.to_ascii_lowercase(), from.to_ascii_lowercase());
-    let mut out = String::with_capacity(text.len());
-    let mut at = 0;
-    while let Some(found) = lower[at..].find(&from) {
-        out.push_str(&text[at..at + found]);
-        out.push_str(to);
-        at += found + from.len();
     }
     out.push_str(&text[at..]);
     out
@@ -1130,6 +1123,29 @@ pub(crate) mod tests {
         );
     }
 
+    /// Gemini's review, S-38 (2026-12-01): the account name was written
+    /// `<user>` only between two separators, so it stayed where it ended a
+    /// path: another drive's `D:\Users\mike`, a share's `\nas\mike`, a path
+    /// at the end of a sentence.
+    #[test]
+    fn the_account_name_is_written_user_where_it_ends_a_path() {
+        let homes = [r"C:\Users\mike".to_owned()];
+        assert_eq!(
+            without_homes(r"in D:\Users\mike and \nas\mike", &homes),
+            r"in D:\Users\<user> and \nas\<user>"
+        );
+        assert_eq!(without_homes("at /home/mike.", &homes), "at /home/<user>.");
+        assert_eq!(
+            without_homes("\"D:\\Users\\mike\" said", &homes),
+            "\"D:\\Users\\<user>\" said"
+        );
+        // A longer name that only starts with it stays as it is.
+        assert_eq!(
+            without_homes(r"D:\Users\mikey and /home/mike_2", &homes),
+            r"D:\Users\mikey and /home/mike_2"
+        );
+    }
+
     /// The report says what the error said, with no home folder and no
     /// account name in it — in every spelling — while the page goes on
     /// matching the words it was actually shown.
@@ -1160,9 +1176,6 @@ pub(crate) mod tests {
                 "D:\\Users\\<user>\\x and /tmp/<user>/y"
             );
         }
-        assert_eq!(replace_ignoring_case("aXbxc", "x", "~"), "a~b~c");
-        assert_eq!(replace_ignoring_case("é/X/é", "x", "~"), "é/~/é");
-        assert_eq!(replace_ignoring_case("abc", "", "!"), "abc");
     }
 
     #[test]
