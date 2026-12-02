@@ -125,10 +125,14 @@ impl SettingsApply {
     }
 }
 
-/// Generate a short fingerprint string for a freshly-rotated HTTPS API
-/// token. The fingerprint is what the UI shows; the actual token lives
-/// only in `<index_root>/config/network.token` with mode 0600 / DACL
-/// restricted.
+/// A short fingerprint the UI shows for the HTTPS API's token.
+///
+/// ⚠ There is no token yet: the HTTPS server is unbuilt and only records
+/// its switch (Live-To-Do row 49, the roadmap's open decision 28), so this
+/// is made from the clock and stands for nothing. When the server is
+/// built, the token is minted from the OS's randomness, kept owner-only,
+/// and this fingerprint derived from it with BLAKE3 (Gemini's review,
+/// S-32).
 pub fn random_token_fingerprint() -> String {
     use std::time::{SystemTime, UNIX_EPOCH};
     let n = SystemTime::now()
