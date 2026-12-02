@@ -13,7 +13,7 @@
  * code — or 1 when none was written, the command never having finished.
  */
 
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -26,6 +26,9 @@ export function onCores(cmd, mask, priority = 'normal') {
   if (process.platform !== 'win32' || !/^[0-9a-fA-F]{1,16}$/.test(mask ?? '')) return cmd;
   if (!/^[a-z]+$/.test(priority)) throw new Error(`onCores: not a priority: ${priority}`);
   const dir = mkdtempSync(join(tmpdir(), 'on-cores-'));
+  // This run's own folder, gone with the process that made it: each run left
+  // one behind in the temp directory (Gemini's review, S-41).
+  process.once('exit', () => rmSync(dir, { recursive: true, force: true }));
   const script = join(dir, 'run.cmd');
   const code = join(dir, 'code.txt');
   // The redirection first: `echo 7> file` would read the 7 as a stream number.

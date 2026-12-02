@@ -1,6 +1,9 @@
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 
 import { onCores } from './cores.mjs';
 
@@ -32,4 +35,18 @@ test('no mask, or off Windows, leaves the command as it is', () => {
   assert.equal(onCores('cargo build', ''), 'cargo build');
   assert.equal(onCores('cargo build', undefined), 'cargo build');
   if (process.platform !== 'win32') assert.equal(onCores('cargo build', 'FF'), 'cargo build');
+});
+
+// Gemini's review, S-41 (2026-12-01): every run left its on-cores-* folder in
+// the temp directory.
+test('its temporary folder is gone once the process that made it ends', { skip: process.platform !== 'win32' }, () => {
+  const lib = pathToFileURL(join(import.meta.dirname, 'cores.mjs')).href;
+  const child = spawnSync(
+    process.execPath,
+    ['--input-type=module', '-e', `import { onCores } from ${JSON.stringify(lib)}; console.log(onCores('cmd /d /c exit 0', '1'));`],
+    { encoding: 'utf8' },
+  );
+  const dir = child.stdout.match(/"([^"]*on-cores-[^"\\]*)\\run\.cmd"/)?.[1];
+  assert.ok(dir, child.stdout + child.stderr);
+  assert.equal(existsSync(dir), false, dir);
 });

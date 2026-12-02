@@ -46,6 +46,7 @@ import { argv, env, exit, pid, platform } from 'node:process';
 
 import { portableCopy, releaseApp, shellTargetDir, targetDir } from './lib/cdp.mjs';
 import { onCores } from './lib/cores.mjs';
+import { playwrightCli } from './lib/playwright.mjs';
 import { ROOT } from './lib/common.mjs';
 import { writeFixtures } from './lib/e2e-fixtures.mjs';
 
@@ -106,7 +107,8 @@ async function closesWithItsIndexer(pid, appDir) {
   const quoted = appDir.replaceAll("'", "''");
   const indexers = () =>
     ps(
-      `Get-CimInstance Win32_Process -Filter "Name='freally-indexd.exe'" | Where-Object { $_.ExecutablePath -like '${quoted}\\*' } | ForEach-Object { $_.ProcessId }`,
+      // StartsWith, not -like: `[` and `]` in a path are wildcards to -like (S-41).
+      `Get-CimInstance Win32_Process -Filter "Name='freally-indexd.exe'" | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith('${quoted}\\', [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { $_.ProcessId }`,
     )
       .split(/\s+/)
       .filter(Boolean);
@@ -304,12 +306,20 @@ try {
     rmSync(join(results, file), { force: true });
   const began = Date.now();
   console.log('▶ the specs …');
+  // Playwright's own CLI under this node, its arguments an array: no shell to
+  // break out of (Gemini's review, S-41).
   const run = spawnSync(
-    `pnpm exec playwright test -c ${SHOWCASE ? 'playwright.showcase.config.ts' : 'playwright.app.config.ts'} ${extra.map((a) => JSON.stringify(a)).join(' ')}`,
+    process.execPath,
+    [
+      playwrightCli(UI),
+      'test',
+      '-c',
+      SHOWCASE ? 'playwright.showcase.config.ts' : 'playwright.app.config.ts',
+      ...extra,
+    ],
     {
       cwd: UI,
       stdio: 'inherit',
-      shell: true,
       windowsHide: true,
       env: {
         ...env,
@@ -398,7 +408,7 @@ try {
   // ...and an indexer of this copy that outlived its app (no tree holds it any more), by its path.
   const appDir = join(legDir, 'app').replaceAll("'", "''");
   ps(
-    `Get-CimInstance Win32_Process -Filter "Name='freally-indexd.exe'" | Where-Object { $_.ExecutablePath -like '${appDir}\\*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }`,
+    `Get-CimInstance Win32_Process -Filter "Name='freally-indexd.exe'" | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith('${appDir}\\', [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }`,
   );
 }
 // 7. The owner's own folders, untouched.
