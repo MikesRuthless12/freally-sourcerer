@@ -37,3 +37,17 @@ test("an older copy's uninstaller runs elevated only when it is what it says", (
   assert.ok(guid > -1 && guid < msi, 'the product code is checked before msiexec runs');
   assert.ok(programFiles > -1 && programFiles < nsis, 'the uninstaller folder is checked before it runs');
 });
+
+// B-48 (Gemini, 2026-12-01): each older copy's install folder ends with a
+// backslash before it is used as a prefix. Without one (the backslashes were
+// lost from `TrimEnd('\') + '\'` on 2026-11-18), a copy at
+// `C:\Program Files\Freally` matched `C:\Program Files\Freally File Manager\`
+// and the install closed another app.
+test("an older copy's folder is matched as a folder, not as a prefix of a sibling's", () => {
+  const line = script.split(/\r?\n/).find((l) => l.startsWith('$folders = @($older'));
+  assert.ok(line, "the older copies' install folders");
+  assert.ok(
+    line.includes(String.raw`ForEach-Object { $_.TrimEnd('\') + '\' }`),
+    'every install folder ends with one backslash',
+  );
+});

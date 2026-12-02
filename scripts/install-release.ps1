@@ -162,7 +162,7 @@ foreach ($name in $Processes) {
 }
 # An older copy (up to 0.23.2) ran as freally-ui: closed only where it runs from that copy's own
 # install folder, never another app's freally-ui.
-$folders = @($older | ForEach-Object { $_.InstallLocation } | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('') + '' })
+$folders = @($older | ForEach-Object { $_.InstallLocation } | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\') + '\' })
 foreach ($running in @(Get-Process -Name 'freally-ui' -ErrorAction SilentlyContinue)) {
   $path = $running.Path
   if ($path -and @($folders | Where-Object { $path.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0) {
