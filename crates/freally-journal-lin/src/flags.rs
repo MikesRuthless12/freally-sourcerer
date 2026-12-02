@@ -77,7 +77,9 @@ pub const FAN_MOVE_SELF: u64 = 0x0000_0800;
 pub const FAN_OPEN_EXEC: u64 = 0x0000_1000;
 pub const FAN_Q_OVERFLOW: u64 = 0x0000_4000;
 pub const FAN_FS_ERROR: u64 = 0x0000_8000;
-pub const FAN_ONDIR: u64 = 0x4000_0000_0000_0000;
+// linux/fanotify.h: `#define FAN_ONDIR 0x40000000`. It was written
+// 0x4000_0000_0000_0000, a bit the kernel never sets (Gemini's review, B-17).
+pub const FAN_ONDIR: u64 = 0x4000_0000;
 
 /// Mask Freally subscribes with on the elevated fanotify path. Mirrors
 /// the inotify mask above plus `FAN_FS_ERROR` (unique to fanotify; lets
@@ -91,7 +93,10 @@ pub const FREALLY_FANOTIFY_MASK: u64 = FAN_MODIFY
     | FAN_DELETE
     | FAN_DELETE_SELF
     | FAN_MOVE_SELF
-    | FAN_FS_ERROR;
+    | FAN_FS_ERROR
+    // Folders too: without it the kernel reports nothing that happens to a
+    // folder, so folders made, removed or moved were missed (B-17).
+    | FAN_ONDIR;
 
 /// Coarse classification used by the subscriber to route a single
 /// inotify or fanotify record to one `JournalEvent` variant.
@@ -310,6 +315,19 @@ mod tests {
         assert!(!is_dir_inotify(IN_CREATE));
         assert!(is_dir_fanotify(FAN_ONDIR | FAN_CREATE));
         assert!(!is_dir_fanotify(FAN_CREATE));
+    }
+
+    /// B-17 (Gemini, 2026-12-01): FAN_ONDIR was 0x4000_0000_0000_0000, a bit
+    /// the kernel never sets, so no fanotify event was ever a folder's; and
+    /// the mark asked for no folder events at all, so folders made, removed
+    /// or moved on the fanotify path were missed. linux/fanotify.h:
+    /// `#define FAN_ONDIR 0x40000000`.
+    #[test]
+    fn folders_are_asked_for_and_known_by_the_kernels_own_bit() {
+        assert_eq!(FAN_ONDIR, 0x4000_0000);
+        #[cfg(target_os = "linux")]
+        assert_eq!(FAN_ONDIR, libc::FAN_ONDIR);
+        assert_ne!(FREALLY_FANOTIFY_MASK & FAN_ONDIR, 0);
     }
 
     #[test]
