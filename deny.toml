@@ -15,7 +15,8 @@ feature-depth = 1
 [advisories]
 db-path = "~/.cargo/advisory-db"
 db-urls = ["https://github.com/rustsec/advisory-db"]
-yanked = "warn"
+# A yanked crate is refused, not warned (Gemini's review, S-45).
+yanked = "deny"
 # RUSTSEC-2026-0192: ttf-parser unmaintained (transitive, no safe upgrade
 # available per the advisory). RUSTSEC-2026-0206: rustybuzz unmaintained
 # (transitive text-shaping dep, same font/text stack). Informational only —
@@ -126,7 +127,10 @@ license-files = [
 
 [bans]
 multiple-versions = "warn"
-wildcards = "warn"
+# Refused, not warned (Gemini's review, S-45). The workspace's own path
+# dependencies are the one allowed wildcard: they are never published.
+wildcards = "deny"
+allow-wildcard-paths = true
 highlight = "all"
 # Build 5, TASK-019: the site says the app goes online on its own for one
 # thing, to ask whether there is a newer version. The updater is the one

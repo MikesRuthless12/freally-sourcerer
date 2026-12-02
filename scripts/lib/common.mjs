@@ -45,3 +45,16 @@ export function* walk(dir, { skipDirs = new Set(), ext = null } = {}) {
     }
   }
 }
+
+/**
+ * The exit code of a spawned `child` once it has closed; -1 when it could not
+ * start at all (its `'error'`). With no `'error'` handler, a program that
+ * could not start (docker not running, no tar) threw instead of failing its
+ * step (Gemini's review, S-45).
+ */
+export function exitOf(child) {
+  return new Promise((resolve) => {
+    child.on('error', () => resolve(-1));
+    child.on('close', (code) => resolve(code ?? -1));
+  });
+}

@@ -33,7 +33,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { argv, env, exit, platform } from 'node:process';
 
-import { ROOT } from './lib/common.mjs';
+import { exitOf, ROOT } from './lib/common.mjs';
 import {
   gatesFor,
   linuxStep,
@@ -194,8 +194,10 @@ if (volumeStamp !== lockHash) {
     { stdio: ['pipe', 'inherit', 'inherit'] },
   );
   pack.stdout.pipe(load.stdin);
-  const exited = (child) => new Promise((resolve) => child.on('close', resolve));
-  const [packed, loaded] = await Promise.all([exited(pack), exited(load)]);
+  // A docker that ends early is reported by its exit code below, not by an
+  // EPIPE thrown from the pipe (S-45).
+  load.stdin.on('error', () => {});
+  const [packed, loaded] = await Promise.all([exitOf(pack), exitOf(load)]);
   if (packed !== 0 || loaded !== 0)
     fail(`could not load the vendored crates (tar ${packed}, docker ${loaded})`);
   // ⛔ stamped only now, both ends of the stream having said it all went
