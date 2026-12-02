@@ -41,13 +41,28 @@ const MAX_COLUMNS: usize = 256;
 /// while somebody is typing.
 const ROW_COUNT_CAP: i64 = 100_000;
 
-pub(crate) fn extract(path: &Path, opts: &ExtractOpts) -> Result<PropertyMap, PropertyError> {
-    let uri = read_only_uri(path);
+/// The longest value SQLite may build while an untrusted file is read.
+const MAX_VALUE_BYTES: i32 = 1_000_000;
+
+/// Open a database file someone else made: read-only, its schema unable to
+/// run a function it defines (`trusted_schema = OFF`), and no value longer
+/// than `MAX_VALUE_BYTES` built while it is read (Gemini's review, S-9).
+fn open_untrusted(path: &Path) -> rusqlite::Result<Connection> {
     let conn = Connection::open_with_flags(
-        &uri,
+        read_only_uri(path),
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI,
-    )
-    .map_err(|e| PropertyError::malformed("sqlite", path, e.to_string()))?;
+    )?;
+    conn.pragma_update(None, "trusted_schema", "OFF")?;
+    conn.set_limit(
+        rusqlite::limits::Limit::SQLITE_LIMIT_LENGTH,
+        MAX_VALUE_BYTES,
+    )?;
+    Ok(conn)
+}
+
+pub(crate) fn extract(path: &Path, opts: &ExtractOpts) -> Result<PropertyMap, PropertyError> {
+    let conn = open_untrusted(path)
+        .map_err(|e| PropertyError::malformed("sqlite", path, e.to_string()))?;
 
     let mut props = PropertyMap::new();
     let mut tables: Vec<String> = Vec::new();
@@ -222,6 +237,29 @@ mod tests {
     use crate::extract::extract as extract_path;
     use crate::value::PropertyValue;
     use tempfile::TempDir;
+
+    /// S-9 (Gemini, 2026-12-01): a database file someone else made is opened
+    /// so its schema can run no function it defines, and no value longer
+    /// than 1 MB can be built while it is read.
+    #[test]
+    fn an_untrusted_database_is_opened_hardened() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("x.db");
+        Connection::open(&path)
+            .unwrap()
+            .execute_batch("CREATE TABLE t(a);")
+            .unwrap();
+        let conn = open_untrusted(&path).unwrap();
+        let trusted: i64 = conn
+            .query_row("PRAGMA trusted_schema", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(trusted, 0);
+        assert_eq!(
+            conn.limit(rusqlite::limits::Limit::SQLITE_LIMIT_LENGTH)
+                .unwrap(),
+            MAX_VALUE_BYTES
+        );
+    }
 
     fn make_db(path: &Path) {
         let conn = Connection::open(path).unwrap();

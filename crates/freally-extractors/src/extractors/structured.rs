@@ -325,6 +325,27 @@ mod tests {
     use std::io::Write;
     use tempfile::tempdir;
 
+    /// S-8 (Gemini, 2026-12-01): a ~1 KB "billion laughs" file (each anchor
+    /// aliasing the last nine times) must fail fast rather than expand to
+    /// gigabytes inside the deserializer.
+    #[test]
+    fn a_billion_laughs_yaml_fails_fast() {
+        let mut yaml = String::from("a0: &a0 [\"lol\"]\n");
+        for i in 1..10 {
+            let refs = vec![format!("*a{}", i - 1); 9].join(", ");
+            yaml.push_str(&format!("a{i}: &a{i} [{refs}]\n"));
+        }
+        let started = std::time::Instant::now();
+        let mut sink = TextSink::new(256);
+        let result = extract_yaml(yaml.as_bytes(), &mut sink);
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(5),
+            "{:?}",
+            started.elapsed()
+        );
+        assert!(result.is_err(), "an alias bomb is refused");
+    }
+
     fn write_fixture(name: &str, contents: &[u8]) -> std::path::PathBuf {
         let dir = tempdir().unwrap().keep();
         let path = dir.join(name);

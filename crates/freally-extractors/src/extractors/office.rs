@@ -416,27 +416,32 @@ impl Extractor for XlsxExtractor {
             if sink.is_cancelled() {
                 return Err(ExtractError::Cancelled);
             }
-            let range = workbook
-                .worksheet_range(&sheet_name)
+            // Streamed cell by cell: `worksheet_range` allocates the whole
+            // rectangle between the first and last cell, so one cell at A1
+            // and one at XFD1048576 asked for 549 GB (Gemini's review, S-7).
+            // The cells come in the sheet's own row-major order, as before.
+            let mut cells = workbook
+                .worksheet_cells_reader(&sheet_name)
                 .map_err(|e| ExtractError::Malformed(format!("xlsx sheet load: {e}")))?;
-            let start = range.start().unwrap_or((0, 0));
-            for (r, row) in range.rows().enumerate() {
+            while let Some(cell) = cells
+                .next_cell()
+                .map_err(|e| ExtractError::Malformed(format!("xlsx sheet load: {e}")))?
+            {
                 if cell_count % CANCEL_CHECK_EVERY == 0 && sink.is_cancelled() {
                     return Err(ExtractError::Cancelled);
                 }
-                for (c, cell) in row.iter().enumerate() {
-                    if matches!(cell, calamine::Data::Empty) {
-                        continue;
-                    }
-                    let abs_row = start.0 as usize + r + 1; // 1-indexed in Excel
-                    let abs_col = start.1 as usize + c;
-                    let col_letters = column_letters(abs_col as u32);
-                    let value = render_cell(cell);
-                    let line = format!("{sheet_name}!{col_letters}{abs_row}={value}\n");
-                    sink.push_str(&line)
-                        .map_err(|_| ExtractError::OutputTooLarge { cap: sink.cap() })?;
-                    cell_count += 1;
+                let (row, col) = cell.get_position();
+                let value = calamine::Data::from(cell.get_value().clone());
+                if matches!(value, calamine::Data::Empty) {
+                    continue;
                 }
+                let abs_row = row as usize + 1; // 1-indexed in Excel
+                let col_letters = column_letters(col);
+                let value = render_cell(&value);
+                let line = format!("{sheet_name}!{col_letters}{abs_row}={value}\n");
+                sink.push_str(&line)
+                    .map_err(|_| ExtractError::OutputTooLarge { cap: sink.cap() })?;
+                cell_count += 1;
             }
         }
 
@@ -560,6 +565,54 @@ mod tests {
             zip.write_all(xml.as_bytes()).unwrap();
         }
         zip.finish().unwrap().into_inner()
+    }
+
+    /// A minimal workbook with one sheet holding `cells` (reference, inline
+    /// string).
+    fn make_xlsx(cells: &[(&str, &str)]) -> Vec<u8> {
+        let buf = Cursor::new(Vec::<u8>::new());
+        let mut zip = zip::ZipWriter::new(buf);
+        let opts: zip::write::SimpleFileOptions = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Deflated);
+        let files = [
+            ("[Content_Types].xml", r#"<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>"#.to_string()),
+            ("_rels/.rels", r#"<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>"#.to_string()),
+            ("xl/workbook.xml", r#"<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="S" sheetId="1" r:id="rId1"/></sheets></workbook>"#.to_string()),
+            ("xl/_rels/workbook.xml.rels", r#"<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>"#.to_string()),
+            ("xl/worksheets/sheet1.xml", {
+                let rows: String = cells
+                    .iter()
+                    .map(|(r, v)| {
+                        let row: String = r.chars().filter(char::is_ascii_digit).collect();
+                        format!(r#"<row r="{row}"><c r="{r}" t="inlineStr"><is><t>{v}</t></is></c></row>"#)
+                    })
+                    .collect();
+                format!(r#"<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>{rows}</sheetData></worksheet>"#)
+            }),
+        ];
+        for (name, body) in files {
+            zip.start_file(name, opts).unwrap();
+            zip.write_all(body.as_bytes()).unwrap();
+        }
+        zip.finish().unwrap().into_inner()
+    }
+
+    /// S-7 (Gemini, 2026-12-01): a sheet with one cell at A1 and one at
+    /// XFD1048576 made calamine allocate the whole 17-billion-cell range;
+    /// cells are streamed now, so only the two that exist cost anything.
+    #[test]
+    fn a_sparse_sheet_costs_only_its_cells() {
+        let path = write_fixture(
+            "sparse.xlsx",
+            &make_xlsx(&[("A1", "first"), ("XFD1048576", "last")]),
+        );
+        let started = std::time::Instant::now();
+        let mut sink = TextSink::new(1024);
+        XlsxExtractor.extract(&path, &mut sink).unwrap();
+        assert!(started.elapsed() < std::time::Duration::from_secs(5));
+        let text = std::str::from_utf8(sink.as_bytes()).unwrap();
+        assert!(text.contains("S!A1=first"), "{text}");
+        assert!(text.contains("S!XFD1048576=last"), "{text}");
     }
 
     #[test]

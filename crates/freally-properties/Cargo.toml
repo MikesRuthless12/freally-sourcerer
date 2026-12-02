@@ -46,7 +46,7 @@ zstd = "0.13"
 # entry counts come from one implementation rather than two.
 sevenz-rust2 = "0.21"
 # SRC-N15 SQLite peek. Same `bundled` build `freally-index` links.
-rusqlite = { version = "0.43", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled", "limits"] }
 # SRC-N16, music tags: the audio lens's own reader (freally-audio), so no
 # new crate. Its probe reads headers and tags and never decodes here.
 symphonia = { version = "0.5", default-features = false, features = [
