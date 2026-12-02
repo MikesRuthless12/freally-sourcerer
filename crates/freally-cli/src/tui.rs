@@ -562,15 +562,56 @@ fn fit(line: Line, width: usize) -> Line {
 /// dropped, whatever ends the run.
 struct Screen;
 
+/// Whether a [`Screen`] holds the terminal: raw input on, the alternate
+/// screen up.
+static SCREEN_UP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The terminal as it was: the main screen back, the cursor shown, raw
+/// input off.
+fn restore_terminal() {
+    let _ = execute!(
+        std::io::stderr(),
+        terminal::LeaveAlternateScreen,
+        cursor::Show
+    );
+    let _ = terminal::disable_raw_mode();
+}
+
+/// Gives the terminal back if a screen holds it. Once only.
+fn give_back() {
+    if SCREEN_UP.swap(false, std::sync::atomic::Ordering::AcqRel) {
+        restore_terminal();
+    }
+}
+
+/// A panic gives the terminal back before anything else. Release builds
+/// abort on a panic, which runs no `Drop`, but the hook runs before the
+/// abort: the shell was left in raw mode (Gemini's review, B-16).
+fn give_back_on_panic() {
+    static HOOK: std::sync::Once = std::sync::Once::new();
+    HOOK.call_once(|| {
+        let previous = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            give_back();
+            previous(info);
+        }));
+    });
+}
+
 impl Screen {
     fn enter() -> Result<Self> {
         terminal::enable_raw_mode().context("the terminal would not take raw input")?;
+        // From here the terminal is ours to give back, the alternate screen
+        // failing included: that left raw input on (B-16).
+        SCREEN_UP.store(true, std::sync::atomic::Ordering::Release);
+        give_back_on_panic();
+        let screen = Self;
         execute!(
             std::io::stderr(),
             terminal::EnterAlternateScreen,
             cursor::Show
         )?;
-        Ok(Self)
+        Ok(screen)
     }
 
     fn draw(&self, model: &mut Model, words: &Words) -> Result<()> {
@@ -610,12 +651,39 @@ impl Screen {
 
 impl Drop for Screen {
     fn drop(&mut self) {
-        let _ = execute!(
-            std::io::stderr(),
-            terminal::LeaveAlternateScreen,
-            cursor::Show
-        );
-        let _ = terminal::disable_raw_mode();
+        give_back();
+    }
+}
+
+/// SIGTERM, on Unix: it ended the process without giving the terminal back
+/// (B-16). Elsewhere it never comes.
+#[cfg(unix)]
+struct Terminated(tokio::signal::unix::Signal);
+
+#[cfg(unix)]
+impl Terminated {
+    fn new() -> std::io::Result<Self> {
+        use tokio::signal::unix::{SignalKind, signal};
+        Ok(Self(signal(SignalKind::terminate())?))
+    }
+
+    async fn recv(&mut self) {
+        self.0.recv().await;
+    }
+}
+
+#[cfg(not(unix))]
+struct Terminated;
+
+#[cfg(not(unix))]
+impl Terminated {
+    #[allow(clippy::unnecessary_wraps)]
+    fn new() -> std::io::Result<Self> {
+        Ok(Self)
+    }
+
+    async fn recv(&mut self) {
+        std::future::pending::<()>().await;
     }
 }
 
@@ -631,6 +699,8 @@ pub async fn run(socket: &SocketPath, words: Words) -> Result<u8> {
         .await
         .with_context(|| "connecting to freally-indexd; is the daemon running?")?;
     let mut notes = client.notifications();
+    // SIGTERM ends the screen as Escape does, so the terminal is given back.
+    let mut terminated = Terminated::new()?;
     let screen = Screen::enter()?;
 
     // Keys are read on a thread of their own: crossterm's read waits.
@@ -653,6 +723,7 @@ pub async fn run(socket: &SocketPath, words: Words) -> Result<u8> {
     loop {
         let wait = due.unwrap_or_else(|| tokio::time::Instant::now() + Duration::from_secs(3600));
         tokio::select! {
+            () = terminated.recv() => break,
             event = keys.recv() => match event {
                 None => break,
                 Some(Event::Key(key)) if key.kind != KeyEventKind::Release => match model.on_key(key) {
