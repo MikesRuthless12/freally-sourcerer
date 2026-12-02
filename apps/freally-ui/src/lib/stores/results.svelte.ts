@@ -104,7 +104,8 @@ class ResultsStore {
   private seq = 0;
   private batchUnlisten: UnlistenFn | null = null;
   private doneUnlisten: UnlistenFn | null = null;
-  private listenersPending = false;
+  /** The one registration in flight, which every caller waits for. */
+  private listenersReady: Promise<void> | null = null;
   /** `query_run` calls still waiting for their handle, and what the
    *  daemon sent meanwhile. A small index answers in well under a
    *  millisecond, so a query's batches routinely arrive before the reply
@@ -126,18 +127,18 @@ class ResultsStore {
   }
 
   async ensureListeners() {
-    // Claim the slot before awaiting: two `run()` calls can interleave
-    // (each awaits `cancelRunning()` first), and both would otherwise
-    // see `null`, both register, and the second assignment would leak
-    // the first unlisten handle — leaving every batch processed twice.
-    if (this.listenersPending) return;
+    // One registration, claimed before awaiting: two `run()` calls can
+    // interleave (each awaits `cancelRunning()` first), and both would
+    // otherwise register, leaking the first unlisten handle and handling
+    // every batch twice. Every caller waits for it: the second returned at
+    // once while the first was still registering, and ran its query before
+    // anything listened, losing its batches and its done and staying
+    // loading (Gemini's review, B-43).
     if (this.batchUnlisten && this.doneUnlisten) return;
-    this.listenersPending = true;
-    try {
-      await this.registerListeners();
-    } finally {
-      this.listenersPending = false;
-    }
+    this.listenersReady ??= this.registerListeners().finally(() => {
+      this.listenersReady = null;
+    });
+    await this.listenersReady;
   }
 
   private async registerListeners() {
