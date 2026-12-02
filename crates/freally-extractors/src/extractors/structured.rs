@@ -103,10 +103,6 @@ impl Extractor for StructuredDataExtractor {
     }
 
     fn extract(&self, path: &Path, sink: &mut TextSink) -> Result<ExtractionStats, ExtractError> {
-        let format = Self::detect_format(path, &[]).ok_or_else(|| {
-            ExtractError::Unsupported("path does not look like JSON/YAML/CSV".into())
-        })?;
-
         let cap = self.cap();
         let file = File::open(path).map_err(|e| ExtractError::io(path, e))?;
         let mut reader = BufReader::new(file).take(cap as u64 + 1);
@@ -118,16 +114,34 @@ impl Extractor for StructuredDataExtractor {
         if buf.len() > cap {
             buf.truncate(cap);
         }
+        // The kind from the bytes read, as `matches` saw them: without
+        // them an extensionless file matched by its first bytes was
+        // refused here (Gemini's review, B-25).
+        let head = &buf[..buf.len().min(crate::MAGIC_HEAD_BYTES)];
+        let format = Self::detect_format(path, head).ok_or_else(|| {
+            ExtractError::Unsupported("path does not look like JSON/YAML/CSV".into())
+        })?;
 
         if sink.is_cancelled() {
             return Err(ExtractError::Cancelled);
         }
 
         let bytes_in = buf.len() as u64;
-        match format {
-            Format::Json => extract_json(&buf, sink)?,
-            Format::Yaml => extract_yaml(&buf, sink)?,
-            Format::Csv { tab } => extract_csv(&buf, tab, sink)?,
+        let parsed = match format {
+            Format::Json => extract_json(&buf, sink),
+            Format::Yaml => extract_yaml(&buf, sink),
+            Format::Csv { tab } => extract_csv(&buf, tab, sink),
+        };
+        match parsed {
+            Ok(()) => {}
+            // JSON with comments, JSON5, NDJSON or a broken file: still
+            // text, kept as such, as the code extractor kept it before this
+            // one was asked first (B-24).
+            Err(ExtractError::Malformed(_)) if !matches!(format, Format::Csv { .. }) => {
+                sink.push_bytes(&buf)
+                    .map_err(|_| ExtractError::OutputTooLarge { cap: sink.cap() })?;
+            }
+            Err(e) => return Err(e),
         }
 
         Ok(ExtractionStats {
@@ -346,6 +360,46 @@ mod tests {
         assert!(result.is_err(), "an alias bomb is refused");
     }
 
+    /// B-24 (Gemini, 2026-12-01): the code extractor was registered first
+    /// and claims `.json` and `.yaml`, so this one never ran on them.
+    #[test]
+    fn json_and_yaml_go_to_the_structured_extractor() {
+        let p = crate::extractors::default_pipeline();
+        for name in ["a.json", "a.yaml", "a.yml"] {
+            let winner = p.dispatch(Path::new(name), b"{").expect("dispatched");
+            assert_eq!(winner.id(), ExtractorId::new("structured"), "{name}");
+        }
+    }
+
+    /// B-25: an extensionless file this extractor matched by its first bytes
+    /// was then refused, its kind looked for again without them.
+    #[test]
+    fn an_extensionless_json_file_is_read_by_its_first_bytes() {
+        let path = write_fixture("data", br#"{"outer": {"inner": "kept"}}"#);
+        let mut sink = TextSink::new(4096);
+        StructuredDataExtractor::default()
+            .extract(&path, &mut sink)
+            .expect("read as JSON");
+        assert!(String::from_utf8_lossy(sink.as_bytes()).contains("kept"));
+    }
+
+    /// B-24: JSON with comments (`.jsonc`), JSON5, and broken JSON were
+    /// indexed as text by the code extractor; taken first here, a parse that
+    /// fails keeps their text instead of nothing.
+    #[test]
+    fn text_this_parser_cannot_read_is_still_indexed() {
+        let path = write_fixture("settings.jsonc", b"// the theme\n{\"theme\": \"dark\"}\n");
+        let mut sink = TextSink::new(4096);
+        StructuredDataExtractor::default()
+            .extract(&path, &mut sink)
+            .expect("kept as text");
+        let text = String::from_utf8_lossy(sink.as_bytes()).into_owned();
+        assert!(
+            text.contains("the theme") && text.contains("dark"),
+            "{text}"
+        );
+    }
+
     fn write_fixture(name: &str, contents: &[u8]) -> std::path::PathBuf {
         let dir = tempdir().unwrap().keep();
         let path = dir.join(name);
@@ -416,13 +470,16 @@ mod tests {
         assert!(out.contains("zip=90210"));
     }
 
+    /// Invalid JSON is not structured, but it is text: kept as text, as the
+    /// code extractor kept it while it was asked first (B-24). It was a
+    /// `Malformed` error here.
     #[test]
-    fn rejects_invalid_json() {
+    fn invalid_json_keeps_its_text() {
         let path = write_fixture("bad.json", b"{not json");
         let ext = StructuredDataExtractor::default();
         let mut sink = TextSink::new(64);
-        let err = ext.extract(&path, &mut sink).unwrap_err();
-        assert!(matches!(err, ExtractError::Malformed(_)));
+        ext.extract(&path, &mut sink).expect("kept as text");
+        assert_eq!(sink.as_bytes(), b"{not json");
     }
 
     /// Phase 8 review pass — the multi-doc YAML path uses `[doc=N]`

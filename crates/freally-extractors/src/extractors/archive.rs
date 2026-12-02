@@ -28,7 +28,7 @@
 //! [`ExtractError::Unsupported`].
 
 use std::fs::File;
-use std::io::BufReader;
+use std::io::{BufReader, Read};
 use std::path::Path;
 
 use crate::sink::TextSink;
@@ -104,7 +104,16 @@ impl Extractor for ArchivePeekExtractor {
     }
 
     fn extract(&self, path: &Path, sink: &mut TextSink) -> Result<ExtractionStats, ExtractError> {
-        let format = Self::detect(path, &[]).ok_or_else(|| {
+        // The kind from the file's first bytes, as `matches` saw them:
+        // without them an extensionless archive matched by its magic was
+        // refused here (Gemini's review, B-25).
+        let mut head = Vec::with_capacity(crate::MAGIC_HEAD_BYTES);
+        File::open(path)
+            .and_then(|f| {
+                std::io::Read::take(f, crate::MAGIC_HEAD_BYTES as u64).read_to_end(&mut head)
+            })
+            .map_err(|e| ExtractError::io(path, e))?;
+        let format = Self::detect(path, &head).ok_or_else(|| {
             ExtractError::Unsupported("path does not look like zip/7z/tar".into())
         })?;
         let cap = self.cap();
@@ -326,6 +335,19 @@ mod tests {
             t.finish().unwrap();
         }
         buf
+    }
+
+    /// B-25 (Gemini, 2026-12-01): an extensionless archive matched by its
+    /// first bytes was refused by `extract`, which looked for its kind again
+    /// without them.
+    #[test]
+    fn an_extensionless_zip_is_listed() {
+        let path = write_fixture("no-ext", &make_zip(&[("inside.txt", b"hello")]));
+        let mut sink = TextSink::new(4096);
+        ArchivePeekExtractor::default()
+            .extract(&path, &mut sink)
+            .expect("read as a zip");
+        assert!(String::from_utf8_lossy(sink.as_bytes()).contains("inside.txt"));
     }
 
     #[test]

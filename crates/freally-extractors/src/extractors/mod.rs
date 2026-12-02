@@ -86,8 +86,11 @@ pub fn register_all_with(builder: PipelineBuilder, sqlite: SqlitePeekExtractor) 
         // `.eml` *is* text, and the generic extractor would index its
         // routing headers and base64 attachments verbatim.
         .register(EmailExtractor::default())
-        .register(CodeExtractor::default())
+        // Before the code extractor, which claims `.json` and `.yaml` too:
+        // registered after it, this one never ran on them (Gemini's
+        // review, B-24). What its parser cannot read it keeps as text.
         .register(StructuredDataExtractor::default())
+        .register(CodeExtractor::default())
         .register(PlainTextExtractor::default())
 }
 
