@@ -96,12 +96,17 @@ fn sevenz(path: &Path, props: &mut PropertyMap) -> Result<(), PropertyError> {
     // A 7z with an encrypted *header* cannot be listed without the
     // password. That failure is itself the answer: the archive is
     // encrypted, and the entry count is unknowable from here.
+    //
+    // Only a password failure says so. Any 7z that could not be read was
+    // marked encrypted, so `encrypted-archive:yes` found every broken,
+    // truncated or misnamed `.7z` (Gemini's review, B-31).
     let archive = match sevenz_rust2::Archive::read(&mut reader, &sevenz_rust2::Password::empty()) {
         Ok(a) => a,
-        Err(_) => {
+        Err(sevenz_rust2::Error::PasswordRequired | sevenz_rust2::Error::MaybeBadPassword(_)) => {
             props.insert(PropertyId::EncryptedArchive, true);
             return Ok(());
         }
+        Err(e) => return Err(PropertyError::malformed("7z", path, e.to_string())),
     };
     props.insert(PropertyId::EntryCount, archive.files.len() as i64);
     let uncompressed: u64 = archive
@@ -237,6 +242,61 @@ mod tests {
         assert_eq!(
             props.get(PropertyId::EntryCount),
             Some(&PropertyValue::Int(2))
+        );
+    }
+
+    /// B-31 (Gemini, 2026-12-01): any 7z that could not be read was marked
+    /// encrypted, so `encrypted-archive:yes` found every broken, truncated
+    /// or misnamed `.7z`. Only a password failure says encrypted.
+    #[test]
+    fn a_7z_that_is_broken_or_misnamed_is_not_called_encrypted() {
+        let dir = TempDir::new().unwrap();
+        let renamed = dir.path().join("renamed.7z");
+        std::fs::write(&renamed, b"just some notes, not an archive").unwrap();
+        let real = dir.path().join("real.7z");
+        let mut writer = sevenz_rust2::ArchiveWriter::create(&real).unwrap();
+        writer
+            .push_archive_entry(
+                sevenz_rust2::ArchiveEntry::new_file("a.txt"),
+                Some("alpha ".repeat(2000).as_bytes()),
+            )
+            .unwrap();
+        writer.finish().unwrap();
+        let bytes = std::fs::read(&real).unwrap();
+        let truncated = dir.path().join("truncated.7z");
+        std::fs::write(&truncated, &bytes[..bytes.len() / 2]).unwrap();
+        for p in [&renamed, &truncated] {
+            let props = extract_path(p).unwrap();
+            assert_ne!(
+                props.get(PropertyId::EncryptedArchive),
+                Some(&PropertyValue::Bool(true)),
+                "{}",
+                p.display()
+            );
+        }
+
+        // A real one, its header encrypted by default, still says so.
+        let locked = dir.path().join("locked.7z");
+        let mut writer = sevenz_rust2::ArchiveWriter::create(&locked).unwrap();
+        writer.set_content_methods(vec![
+            sevenz_rust2::encoder_options::AesEncoderOptions::new(sevenz_rust2::Password::new(
+                "pw",
+            ))
+            .into(),
+            sevenz_rust2::encoder_options::Lzma2Options::default().into(),
+        ]);
+        writer
+            .push_archive_entry(
+                sevenz_rust2::ArchiveEntry::new_file("secret.txt"),
+                Some("secret ".repeat(100).as_bytes()),
+            )
+            .unwrap();
+        writer.finish().unwrap();
+        assert_eq!(
+            extract_path(&locked)
+                .unwrap()
+                .get(PropertyId::EncryptedArchive),
+            Some(&PropertyValue::Bool(true))
         );
     }
 

@@ -258,6 +258,13 @@ pub(crate) fn extract_routed(
     if let Some(link) = link::symlink_properties(path) {
         props.extend_from(link);
     }
+    // A link whose target is gone has nothing else to read: the format's
+    // reader failed with NotFound and took the link's own properties with
+    // it, so `broken-link:` missed every dangling `photo.jpg` (Gemini's
+    // review, B-30).
+    if props.get(crate::PropertyId::BrokenLink) == Some(&crate::value::PropertyValue::Bool(true)) {
+        return Ok(props);
+    }
 
     let Some(format) = format else {
         return Ok(props);
@@ -305,6 +312,28 @@ pub fn extract(path: &Path) -> Result<PropertyMap, PropertyError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// B-30 (Gemini, 2026-12-01): a dangling link named like a photo was
+    /// handed to the JPEG reader, whose NotFound threw away the
+    /// `BrokenLink` already found, so `broken-link:yes` missed it.
+    #[test]
+    fn a_broken_link_named_like_a_photo_says_it_is_broken() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let link = dir.path().join("photo.jpg");
+        let gone = dir.path().join("gone.jpg");
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&gone, &link).unwrap();
+        #[cfg(windows)]
+        if std::os::windows::fs::symlink_file(&gone, &link).is_err() {
+            eprintln!("skipped: this Windows account may not create symlinks");
+            return;
+        }
+        let props = extract(&link).expect("a broken link is described, not an error");
+        assert_eq!(
+            props.get(crate::PropertyId::BrokenLink),
+            Some(&crate::value::PropertyValue::Bool(true))
+        );
+    }
 
     #[test]
     fn extensions_route_to_the_expected_parser() {
