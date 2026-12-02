@@ -65,7 +65,10 @@ use crate::ffi::{
     FanotifyEventIter, FanotifyFd, InotifyEventIter, InotifyFd, ParsedInotifyEvent, device_id,
     statfs_name, walk_getdents64,
 };
-use crate::flags::{self, FAN_Q_OVERFLOW, FREALLY_FANOTIFY_MASK, FREALLY_INOTIFY_MASK, ReasonKind};
+use crate::flags::{
+    self, FAN_Q_OVERFLOW, FREALLY_FANOTIFY_MASK, FREALLY_INOTIFY_MASK, FREALLY_INOTIFY_SUBDIR_MASK,
+    ReasonKind,
+};
 
 /// Buffer size for inotify / fanotify reads. Big enough that a busy
 /// directory rename storm fits comfortably; smaller than 1 MB so the
@@ -329,7 +332,7 @@ fn subscribe_inotify(
                     };
                     let path = parent.join(&ev.name);
                     if flags::is_dir_inotify(ev.mask) {
-                        if let Ok(wd) = inotify.add_watch(&path, FREALLY_INOTIFY_MASK) {
+                        if let Ok(wd) = inotify.add_watch(&path, FREALLY_INOTIFY_SUBDIR_MASK) {
                             wd_to_path.insert(wd, path.clone());
                             // Pick up any children that landed in the
                             // dir before our add_watch — getdents64
@@ -503,7 +506,7 @@ fn add_watch_recursive(
     }
 
     for sub in collect_subdirs(root) {
-        match inotify.add_watch(&sub, FREALLY_INOTIFY_MASK) {
+        match inotify.add_watch(&sub, FREALLY_INOTIFY_SUBDIR_MASK) {
             Ok(wd) => {
                 wd_to_path.insert(wd, sub);
             }

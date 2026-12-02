@@ -59,6 +59,14 @@ pub const FREALLY_INOTIFY_MASK: u32 = IN_MODIFY
     | IN_MOVE_SELF
     | IN_EXCL_UNLINK;
 
+/// The mask for a folder found under the root: never through a symlink,
+/// and only on a directory. A folder swapped for a symlink between its
+/// type check and its watch was watched through the link, outside the
+/// root (Gemini's review, S-30). The root itself keeps
+/// [`FREALLY_INOTIFY_MASK`]: a root that is a symlink is the user's own
+/// choice.
+pub const FREALLY_INOTIFY_SUBDIR_MASK: u32 = FREALLY_INOTIFY_MASK | IN_DONT_FOLLOW | IN_ONLYDIR;
+
 // ---------------------------------------------------------------------
 // Fanotify constants (mirror <sys/fanotify.h> / linux/fanotify.h).
 // ---------------------------------------------------------------------

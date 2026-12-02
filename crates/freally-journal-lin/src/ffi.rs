@@ -312,18 +312,15 @@ impl FanotifyFd {
         //   unsigned char f_handle[handle_bytes];
         // We construct it on the heap so the trailing array carries
         // the bytes the kernel sent us in the fanotify info record.
-        let total = std::mem::size_of::<u32>() + std::mem::size_of::<i32>() + handle_bytes.len();
-        let mut buf = vec![0u8; total];
-        buf[0..4].copy_from_slice(&(handle_bytes.len() as u32).to_ne_bytes());
-        buf[4..8].copy_from_slice(&handle_type.to_ne_bytes());
-        buf[8..].copy_from_slice(handle_bytes);
+        let mut buf = file_handle_buffer(handle_bytes, handle_type);
 
         // SAFETY: open_by_handle_at reads `handle_bytes` bytes after the
-        // 8-byte header; we sized buf exactly to that.
+        // 8-byte header; the buffer holds at least that, and is aligned
+        // for `struct file_handle`.
         let fd = unsafe {
             libc::open_by_handle_at(
                 self.mount.as_raw_fd(),
-                buf.as_ptr() as *mut _,
+                buf.as_mut_ptr().cast::<libc::file_handle>(),
                 libc::O_PATH | libc::O_CLOEXEC,
             )
         };
@@ -784,9 +781,63 @@ fn has_capability_bit(bit: u32) -> bool {
     false
 }
 
+/// A `struct file_handle` (its `handle_bytes` and `handle_type` header,
+/// then `f_handle`) in a buffer aligned for it. It is built from `u32`
+/// words: it was a `Vec<u8>`, which carries no alignment promise, handed
+/// over as a struct that needs 4 (Gemini's review, S-29).
+fn file_handle_buffer(handle_bytes: &[u8], handle_type: i32) -> Vec<u32> {
+    let mut bytes = Vec::with_capacity(8 + handle_bytes.len() + 3);
+    bytes.extend_from_slice(&(handle_bytes.len() as u32).to_ne_bytes());
+    bytes.extend_from_slice(&handle_type.to_ne_bytes());
+    bytes.extend_from_slice(handle_bytes);
+    bytes.resize(bytes.len().div_ceil(4) * 4, 0);
+    bytes
+        .chunks_exact(4)
+        .map(|w| u32::from_ne_bytes([w[0], w[1], w[2], w[3]]))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// S-29 (Gemini, 2026-12-01): the handle was built in a `Vec<u8>`,
+    /// which carries no alignment promise, and handed over as a
+    /// `struct file_handle` (4-aligned).
+    #[test]
+    fn a_file_handle_buffer_is_aligned_and_laid_out() {
+        let buf = file_handle_buffer(&[1, 2, 3, 4, 5], 7);
+        assert_eq!(
+            buf.as_ptr() as usize % std::mem::align_of::<libc::file_handle>(),
+            0
+        );
+        let bytes: Vec<u8> = buf.iter().flat_map(|w| w.to_ne_bytes()).collect();
+        assert_eq!(&bytes[0..4], &5u32.to_ne_bytes());
+        assert_eq!(&bytes[4..8], &7i32.to_ne_bytes());
+        assert_eq!(&bytes[8..13], &[1, 2, 3, 4, 5]);
+    }
+
+    /// S-30 (Gemini, 2026-12-01): a folder under the root swapped for a
+    /// symlink between its type check and its watch was watched through
+    /// the link, outside the root.
+    #[test]
+    fn a_subfolder_watch_does_not_follow_a_symlink() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = dir.path().join("outside");
+        std::fs::create_dir(&outside).unwrap();
+        let link = dir.path().join("link");
+        std::os::unix::fs::symlink(&outside, &link).unwrap();
+        let fd = InotifyFd::init().unwrap();
+        let mask = crate::flags::FREALLY_INOTIFY_SUBDIR_MASK;
+        assert!(
+            fd.add_watch(&link, mask).is_err(),
+            "watched through the link"
+        );
+        assert!(
+            fd.add_watch(&outside, mask).is_ok(),
+            "a real folder is watched"
+        );
+    }
 
     #[test]
     fn parse_inotify_event_with_name() {
