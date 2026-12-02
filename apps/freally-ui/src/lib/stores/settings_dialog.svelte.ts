@@ -161,6 +161,7 @@ class SettingsDialogModel {
   async apply(): Promise<void> {
     this.saving = true;
     try {
+      await this.loaded;
       // Settings store handles UI-side persistence; calls flow into the
       // daemon for index-affecting fields via apply hooks.
       await settingsStore.flush();
@@ -230,15 +231,21 @@ class SettingsDialogModel {
       case "logs":
       case "backup":
       case "locale":
+      // The Indexes panel shows the index core's settings, not the volumes:
+      // restoring it reset every volume, written to the indexer at once
+      // (Gemini's review, B-45).
+      case "indexes.top":
         await settingsStore.resetPanel(p);
         break;
-      case "indexes.top":
       case "indexes.volumes":
         await volumesStore.reset();
         break;
       case "indexes.folders":
-      case "indexes.file_lists":
         await foldersStore.reset();
+        break;
+      // File Lists' choices are the panel's own, saved as it acts: restoring
+      // it removed every watched folder, at once (B-45).
+      case "indexes.file_lists":
         break;
       // Build 13 (TASK-069): nothing to restore. A name given and a drive forgotten are acts, done
       // at once, never settings waiting for OK.
@@ -269,24 +276,24 @@ class SettingsDialogModel {
     }
   }
 
+  /// The daemon-backed stores loading as the dialog opens; Apply waits for it.
+  private loaded: Promise<unknown> = Promise.resolve();
+
   openDialog(open: boolean) {
     this.open = open;
     if (open) {
-      // Snapshot every store so Cancel rolls cleanly back.
+      // Snapshot every store so Cancel rolls cleanly back: the settings at
+      // once, and each daemon-backed store once it has loaded what the
+      // indexer holds. Snapshotted before, Cancel put back what was there
+      // before loading; and an Apply before the load finished wrote those
+      // lists over the indexer's own, the built-in exclude rules over the
+      // user's (Gemini's review, B-45).
       settingsStore.snapshot();
-      volumesStore.snapshot();
-      foldersStore.snapshot();
-      excludesStore.snapshot();
-      networkStore.snapshot();
-      customExtractorsStore.snapshot();
-      historyStore.snapshot();
-      // Hydrate daemon-backed stores so the panels show real state.
-      void volumesStore.hydrate();
-      void foldersStore.hydrate();
-      void excludesStore.hydrate();
-      void networkStore.hydrate();
-      void customExtractorsStore.hydrate();
-      void historyStore.hydrate();
+      this.loaded = Promise.all(
+        [volumesStore, foldersStore, excludesStore, networkStore, customExtractorsStore, historyStore].map(
+          (store) => store.hydrate().then(() => store.snapshot()),
+        ),
+      );
     } else if (this.dirty) {
       // Closed with changes not applied: Escape, or the window's own close.
       // That is Cancel, as in any dialog (found 2026-11-17: it only forgot
