@@ -385,8 +385,10 @@ pub fn run() {
             let boot_handle = handle.clone();
             std::thread::Builder::new()
                 .name("freally-daemon-boot".into())
-                .spawn(
-                    move || match report::catching(|| daemon::Daemon::boot(&boot_handle)) {
+                .spawn(move || {
+                    // Not before the person has agreed (S-39).
+                    eula::wait_until_accepted(&boot_handle);
+                    match report::catching(|| daemon::Daemon::boot(&boot_handle)) {
                         Ok(Ok(d)) => {
                             let d = Arc::new(d);
                             daemon::install(d.clone());
@@ -403,8 +405,8 @@ pub fn run() {
                             tracing::error!(error = %panicked, "daemon boot panicked");
                             report::indexer_not_started(&panicked);
                         }
-                    },
-                )
+                    }
+                })
                 .expect("failed to spawn daemon-boot thread");
 
             app.manage(BookmarksStore::new(handle));

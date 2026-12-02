@@ -72,10 +72,54 @@ pub fn eula_status(app: tauri::AppHandle) -> EulaStatus {
 }
 
 /// Record acceptance of the current version. Persisted before it is
-/// reported: if the write fails the gate stays up and says why.
+/// reported: if the write fails the gate stays up and says why. Then the
+/// indexer may start (see [`wait_until_accepted`]).
 #[tauri::command]
 pub fn eula_accept(app: tauri::AppHandle) -> Result<(), String> {
-    record_acceptance(&record_path(&app)).map_err(|e| e.to_string())
+    record_acceptance(&record_path(&app)).map_err(|e| e.to_string())?;
+    ACCEPTANCE.open();
+    Ok(())
+}
+
+/// Hold the calling thread until the current version is accepted: at once
+/// when it already is on record, else when [`eula_accept`] has saved it.
+/// The indexer's boot waits here. It booted beside the form, and read the
+/// person's files, before they had agreed (Gemini's review, S-39); Decline
+/// quits, so it never starts.
+pub fn wait_until_accepted(app: &tauri::AppHandle) {
+    if accepted_version_in(&record_path(app)).as_deref() == Some(EULA_VERSION) {
+        return;
+    }
+    ACCEPTANCE.wait();
+}
+
+static ACCEPTANCE: Gate = Gate::new();
+
+/// A latch: shut until opened, then open for good.
+struct Gate {
+    open: std::sync::Mutex<bool>,
+    opened: std::sync::Condvar,
+}
+
+impl Gate {
+    const fn new() -> Self {
+        Self {
+            open: std::sync::Mutex::new(false),
+            opened: std::sync::Condvar::new(),
+        }
+    }
+
+    fn open(&self) {
+        *self.open.lock().unwrap_or_else(|e| e.into_inner()) = true;
+        self.opened.notify_all();
+    }
+
+    fn wait(&self) {
+        let mut open = self.open.lock().unwrap_or_else(|e| e.into_inner());
+        while !*open {
+            open = self.opened.wait(open).unwrap_or_else(|e| e.into_inner());
+        }
+    }
 }
 
 /// Decline: quit, recording nothing. The gate's only way out, here where it
@@ -83,4 +127,32 @@ pub fn eula_accept(app: tauri::AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub fn eula_decline_quit(app: tauri::AppHandle) {
     app.exit(0);
+}
+
+#[cfg(test)]
+mod gate_tests {
+    use super::*;
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    /// S-39 (Gemini, 2026-12-01): the indexer booted, and read the person's
+    /// files, before they had agreed. Its boot waits on this gate.
+    #[test]
+    fn the_gate_holds_until_it_is_opened() {
+        let gate = Arc::new(Gate::new());
+        let waiter = {
+            let gate = gate.clone();
+            std::thread::spawn(move || gate.wait())
+        };
+        std::thread::sleep(Duration::from_millis(100));
+        assert!(!waiter.is_finished(), "went through before acceptance");
+        gate.open();
+        let started = std::time::Instant::now();
+        while !waiter.is_finished() && started.elapsed() < Duration::from_secs(5) {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(waiter.is_finished(), "still held after acceptance");
+        // Opened once, it stays open.
+        gate.wait();
+    }
 }
