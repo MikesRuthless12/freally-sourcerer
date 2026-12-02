@@ -199,11 +199,11 @@ fn export_csv(hits: &[QueryHit]) -> String {
     let mut out = String::with_capacity(hits.len() * 96);
     out.push_str("Name,Path,Size,Modified,Type\r\n");
     for h in hits {
-        write_csv_field(&mut out, &h.name);
+        write_spreadsheet_field(&mut out, &h.name);
         out.push(',');
-        write_csv_field(&mut out, &h.path);
+        write_spreadsheet_field(&mut out, &h.path);
         let _ = write!(out, ",{},{},", h.size, h.modified_ms);
-        write_csv_field(&mut out, &h.kind);
+        write_spreadsheet_field(&mut out, &h.kind);
         out.push_str("\r\n");
     }
     out
@@ -356,6 +356,20 @@ where
 
 // ---------- CSV primitives ---------------------------------------------
 
+/// [`write_csv_field`] for a CSV a spreadsheet opens: a field that would
+/// run as a formula (`=`, `+`, `-`, `@`, a tab or a CR first, and not a
+/// plain number) gets a leading `'`, which makes it text. File names come
+/// from anyone, and a name like `=HYPERLINK(...)` ran when the list was
+/// opened (Gemini's review, S-35). The `.efu` list keeps raw fields:
+/// Everything reads them back as names.
+pub fn write_spreadsheet_field(out: &mut String, field: &str) {
+    if field.starts_with(['=', '+', '-', '@', '\t', '\r']) && field.parse::<f64>().is_err() {
+        write_csv_field(out, &format!("'{field}"));
+    } else {
+        write_csv_field(out, field);
+    }
+}
+
 /// Append one RFC-4180 field, quoting only when it has to.
 ///
 /// Public because SRC-M09's `freally search --csv` writes user-selected
@@ -489,6 +503,32 @@ mod tests {
             volume_offline: false,
             props: Default::default(),
         }
+    }
+
+    /// S-35 (Gemini, 2026-12-01): a file named `=HYPERLINK(...)` ran as a
+    /// formula when the exported list was opened in a spreadsheet. The
+    /// `.efu` list keeps the name as it is: Everything reads it back.
+    #[test]
+    fn a_csv_cell_that_reads_as_a_formula_is_made_text() {
+        let hits = vec![
+            hit("=HYPERLINK(1)", "/v/=HYPERLINK(1)", "txt", 1, 0),
+            hit("-5", "/v/-5", "", 2, 0),
+        ];
+        let csv = export_csv(&hits);
+        assert!(csv.contains("'=HYPERLINK(1),"), "{csv}");
+        assert!(
+            csv.contains("\r\n-5,"),
+            "a plain number is left alone: {csv}"
+        );
+        let efu = export_efu(&hits);
+        assert!(
+            efu.contains(
+                "
+/v/=HYPERLINK(1),"
+            ),
+            "{efu}"
+        );
+        assert!(!efu.contains("'="), "{efu}");
     }
 
     fn fixture() -> Vec<QueryHit> {

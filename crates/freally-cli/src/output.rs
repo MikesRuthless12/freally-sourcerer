@@ -23,7 +23,7 @@
 use std::io::{self, Write};
 
 use clap::ValueEnum;
-use freally_rpc::filelist::write_csv_field;
+use freally_rpc::filelist::{write_csv_field, write_spreadsheet_field};
 use freally_rpc::{LensId, LensTimings, QueryHit};
 
 /// Matched at least one hit.
@@ -325,11 +325,11 @@ impl<W: Write> Writer<W> {
             if i > 0 {
                 line.push(',');
             }
-            write_csv_field(&mut line, &f.text(hit));
+            write_spreadsheet_field(&mut line, &f.text(hit));
         }
         if let Some(a) = self.hash {
             line.push(',');
-            write_csv_field(&mut line, &checksum_of(hit, a).unwrap_or_default());
+            write_spreadsheet_field(&mut line, &checksum_of(hit, a).unwrap_or_default());
         }
         self.out.write_all(line.as_bytes())?;
         self.out.write_all(b"\r\n")
@@ -501,6 +501,17 @@ mod tests {
         w.finish(&LensTimings::default()).unwrap();
         let out = String::from_utf8(w.out).unwrap();
         assert!(out.contains("\"a,b.txt\""), "not quoted: {out}");
+    }
+
+    /// S-35 (Gemini, 2026-12-01): `freally search --csv` wrote a name that
+    /// reads as a formula as it was.
+    #[test]
+    fn csv_makes_a_formula_name_text() {
+        let mut w = Writer::new(Vec::new(), Format::Csv, vec![Field::Name], 0, None);
+        w.push(&hit("@SUM(A1).txt", "/v/x", 1)).unwrap();
+        w.finish(&LensTimings::default()).unwrap();
+        let out = String::from_utf8(w.out).unwrap();
+        assert!(out.contains("\r\n'@SUM(A1).txt\r\n"), "{out}");
     }
 
     #[test]
