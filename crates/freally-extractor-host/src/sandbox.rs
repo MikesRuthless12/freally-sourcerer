@@ -49,7 +49,14 @@ pub enum HostError {
 
     #[error("extractor `{0}` is disabled (3+ crashes; re-trust to re-enable)")]
     Disabled(String),
+
+    #[error("extractor `{0}` has changed since it was trusted; re-trust it to run it")]
+    Modified(String),
 }
+
+/// The largest sidecar the host reads (it is read whole, once, then hashed
+/// and compiled from those same bytes).
+const MAX_SIDECAR_BYTES: u64 = 64 * 1024 * 1024;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExtractRequest {
@@ -134,8 +141,19 @@ impl Host {
         sidecar_path: &Path,
         request: &ExtractRequest,
     ) -> Result<ExtractResponse, HostError> {
-        let module = Module::from_file(&self.engine, sidecar_path)
-            .map_err(|e| HostError::Wasm(e.to_string()))?;
+        self.run_bytes(manifest, &read_sidecar(sidecar_path)?, request)
+    }
+
+    /// [`Host::run`] on a sidecar already read: the bytes checked are the
+    /// bytes compiled, with no second open to race.
+    fn run_bytes(
+        &self,
+        manifest: &Manifest,
+        sidecar: &[u8],
+        request: &ExtractRequest,
+    ) -> Result<ExtractResponse, HostError> {
+        let module =
+            Module::new(&self.engine, sidecar).map_err(|e| HostError::Wasm(e.to_string()))?;
 
         let memory_budget_bytes = (manifest.memory_budget_mb as usize).saturating_mul(1024 * 1024);
         let mut store: Store<CallState> = Store::new(
@@ -271,8 +289,33 @@ impl Host {
         if entry.state.disabled {
             return Err(HostError::Disabled(entry.manifest.id.clone()));
         }
-        self.run(&entry.manifest, &entry.sidecar_path, request)
+        // ⛔ Only the sidecar the user trusted, byte for byte (Gemini's
+        // review, S-6): trusting it records its hash, and these exact bytes,
+        // read once, are what is checked and then compiled. A sidecar
+        // changed on disk since used to run as trusted.
+        let sidecar = read_sidecar(&entry.sidecar_path)?;
+        let hash = blake3::hash(&sidecar).to_hex().to_string();
+        if entry.state.trusted_blake3_hash.as_deref() != Some(hash.as_str()) {
+            return Err(HostError::Modified(entry.manifest.id.clone()));
+        }
+        self.run_bytes(&entry.manifest, &sidecar, request)
     }
+}
+
+/// Read a sidecar whole, refusing one past [`MAX_SIDECAR_BYTES`].
+fn read_sidecar(path: &Path) -> Result<Vec<u8>, HostError> {
+    use std::io::Read;
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)?
+        .take(MAX_SIDECAR_BYTES + 1)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > MAX_SIDECAR_BYTES {
+        return Err(HostError::Wasm(format!(
+            "{} is larger than {MAX_SIDECAR_BYTES} bytes",
+            path.display()
+        )));
+    }
+    Ok(bytes)
 }
 
 /// Classifier accepts any error whose `Display` impl carries the trap
@@ -302,6 +345,48 @@ mod tests {
     #[test]
     fn host_new_succeeds() {
         let _ = Host::new().expect("engine init");
+    }
+
+    /// S-6 (Gemini, 2026-12-01): a trusted sidecar runs only while it is
+    /// byte for byte the one the user trusted, checked on the very bytes
+    /// that are compiled; a changed one is refused, even after the hash the
+    /// UI shows has been refreshed.
+    #[test]
+    fn a_sidecar_changed_since_it_was_trusted_is_refused() {
+        let tmp = tempfile::TempDir::new().unwrap();
+        let dir = tmp.path().join("ext.a");
+        std::fs::create_dir_all(&dir).unwrap();
+        let wasm = dir.join("ext.wasm");
+        std::fs::write(&wasm, b"\x00asm\x01\x00\x00\x00").unwrap();
+        std::fs::write(
+            dir.join("manifest.toml"),
+            "id = \"ext.a\"\ndisplay_name = \"a\"\nversion = \"0.1.0\"\nformats = [\"x\"]\nsidecar = \"ext.wasm\"\n",
+        )
+        .unwrap();
+        let mut registry = crate::registry::Registry::open(tmp.path()).unwrap();
+        registry.set_trusted("ext.a", true).unwrap();
+        let host = Host::new().unwrap();
+        let request = ExtractRequest {
+            path: "x".into(),
+            bytes: vec![],
+            now_ms: 0,
+        };
+
+        let as_trusted = host.run_for_entry(registry.entry("ext.a").unwrap(), &request);
+        assert!(
+            !matches!(as_trusted, Err(HostError::Modified(_))),
+            "{as_trusted:?}"
+        );
+
+        // the same module with a custom section appended: still valid wasm
+        std::fs::write(&wasm, b"\x00asm\x01\x00\x00\x00\x00\x04\x01x\x00\x00").unwrap();
+        let mut registry = crate::registry::Registry::open(tmp.path()).unwrap();
+        registry.refresh_hashes().unwrap();
+        let changed = host.run_for_entry(registry.entry("ext.a").unwrap(), &request);
+        assert!(
+            matches!(changed, Err(HostError::Modified(_))),
+            "{changed:?}"
+        );
     }
 
     #[test]

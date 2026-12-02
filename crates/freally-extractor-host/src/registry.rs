@@ -37,6 +37,11 @@ pub struct EntryState {
     pub trusted: bool,
     pub disabled: bool,
     pub last_blake3_hash: Option<String>,
+    /// The sidecar's hash when the user trusted it: the host runs it only
+    /// while it still matches (`last_blake3_hash` is refreshed from disk,
+    /// so it cannot serve). None until trusted, and again once untrusted.
+    #[serde(default)]
+    pub trusted_blake3_hash: Option<String>,
     /// Crash counter; the host disables an extractor that crashes 3+
     /// times in a row until the user re-trusts it.
     pub crash_count: u32,
@@ -143,9 +148,12 @@ impl Registry {
         for e in self.entries.iter_mut() {
             if e.manifest.id == id {
                 e.state.trusted = trusted;
+                e.state.trusted_blake3_hash = None;
                 if trusted {
                     e.state.crash_count = 0;
                     e.state.disabled = false;
+                    let bytes = std::fs::read(&e.sidecar_path)?;
+                    e.state.trusted_blake3_hash = Some(blake3::hash(&bytes).to_hex().to_string());
                 }
                 self.file.state.insert(id.to_string(), e.state.clone());
                 found = true;
