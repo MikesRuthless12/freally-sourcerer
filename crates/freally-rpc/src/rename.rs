@@ -529,11 +529,29 @@ pub enum RenameApplyError {
 /// `report.txt` to `REPORT.txt` finds an existing destination that *is*
 /// the source, and refusing it would make every case transform
 /// impossible on the two platforms most users are on.
+///
+/// The same name in the same folder: the folders are resolved, the names
+/// are not, so two names that reach one file through a link are never "the
+/// same file" (Gemini's review, S-17: renaming a link onto its target passed
+/// as a case-only rename, and the no-replace guard stood aside).
 pub fn is_same_file(a: &Path, b: &Path) -> bool {
-    match (std::fs::canonicalize(a), std::fs::canonicalize(b)) {
-        (Ok(a), Ok(b)) => a == b,
+    let (Some(name_a), Some(name_b)) = (a.file_name(), b.file_name()) else {
+        return false;
+    };
+    let same_folder = match (a.parent(), b.parent()) {
+        (Some(pa), Some(pb)) => match (std::fs::canonicalize(pa), std::fs::canonicalize(pb)) {
+            (Ok(pa), Ok(pb)) => pa == pb,
+            _ => false,
+        },
         _ => false,
-    }
+    };
+    // Windows and macOS file systems ignore case; elsewhere a name is exact.
+    let same_name = if cfg!(any(windows, target_os = "macos")) {
+        name_a.to_string_lossy().to_lowercase() == name_b.to_string_lossy().to_lowercase()
+    } else {
+        name_a == name_b
+    };
+    same_folder && same_name && std::fs::symlink_metadata(a).is_ok()
 }
 
 /// `std::fs::rename` that refuses to replace an existing destination.
@@ -874,6 +892,31 @@ mod tests {
         let p = plan(&["/one/x.txt".into(), "/two/x.txt".into()], &r);
         assert!(p.items.iter().all(|i| i.status == RenameStatus::Ok));
         assert!(!p.has_blocking());
+    }
+
+    /// S-17 (Gemini, 2026-12-01): "the same file" is the same name in the same
+    /// folder, a case-only rename's, never two names that resolve through a
+    /// link: renaming `link.txt` (a link to `real.txt`) onto `real.txt` counted
+    /// as the same file, so the no-replace guard stood aside and the real
+    /// file was replaced by the link.
+    #[test]
+    fn only_a_case_only_rename_is_the_same_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let real = dir.path().join("real.txt");
+        let other = dir.path().join("other.txt");
+        std::fs::write(&real, b"data").unwrap();
+        std::fs::write(&other, b"data").unwrap();
+        assert!(is_same_file(&real, &real));
+        if cfg!(any(windows, target_os = "macos")) {
+            assert!(is_same_file(&real, &dir.path().join("REAL.txt")));
+        }
+        assert!(!is_same_file(&real, &other));
+        #[cfg(unix)]
+        {
+            let link = dir.path().join("link.txt");
+            std::os::unix::fs::symlink(&real, &link).unwrap();
+            assert!(!is_same_file(&link, &real), "a link is not its target");
+        }
     }
 
     #[test]

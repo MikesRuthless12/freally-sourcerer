@@ -98,6 +98,8 @@ pub enum EntryRejected {
     CrossesDirectories,
     #[error("a delete carries no destination and cannot be replayed")]
     DeleteHasDestination,
+    #[error("journal entry path names no file (a drive or root)")]
+    NoFileName,
 }
 
 impl OperationEntry {
@@ -122,29 +124,37 @@ impl OperationEntry {
             return Err(EntryRejected::TooManyItems);
         }
         for it in &self.items {
-            if self.kind == OperationKind::Delete {
-                // A delete's `to` is empty by construction; a non-empty
-                // one would be a rename wearing a delete's label, which
-                // the executor refuses to replay anyway.
-                if !it.to.is_empty() {
-                    return Err(EntryRejected::DeleteHasDestination);
-                }
-                continue;
+            let delete = self.kind == OperationKind::Delete;
+            // A delete's `to` is empty by construction; a non-empty one would
+            // be a rename wearing a delete's label, which the executor refuses
+            // to replay anyway.
+            if delete && !it.to.is_empty() {
+                return Err(EntryRejected::DeleteHasDestination);
             }
-            if it.from.is_empty() || it.to.is_empty() {
+            // A delete's own path is checked like any other: undo hands it to
+            // the trash restore (Gemini's review, S-18).
+            let paths: Vec<&Path> = if delete {
+                vec![Path::new(&it.from)]
+            } else {
+                vec![Path::new(&it.from), Path::new(&it.to)]
+            };
+            if paths.iter().any(|p| p.as_os_str().is_empty()) {
                 return Err(EntryRejected::EmptyPath);
             }
-            let (from, to) = (Path::new(&it.from), Path::new(&it.to));
-            if !from.is_absolute() || !to.is_absolute() {
+            if !paths.iter().all(|p| p.is_absolute()) {
                 return Err(EntryRejected::NotAbsolute);
             }
-            if [from, to]
+            if paths
                 .iter()
                 .any(|p| p.components().any(|c| c == Component::ParentDir))
             {
                 return Err(EntryRejected::Traversal);
             }
-            if from.parent() != to.parent() {
+            // and never a drive or root itself
+            if paths.iter().any(|p| p.file_name().is_none()) {
+                return Err(EntryRejected::NoFileName);
+            }
+            if !delete && Path::new(&it.from).parent() != Path::new(&it.to).parent() {
                 return Err(EntryRejected::CrossesDirectories);
             }
         }
@@ -361,6 +371,26 @@ mod tests {
         assert_eq!(
             sneaky.validate_shape(),
             Err(EntryRejected::DeleteHasDestination)
+        );
+    }
+
+    /// S-18 (Gemini, 2026-12-01): a delete's path was never checked (undo
+    /// hands it to the trash restore), and a rename of a drive root passed.
+    #[test]
+    fn a_delete_path_is_checked_like_any_other_and_a_root_is_never_renamed() {
+        for (from, why) in [
+            ("".to_string(), EntryRejected::EmptyPath),
+            ("a/gone".to_string(), EntryRejected::NotAbsolute),
+            (abs("a/../etc/gone"), EntryRejected::Traversal),
+        ] {
+            let mut del = rename_entry("1", &from, "");
+            del.kind = OperationKind::Delete;
+            assert_eq!(del.validate_shape(), Err(why), "{from:?}");
+        }
+        let root = abs("");
+        assert_eq!(
+            rename_entry("2", &root, &root).validate_shape(),
+            Err(EntryRejected::NoFileName)
         );
     }
 
