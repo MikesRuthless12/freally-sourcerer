@@ -577,7 +577,7 @@ fn could_be_checksum(value: &str, algorithm: freally_index::Algorithm) -> bool {
 
 fn classify_simple_term(lex: &str) -> Result<QueryNode, ParseError> {
     if lex.contains('*') || lex.contains('?') {
-        let re = wildcard_to_regex(lex)?;
+        let re = wildcard_to_regex(lex, false)?;
         return Ok(QueryNode::Text(TextPattern::Wildcard {
             raw: lex.to_string(),
             compiled: Arc::new(re),
@@ -586,9 +586,12 @@ fn classify_simple_term(lex: &str) -> Result<QueryNode, ParseError> {
     Ok(QueryNode::Text(TextPattern::Literal(lex.to_string())))
 }
 
-fn wildcard_to_regex(pat: &str) -> Result<Regex, ParseError> {
-    let mut re = String::with_capacity(pat.len() * 2 + 4);
-    re.push_str("(?i)");
+/// The parser compiles a wildcard as written: case and accents are the
+/// match mode's to decide, and `normalize_node` builds it again under them.
+/// It always ignored case, so Match Case did nothing for a wildcard
+/// (Gemini's review, B-35).
+pub(crate) fn wildcard_to_regex(pat: &str, ignore_case: bool) -> Result<Regex, ParseError> {
+    let mut re = String::with_capacity(pat.len() * 2);
     for c in pat.chars() {
         match c {
             '*' => re.push_str(".*"),
@@ -597,17 +600,20 @@ fn wildcard_to_regex(pat: &str) -> Result<Regex, ParseError> {
             // semantics by default. Users who want strict anchors use
             // `regex:`. We don't anchor here so wildcard literals inside
             // longer names match the way Everything users expect.
-            c if c.is_ascii_alphanumeric() => re.push(c),
-            c => {
-                re.push('\\');
-                re.push(c);
-            }
+            // Escaped the regex engine's way: a backslash before every
+            // character that was not an ASCII letter or digit made `\é`
+            // and `\日`, which it refuses, so `*café*` was a parse error
+            // (Gemini's review, B-33).
+            c => re.push_str(&regex::escape(c.encode_utf8(&mut [0; 4]))),
         }
     }
-    Regex::new(&re).map_err(|e| ParseError::InvalidWildcard {
-        pattern: pat.to_string(),
-        message: e.to_string(),
-    })
+    regex::RegexBuilder::new(&re)
+        .case_insensitive(ignore_case)
+        .build()
+        .map_err(|e| ParseError::InvalidWildcard {
+            pattern: pat.to_string(),
+            message: e.to_string(),
+        })
 }
 
 /// Modifier keys that contain a `-`. The general key charset is

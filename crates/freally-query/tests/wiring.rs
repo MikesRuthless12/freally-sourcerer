@@ -119,6 +119,42 @@ fn a_regex_follows_match_case() {
     assert_eq!(names(&idx, r"regex:IMG_\d{4}", case), ["IMG_1234.jpg"]);
 }
 
+/// A wildcard reads case the way a regex does, and takes any letter as a
+/// letter (Gemini's review, 2026-12-01). B-33: every character that was not
+/// an ASCII letter or digit was backslash-escaped, and the regex engine
+/// refuses `\é` and `\日`, so `*café*` was a parse error. B-35: the
+/// wildcard was always compiled ignoring case, so Match Case did nothing
+/// for it.
+#[test]
+fn a_wildcard_takes_any_letter_and_follows_match_case() {
+    let idx = idx_with_files(vec![
+        create("/synth/Report1.txt", 1, 0),
+        create("/synth/report2.txt", 1, 0),
+        create("/synth/Café menu.pdf", 1, 0),
+        create("/synth/日本語メモ.txt", 1, 0),
+    ]);
+    assert_eq!(
+        names(&idx, "*café*", ExecOpts::default()),
+        ["Café menu.pdf"]
+    );
+    assert_eq!(
+        names(&idx, "日本語*.txt", ExecOpts::default()),
+        ["日本語メモ.txt"]
+    );
+    assert_eq!(
+        names(&idx, "Report*.txt", ExecOpts::default()),
+        ["Report1.txt", "report2.txt"]
+    );
+    let case = ExecOpts {
+        match_mode: MatchMode {
+            match_case: true,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    assert_eq!(names(&idx, "Report*.txt", case), ["Report1.txt"]);
+}
+
 /// The trigram seed takes only what every match must contain (the code
 /// review: `|` and `{` ended the literal run and kept it, so a name the
 /// other branch or the optional letter matched was never a candidate).

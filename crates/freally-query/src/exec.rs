@@ -1949,19 +1949,29 @@ fn normalize_node(node: &QueryNode, mm: &MatchMode) -> QueryNode {
         },
         // A regex's case is the pattern's to carry: with Match Case off it
         // is compiled again, once a query, ignoring case, so `IMG_\d`
-        // finds `img_0001.jpg` as a plain term would.
+        // finds `img_0001.jpg` as a plain term would. A wildcard too: it
+        // was always compiled ignoring case, so Match Case did nothing for
+        // it (Gemini's review, B-35).
         QueryNode::Text(TextPattern::Regex { raw, compiled }) if !mm.match_case => {
-            match regex::RegexBuilder::new(compiled.as_str())
-                .case_insensitive(true)
-                .build()
-            {
-                Ok(ci) => QueryNode::Text(TextPattern::Regex {
+            match ignoring_case(compiled) {
+                Some(ci) => QueryNode::Text(TextPattern::Regex {
                     raw: raw.clone(),
-                    compiled: std::sync::Arc::new(ci),
+                    compiled: ci,
                 }),
-                // It compiled once already; the same pattern with a
-                // flag cannot fail, but if it did, the case-sensitive
-                // reading is the one to keep.
+                None => node.clone(),
+            }
+        }
+        // A wildcard is built again from what was typed, under the mode:
+        // its case as above, and its accents folded as the name's are
+        // (`folded`), or `*café*` would never find `café`, whose name is
+        // matched as `cafe` with Match Diacritics off (B-33).
+        QueryNode::Text(TextPattern::Wildcard { raw, .. }) => {
+            let spelled = folded(Cow::Borrowed(raw.as_str()), mm);
+            match crate::parser::wildcard_to_regex(&spelled, !mm.match_case) {
+                Ok(re) => QueryNode::Text(TextPattern::Wildcard {
+                    raw: raw.clone(),
+                    compiled: std::sync::Arc::new(re),
+                }),
                 Err(_) => node.clone(),
             }
         }
@@ -1969,6 +1979,17 @@ fn normalize_node(node: &QueryNode, mm: &MatchMode) -> QueryNode {
         // needle, and quick filters carry no text at all.
         QueryNode::Text(_) | QueryNode::QuickFilter(_) | QueryNode::True => node.clone(),
     }
+}
+
+/// `compiled` again, ignoring case. It compiled once already; the same
+/// pattern with a flag cannot fail, but if it did, the case-sensitive
+/// reading is the one to keep (`None`).
+fn ignoring_case(compiled: &regex::Regex) -> Option<std::sync::Arc<regex::Regex>> {
+    regex::RegexBuilder::new(compiled.as_str())
+        .case_insensitive(true)
+        .build()
+        .ok()
+        .map(std::sync::Arc::new)
 }
 
 /// Can this subtree be decided from the name buffer alone?
