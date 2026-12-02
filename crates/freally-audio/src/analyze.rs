@@ -261,6 +261,7 @@ fn do_analyze(
         .map(|b| crate::peaks::PeakCollector::new(b, params.n_frames.unwrap_or(0), channels));
     let mut packet_idx = 0usize;
     let mut sample_buf: Option<SampleBuffer<f32>> = None;
+    let mut sample_spec: Option<symphonia::core::audio::SignalSpec> = None;
 
     loop {
         // Cooperative cancel — checked once per packet. Symphonia
@@ -317,8 +318,16 @@ fn do_analyze(
             Ok(decoded) => {
                 let spec = *decoded.spec();
                 let frames = decoded.capacity();
-                if sample_buf.is_none() {
+                // Sized afresh whenever a packet needs more room or another
+                // layout: sized once from the first packet, a variable-block
+                // stream's larger packet panicked in the copy (Gemini's
+                // review, B-5).
+                let needed = frames * spec.channels.count();
+                if sample_spec != Some(spec)
+                    || sample_buf.as_ref().is_none_or(|sb| sb.capacity() < needed)
+                {
                     sample_buf = Some(SampleBuffer::<f32>::new(frames as u64, spec));
+                    sample_spec = Some(spec);
                 }
                 if let Some(sb) = sample_buf.as_mut() {
                     sb.copy_interleaved_ref(decoded);
