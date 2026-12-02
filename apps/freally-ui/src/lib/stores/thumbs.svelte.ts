@@ -3,28 +3,45 @@
 // none, when the tile shows its type's icon) is kept for the few hundred read most recently,
 // since one Extra Large thumbnail can weigh a hundred kilobytes.
 
+import { SvelteMap } from "svelte/reactivity";
 import * as files from "../ipc/files";
 
 /** How many answers are kept: well past a screen of Medium tiles, light enough at Extra Large. */
 export const THUMBS_KEPT = 400;
 
 class ThumbStore {
-  private kept = new Map<string, string | null>();
+  // Reactive per key: an answer redraws the tile that asked, not every tile.
+  private kept = new SvelteMap<string, string | null>();
+  /** The answers in the order last read, oldest first. Plain, so a read reorders it without
+   *  redrawing anything: what goes first is what no tile has read for longest. */
+  private recent = new Map<string, true>();
   private asking = new Set<string>();
-  // Bumped when an answer arrives, so a tile reading `get` in a `$derived` draws it.
-  tick = $state(0);
+  /** The pictures tiles near the screen are showing, and how many tiles show each. */
+  private held = new Map<string, number>();
+
+  /**
+   * A tile near the screen shows `path` at `size`: its answer is kept while it does. Returns the
+   * release. With more tiles near the screen than the store keeps, every answer evicted a picture
+   * a tile was still showing; that tile asked for it again, its answer evicted another, and the
+   * asking never stopped (Gemini's review, B-38).
+   */
+  hold(path: string, size: number): () => void {
+    const key = `${size}|${path}`;
+    this.held.set(key, (this.held.get(key) ?? 0) + 1);
+    return () => {
+      const left = (this.held.get(key) ?? 1) - 1;
+      if (left > 0) this.held.set(key, left);
+      else this.held.delete(key);
+    };
+  }
 
   /** The thumbnail for `path` at `size`, or null: none yet (asked now), or none at all. */
   get(path: string, size: number): string | null {
-    void this.tick;
     const key = `${size}|${path}`;
     if (this.kept.has(key)) {
-      // Read again: kept as the newest, so what goes first is what no tile has read for longest
-      // (every tile stays drawn; letting one on screen go would ask for it again at every answer).
-      const url = this.kept.get(key) ?? null;
-      this.kept.delete(key);
-      this.kept.set(key, url);
-      return url;
+      this.recent.delete(key);
+      this.recent.set(key, true);
+      return this.kept.get(key) ?? null;
     }
     if (!this.asking.has(key)) {
       this.asking.add(key);
@@ -34,14 +51,22 @@ class ThumbStore {
         .then((url) => {
           this.asking.delete(key);
           this.kept.set(key, url);
-          for (const oldest of this.kept.keys()) {
-            if (this.kept.size <= THUMBS_KEPT) break;
-            this.kept.delete(oldest);
-          }
-          this.tick += 1;
+          this.recent.set(key, true);
+          this.evict();
         });
     }
     return null;
+  }
+
+  /** Down to the count kept, the least recently read first, never a picture a tile near the
+   *  screen holds. */
+  private evict() {
+    for (const key of this.recent.keys()) {
+      if (this.kept.size <= THUMBS_KEPT) break;
+      if (this.held.has(key)) continue;
+      this.kept.delete(key);
+      this.recent.delete(key);
+    }
   }
 }
 

@@ -48,9 +48,12 @@
 
   const folder = $derived(isFolder(hit));
   // A folder, or a file on a drive that is not plugged in, has no picture to read.
-  const picture = $derived(
-    near && !folder && !hit.volume_offline ? thumbStore.get(hit.path, size) : null
-  );
+  const wanted = $derived(near && !folder && !hit.volume_offline);
+  // Near the screen, the tile holds its picture, so making room never evicts it (B-38).
+  $effect(() => {
+    if (wanted) return thumbStore.hold(hit.path, size);
+  });
+  const picture = $derived(wanted ? thumbStore.get(hit.path, size) : null);
   const icon = $derived((iconStore.tick, iconStore.get(hit.ext ?? "", folder)));
 </script>
 
