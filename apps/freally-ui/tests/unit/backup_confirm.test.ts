@@ -85,6 +85,39 @@ describe("Options › Backup's exports and imports, through the shell", () => {
     expect(await screen.findByText("Imported settings")).toBeTruthy();
   });
 
+  // Gemini's review, S-37 (2026-12-01): the question named only the
+  // programs, so `powershell` hid `-EncodedCommand ...`; and a save that
+  // failed still said "Imported settings", the values kept in the app.
+  it("asks about a file's commands with their arguments shown", async () => {
+    asked.answer = false;
+    opened = JSON.stringify({
+      custom_commands: [{ name: "tidy", program: "powershell", args: ["-EncodedCommand", "AAAA"] }]
+    });
+    render(BackupPanel);
+    await fireEvent.click(screen.getByRole("button", { name: "Import settings" }));
+    await settle();
+    const { ask } = await import("@tauri-apps/plugin-dialog");
+    expect(String(vi.mocked(ask).mock.lastCall?.[0])).toContain("powershell -EncodedCommand AAAA");
+  });
+
+  it("a save that fails keeps nothing, and does not say it imported", async () => {
+    const { settingsStore } = await import("../../src/lib/stores/settings.svelte");
+    const before = settingsStore.state.theme;
+    opened = JSON.stringify({ theme: before === "light" ? "dark" : "light" });
+    setIpcMock(async <T,>(cmd: string): Promise<T> => {
+      calls.push(cmd);
+      if (cmd === "text_file_open") return opened as T;
+      if (cmd === "settings_set") throw new Error("disk full");
+      return {} as T;
+    });
+    render(BackupPanel);
+    await fireEvent.click(screen.getByRole("button", { name: "Import settings" }));
+    await settle();
+    expect(calls).toContain("settings_set");
+    expect(screen.queryByText("Imported settings")).toBeNull();
+    expect(settingsStore.state.theme).toBe(before);
+  });
+
   it("Cancel in the shell's dialog changes nothing", async () => {
     opened = null;
     render(BackupPanel);

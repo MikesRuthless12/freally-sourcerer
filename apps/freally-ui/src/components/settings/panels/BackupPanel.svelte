@@ -44,20 +44,36 @@
       // be stated or the callback below is an implicit `any`. `unknown`
       // rather than `string`: this is an untrusted file, and the only
       // thing done with the value is naming it back to the user.
-      const incoming: Array<{ program?: unknown }> = Array.isArray(parsed?.custom_commands)
+      const incoming: Array<{ name?: unknown; program?: unknown; args?: unknown }> = Array.isArray(
+        parsed?.custom_commands
+      )
         ? parsed.custom_commands
         : [];
       if (incoming.length > 0) {
+        // Each command whole: its name, its program and its arguments. The
+        // program alone hid what it would be run with (`powershell`, not
+        // `powershell -EncodedCommand ...`; Gemini's review, S-37).
         const named = incoming
-          .map((c) => c?.program)
-          .filter((p): p is string => typeof p === "string" && p !== "");
-        const programs = [...new Set(named)].join(", ");
+          .filter((c) => typeof c?.program === "string" && c.program !== "")
+          .map((c) => {
+            const args = Array.isArray(c.args) ? c.args.filter((a): a is string => typeof a === "string") : [];
+            const line = [c.program as string, ...args].join(" ");
+            return typeof c.name === "string" && c.name !== "" ? `${c.name}: ${line}` : line;
+          });
+        const programs = [...new Set(named)].join("; ");
         if (!(await ask(t("backup-confirm-import-commands", { programs }), { kind: "warning" }))) {
           delete parsed.custom_commands;
         }
       }
+      const before = settingsStore.state;
       await settingsStore.patch(parsed);
-      await settingsStore.flush();
+      if (!(await settingsStore.flush())) {
+        // Not saved: the import is undone in the app too, and flush has
+        // said why. It said "Imported settings" over the failure, the
+        // values kept until the app closed (Gemini's review, S-37).
+        settingsStore.state = before;
+        return;
+      }
       toast = t("backup-toast-imported");
     } catch (e) {
       toast = t("backup-toast-import-failed", { error: String(e) });

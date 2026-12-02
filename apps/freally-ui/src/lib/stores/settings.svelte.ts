@@ -412,8 +412,9 @@ class SettingsStore {
     }
   }
 
-  /// Persist the current state to disk + the daemon.
-  async flush() {
+  /// Persist the current state to disk + the daemon. Says whether it was
+  /// saved: an import that is not saved is undone by its caller (S-37).
+  async flush(): Promise<boolean> {
     try {
       const sent = await ipc.set(this.state as unknown as Partial<SettingsState>);
       this.state = { ...FALLBACK, ...sent };
@@ -424,6 +425,7 @@ class SettingsStore {
       this.snapshot();
       // Fan out index-affecting fields to the daemon via settings.apply.
       await this.applyToDaemon();
+      return true;
     } catch (e) {
       // For the whole of Build 3 no setting persisted at all: one schema
       // key missing from the Rust allowlist made `settings_set` reject
@@ -432,6 +434,7 @@ class SettingsStore {
       // the user had just chosen, so there was nothing to notice.
       console.warn("[settings] flush failed:", e);
       toastStore.error(t("toast-settings-save-failed", { error: String(e) }), e);
+      return false;
     }
   }
 
