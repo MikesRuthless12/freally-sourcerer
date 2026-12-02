@@ -42,22 +42,12 @@
     // the path explicitly right before calling `files.preview` — the
     // user just selected it, which is a legitimate trust signal.
     const target = path;
-    const t0 = performance.now();
-    console.log("[preview] requesting", target);
     files
       .whitelistUserChosen(target)
       .catch((e) => console.warn("[preview] whitelist failed:", e))
       .then(() => files.preview(target))
       .then(
         (p) => {
-          console.log(
-            "[preview] resolved",
-            target,
-            "kind:",
-            p.kind,
-            "ms:",
-            Math.round(performance.now() - t0),
-          );
           payload = p;
           loading = false;
         },

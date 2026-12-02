@@ -30,6 +30,9 @@
         kind: "remote",
       },
     });
+    // The password and the rest go with the dialog: it stays mounted, and
+    // kept them after OK (Gemini's review, S-43).
+    reset();
     onClose();
   }
 

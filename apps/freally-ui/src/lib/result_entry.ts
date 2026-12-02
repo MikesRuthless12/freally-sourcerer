@@ -34,7 +34,6 @@ export function entryHandlers(hitOf: () => QueryHit) {
   return {
     onclick(ev: MouseEvent) {
       const hit = hitOf();
-      console.log("[row] click", { name: hit.name, ext: hit.ext, size: hit.size, path: hit.path });
       if (ev.metaKey || ev.ctrlKey) {
         selectionStore.toggle(hit.file_id);
       } else {
