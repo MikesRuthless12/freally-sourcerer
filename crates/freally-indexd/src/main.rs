@@ -200,6 +200,10 @@ fn run_foreground(index_root: Option<String>, socket: Option<String>) -> Result<
                 tracing::info!("freally-indexd: stop signal received");
                 handle.abort();
             }
+            () = state.stop_requested() => {
+                tracing::info!("freally-indexd: stop asked for over the RPC");
+                handle.abort();
+            }
         }
         // Stop live journaling before persisting: the consumer commits
         // whatever it has pending on the way out, so dropping the

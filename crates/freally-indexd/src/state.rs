@@ -111,6 +111,9 @@ pub struct DaemonState {
     /// the index generation it holds and used again until the index changes
     /// or a monitor does. Taken with no await held.
     pub monitor_counts: std::sync::Mutex<Option<MonitorCounts>>,
+    /// Asked to stop over the RPC (`daemon.shutdown`). The run loops wait on
+    /// it beside the OS's own stop signal (Gemini's review, B-10).
+    stop: tokio::sync::Notify,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -268,7 +271,22 @@ impl DaemonState {
             narrowing: std::sync::Mutex::new(freally_query::Narrowing::new()),
             macros: std::sync::RwLock::new(macros),
             monitor_counts: std::sync::Mutex::new(None),
+            stop: tokio::sync::Notify::new(),
         }))
+    }
+
+    /// Ask the daemon to stop: it leaves its loop, commits what is pending,
+    /// and ends. `daemon.shutdown` set a flag nothing read, so the app's exit
+    /// killed its indexer by force, and an update launched its installer
+    /// while the indexer still held its own executable open (Gemini's
+    /// review, B-10). Asked before anything waits, it is kept until then.
+    pub fn request_stop(&self) {
+        self.stop.notify_one();
+    }
+
+    /// Resolves once the daemon has been asked to stop ([`Self::request_stop`]).
+    pub async fn stop_requested(&self) {
+        self.stop.notified().await;
     }
 
     /// SRC-M14. Refresh the catalog registry from the mounted volumes

@@ -110,6 +110,10 @@ where
             tracing::info!("installed daemon: stop requested");
             server_handle.abort();
         }
+        () = state.stop_requested() => {
+            tracing::info!("installed daemon: stop asked for over the RPC");
+            server_handle.abort();
+        }
     }
 
     // Stop live journaling before persisting: the consumer commits

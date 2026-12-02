@@ -64,7 +64,6 @@ pub struct IndexdService {
     state: Arc<DaemonState>,
     handles: Mutex<HashMap<String, ActiveQuery>>,
     handle_counter: std::sync::atomic::AtomicU64,
-    shutdown: Arc<AtomicBool>,
 }
 
 impl IndexdService {
@@ -73,12 +72,7 @@ impl IndexdService {
             state,
             handles: Mutex::new(HashMap::new()),
             handle_counter: std::sync::atomic::AtomicU64::new(1),
-            shutdown: Arc::new(AtomicBool::new(false)),
         }
-    }
-
-    pub fn shutdown_handle(&self) -> Arc<AtomicBool> {
-        self.shutdown.clone()
     }
 
     fn fresh_handle(&self) -> String {
@@ -166,7 +160,7 @@ impl Service for IndexdService {
                 "preview.thumbnail" => preview_thumbnail(&self, params).await,
                 "settings.apply" => settings_apply(&self, params).await,
                 "daemon.shutdown" => {
-                    self.shutdown.store(true, Ordering::Relaxed);
+                    self.state.request_stop();
                     Ok(Value::Null)
                 }
                 other => Err(RpcError::MethodNotFound {
