@@ -29,8 +29,18 @@ impl PropertyMap {
     /// Record a property. Later writes win, which is what the layered
     /// extractors want: the container header sets `width`, and an EXIF
     /// block that disagrees is the more specific answer.
+    ///
+    /// A float JSON cannot hold (NaN, infinity) is not recorded: the cache
+    /// wrote it as `null` and then could not read itself back (Gemini's
+    /// review, B-29).
     pub fn insert(&mut self, id: PropertyId, value: impl Into<PropertyValue>) {
-        self.0.insert(id, value.into());
+        let value = value.into();
+        if let PropertyValue::Float(f) = value
+            && !f.is_finite()
+        {
+            return;
+        }
+        self.0.insert(id, value);
     }
 
     /// Record a property only when the text is non-empty, after
@@ -115,6 +125,20 @@ impl FromIterator<(PropertyId, PropertyValue)> for PropertyMap {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// B-29 (Gemini, 2026-12-01): a huge EXIF aperture value made
+    /// `2^(Av/2)` infinite, and Matroska floats can be NaN. JSON has no
+    /// such numbers: the cache wrote `null` and then could not read itself.
+    #[test]
+    fn a_number_json_cannot_hold_is_not_recorded() {
+        let mut m = PropertyMap::new();
+        m.insert(PropertyId::Aperture, f64::INFINITY);
+        m.insert(PropertyId::FocalLength, f64::NAN);
+        assert!(!m.contains(PropertyId::Aperture));
+        assert!(!m.contains(PropertyId::FocalLength));
+        m.insert(PropertyId::Aperture, 2.8);
+        assert!(m.contains(PropertyId::Aperture));
+    }
 
     #[test]
     fn insert_text_skips_blank_and_trims() {

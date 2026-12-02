@@ -156,7 +156,16 @@ impl PropertyCache {
             if body.is_empty() {
                 HashMap::new()
             } else {
-                let on_disk: OnDisk = serde_json::from_slice(&body)?;
+                // A file it cannot read (cut short, or holding the `null`
+                // an infinite float once left) starts the cache empty: it
+                // failed every start after (Gemini's review, B-29).
+                let on_disk = serde_json::from_slice::<OnDisk>(&body).unwrap_or_else(|e| {
+                    tracing::warn!("property cache unreadable ({e}); starting empty");
+                    OnDisk {
+                        version: SCHEMA_VERSION,
+                        entries: Default::default(),
+                    }
+                });
                 if on_disk.version != SCHEMA_VERSION {
                     tracing::info!(
                         "property cache schema bumped {} -> {}; discarding old entries",
@@ -664,6 +673,18 @@ mod tests {
         // In memory it is still there, which is what stops the next
         // keystroke re-reading the file.
         assert!(cache.lookup(Path::new("/tmp/notes.txt"), 1).is_some());
+    }
+
+    /// B-29: a cache file it cannot read (one holding `null` for a float, as
+    /// the old infinite aperture left it, or one cut short) failed every
+    /// start after. It is a cache: it starts empty instead.
+    #[test]
+    fn an_unreadable_cache_file_starts_empty() {
+        let dir = tempdir().unwrap();
+        let cache_path = dir.path().join("properties.json");
+        std::fs::write(&cache_path, br#"{"version":1,"entries":{"x":"#).unwrap();
+        let cache = PropertyCache::open(&cache_path).expect("opens");
+        assert_eq!(cache.len(), 0);
     }
 
     #[test]
