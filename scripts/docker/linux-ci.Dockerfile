@@ -17,7 +17,9 @@ FROM ubuntu:22.04
 
 ARG RUST_TOOLCHAIN
 ARG NODE_MAJOR=22
-ARG PNPM_VERSION=10
+# One exact pnpm, the one this machine runs: `10` took whatever 10.x was newest
+# on the day of a build (Gemini's review, S-42).
+ARG PNPM_VERSION=10.34.9
 ARG NEXTEST_VERSION
 ARG CARGO_DENY_VERSION
 
