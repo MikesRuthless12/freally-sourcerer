@@ -1862,8 +1862,9 @@ dependencies = [
 [[package]]
 name = "freally-report"
 version = "1.0.0-rc"
-source = "git+https://github.com/MikesRuthless12/freally-midi-master?tag=shared-v7#0476839457155de8695c37305a6e9a6dc087d3ab"
+source = "git+https://github.com/MikesRuthless12/freally-midi-master?tag=shared-v35#618447ce12920dd8f108efaf627744232828a542"
 dependencies = [
+ "freally-window-picture",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -1932,6 +1933,11 @@ dependencies = [
  "trash",
  "windows 0.59.0",
 ]
+
+[[package]]
+name = "freally-window-picture"
+version = "1.0.0-rc"
+source = "git+https://github.com/MikesRuthless12/freally-midi-master?tag=shared-v35#618447ce12920dd8f108efaf627744232828a542"
 
 [[package]]
 name = "fs4"
