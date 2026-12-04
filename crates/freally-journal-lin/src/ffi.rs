@@ -211,16 +211,18 @@ impl FanotifyFd {
         // SAFETY: raw is a fresh fd we just opened.
         let inner = unsafe { OwnedFd::from_raw_fd(raw) };
 
-        // Open the root directory so we can use it as the dirfd anchor
-        // for `open_by_handle_at`. O_PATH | O_DIRECTORY | O_CLOEXEC keeps
-        // the fd cheap (no I/O permission, no fd leak across exec).
+        // Open the root directory so we can use it as the mount anchor
+        // for `open_by_handle_at`. ⛔ Not O_PATH: the kernel takes the
+        // mount fd with `fdget`, which refuses O_PATH descriptors, so every
+        // handle failed with EBADF and the fanotify watcher (the one a
+        // daemon with CAP_SYS_ADMIN uses) passed on no event at all.
         let c = CString::new(root.as_os_str().as_bytes())
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
         // SAFETY: c.as_ptr() is valid for the duration of the call.
         let mount_raw = unsafe {
             libc::open(
                 c.as_ptr(),
-                libc::O_PATH | libc::O_DIRECTORY | libc::O_CLOEXEC,
+                libc::O_RDONLY | libc::O_DIRECTORY | libc::O_CLOEXEC,
             )
         };
         if mount_raw < 0 {
