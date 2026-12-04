@@ -8,9 +8,99 @@ Gathered from the history by Freally Bugs' `fixes/harvest.py` (the owner, 2026-1
 cause and everything as a part of my changelogs"*). It is run again after each fix;
 a fix's commit says what broke, why, and how it was fixed.
 
-91 fixes, the newest on 2026-12-04.
+95 fixes, the newest on 2026-12-04.
 
 ## 2026-12
+
+### macOS watcher: the run loop is retained while Drop may stop it, no panic unwinds into FSEvents, and links are not followed (Gemini's review, S-4, S-22)
+
+`5710d0a`, 2026-12-04
+
+What broke:
+- S-4: the subscribe thread stored its run loop as a bare pointer, and
+  Drop called CFRunLoopStop on it. If the thread had exited meanwhile,
+  its run loop was freed: a use after free.
+- S-22: the FSEvents callback is extern "C" and nothing caught a panic
+  in it (undefined behaviour unwinding into C); CFArrayGetCount's signed
+  CFIndex was cast to usize; and event paths were read with metadata(),
+  which follows links, so a link in the watched folder to any file on
+  the disk was indexed as that file (the folder walk already skipped
+  links).
+
+The fix: the thread CFRetains its run loop before storing it, and both
+Drop and the thread's exits take it with swap(0): whichever gets it
+stops it (Drop) and releases the retain, exactly once. The callback runs
+its batch inside catch_unwind and logs a panic instead of unwinding. The
+count goes through usize::try_from (a negative count is none). Event
+paths are read with symlink_metadata, so a link is not a file.
+
+(the rest: `git show 5710d0a`)
+
+### macOS Copy: the paths go to osascript as arguments, never into the script's source (Gemini's review, S-15)
+
+`f5d0019`, 2026-12-04
+
+What broke: copy_files wrote each path into the AppleScript source as a
+string literal, escaping only \ and ". A file name holding a line break
+ended the literal, and the rest of the name ran as AppleScript (do shell
+script …) when the file was copied in Sourcerer.
+
+The fix: copy_files_osascript_args gives osascript a fixed script with
+an `on run argv` handler and the paths after `--`, as arguments; nothing
+from a path is ever script. applescript_escape and its test are gone with
+the interpolation.
+
+Test, watched failing first (it did not build without the builder), run
+on Windows since the builder is plain Rust:
+copied_paths_are_osascript_arguments_never_script (a name with quotes
+and line breaks stays an argument; the script holds no path). 145 tests
+pass, clippy clean. The macOS call site could not be compiled here (a
+dependency's C build needs a macOS compiler) and was not run on a Mac.
+
+### Linux watcher: with fanotify, only what happens under the watched folder is indexed (Gemini's review, S-5)
+
+`12ce772`, 2026-12-04
+
+What broke: the fanotify subscriber marks the whole filesystem the
+watched folder is on (FAN_MARK_FILESYSTEM) and passed on every event it
+saw, so a watched folder indexed files anywhere on that filesystem:
+/etc, /root and other people's homes.
+
+The fix: every resolved path must be under the root. A rename is decided
+on both halves: in to in, a rename; out to in, a create; in to out, a
+delete of the old path; out to out, nothing. A lone half outside the
+root is dropped.
+
+Test, watched failing first: stays_inside_root.rs writes files beside
+the watched folder on the same filesystem, moves one in and one out, and
+expects nothing from outside, a create for the file moved in and a delete
+for the one moved out. Run as root in WSL (the fanotify path): it failed
+with the files beside the root indexed, and passes now; it passes on the
+inotify path too (CAP_SYS_ADMIN dropped). The crate's 32 unit tests and
+both integration tests pass; clippy clean for Linux. Its first run also
+found that the fanotify path resolved nothing at all (ae96673).
+
+### Linux fanotify watcher: the mount fd is a real descriptor, so its events resolve to paths at all
+
+`ae96673`, 2026-12-04
+
+What broke: with CAP_SYS_ADMIN (an indexer started with root's rights)
+the Linux subscriber uses fanotify, and it passed on no event at all.
+Every file handle failed to resolve with EBADF, so every create, change,
+rename and delete was dropped and the index went stale.
+
+Why: the root was opened with O_PATH as the mount_fd for
+open_by_handle_at, and the kernel takes that descriptor with fdget,
+which refuses O_PATH descriptors.
+
+The fix: open it O_RDONLY | O_DIRECTORY | O_CLOEXEC.
+
+Test, watched failing first: integration_journal's
+realtime_create_modify_rename_delete_round_trip, run as root in WSL
+(kernel 6.18), timed out with nothing seen on the fanotify path and
+passes now; it always passed on the inotify path (CAP_SYS_ADMIN dropped
+with setpriv), which is why it went unseen. Found while writing the test
+for Gemini's S-5.
 
 ### Indexer pipes: the SYSTEM service serves only the account that installed it and reads no file for a caller; a client checks who serves a pipe; a portable socket never falls back (Gemini's review, S-1, S-12)
 
