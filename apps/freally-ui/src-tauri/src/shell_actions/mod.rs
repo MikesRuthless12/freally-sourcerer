@@ -242,9 +242,58 @@ fn detach(cmd: &mut std::process::Command) {
     }
 }
 
+/// osascript's arguments for putting `paths` on the macOS pasteboard as
+/// files (`NSURL`s, the flavour Finder pastes as files). ⛔ The paths are
+/// arguments to the script's `run` handler, never text in it: they were
+/// written into the source, escaping only `\` and `"`, so a file name with a
+/// line break ended the string and ran the rest as script (Gemini's review,
+/// S-15).
+#[cfg(any(target_os = "macos", test))]
+pub(crate) fn copy_files_osascript_args(paths: &[PathBuf]) -> Vec<std::ffi::OsString> {
+    const SCRIPT: &str = "use framework \"AppKit\"\n\
+        on run argv\n\
+        set pb to current application's NSPasteboard's generalPasteboard()\n\
+        pb's clearContents()\n\
+        set urls to {}\n\
+        repeat with p in argv\n\
+        set end of urls to (current application's NSURL's fileURLWithPath:(p as text))\n\
+        end repeat\n\
+        pb's writeObjects:urls\n\
+        end run\n";
+    let mut args: Vec<std::ffi::OsString> = vec!["-e".into(), SCRIPT.into(), "--".into()];
+    args.extend(paths.iter().map(|p| p.clone().into_os_string()));
+    args
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// S-15 (Gemini, 2026-12-01): the paths were written into the AppleScript
+    /// source, escaping only `\` and `"`, so a file name with a line break
+    /// ended the string and ran the rest as script when it was copied. They
+    /// go to osascript as arguments now, never into the script.
+    #[test]
+    fn copied_paths_are_osascript_arguments_never_script() {
+        let evil = PathBuf::from(
+            "/Users/a/x\"
+do shell script \"id\"
+--.txt",
+        );
+        let plain = PathBuf::from("/Users/a/report.pdf");
+        let args = copy_files_osascript_args(&[evil.clone(), plain.clone()]);
+        let script = args
+            .iter()
+            .position(|a| a == "-e")
+            .map(|i| args[i + 1].clone())
+            .unwrap();
+        let script = script.to_string_lossy();
+        assert!(script.contains("on run argv"), "{script}");
+        assert!(!script.contains("do shell script"), "{script}");
+        assert!(!script.contains("report.pdf"), "{script}");
+        let tail = &args[args.iter().position(|a| a == "--").unwrap() + 1..];
+        assert_eq!(tail, [evil.into_os_string(), plain.into_os_string()]);
+    }
 
     fn p(s: &str) -> PathBuf {
         PathBuf::from(s)

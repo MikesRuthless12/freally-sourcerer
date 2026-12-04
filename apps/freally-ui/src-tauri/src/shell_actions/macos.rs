@@ -185,25 +185,8 @@ pub fn open_terminal(dir: &Path) -> Result<()> {
 /// way to write the file-URL flavour Finder pastes as files, and going
 /// through `osascript` keeps this module free of an Objective-C bridge.
 pub fn copy_files(paths: &[PathBuf]) -> Result<()> {
-    // AppleScript string literals escape `\` and `"` and nothing else.
-    let list = paths
-        .iter()
-        .map(|p| format!("\"{}\"", applescript_escape(&p.to_string_lossy())))
-        .collect::<Vec<_>>()
-        .join(", ");
-    let script = format!(
-        "use framework \"AppKit\"\n\
-         set pb to current application's NSPasteboard's generalPasteboard()\n\
-         pb's clearContents()\n\
-         set urls to {{}}\n\
-         repeat with p in {{{list}}}\n\
-         set end of urls to (current application's NSURL's fileURLWithPath:p)\n\
-         end repeat\n\
-         pb's writeObjects:urls\n"
-    );
     let status = std::process::Command::new("/usr/bin/osascript")
-        .arg("-e")
-        .arg(script)
+        .args(super::copy_files_osascript_args(paths))
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
@@ -214,10 +197,6 @@ pub fn copy_files(paths: &[PathBuf]) -> Result<()> {
         ));
     }
     Ok(())
-}
-
-fn applescript_escape(s: &str) -> String {
-    s.replace('\\', "\\\\").replace('"', "\\\"")
 }
 
 #[cfg(test)]
@@ -251,14 +230,6 @@ mod tests {
         assert!(!is_extension_like("123"), "an extension has a letter in it");
         assert!(is_extension_like("pdf"));
         assert!(is_extension_like("m4a"));
-    }
-
-    #[test]
-    fn applescript_literals_escape_quotes_and_backslashes() {
-        assert_eq!(
-            applescript_escape(r#"/vault/say "hi"\x"#),
-            r#"/vault/say \"hi\"\\x"#
-        );
     }
 
     #[test]
