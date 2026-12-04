@@ -8,9 +8,22 @@ Gathered from the history by Freally Bugs' `fixes/harvest.py` (the owner, 2026-1
 cause and everything as a part of my changelogs"*). It is run again after each fix;
 a fix's commit says what broke, why, and how it was fixed.
 
-95 fixes, the newest on 2026-12-04.
+96 fixes, the newest on 2026-12-04.
 
 ## 2026-12
+
+### Licence: AGPL-3.0-only from 2026-12-04, with a closed-source commercial licence on request; the site's "free today / may be sold" lines say free, forever (the owner, 2026-12-04)
+
+`161e41f`, 2026-12-04
+
+The owner chose AGPL-3.0-only with dual licensing for every repository,
+public and private ("i want all my repos, public and private to adopt
+this dual-licensing"), and nothing of his to say All Rights Reserved or
+proprietary ("i am going to make mine free!!"). Sourcerer stays free for
+everyone; its repository stays private until its turn to go public.
+Nothing was ever released under the old licence.
+
+(the rest: `git show 161e41f`)
 
 ### macOS watcher: the run loop is retained while Drop may stop it, no panic unwinds into FSEvents, and links are not followed (Gemini's review, S-4, S-22)
 
