@@ -37,8 +37,10 @@
 //!   browser ([`open_page`], which refuses every other address); the page
 //!   shows the facts read-only and only the person presses Send.
 //! - ⚠ **No local path leaves the machine.** A location is cleaned by
-//!   `freally_report::clean_location`; a message has the home folder written
-//!   `~` ([`without_home`]), in every spelling TASK-BR1's scrub caught.
+//!   `freally_report::clean_location`; a message keeps only the file name of
+//!   every path in it ([`file_names_only`], the owner, 2026-12-04), and the
+//!   home folder and account name, in every spelling TASK-BR1's scrub caught,
+//!   wherever else they appear ([`without_home`]).
 //!
 //! # Crashes, and the panics the app survives
 //!
@@ -663,7 +665,8 @@ fn is_report_page(url: &str) -> bool {
         && !url.chars().any(|c| c.is_whitespace() || c == '"')
 }
 
-/// `text` with the home folder written `~`, and the account name, wherever
+/// `text` with every path cut to its file name ([`file_names_only`]), then the
+/// home folder written `~`, and the account name, wherever
 /// it is a whole path component, written `<user>`: a path in an error, or a
 /// panic's message, can name the person, and a report carries no local
 /// path (`freally_report::clean_location` does the same for a location).
@@ -673,7 +676,93 @@ fn is_report_page(url: &str) -> bool {
 /// case, since Windows paths are case-insensitive and this app lowercases
 /// them all over (the query executor, the volume map, the index).
 pub fn without_home(text: &str) -> String {
-    without_homes(text, &homes())
+    without_homes(&file_names_only(text), &homes())
+}
+
+/// Every path in `text` cut down to its file name: `D:\Clients\Acme\a.docx`
+/// becomes `<path>\a.docx`, `\\nas\share\b.txt` `<path>\b.txt`,
+/// `/srv/data/c.txt` `<path>/c.txt`. A report goes out as a public GitHub
+/// issue, and the folders around a file (a drive, a share, a client's name)
+/// are the person's own (the owner, 2026-12-04: "File names only"; Gemini's
+/// review, S-38). A web address is left as it is.
+///
+/// A path starts at a drive (`X:\`), a share (`\\`), the home (`~\`) or a
+/// `/` that follows a space, a quote or a bracket. Its folders run to each
+/// separator (a folder's name may hold spaces); its file name runs to a
+/// space, a quote, a bracket or the end.
+pub(crate) fn file_names_only(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let is_sep = |c: char| c == '\\' || c == '/';
+    let ends_part = |c: char| {
+        matches!(
+            c,
+            '"' | '\'' | '`' | '<' | '>' | '|' | ')' | ']' | '}' | '\n' | '\r' | '\t'
+        )
+    };
+    let ends_name = |c: char| c.is_whitespace() || ends_part(c) || matches!(c, ',' | ';');
+    let starts_after = |i: usize| {
+        i == 0
+            || chars[i - 1].is_whitespace()
+            || matches!(chars[i - 1], '"' | '\'' | '`' | '(' | '[' | '{' | '=')
+    };
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        let next = |k: usize| chars.get(i + k).copied().unwrap_or('\0');
+        // Where the folders begin, past the path's own start.
+        let body =
+            if c.is_ascii_alphabetic() && next(1) == ':' && is_sep(next(2)) && starts_after(i) {
+                Some(i + 3)
+            } else if starts_after(i)
+                && ((c == '\\' && next(1) == '\\' && next(2).is_alphanumeric())
+                    || (c == '~' && is_sep(next(1))))
+            {
+                // A share (`\\host`) or the home (`~\`).
+                Some(i + 2)
+            } else if c == '/'
+                && next(1) != '/'
+                && (next(1).is_alphanumeric() || matches!(next(1), '.' | '_'))
+                && starts_after(i)
+            {
+                Some(i + 1)
+            } else {
+                None
+            };
+        let Some(mut at) = body else {
+            out.push(c);
+            i += 1;
+            continue;
+        };
+        let mut sep = if c == '/' { '/' } else { chars[at - 1] };
+        loop {
+            let part = at;
+            while at < chars.len() && !is_sep(chars[at]) && !ends_part(chars[at]) {
+                at += 1;
+            }
+            // A folder's name never ends in a space before its separator:
+            // there the path ended and the text went on (`x and /tmp/…`).
+            let folder = at < chars.len()
+                && is_sep(chars[at])
+                && !(at > part && chars[at - 1].is_whitespace());
+            if folder {
+                sep = chars[at];
+                at += 1;
+                continue;
+            }
+            // The last part: the file name, to a space or the end.
+            let mut name_end = part;
+            while name_end < at && !ends_name(chars[name_end]) {
+                name_end += 1;
+            }
+            out.push_str("<path>");
+            out.push(sep);
+            out.extend(&chars[part..name_end]);
+            i = name_end;
+            break;
+        }
+    }
+    out
 }
 
 /// `without_home` for the home folders given (the tests hand in a Linux or a Windows home on
@@ -1159,22 +1248,55 @@ pub(crate) mod tests {
         let id = record(&reports, faults::OS_FAILED, &shown).unwrap();
         let fault = reports.fault(id).unwrap();
         assert_eq!(fault.shown, shown);
+        // Only the file's name is left of its path (S-38).
         assert_eq!(
             fault.facts.message.to_lowercase(),
-            format!("failed to trash ~{sep}documents{sep}taxes.pdf")
+            format!("failed to trash <path>{sep}taxes.pdf")
         );
 
         // `{:?}` doubles every backslash; a backtrace mixes in forward slashes
+        let user = Path::new(&home)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .expect("a home folder's name")
+            .to_ascii_lowercase();
         for spelling in [home.replace('\\', "\\\\"), home.replace('\\', "/")] {
-            let scrubbed = without_home(&format!("at \"{spelling}\""));
-            assert_eq!(scrubbed, "at \"~\"", "{spelling}");
+            let scrubbed = without_home(&format!("at \"{spelling}\"")).to_ascii_lowercase();
+            assert!(scrubbed.starts_with("at \"<path>"), "{scrubbed}");
+            assert!(!scrubbed.contains(&format!("{user}\"")), "{scrubbed}");
         }
-        // the account name, wherever it is a whole path component
-        if let Some(user) = Path::new(&home).file_name().and_then(|n| n.to_str()) {
-            assert_eq!(
-                without_home(&format!("D:\\Users\\{user}\\x and /tmp/{user}/y")),
-                "D:\\Users\\<user>\\x and /tmp/<user>/y"
-            );
+        assert_eq!(
+            without_home(&format!("D:\\Users\\{user}\\x and /tmp/{user}/y")),
+            "<path>\\x and <path>/y"
+        );
+    }
+
+    /// S-38 (Gemini, 2026-12-01; the owner, 2026-12-04: "File names only"):
+    /// a report keeps a file's name and none of the folders around it,
+    /// whatever kind of path it was in, and leaves web addresses alone.
+    #[test]
+    fn a_report_keeps_file_names_only() {
+        for (given, kept) in [
+            (
+                "failed to open D:\\Clients\\Acme Corp\\contract 2026.docx: denied",
+                "failed to open <path>\\contract 2026.docx: denied",
+            ),
+            (
+                "at \"\\\\nas\\share\\budget.xlsx\" (locked)",
+                "at \"<path>\\budget.xlsx\" (locked)",
+            ),
+            (
+                "read /srv/data/client/a.txt, then b",
+                "read <path>/a.txt, then b",
+            ),
+            ("in ~\\Documents\\notes.md", "in <path>\\notes.md"),
+            (
+                "see https://freallyproducts.com/freally-sourcerer/report/ please",
+                "see https://freallyproducts.com/freally-sourcerer/report/ please",
+            ),
+            ("1/2 done, ratio a/b", "1/2 done, ratio a/b"),
+        ] {
+            assert_eq!(file_names_only(given), kept, "{given}");
         }
     }
 
