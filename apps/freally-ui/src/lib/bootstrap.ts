@@ -32,6 +32,7 @@ import { toastStore } from "./stores/toast.svelte";
 import { renameStore, opsStore } from "./stores/rename.svelte";
 import { quickLookStore } from "./stores/quicklook.svelte";
 import { runHistoryStore } from "./stores/run_history.svelte";
+import { loadHistoryAndPrivacy } from "./stores/history.svelte";
 import { followLanguage } from "./tray.svelte";
 import * as files from "./ipc/files";
 import { allButOne, deleteKeyActs } from "./clean_up";
@@ -51,6 +52,8 @@ export async function bootstrap() {
   booted = true;
 
   await settingsStore.hydrate();
+  // Privacy Mode and the history switches before any search (S-26).
+  await loadHistoryAndPrivacy();
   await indexStateStore.hydrate();
   await bookmarksStore.hydrate();
   // Build 8: the tags and collections in use, for the sidebar and the

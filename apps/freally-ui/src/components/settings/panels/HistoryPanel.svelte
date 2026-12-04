@@ -3,6 +3,7 @@
   import { recentSearchesStore } from "../../../lib/stores/recent_searches.svelte";
   import { runHistoryStore } from "../../../lib/stores/run_history.svelte";
   import { settingsDialog } from "../../../lib/stores/settings_dialog.svelte";
+  import { settingsStore } from "../../../lib/stores/settings.svelte";
   import Section from "../controls/Section.svelte";
   import Checkbox from "../controls/Checkbox.svelte";
   import NumberInput from "../controls/NumberInput.svelte";
@@ -11,6 +12,10 @@
 
   function patch(p: Partial<HistoryConfig>) {
     historyStore.patch(p);
+    // Privacy Mode is the app's own setting too: the one that turns the
+    // property lens and the database rows off (Gemini's review, S-26: only
+    // the indexer's history config heard it). Kept and undone with it.
+    if (p.privacy_mode !== undefined) settingsStore.patch({ privacy_mode: p.privacy_mode });
     settingsDialog.markDirty("history");
   }
 

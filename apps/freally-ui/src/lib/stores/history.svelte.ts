@@ -1,4 +1,5 @@
 import * as ipc from "../ipc/history";
+import { settingsStore } from "./settings.svelte";
 import type { HistoryConfig, HistoryUpdate } from "../ipc/types";
 
 const DEFAULT: HistoryConfig = {
@@ -51,3 +52,16 @@ class HistoryStore {
 }
 
 export const historyStore = new HistoryStore();
+
+/// At start, before any search is taken: the history config loaded (it was
+/// only loaded when Options opened, so a search typed first was recorded with
+/// Privacy Mode on), and the app's own Privacy Mode brought into line with it
+/// and told to the indexer (Gemini's review, S-26).
+export async function loadHistoryAndPrivacy(): Promise<void> {
+  await historyStore.hydrate();
+  const privacy = historyStore.cfg.privacy_mode;
+  if (settingsStore.state.privacy_mode !== privacy) {
+    await settingsStore.save({ privacy_mode: privacy });
+    await settingsStore.applyToDaemon();
+  }
+}
