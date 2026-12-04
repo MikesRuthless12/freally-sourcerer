@@ -51,6 +51,7 @@ use core_foundation::string::CFStringRef;
 use core_foundation_sys::array::{
     CFArrayGetCount, CFArrayGetValueAtIndex, CFArrayRef as CfArrayRefRaw,
 };
+use core_foundation_sys::base::{CFRelease, CFRetain, CFTypeRef};
 
 use fsevent_sys::{
     FSEventStreamContext, FSEventStreamEventFlags, FSEventStreamEventId, FSEventStreamRef,
@@ -120,13 +121,21 @@ impl Drop for JournalSubscriber {
         // the next slice tick exits even if `signal_stop` below is a
         // no-op (race: thread hasn't yet captured its run loop).
         self.stop_flag.store(true, Ordering::SeqCst);
-        let raw = self.run_loop_ptr.load(Ordering::SeqCst);
+        // Taken, not read: whichever of this and the subscribe-thread's
+        // exit takes the run loop is the one that stops it and drops the
+        // reference it holds (S-4).
+        let raw = self.run_loop_ptr.swap(0, Ordering::SeqCst);
         if raw == 0 {
             return;
         }
-        // SAFETY: the subscribe-thread sets `run_loop_ptr` before pumping
-        // the loop; CFRunLoopStop is documented as thread-safe.
-        unsafe { signal_stop(raw as _) }
+        // SAFETY: `run_loop_ptr` holds a retained CFRunLoopRef (the thread
+        // retains it before storing it), so it is alive whatever the thread
+        // has done since; CFRunLoopStop is documented as thread-safe, and
+        // the retain is ours to release.
+        unsafe {
+            signal_stop(raw as _);
+            CFRelease(raw as CFTypeRef);
+        }
     }
 }
 
@@ -337,7 +346,8 @@ fn file_create_event(path: &Path, meta: &std::fs::Metadata) -> JournalEvent {
 }
 
 fn modify_event_for(path: PathBuf) -> JournalEvent {
-    let meta = std::fs::metadata(&path).ok();
+    // The link itself, never what it points at (S-22).
+    let meta = std::fs::symlink_metadata(&path).ok();
     let (size, mtime_ns, attrs) = match meta {
         Some(m) => {
             use std::os::unix::fs::MetadataExt;
@@ -425,10 +435,16 @@ fn subscribe_thread(
         _ => kFSEventStreamEventIdSinceNow,
     };
 
-    // Capture the current thread's run loop so Drop can stop us.
-    let run_loop_raw =
-        core_foundation::runloop::CFRunLoop::get_current().as_concrete_TypeRef() as usize;
-    run_loop_ptr.store(run_loop_raw, Ordering::SeqCst);
+    // Capture the current thread's run loop so Drop can stop us. ⛔
+    // Retained: a bare pointer was stopped by Drop after this thread had
+    // exited and its run loop was freed, a use after free (Gemini's review,
+    // S-4). The retain is released by whichever side takes it back.
+    let run_loop = core_foundation::runloop::CFRunLoop::get_current();
+    let run_loop_raw = run_loop.as_concrete_TypeRef();
+    // SAFETY: a live CFRunLoopRef; the matching CFRelease is in
+    // `release_run_loop` or in `JournalSubscriber::drop`.
+    unsafe { CFRetain(run_loop_raw as CFTypeRef) };
+    run_loop_ptr.store(run_loop_raw as usize, Ordering::SeqCst);
 
     // SAFETY: `paths` outlives the stream (we keep it on the stack until
     // teardown). `stream_context.info` is the guard-owned raw pointer.
@@ -442,7 +458,7 @@ fn subscribe_thread(
         )
     };
     if stream.is_null() {
-        run_loop_ptr.store(0, Ordering::SeqCst);
+        release_run_loop(&run_loop_ptr);
         // ctx_guard's Drop reclaims the box on return.
         return Err(JournalError::StreamCreateFailed(root.to_path_buf()));
     }
@@ -452,7 +468,7 @@ fn subscribe_thread(
     if !started {
         // SAFETY: stream is non-null + unreleased; teardown is idempotent.
         unsafe { teardown_stream(stream) };
-        run_loop_ptr.store(0, Ordering::SeqCst);
+        release_run_loop(&run_loop_ptr);
         return Err(JournalError::StreamStartFailed(root.to_path_buf()));
     }
 
@@ -495,7 +511,7 @@ fn subscribe_thread(
     // `ctx_guard`'s Drop (which fires on return below) is now safe to run
     // with no aliasing concern.
     unsafe { teardown_stream(stream) };
-    run_loop_ptr.store(0, Ordering::SeqCst);
+    release_run_loop(&run_loop_ptr);
 
     // Final cursor flush. We release the lock before the I/O so a slow
     // disk doesn't block other holders of the cursor mutex.
@@ -544,7 +560,43 @@ impl CallbackContext {
     }
 }
 
+/// The subscribe-thread's way out: take the run loop back, if Drop has not,
+/// and drop the reference it retained.
+fn release_run_loop(run_loop_ptr: &AtomicUsize) {
+    let raw = run_loop_ptr.swap(0, Ordering::SeqCst);
+    if raw != 0 {
+        // SAFETY: the retain taken when it was stored; taken back once.
+        unsafe { CFRelease(raw as CFTypeRef) };
+    }
+}
+
+/// FSEvents' callback. ⛔ Nothing may unwind out of it into the C caller,
+/// which is undefined behaviour: a panic in the handling below ends this
+/// batch, not the process (Gemini's review, S-22).
 extern "C" fn fsevents_callback(
+    stream_ref: FSEventStreamRef,
+    info: *mut c_void,
+    num_events: usize,
+    event_paths: *mut c_void,
+    event_flags: *const FSEventStreamEventFlags,
+    event_ids: *const FSEventStreamEventId,
+) {
+    let handled = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        fsevents_batch(
+            stream_ref,
+            info,
+            num_events,
+            event_paths,
+            event_flags,
+            event_ids,
+        )
+    }));
+    if handled.is_err() {
+        tracing::error!("FSEvents callback panicked; the batch was dropped");
+    }
+}
+
+fn fsevents_batch(
     _stream_ref: FSEventStreamRef,
     info: *mut c_void,
     num_events: usize,
@@ -578,7 +630,8 @@ extern "C" fn fsevents_callback(
     // guarantees this in practice; treat a mismatch as "trust num_events"
     // and log once.
     // SAFETY: paths_arr is a valid CFArrayRef per the create-flag.
-    let array_len = unsafe { CFArrayGetCount(paths_arr as _) } as usize;
+    // A CFIndex is signed: a negative count is none, not a huge one (S-22).
+    let array_len = usize::try_from(unsafe { CFArrayGetCount(paths_arr as _) }).unwrap_or(0);
     if array_len != num_events {
         tracing::warn!(
             array_len,
@@ -713,7 +766,7 @@ extern "C" fn fsevents_callback(
         consumed[k] = true;
         let path = decoded[i].path.clone();
         if exists_i {
-            if let Ok(meta) = std::fs::metadata(&path) {
+            if let Ok(meta) = std::fs::symlink_metadata(&path) {
                 if meta.is_file() {
                     if let Some(ino) = inode_i {
                         ctx.known_inodes.insert(ino, path.clone());
@@ -746,7 +799,7 @@ extern "C" fn fsevents_callback(
         }
         match d.kind {
             FlagKind::Create => {
-                if let Ok(meta) = std::fs::metadata(&d.path) {
+                if let Ok(meta) = std::fs::symlink_metadata(&d.path) {
                     if meta.is_file() {
                         if let Some(ino) = inode_of(&d.path) {
                             ctx.known_inodes.insert(ino, d.path.clone());
@@ -770,7 +823,7 @@ extern "C" fn fsevents_callback(
                 });
             }
             FlagKind::AttrChange => {
-                let attrs = std::fs::metadata(&d.path)
+                let attrs = std::fs::symlink_metadata(&d.path)
                     .map(|m| {
                         use std::os::unix::fs::MetadataExt;
                         crate::event::windows_attrs(m.mode(), d.path.file_name())
