@@ -4,7 +4,7 @@
  *
  * The charter: no ML, neural-network or LLM code, no models, no ML crates or
  * packages, no cloud AI service. The README promises *"no AI services"*, and
- * `LICENSE.md` forbids training on the Work. The gate reads every Rust and npm
+ * The owner's rule: no AI in the product (the AGPL cannot forbid training on the code). The gate reads every Rust and npm
  * dependency by name; this watches it refuse a banned one in a scratch copy
  * (a local crate that only carries the name: nothing is downloaded).
  */

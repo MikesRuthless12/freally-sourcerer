@@ -1,4 +1,8 @@
 {
+  "changelog.69c6a54708de": "[Nog niet uitgebracht]",
+  "changelog.f3ec8e880a46": "Licentie",
+  "changelog.aa782337ef3c": "**AGPL-3.0-only vanaf 2026-12-04, met een commerciële closed-sourcelicentie op aanvraag** (freallyproducts@gmail.com). Het blijft voor altijd gratis voor iedereen. Eerder gepubliceerde versies houden de licentie waaronder ze zijn gepubliceerd.",
+  "changelog.e11730432e3f": "De licentieovereenkomst wordt bij de volgende start nog één keer getoond, omdat de tekst is gewijzigd.",
   "changelog.32482887a871": "[0.32.0] — 2026-11-23 — Build 12 · Opdrachtregel, terminalinterface en automatisering",
   "changelog.6b02e0d363a4": "Toegevoegd",
   "changelog.97e576defa25": "**[alle platforms]** **De terminalinterface.** `freally tui` zoekt in de terminal: de resultaten per lens terwijl je typt, te doorlopen met de pijltjestoetsen en Tab. Enter drukt het pad van het gekozen bestand af, zodat `code \"$(freally tui)\"` het opent; Escape drukt niets af. Het spreekt de taal van de app, of de taal die `--lang` noemt.",

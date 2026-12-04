@@ -438,7 +438,7 @@ settings-unsaved-changes = 未保存的更改
 
 # About dialog.
 about-dialog-title = Freally Sourcerer
-about-copyright = 版权所有 © 2026 Mike Weaver。保留所有权利。
+about-copyright = 版权所有 © 2026 Mike Weaver。
 about-close = 关闭
 about-notices = 第三方声明
 
@@ -553,7 +553,7 @@ volumes-select-prompt = 选择一个卷以进行配置。
 # About panel polish.
 about-section-version = 版本 (+)
 about-section-license = 许可证 (+)
-about-license-text = Mike Weaver — 保留所有权利。这是专有软件。
+about-license-text = 基于 GNU AGPL 第 3 版的自由软件。可应要求提供商业许可证。
 about-license-spdx = SPDX：{ $spdx }
 about-section-credits = 鸣谢 (+)
 about-credits-inspired = 灵感源自 voidtools 的 Everything。

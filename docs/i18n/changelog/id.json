@@ -1,4 +1,8 @@
 {
+  "changelog.69c6a54708de": "[Belum dirilis]",
+  "changelog.f3ec8e880a46": "Lisensi",
+  "changelog.aa782337ef3c": "**AGPL-3.0-only sejak 2026-12-04, dengan lisensi komersial sumber tertutup atas permintaan** (freallyproducts@gmail.com). Tetap gratis untuk semua orang, selamanya. Versi yang diterbitkan sebelumnya tetap memakai lisensi saat diterbitkan.",
+  "changelog.e11730432e3f": "Perjanjian lisensi ditampilkan sekali lagi saat aplikasi dimulai berikutnya, karena kata-katanya berubah.",
   "changelog.32482887a871": "[0.32.0] — 2026-11-23 — Build 12 · Baris perintah, antarmuka terminal, dan otomatisasi",
   "changelog.6b02e0d363a4": "Ditambahkan",
   "changelog.97e576defa25": "**[semua platform]** **Antarmuka terminal.** `freally tui` mencari di terminal: hasil per lensa sambil Anda mengetik, ditelusuri dengan tombol panah dan Tab. Enter mencetak jalur berkas yang dipilih, sehingga `code \"$(freally tui)\"` membukanya; Escape tidak mencetak apa pun. Ia memakai bahasa aplikasi, atau bahasa yang disebut `--lang`.",

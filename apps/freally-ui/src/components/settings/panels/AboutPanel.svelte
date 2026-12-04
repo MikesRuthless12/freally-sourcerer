@@ -66,7 +66,7 @@
 
 <Section title={t("about-section-license")}>
   <p><strong>{t("about-license-text")}</strong></p>
-  <p class="muted">{t("about-license-spdx", { spdx: "LicenseRef-MikeWeaver-Proprietary-AllRightsReserved" })}</p>
+  <p class="muted">{t("about-license-spdx", { spdx: "AGPL-3.0-only" })}</p>
 </Section>
 
 <Section title={t("about-section-credits")}>

@@ -13,7 +13,7 @@
 
 **Freally Sourcerer is the next *Everything*** — but for Windows, macOS, *and* Linux, with full-text content search, audio-attribute search, file properties and fuzzy-name matching all riding on the same realtime journal-fed index. It's what voidtools' *Everything* would be if it had been written for the world that exists today.
 
-**Free today; future versions may be sold.** There are no downloads before version 1.0.0, and the source is private. Where it stands, version by version: [the road to 1.0](https://freallyproducts.com/freally-sourcerer/).
+**Free, forever.** There are no downloads before version 1.0.0, and the source stays private until its turn to go public. Where it stands, version by version: [the road to 1.0](https://freallyproducts.com/freally-sourcerer/).
 
 ---
 
@@ -354,7 +354,13 @@ All 18 locale files live at `locales/<code>/freally.ftl` and stay in lockstep on
 
 ## License
 
-**All Rights Reserved — Mike Weaver.** Freally Sourcerer is proprietary software, free to use today; future versions may be sold. You may not copy, distribute, modify, or re-host this work without prior written permission. See [`LICENSE.md`](LICENSE.md) for the full notice. Contributions are not actively solicited; any submission is governed by the assignment clause in `LICENSE.md`. Permission requests and licensing questions: freallyproducts@gmail.com.
+**AGPL-3.0-only, dual-licensed.** © 2026 Mike Weaver. Freally Sourcerer is free software under the GNU Affero
+General Public License, version 3 only ([`LICENSE.md`](LICENSE.md)): use it, study it, change it and share it,
+with your source always offered to your users, a network service included. For anyone who wants to build it into
+a closed-source product instead, a commercial licence is available on request from freallyproducts@gmail.com; it
+covers the author's own code only (third-party parts keep their own terms) and never the Freally name or icons
+([`TRADEMARKS.md`](TRADEMARKS.md)). Sourcerer stays free for everyone, forever. Code from others can't be merged
+until a contributor licence agreement exists ([`CONTRIBUTING.md`](CONTRIBUTING.md)).
 
 Compiled binaries include third-party libraries under their original permissive licences (MIT / Apache-2.0 / BSD / ISC / CC0 / Unlicense / Unicode / Zlib / MPL-2.0). AGPL, GPL, SSPL, BUSL, CC-BY-NC, and CC-BY-SA dependencies are hard-banned by the project's `cargo-deny` policy. See [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
 
@@ -364,7 +370,7 @@ Compiled binaries include third-party libraries under their original permissive 
 
 | File | Purpose |
 |------|---------|
-| [`LICENSE.md`](LICENSE.md) | All Rights Reserved — Mike Weaver proprietary licence (DRAFT) |
+| [`LICENSE.md`](LICENSE.md) | The GNU Affero General Public License, version 3 (AGPL-3.0-only); a commercial licence on request |
 | [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) | Third-party dependency attributions |
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Keep-a-Changelog release notes |
 | [Documentation](https://freallyproducts.com/freally-sourcerer/documentation.html) | Full user documentation, on the site |

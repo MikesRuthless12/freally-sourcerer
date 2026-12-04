@@ -1,4 +1,8 @@
 {
+  "changelog.69c6a54708de": "[未发布]",
+  "changelog.f3ec8e880a46": "许可证",
+  "changelog.aa782337ef3c": "**自 2026-12-04 起采用 AGPL-3.0-only，并可应要求提供闭源商业许可证**（freallyproducts@gmail.com）。它对所有人永久免费。此前发布的版本保留其发布时的许可证。",
+  "changelog.e11730432e3f": "由于措辞有变，下次启动时会再显示一次许可协议。",
   "changelog.32482887a871": "[0.32.0] — 2026-11-23 — Build 12 · 命令行、终端界面与自动化",
   "changelog.6b02e0d363a4": "新增",
   "changelog.97e576defa25": "**[所有平台]** **终端界面。** `freally tui` 在终端中搜索：随着输入按透镜分组显示结果，用方向键和 Tab 移动。Enter 输出所选文件的路径，因此 `code \"$(freally tui)\"` 会打开它；Escape 不输出任何内容。它使用应用的语言，或 `--lang` 指定的语言。",

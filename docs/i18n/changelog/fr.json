@@ -1,4 +1,8 @@
 {
+  "changelog.69c6a54708de": "[Non publié]",
+  "changelog.f3ec8e880a46": "Licence logicielle",
+  "changelog.aa782337ef3c": "**AGPL-3.0-only depuis le 2026-12-04, avec une licence commerciale à code source fermé sur demande** (freallyproducts@gmail.com). Il reste gratuit pour tous, pour toujours. Les versions publiées avant gardent la licence sous laquelle elles ont été publiées.",
+  "changelog.e11730432e3f": "Le contrat de licence s'affiche une nouvelle fois au prochain démarrage, car son texte a changé.",
   "changelog.32482887a871": "[0.32.0] — 2026-11-23 — Build 12 · Ligne de commande, interface terminal et automatisation",
   "changelog.6b02e0d363a4": "Ajouté",
   "changelog.97e576defa25": "**[toutes plateformes]** **L'interface terminal.** `freally tui` recherche dans le terminal : les résultats par lentille au fil de la frappe, parcourus avec les flèches et Tab. Entrée affiche le chemin du fichier choisi, si bien que `code \"$(freally tui)\"` l'ouvre ; Échap n'affiche rien. Il parle la langue de l'application, ou celle que nomme `--lang`.",

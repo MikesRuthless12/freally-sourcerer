@@ -6,6 +6,13 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Licence
+
+- **AGPL-3.0-only from 2026-12-04, with a closed-source commercial licence on request**
+  (freallyproducts@gmail.com). It stays free for everyone, forever. Versions published before
+  this keep the licence they were published with.
+- The licence agreement is shown once more at the next start, since its wording changed.
+
 ## [0.32.0] — 2026-11-23 — Build 12 · CLI, TUI and automation
 
 ### Added

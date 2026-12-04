@@ -69,7 +69,7 @@ coverage/
 
 # ─────────────────────────────────────────────────────────────────────────────
 # PRIVATE PLANNING DOCS — NEVER PUSH TO GITHUB.
-# These contain proprietary strategy: copy-paste-ready build prompts, the full
+# These contain private strategy: copy-paste-ready build prompts, the full
 # product spec, the go-to-market plan, and the phased roadmap. Public exposure
 # would let competitors clone the entire build path. Keep local only.
 # Use `git add -f <path>` only if you really mean to publish a specific file.

@@ -17,8 +17,8 @@
   "legal": ["footer.licence", "footer.everything"],
   "strings": {
     "site.tagline": "One search. Every source. Every OS.",
-    "site.description": "One search bar for every file on Windows, macOS and Linux: names, the text inside documents, audio by how it sounds, what a file's header says, and names that are only close. Free today; future versions may be sold.",
-    "footer.licence": "Proprietary — All Rights Reserved. © Mike Weaver. Free to use today; future versions may be sold. Not open source.",
+    "site.description": "One search bar for every file on Windows, macOS and Linux: names, the text inside documents, audio by how it sounds, what a file's header says, and names that are only close. Free, forever.",
+    "footer.licence": "Free software under the GNU AGPL, version 3. © Mike Weaver. Free to use, forever.",
     "footer.everything": "Everything is a trademark of voidtools, named here only to compare. Freally Sourcerer is not affiliated with voidtools."
   }
 }

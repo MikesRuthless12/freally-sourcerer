@@ -438,7 +438,7 @@ settings-unsaved-changes = 未保存の変更
 
 # About dialog.
 about-dialog-title = Freally Sourcerer
-about-copyright = Copyright © 2026 Mike Weaver. All rights reserved.
+about-copyright = Copyright © 2026 Mike Weaver.
 about-close = 閉じる
 about-notices = サードパーティの通知
 
@@ -553,7 +553,7 @@ volumes-select-prompt = 設定するボリュームを選択してください�
 # About panel polish.
 about-section-version = バージョン (+)
 about-section-license = ライセンス (+)
-about-license-text = Mike Weaver — All Rights Reserved. これはプロプライエタリソフトウェアです。
+about-license-text = GNU AGPL バージョン 3 のフリーソフトウェアです。商用ライセンスはご要望に応じて提供します。
 about-license-spdx = SPDX: { $spdx }
 about-section-credits = クレジット (+)
 about-credits-inspired = voidtools の Everything に着想を得ています。

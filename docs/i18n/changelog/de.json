@@ -1,4 +1,8 @@
 {
+  "changelog.69c6a54708de": "[Unveröffentlicht]",
+  "changelog.f3ec8e880a46": "Lizenz",
+  "changelog.aa782337ef3c": "**AGPL-3.0-only ab 2026-12-04, mit einer kommerziellen Closed-Source-Lizenz auf Anfrage** (freallyproducts@gmail.com). Es bleibt für alle kostenlos, für immer. Früher veröffentlichte Versionen behalten die Lizenz, unter der sie erschienen sind.",
+  "changelog.e11730432e3f": "Die Lizenzvereinbarung wird beim nächsten Start noch einmal angezeigt, da sich ihr Wortlaut geändert hat.",
   "changelog.32482887a871": "[0.32.0] — 2026-11-23 — Build 12 · Befehlszeile, Terminal-Oberfläche und Automatisierung",
   "changelog.6b02e0d363a4": "Hinzugefügt",
   "changelog.97e576defa25": "**[alle Plattformen]** **Die Terminal-Oberfläche.** `freally tui` sucht im Terminal: die Ergebnisse nach Lupe, während du tippst, durchlaufen mit den Pfeiltasten und Tab. Enter gibt den Pfad der gewählten Datei aus, sodass `code \"$(freally tui)\"` sie öffnet; Escape gibt nichts aus. Es spricht die Sprache der App oder die, die `--lang` nennt.",

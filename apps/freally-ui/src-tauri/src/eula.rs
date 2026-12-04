@@ -22,7 +22,7 @@ use crate::commands::settings::app_data_root;
 pub const EULA_TEXT: &str = include_str!("../../../../EULA.md");
 
 /// The agreement's version, date-stamped for a person reading the record.
-pub const EULA_VERSION: &str = "2026-11-17";
+pub const EULA_VERSION: &str = "2026-12-04";
 
 /// What the window needs to draw and gate on the agreement.
 #[derive(Debug, Clone, Serialize)]

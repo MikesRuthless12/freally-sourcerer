@@ -1,4 +1,8 @@
 {
+  "changelog.69c6a54708de": "[Unreleased]",
+  "changelog.f3ec8e880a46": "Licence",
+  "changelog.aa782337ef3c": "**AGPL-3.0-only from 2026-12-04, with a closed-source commercial licence on request** (freallyproducts@gmail.com). It stays free for everyone, forever. Versions published before this keep the licence they were published with.",
+  "changelog.e11730432e3f": "The licence agreement is shown once more at the next start, since its wording changed.",
   "changelog.32482887a871": "[0.32.0] — 2026-11-23 — Build 12 · CLI, TUI and automation",
   "changelog.6b02e0d363a4": "Added",
   "changelog.97e576defa25": "**[all platforms]** **The terminal interface.** `freally tui` searches in a terminal: the results by lens as you type, moved through with the arrow keys and Tab. Enter prints the chosen file's path, so `code \"$(freally tui)\"` opens it; Escape prints nothing. It speaks the app's language, or the one `--lang` names.",

@@ -59,7 +59,7 @@ window.FREALLY_SEARCH_INDEX = [
  {
   "url": "features.html#languages",
   "heading": "Eighteen languages, light or dark",
-  "text": "Menus, settings and every dialog switch language live, and Arabic lays out right to left. The app follows your system's light or dark theme, or keeps the one you choose. Compare Side by side with the commercial tools Freally Sourcerer 1.0 next to the commercial desktop search tools people use today. Every cell for another product comes from its maker's own pages, checked on 2 October 2026, and prices are US list prices as of October 2026 — except where a maker shows no US price, which the cell says. Feature Freally Sourcerer 1.0 Everything 1.5 in beta Listary Pro FileLocator Pro 2022 Copernic Desktop Search 8 HoudahSpot 6 DocFetcher Pro Price (USD, October 2026) Free today $0 freeware $19.95 one-time $79 one-time $28.99 per year, Basic not verified €40 one-time, in euros only Windows, macOS and Linux has it Windows · macOS · Linux partly Windows partly Windows partly Windows partly Windows partly macOS has it Windows · macOS · Linux Finds files by name from an index kept current as files change has it NTFS · FSEvents · inotify has it NTFS has it NTFS partly index updated on a schedule not verified has it Spotlight's index has it folders you choose Searches the text inside documents"
+  "text": "Menus, settings and every dialog switch language live, and Arabic lays out right to left. The app follows your system's light or dark theme, or keeps the one you choose. Compare Side by side with the commercial tools Freally Sourcerer 1.0 next to the commercial desktop search tools people use today. Every cell for another product comes from its maker's own pages, checked on 2 October 2026, and prices are US list prices as of October 2026 — except where a maker shows no US price, which the cell says. Feature Freally Sourcerer 1.0 Everything 1.5 in beta Listary Pro FileLocator Pro 2022 Copernic Desktop Search 8 HoudahSpot 6 DocFetcher Pro Price (USD, October 2026) Free, forever $0 freeware $19.95 one-time $79 one-time $28.99 per year, Basic not verified €40 one-time, in euros only Windows, macOS and Linux has it Windows · macOS · Linux partly Windows partly Windows partly Windows partly Windows partly macOS has it Windows · macOS · Linux Finds files by name from an index kept current as files change has it NTFS · FSEvents · inotify has it NTFS has it NTFS partly index updated on a schedule not verified has it Spotlight's index has it folders you choose Searches the text inside docume"
  },
  {
   "url": "documentation.html#start",
@@ -185,6 +185,11 @@ window.FREALLY_SEARCH_INDEX = [
   "url": "documentation.html#faq-rebuild",
   "heading": "How do I start the index again?",
   "text": "Your tags, notes and collections are not part of the index: a rebuild, a verify or a compact keeps every one. Your snapshots, monitors and macros are kept beside it too. Tools → Index maintenance → Force Rebuild Index… clears the index and builds it again from the start. Verify Index… and Compact Index… in the same menu check it and make it smaller."
+ },
+ {
+  "url": "changelog.html#unreleased-licence",
+  "heading": "Licence",
+  "text": "AGPL-3.0-only from 2026-12-04, with a closed-source commercial licence on request (freallyproducts@gmail.com). It stays free for everyone, forever. Versions published before this keep the licence they were published with. The licence agreement is shown once more at the next start, since its wording changed. v0.32.0 2026-11-23 Build 12 · CLI, TUI and automation"
  },
  {
   "url": "changelog.html#0-32-0-2026-11-23-build-12-cli-tui-and-automation-added",

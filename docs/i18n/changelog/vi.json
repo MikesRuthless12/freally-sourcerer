@@ -1,4 +1,8 @@
 {
+  "changelog.69c6a54708de": "[Chưa phát hành]",
+  "changelog.f3ec8e880a46": "Giấy phép",
+  "changelog.aa782337ef3c": "**AGPL-3.0-only từ 2026-12-04, kèm giấy phép thương mại mã nguồn đóng theo yêu cầu** (freallyproducts@gmail.com). Vẫn miễn phí cho mọi người, mãi mãi. Các phiên bản phát hành trước đó giữ nguyên giấy phép khi được phát hành.",
+  "changelog.e11730432e3f": "Thỏa thuận cấp phép sẽ hiện thêm một lần ở lần khởi động tới, vì nội dung của nó đã thay đổi.",
   "changelog.32482887a871": "[0.32.0] — 2026-11-23 — Build 12 · Dòng lệnh, giao diện terminal và tự động hóa",
   "changelog.6b02e0d363a4": "Đã thêm",
   "changelog.97e576defa25": "**[mọi nền tảng]** **Giao diện terminal.** `freally tui` tìm kiếm trong terminal: kết quả theo ống kính ngay khi bạn gõ, di chuyển bằng phím mũi tên và Tab. Enter in đường dẫn của tệp đã chọn, nên `code \"$(freally tui)\"` mở nó; Escape không in gì. Nó dùng ngôn ngữ của ứng dụng, hoặc ngôn ngữ mà `--lang` chỉ định.",

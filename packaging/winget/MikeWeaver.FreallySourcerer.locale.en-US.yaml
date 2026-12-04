@@ -7,7 +7,7 @@ PublisherUrl: https://github.com/MikesRuthless12/freally-sourcerer
 PublisherSupportUrl: https://github.com/MikesRuthless12/freally-sourcerer/issues
 PackageName: Freally Sourcerer
 PackageUrl: https://github.com/MikesRuthless12/freally-sourcerer
-License: Proprietary
+License: AGPL-3.0-only
 LicenseUrl: https://github.com/MikesRuthless12/freally-sourcerer/blob/main/LICENSE.md
 Copyright: Copyright (c) 2026 Mike Weaver. All rights reserved.
 ShortDescription: One search. Every source. Every OS.

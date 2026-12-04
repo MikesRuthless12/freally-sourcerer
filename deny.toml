@@ -74,9 +74,9 @@ allow = [
     # FSF lists it as a free, GPL-compatible license; required for archive-peek
     # to enumerate `.tar.bz2` and bzip2-compressed zip / 7z entries.
     "bzip2-1.0.6",
-    # Project license (Mike Weaver — All Rights Reserved). Applies to in-tree crates
+    # Project license (Mike Weaver: AGPL-3.0-only since 2026-12-04). Applies to in-tree crates
     # only; cargo-deny treats it as an opaque LicenseRef and never propagates it.
-    "LicenseRef-MikeWeaver-Proprietary-AllRightsReserved",
+    "AGPL-3.0-only",
 ]
 # Hard-banned licenses. AGPL is the headline ban; SSPL/BUSL/CC-BY-NC/CC-BY-SA also blocked
 # per the Build Guide. cargo-deny rejects anything not on the `allow` list above, so this
@@ -87,7 +87,7 @@ allow = [
 # outside the workspace): each has shipped in the app all along.
 exceptions = [
     # The fleet's shared bug-report crate, the owner's own code (Freally MIDI
-    # Master's repository, All Rights Reserved).
+    # Master's repository: the owner's own; AGPL-3.0-only from its next shared tag).
     { allow = ["LicenseRef-AllRightsReserved"], crate = "freally-report" },
     # MPL-2.0 is not fully permissive (file-level copyleft: whoever ships it
     # must offer those files' source). Until 2026-11-16 it was allowed for

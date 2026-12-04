@@ -438,7 +438,7 @@ settings-unsaved-changes = kaydedilmemiş değişiklikler
 
 # About dialog.
 about-dialog-title = Freally Sourcerer
-about-copyright = Telif Hakkı © 2026 Mike Weaver. Tüm hakları saklıdır.
+about-copyright = Telif Hakkı © 2026 Mike Weaver.
 about-close = Kapat
 about-notices = Üçüncü taraf bildirimleri
 
@@ -553,7 +553,7 @@ volumes-select-prompt = Yapılandırmak için bir birim seçin.
 # About panel polish.
 about-section-version = Sürüm (+)
 about-section-license = Lisans (+)
-about-license-text = Mike Weaver — Tüm Hakları Saklıdır. Bu, tescilli bir yazılımdır.
+about-license-text = GNU AGPL sürüm 3 kapsamında özgür yazılım. İstek üzerine ticari lisans sunulur.
 about-license-spdx = SPDX: { $spdx }
 about-section-credits = Katkıda Bulunanlar (+)
 about-credits-inspired = voidtools tarafından geliştirilen Everything'den esinlenilmiştir.

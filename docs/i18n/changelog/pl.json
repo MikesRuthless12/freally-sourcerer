@@ -1,4 +1,8 @@
 {
+  "changelog.69c6a54708de": "[Niewydane]",
+  "changelog.f3ec8e880a46": "Licencja",
+  "changelog.aa782337ef3c": "**AGPL-3.0-only od 2026-12-04, z komercyjną licencją o zamkniętym kodzie na życzenie** (freallyproducts@gmail.com). Oprogramowanie pozostaje bezpłatne dla wszystkich, na zawsze. Wersje opublikowane wcześniej zachowują licencję, na której je opublikowano.",
+  "changelog.e11730432e3f": "Umowa licencyjna pojawi się jeszcze raz przy następnym uruchomieniu, ponieważ zmieniło się jej brzmienie.",
   "changelog.32482887a871": "[0.32.0] — 2026-11-23 — Build 12 · Wiersz poleceń, interfejs terminala i automatyzacja",
   "changelog.6b02e0d363a4": "Dodano",
   "changelog.97e576defa25": "**[wszystkie platformy]** **Interfejs terminala.** `freally tui` wyszukuje w terminalu: wyniki według soczewek w miarę pisania, przeglądane strzałkami i klawiszem Tab. Enter wypisuje ścieżkę wybranego pliku, więc `code \"$(freally tui)\"` go otwiera; Escape niczego nie wypisuje. Mówi językiem aplikacji albo tym, który wskaże `--lang`.",

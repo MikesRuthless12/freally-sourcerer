@@ -438,7 +438,7 @@ settings-unsaved-changes = modifications non enregistrées
 
 # About dialog.
 about-dialog-title = Freally Sourcerer
-about-copyright = Copyright © 2026 Mike Weaver. Tous droits réservés.
+about-copyright = Copyright © 2026 Mike Weaver.
 about-close = Fermer
 about-notices = Mentions des tiers
 
@@ -553,7 +553,7 @@ volumes-select-prompt = Sélectionnez un volume pour le configurer.
 # About panel polish.
 about-section-version = Version (+)
 about-section-license = Licence (+)
-about-license-text = Mike Weaver — Tous droits réservés. Ce logiciel est propriétaire.
+about-license-text = Logiciel libre sous licence GNU AGPL, version 3. Une licence commerciale est disponible sur demande.
 about-license-spdx = SPDX : { $spdx }
 about-section-credits = Crédits (+)
 about-credits-inspired = Inspiré par Everything de voidtools.

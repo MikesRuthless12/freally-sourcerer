@@ -1,4 +1,8 @@
 {
+  "changelog.69c6a54708de": "[Sin publicar]",
+  "changelog.f3ec8e880a46": "Licencia",
+  "changelog.aa782337ef3c": "**AGPL-3.0-only desde el 2026-12-04, con una licencia comercial de código cerrado a petición** (freallyproducts@gmail.com). Sigue siendo gratuito para todos, para siempre. Las versiones publicadas antes conservan la licencia con la que se publicaron.",
+  "changelog.e11730432e3f": "El acuerdo de licencia se muestra una vez más en el próximo inicio, porque su texto cambió.",
   "changelog.32482887a871": "[0.32.0] — 2026-11-23 — Build 12 · Línea de comandos, interfaz de terminal y automatización",
   "changelog.6b02e0d363a4": "Añadido",
   "changelog.97e576defa25": "**[todas las plataformas]** **La interfaz de terminal.** `freally tui` busca en la terminal: los resultados por lente mientras escribes, recorridos con las flechas y Tab. Enter imprime la ruta del archivo elegido, así que `code \"$(freally tui)\"` lo abre; Escape no imprime nada. Habla el idioma de la app, o el que indique `--lang`.",

@@ -4,7 +4,8 @@
  * ai for the entire project"*). No ML, neural-network or LLM code, no models,
  * weights or datasets, no ML crates or packages, no cloud AI service. The
  * README promises *"No telemetry, no AI services, no account"*, and
- * `LICENSE.md` forbids using the Work to train any model. Every lens is
+ * The owner's rule: no AI anywhere in the product (the AGPL, since 2026-12-04,
+ * cannot itself forbid training on the code). Every lens is
  * classic code: bigram MinHash, EBU R128 measurement, header reading.
  *
  * This fails the run when any dependency carries a banned name: every package

@@ -438,7 +438,7 @@ settings-unsaved-changes = thay đổi chưa lưu
 
 # About dialog.
 about-dialog-title = Freally Sourcerer
-about-copyright = Bản quyền © 2026 Mike Weaver. Bảo lưu mọi quyền.
+about-copyright = Bản quyền © 2026 Mike Weaver.
 about-close = Đóng
 about-notices = Thông báo bên thứ ba
 
@@ -553,7 +553,7 @@ volumes-select-prompt = Chọn một ổ đĩa để cấu hình.
 # About panel polish.
 about-section-version = Phiên bản (+)
 about-section-license = Giấy phép (+)
-about-license-text = Mike Weaver — Bảo lưu mọi quyền. Đây là phần mềm độc quyền.
+about-license-text = Phần mềm tự do theo GNU AGPL, phiên bản 3. Giấy phép thương mại có sẵn theo yêu cầu.
 about-license-spdx = SPDX: { $spdx }
 about-section-credits = Ghi công (+)
 about-credits-inspired = Lấy cảm hứng từ Everything của voidtools.

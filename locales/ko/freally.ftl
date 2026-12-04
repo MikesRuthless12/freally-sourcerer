@@ -438,7 +438,7 @@ settings-unsaved-changes = 저장되지 않은 변경 사항
 
 # About dialog.
 about-dialog-title = Freally Sourcerer
-about-copyright = Copyright © 2026 Mike Weaver. All rights reserved.
+about-copyright = Copyright © 2026 Mike Weaver.
 about-close = 닫기
 about-notices = 타사 고지
 
@@ -553,7 +553,7 @@ volumes-select-prompt = 구성할 볼륨을 선택하세요.
 # About panel polish.
 about-section-version = 버전 (+)
 about-section-license = 라이선스 (+)
-about-license-text = Mike Weaver — All Rights Reserved. 이것은 독점 소프트웨어입니다.
+about-license-text = GNU AGPL 버전 3에 따른 자유 소프트웨어입니다. 요청 시 상용 라이선스를 제공합니다.
 about-license-spdx = SPDX: { $spdx }
 about-section-credits = 크레딧 (+)
 about-credits-inspired = voidtools의 Everything에서 영감을 받았습니다.
