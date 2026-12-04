@@ -701,6 +701,15 @@ fn subscribe_fanotify(
                 }
             };
             let is_dir = flags::is_dir_fanotify(ev.mask);
+            // ⛔ FAN_MARK_FILESYSTEM reports the whole filesystem the root
+            // is on, not the root: every event outside it was indexed,
+            // /etc, /root and other people's homes with it (Gemini's
+            // review, S-5). Only a path under the root counts; a rename is
+            // decided on both of its halves below.
+            let inside = |p: &Path| p.starts_with(root);
+            if !matches!(kind, ReasonKind::RenameOld | ReasonKind::RenameNew) && !inside(&path) {
+                continue;
+            }
 
             match kind {
                 ReasonKind::Create => {
@@ -751,14 +760,19 @@ fn subscribe_fanotify(
                     let new_path = path;
                     if let Some((old_h, old_t, old_n)) = ev.old.as_ref() {
                         match fanotify.resolve_dfid_name(old_h, *old_t, old_n) {
-                            Ok(Some(old_path)) => {
+                            Ok(Some(old_path)) if inside(&old_path) && inside(&new_path) => {
                                 let _ =
                                     tx.unbounded_send(JournalEvent::Rename { old_path, new_path });
                                 emitted = emitted.saturating_add(1);
                             }
-                            _ => {
-                                // Old-half disappeared (rename-in-from-
-                                // outside-watch). Render as Create.
+                            // Moved out of the root: gone, as far as it goes.
+                            Ok(Some(old_path)) if inside(&old_path) => {
+                                let _ = tx.unbounded_send(JournalEvent::Delete { path: old_path });
+                                emitted = emitted.saturating_add(1);
+                            }
+                            _ if inside(&new_path) => {
+                                // Moved in from outside the root, or the old
+                                // half disappeared. Render as Create.
                                 if let Ok(meta) = std::fs::symlink_metadata(&new_path) {
                                     if meta.is_file() {
                                         let _ =
@@ -767,7 +781,10 @@ fn subscribe_fanotify(
                                     }
                                 }
                             }
+                            _ => {}
                         }
+                    } else if !inside(&new_path) {
+                        // A lone half outside the root.
                     } else if matches!(kind, ReasonKind::RenameNew) {
                         if let Ok(meta) = std::fs::symlink_metadata(&new_path) {
                             if meta.is_file() {
