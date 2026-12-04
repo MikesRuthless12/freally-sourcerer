@@ -254,7 +254,8 @@ async fn run(cli: Cli) -> Result<u8> {
     }
     let socket = match cli.socket {
         Some(s) => freally_rpc::parse_socket(&s),
-        None => freally_rpc::portable::socket_path().unwrap_or_else(default_socket_path),
+        None => freally_rpc::portable::socket_path_or(default_socket_path)
+            .map_err(anyhow::Error::msg)?,
     };
     match cli.command {
         Command::Search {

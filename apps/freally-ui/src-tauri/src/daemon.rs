@@ -218,7 +218,7 @@ impl Daemon {
         }
 
         // 2) Per-user child-spawn fallback (unelevated; uses walkdir).
-        let socket = pick_socket(app);
+        let socket = pick_socket(app)?;
         let bin = locate_indexd_binary().ok_or_else(|| {
             anyhow::anyhow!(
                 "could not find `freally-indexd` binary; set `FREALLY_INDEXD_BIN` or place \
@@ -516,14 +516,15 @@ impl Drop for Daemon {
 
 /// Determine where to listen — per-OS default unless `FREALLY_RPC_SOCKET`
 /// is set (smoke tests / dev sessions use the env override).
-fn pick_socket(app: &AppHandle) -> SocketPath {
+fn pick_socket(app: &AppHandle) -> anyhow::Result<SocketPath> {
     if let Some(pinned) = freally_rpc::socket_override() {
-        return pinned;
+        return Ok(pinned);
     }
     let _ = app;
     // SRC-M17 — a portable instance binds its own endpoint so it never
-    // collides with an installed one, or with a second stick.
-    freally_rpc::portable::socket_path().unwrap_or_else(default_socket_path)
+    // collides with an installed one, or with a second stick; and never
+    // falls back to the installed one's (S-12).
+    freally_rpc::portable::socket_path_or(default_socket_path).map_err(anyhow::Error::msg)
 }
 
 /// The indexer asked from a command, awaited (never on the window's thread),

@@ -68,7 +68,11 @@ enum Command {
     /// the OS service manager currently makes of it.
     Status,
     /// Internal: the OS service manager invokes this.
-    Service,
+    Service {
+        /// Windows: the account the service serves (`install` writes it).
+        #[arg(long)]
+        owner: Option<String>,
+    },
 }
 
 fn main() -> Result<()> {
@@ -89,7 +93,7 @@ fn main() -> Result<()> {
     // point at a path that will not be there next boot.
     if matches!(
         cmd,
-        Command::Install { .. } | Command::Uninstall | Command::Service
+        Command::Install { .. } | Command::Uninstall | Command::Service { .. }
     ) && freally_rpc::portable::is_active()
     {
         anyhow::bail!(
@@ -131,13 +135,13 @@ fn main() -> Result<()> {
             anyhow::bail!("`status` is only supported on Windows, macOS, and Linux.")
         }
         #[cfg(windows)]
-        Command::Service => windows_service::run_as_service(),
+        Command::Service { owner } => windows_service::run_as_service(owner),
         #[cfg(target_os = "macos")]
-        Command::Service => launchd::run_as_service(),
+        Command::Service { .. } => launchd::run_as_service(),
         #[cfg(target_os = "linux")]
-        Command::Service => systemd::run_as_service(),
+        Command::Service { .. } => systemd::run_as_service(),
         #[cfg(all(not(windows), not(target_os = "macos"), not(target_os = "linux")))]
-        Command::Service => {
+        Command::Service { .. } => {
             anyhow::bail!(
                 "`service` is invoked by the OS service manager and is only supported \
                  on Windows, macOS, and Linux."
@@ -184,8 +188,8 @@ fn run_foreground(index_root: Option<String>, socket: Option<String>) -> Result<
         let state: Arc<DaemonState> = DaemonState::open(opts)?;
         let socket_path = match socket {
             Some(s) => freally_rpc::parse_socket(&s),
-            None => freally_rpc::portable::socket_path()
-                .unwrap_or_else(freally_rpc::default_socket_path),
+            None => freally_rpc::portable::socket_path_or(freally_rpc::default_socket_path)
+                .map_err(anyhow::Error::msg)?,
         };
         tracing::info!("freally-indexd starting; socket={socket_path:?}");
         let mut handle = freally_indexd::spawn_at(state.clone(), socket_path).await?;

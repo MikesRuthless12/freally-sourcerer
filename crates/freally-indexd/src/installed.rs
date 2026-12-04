@@ -126,15 +126,33 @@ where
     Ok(())
 }
 
-/// The Windows service pipe needs a DACL that lets unelevated user
-/// processes reach a SYSTEM-owned endpoint. A Unix socket needs no
-/// equivalent — it is created under the user's own directory and the
-/// server already checks the peer uid on accept.
+/// Windows: the account the service serves, `service --owner <SID>`, which
+/// `install` writes (Gemini's review, S-1). Unset (a test, or a service
+/// installed before), it is the account the daemon runs as: SYSTEM alone,
+/// for the service.
+#[cfg(windows)]
+static OWNER: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// Serve `sid`'s processes on the service's pipe. Called once, before
+/// [`run`].
+#[cfg(windows)]
+pub fn serve_owner(sid: String) {
+    let _ = OWNER.set(sid);
+}
+
+/// The Windows service pipe needs a DACL that lets its owner's unelevated
+/// processes reach a SYSTEM-owned endpoint, and no other account. A Unix
+/// socket needs no equivalent — it is created under the user's own
+/// directory and the server already checks the peer uid on accept.
 #[cfg(windows)]
 fn server_config(socket: SocketPath) -> ServerConfig {
+    let owner = OWNER
+        .get()
+        .cloned()
+        .or_else(freally_rpc::current_user_sid_string);
     ServerConfig {
         socket,
-        sddl_override: Some(freally_rpc::service_sddl()),
+        sddl_override: Some(freally_rpc::service_sddl(owner.as_deref())),
     }
 }
 

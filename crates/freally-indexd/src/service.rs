@@ -16,7 +16,7 @@
 //! - `custom_extractors.list` `custom_extractors.set_trusted`
 //!   `custom_extractors.refresh_hashes`
 //! - `history.get` `history.set` `history.clear`
-//! - `preview.text_head` `preview.thumbnail`
+//! - `preview.thumbnail`
 //! - `daemon.shutdown`
 //!
 //! Streaming protocol for `query.run`: the caller's response is the
@@ -156,7 +156,6 @@ impl Service for IndexdService {
                 "history.get" => history_get(&self).await,
                 "history.set" => history_set(&self, params).await,
                 "history.clear" => history_clear(&self, params).await,
-                "preview.text_head" => preview_text_head(&self, params).await,
                 "preview.thumbnail" => preview_thumbnail(&self, params).await,
                 "settings.apply" => settings_apply(&self, params).await,
                 "daemon.shutdown" => {
@@ -2480,62 +2479,16 @@ async fn history_clear(svc: &IndexdService, _params: Value) -> Result<Value, Rpc
 
 // ---------- preview ----------
 
+// `preview.text_head` is gone (Gemini's review, S-1): the installed Windows
+// service runs as SYSTEM, and it read any file a caller named and sent back
+// its first megabyte. Nothing asked for it: the app makes its previews
+// itself, as the person.
+
 #[derive(Debug, Deserialize)]
 struct PathParams {
+    /// Asked for, and not used: no thumbnail is made here.
+    #[allow(dead_code)]
     path: String,
-    #[serde(default)]
-    max_bytes: Option<usize>,
-}
-
-/// Whether `path` is an absolute path on a local disk: on Windows a drive path
-/// (`C:\…`) and nothing else, so not a network share (`\\host\…`), a verbatim
-/// or device path (`\\?\…`, `\\.\…`) or a drive-relative one; on Unix an
-/// absolute path that is not `//host/…`. The service runs as SYSTEM: opening
-/// `\\host\share\…` would authenticate SYSTEM to another machine (Gemini's
-/// review, S-1).
-fn local_drive_path(path: &str) -> bool {
-    let path = std::path::Path::new(path);
-    #[cfg(windows)]
-    {
-        use std::path::{Component, Prefix};
-        let on_a_drive = matches!(
-            path.components().next(),
-            Some(Component::Prefix(prefix)) if matches!(prefix.kind(), Prefix::Disk(_))
-        );
-        on_a_drive && path.is_absolute()
-    }
-    #[cfg(not(windows))]
-    {
-        path.is_absolute() && !path.to_string_lossy().starts_with("//")
-    }
-}
-
-/// The first `cap` bytes of `path`, read no further (S-1: the whole file was
-/// read into memory first, a multi-GB one included, and then cut).
-async fn read_head(path: &std::path::Path, cap: usize) -> std::io::Result<Vec<u8>> {
-    use tokio::io::AsyncReadExt;
-    let file = tokio::fs::File::open(path).await?;
-    let mut head = Vec::with_capacity(cap.min(64 * 1024));
-    file.take(cap as u64).read_to_end(&mut head).await?;
-    Ok(head)
-}
-
-async fn preview_text_head(_svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
-    let p: PathParams = serde_json::from_value(params)?;
-    let cap = p.max_bytes.unwrap_or(64 * 1024).min(1024 * 1024);
-    let failed = |message: String| RpcError::Remote {
-        code: codes::INTERNAL_ERROR,
-        message,
-        data: None,
-    };
-    if !local_drive_path(&p.path) {
-        return Err(failed("preview read failed: not a local path".to_string()));
-    }
-    let view = read_head(std::path::Path::new(&p.path), cap)
-        .await
-        .map_err(|e| failed(format!("preview read failed: {e}")))?;
-    let text = String::from_utf8_lossy(&view).to_string();
-    Ok(json!({ "kind": "text", "text": text }))
 }
 
 async fn preview_thumbnail(_svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
@@ -2572,38 +2525,6 @@ mod tests {
         assert!(policy.contains("<allow_any>no</allow_any>"));
         assert!(policy.contains("<allow_inactive>no</allow_inactive>"));
         assert!(policy.contains("<allow_active>auth_admin_keep</allow_active>"));
-    }
-
-    /// S-1 (Gemini, 2026-12-01): the service runs as SYSTEM, so a preview of
-    /// `\\host\share\…` would make SYSTEM authenticate to another machine; a
-    /// network or device path is refused before anything is opened.
-    #[cfg(windows)]
-    #[test]
-    fn a_preview_reads_only_local_drive_paths() {
-        assert!(local_drive_path(r"C:\Users\someone\notes.txt"));
-        for path in [
-            r"\\attacker\share\x.txt",
-            r"\\?\UNC\attacker\share\x.txt",
-            r"\\.\PhysicalDrive0",
-            r"\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy1\x",
-            r"relative\x.txt",
-            r"C:x.txt",
-        ] {
-            assert!(!local_drive_path(path), "{path}");
-        }
-    }
-
-    /// S-1: the preview reads at most the cap, rather than the whole file
-    /// first (a multi-GB file was read into SYSTEM's memory and then cut).
-    #[tokio::test]
-    async fn a_preview_reads_no_more_than_its_cap() {
-        let dir = std::env::temp_dir().join(format!("sourcerer-preview-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let file = dir.join("big.txt");
-        std::fs::write(&file, vec![b'a'; 10_000]).unwrap();
-        let head = read_head(&file, 100).await.unwrap();
-        assert_eq!(head.len(), 100);
-        let _ = std::fs::remove_file(&file);
     }
 
     /// Build 9's review: counts are worked out again when the index changed,

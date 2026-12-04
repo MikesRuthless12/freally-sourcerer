@@ -171,6 +171,22 @@ pub fn socket_path() -> Option<SocketPath> {
     Some(SocketPath::Path(dir.join("indexd.sock")))
 }
 
+/// The endpoint this process uses: a portable install's own, else
+/// `default`'s.
+///
+/// ⛔ A portable install whose own directory cannot be made safely is an
+/// error, never the installed daemon's endpoint (Gemini's review, S-12:
+/// every caller fell back to it in silence).
+pub fn socket_path_or(default: impl FnOnce() -> SocketPath) -> Result<SocketPath, String> {
+    if data_dir().is_none() {
+        return Ok(default());
+    }
+    socket_path().ok_or_else(|| {
+        "portable mode: no private directory for the indexer's socket could be made,          and the installed daemon's is not this install's"
+            .to_string()
+    })
+}
+
 #[cfg(windows)]
 pub fn socket_path() -> Option<SocketPath> {
     // Named pipes are not filesystem objects and the pipe's DACL is set
@@ -188,26 +204,45 @@ fn private_runtime_dir(tag: &str) -> Option<PathBuf> {
         // No XDG_RUNTIME_DIR (macOS, or a bare login shell): fall back
         // to the temp dir but never to a *shared* name inside it — the
         // uid tag means another account's directory is a different
-        // directory, and the 0700 mode below means they cannot enter
-        // ours.
+        // directory, and `private_dir_in` refuses one we do not own.
         _ => std::env::temp_dir(),
     };
-    let dir = base.join(format!("freally-{}-{tag}", current_uid()));
-    std::fs::create_dir_all(&dir).ok()?;
-    // Set the mode after creating rather than trusting the umask.
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).ok()?;
-        // Refuse a directory we do not own: under a sticky /tmp another
-        // account can create the name first, and `create_dir_all`
-        // succeeds against an existing directory whoever owns it.
-        use std::os::unix::fs::MetadataExt;
-        let md = std::fs::metadata(&dir).ok()?;
-        if md.uid() != current_uid() {
-            return None;
-        }
+    private_dir_in(&base, &format!("freally-{}-{tag}", current_uid()))
+}
+
+/// `base/name`, a directory only this account can enter, made if absent.
+///
+/// ⛔ Under a shared `/tmp` another account can make the name first, as a
+/// directory or as a link to one (Gemini's review, S-12: `set_permissions`
+/// and `metadata` both followed a link). The directory is made 0700 as it
+/// is created, and one already there is taken only if it is a real
+/// directory, never a link, that this account owns; it is closed to others
+/// if it was left open.
+#[cfg(unix)]
+fn private_dir_in(base: &Path, name: &str) -> Option<PathBuf> {
+    use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
+
+    let dir = base.join(name);
+    match std::fs::DirBuilder::new().mode(0o700).create(&dir) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+        Err(_) => return None,
     }
+    let md = std::fs::symlink_metadata(&dir).ok()?;
+    if !md.file_type().is_dir() || md.uid() != current_uid() {
+        return None;
+    }
+    // Ours and a real directory: no other account can swap it now.
+    if md.mode() & 0o077 != 0 {
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).ok()?;
+    }
+    Some(dir)
+}
+
+#[cfg(all(not(unix), not(windows)))]
+fn private_dir_in(base: &Path, name: &str) -> Option<PathBuf> {
+    let dir = base.join(name);
+    std::fs::create_dir_all(&dir).ok()?;
     Some(dir)
 }
 
@@ -263,6 +298,33 @@ mod tests {
     fn a_directory_merely_named_macos_is_not_a_bundle() {
         let base = base_for(Path::new("/srv/MacOS/freally-ui")).unwrap();
         assert_eq!(base, Path::new("/srv/MacOS"));
+    }
+
+    /// S-12 (Gemini, 2026-12-01): under a shared `/tmp`, another account can
+    /// make the runtime directory's name first, as a link; and a directory
+    /// left open is closed again.
+    #[cfg(unix)]
+    #[test]
+    fn a_runtime_dir_is_ours_and_never_a_link() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let base = tempfile::tempdir().unwrap();
+        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+
+        let fresh = private_dir_in(base.path(), "fresh").expect("made");
+        assert_eq!(mode(&fresh), 0o700);
+
+        let elsewhere = base.path().join("elsewhere");
+        std::fs::create_dir(&elsewhere).unwrap();
+        std::os::unix::fs::symlink(&elsewhere, base.path().join("trap")).unwrap();
+        assert!(
+            private_dir_in(base.path(), "trap").is_none(),
+            "a link was taken"
+        );
+
+        std::fs::set_permissions(&elsewhere, std::fs::Permissions::from_mode(0o777)).unwrap();
+        assert!(private_dir_in(base.path(), "elsewhere").is_some());
+        assert_eq!(mode(&elsewhere), 0o700);
     }
 
     #[test]

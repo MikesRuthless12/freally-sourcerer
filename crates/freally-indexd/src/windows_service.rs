@@ -34,7 +34,7 @@ use windows::Win32::System::Services::{
 };
 use windows::core::PCWSTR;
 
-const SERVICE_NAME: &str = "Freally-Indexd";
+const SERVICE_NAME: &str = freally_rpc::WINDOWS_SERVICE_NAME;
 const SERVICE_DISPLAY_NAME: &str = "Freally Sourcerer Indexer";
 const SERVICE_DESCRIPTION: &str =
     "Maintains the Freally Sourcerer realtime file index by subscribing to NTFS USN journals.";
@@ -50,8 +50,10 @@ pub fn install(binary_override: Option<&str>) -> Result<()> {
         .to_str()
         .context("service binary path contains non-Unicode characters")?
         .to_string();
-    // SCM expects a full command line; we run with the `service` subcommand.
-    let image_path = format!("\"{binary_path}\" service");
+    // The account installing it is the one it serves (S-1).
+    let owner = freally_rpc::current_user_sid_string()
+        .context("could not read this account's SID, which the service is installed for")?;
+    let image_path = service_command(&binary_path, &owner);
 
     unsafe {
         let scm = OpenSCManagerW(PCWSTR::null(), PCWSTR::null(), SC_MANAGER_ALL_ACCESS)
@@ -95,6 +97,13 @@ pub fn install(binary_override: Option<&str>) -> Result<()> {
     Ok(())
 }
 
+/// What the SCM runs: the `service` subcommand, for the account installing
+/// it. Only that account may use the service's pipe (Gemini's review, S-1:
+/// the SYSTEM service took orders from every account on the machine).
+fn service_command(binary: &str, owner: &str) -> String {
+    format!("\"{binary}\" service --owner {owner}")
+}
+
 /// Removes the service registration.
 pub fn uninstall() -> Result<()> {
     unsafe {
@@ -119,7 +128,10 @@ pub fn uninstall() -> Result<()> {
 
 /// Entry point invoked when SCM starts our process. Hands control to
 /// `StartServiceCtrlDispatcherW` which calls back into `service_main`.
-pub fn run_as_service() -> Result<()> {
+pub fn run_as_service(owner: Option<String>) -> Result<()> {
+    if let Some(owner) = owner {
+        freally_indexd::installed::serve_owner(owner);
+    }
     let mut name_w = wide_z(SERVICE_NAME);
     let table = [
         SERVICE_TABLE_ENTRYW {
@@ -334,4 +346,19 @@ fn wide_z(s: &str) -> Vec<u16> {
         .encode_wide()
         .chain(std::iter::once(0))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// S-1 (Gemini, 2026-12-01): the service is installed for the account
+    /// that installs it, and the SCM hands that account to it.
+    #[test]
+    fn the_service_runs_for_the_account_that_installed_it() {
+        assert_eq!(
+            service_command(r"C:\Freally\freally-indexd.exe", "S-1-5-21-1-2-3-1001"),
+            r#""C:\Freally\freally-indexd.exe" service --owner S-1-5-21-1-2-3-1001"#
+        );
+    }
 }

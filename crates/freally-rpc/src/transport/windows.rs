@@ -5,7 +5,8 @@
 //! `GENERIC_ALL` to the system account. No `Everyone`, no `Authenticated
 //! Users`. Combined with the per-user pipe name (SID-tagged in
 //! `path::default_pipe_name`), this prevents any other user on the
-//! system from connecting.
+//! system from connecting. A client checks who serves the pipe it
+//! reached before it trusts a word of it (`check_server`).
 
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
@@ -14,7 +15,7 @@ use std::ptr::null_mut;
 use tokio::net::windows::named_pipe::{
     ClientOptions, NamedPipeClient, NamedPipeServer, ServerOptions,
 };
-use windows::Win32::Foundation::{CloseHandle, HLOCAL, LocalFree};
+use windows::Win32::Foundation::{CloseHandle, HANDLE, HLOCAL, LocalFree};
 use windows::Win32::Security::Authorization::{
     ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
 };
@@ -22,7 +23,10 @@ use windows::Win32::Security::{
     GetTokenInformation, PSECURITY_DESCRIPTOR, PSID, SECURITY_ATTRIBUTES, TOKEN_QUERY, TOKEN_USER,
     TokenUser,
 };
-use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+use windows::Win32::System::Pipes::GetNamedPipeServerProcessId;
+use windows::Win32::System::Threading::{
+    GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
+};
 use windows::core::{PCWSTR, PWSTR};
 
 use crate::error::{RpcError, RpcResult};
@@ -79,7 +83,10 @@ pub async fn connect(pipe_name: &str) -> RpcResult<NamedPipeClient> {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     loop {
         match ClientOptions::new().open(pipe_name) {
-            Ok(c) => return Ok(c),
+            Ok(c) => {
+                check_server(&c, pipe_name)?;
+                return Ok(c);
+            }
             Err(e)
                 if matches!(
                     e.raw_os_error(),
@@ -172,37 +179,55 @@ fn current_user_sddl() -> Option<String> {
 }
 
 fn current_user_sid_string() -> Option<String> {
-    use windows::Win32::Foundation::HANDLE;
-    use windows::Win32::Security::Authorization::ConvertSidToStringSidW;
-
+    // SAFETY: the token is this process's own, closed before returning.
     unsafe {
         let mut token = HANDLE::default();
         OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token).ok()?;
+        let sid = token_user_sid(token);
+        let _ = CloseHandle(token);
+        sid
+    }
+}
+
+/// The account a process runs as, as `S-1-…`; `None` when it cannot be
+/// asked (another account's process, as a rule).
+fn process_user_sid(pid: u32) -> Option<String> {
+    // SAFETY: both handles are closed before returning.
+    unsafe {
+        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+        let mut token = HANDLE::default();
+        let opened = OpenProcessToken(process, TOKEN_QUERY, &mut token);
+        let _ = CloseHandle(process);
+        opened.ok()?;
+        let sid = token_user_sid(token);
+        let _ = CloseHandle(token);
+        sid
+    }
+}
+
+/// The user a token belongs to, as `S-1-…`. The caller closes the token.
+unsafe fn token_user_sid(token: HANDLE) -> Option<String> {
+    use windows::Win32::Security::Authorization::ConvertSidToStringSidW;
+
+    unsafe {
         let mut len: u32 = 0;
         let _ = GetTokenInformation(token, TokenUser, None, 0, &mut len);
         if len == 0 {
-            let _ = CloseHandle(token);
             return None;
         }
         let mut buf = vec![0_u8; len as usize];
-        if GetTokenInformation(
+        GetTokenInformation(
             token,
             TokenUser,
             Some(buf.as_mut_ptr() as *mut _),
             len,
             &mut len,
         )
-        .is_err()
-        {
-            let _ = CloseHandle(token);
-            return None;
-        }
+        .ok()?;
         let tu = &*(buf.as_ptr() as *const TOKEN_USER);
         let mut sid_str: PWSTR = PWSTR::null();
         let psid = PSID(tu.User.Sid.0);
-        let res = ConvertSidToStringSidW(psid, &mut sid_str);
-        let _ = CloseHandle(token);
-        if res.is_err() || sid_str.is_null() {
+        if ConvertSidToStringSidW(psid, &mut sid_str).is_err() || sid_str.is_null() {
             return None;
         }
         let mut len: usize = 0;
@@ -215,5 +240,123 @@ fn current_user_sid_string() -> Option<String> {
         let s = String::from_utf16_lossy(slice);
         let _ = LocalFree(Some(HLOCAL(sid_str.0 as _)));
         Some(s)
+    }
+}
+
+/// ⛔ Who serves the pipe this client reached (Gemini's review, S-12).
+/// Pipe names are machine-wide: another account could take a daemon's name
+/// before it starts, or add instances of its own to the service's pipe, and
+/// answer with forged search hits, each one a path the app then lets the
+/// person open, delete or rename.
+fn check_server(client: &NamedPipeClient, pipe_name: &str) -> RpcResult<()> {
+    use std::os::windows::io::AsRawHandle;
+
+    let mut pid = 0_u32;
+    // SAFETY: the handle is the open client end, alive for the call.
+    unsafe { GetNamedPipeServerProcessId(HANDLE(client.as_raw_handle()), &mut pid) }
+        .map_err(|e| RpcError::Other(format!("could not ask who serves the pipe: {e}")))?;
+    if served_by_the_right_process(pipe_name, pid) {
+        Ok(())
+    } else {
+        Err(RpcError::Other(format!(
+            "refusing the pipe: it is not served by the indexer this account runs \
+             (process {pid})"
+        )))
+    }
+}
+
+/// The service's pipe must be served by the process the Service Control
+/// Manager started as the service; any other pipe by a process of this
+/// same account.
+fn served_by_the_right_process(pipe_name: &str, server_pid: u32) -> bool {
+    if pipe_name.eq_ignore_ascii_case(&crate::path::service_pipe_name()) {
+        return server_pid != 0 && service_process_id() == Some(server_pid);
+    }
+    match (process_user_sid(server_pid), current_user_sid_string()) {
+        (Some(server), Some(me)) => server == me,
+        _ => false,
+    }
+}
+
+/// The process the Service Control Manager runs as the indexer's service,
+/// while it runs.
+fn service_process_id() -> Option<u32> {
+    use windows::Win32::System::Services::{
+        CloseServiceHandle, OpenSCManagerW, OpenServiceW, QueryServiceStatusEx, SC_MANAGER_CONNECT,
+        SC_STATUS_PROCESS_INFO, SERVICE_QUERY_STATUS, SERVICE_STATUS_PROCESS,
+    };
+
+    let name: Vec<u16> = OsStr::new(crate::path::WINDOWS_SERVICE_NAME)
+        .encode_wide()
+        .chain(Some(0))
+        .collect();
+    // SAFETY: each handle is closed once; the buffer is the
+    // SERVICE_STATUS_PROCESS the call fills, alive for the call.
+    unsafe {
+        let scm = OpenSCManagerW(PCWSTR::null(), PCWSTR::null(), SC_MANAGER_CONNECT).ok()?;
+        let pid = OpenServiceW(scm, PCWSTR(name.as_ptr()), SERVICE_QUERY_STATUS)
+            .ok()
+            .and_then(|service| {
+                let mut status = SERVICE_STATUS_PROCESS::default();
+                let bytes = std::slice::from_raw_parts_mut(
+                    (&mut status as *mut SERVICE_STATUS_PROCESS).cast::<u8>(),
+                    std::mem::size_of::<SERVICE_STATUS_PROCESS>(),
+                );
+                let mut needed = 0_u32;
+                let asked =
+                    QueryServiceStatusEx(service, SC_STATUS_PROCESS_INFO, Some(bytes), &mut needed);
+                let _ = CloseServiceHandle(service);
+                asked.ok().map(|()| status.dwProcessId)
+            });
+        let _ = CloseServiceHandle(scm);
+        pid.filter(|pid| *pid != 0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// S-12 (Gemini, 2026-12-01): a per-user pipe is trusted only when this
+    /// same account serves it, the service's pipe only when the Service
+    /// Control Manager's own process does.
+    #[test]
+    fn a_pipe_is_trusted_only_from_its_own_server() {
+        let me = std::process::id();
+        assert!(served_by_the_right_process(
+            r"\\.\pipe\freally-test-anything",
+            me
+        ));
+        // The System process (4) is another account.
+        assert!(!served_by_the_right_process(
+            r"\\.\pipe\freally-test-anything",
+            4
+        ));
+        assert!(!served_by_the_right_process(
+            r"\\.\pipe\freally-test-anything",
+            0
+        ));
+        // This test is not the installed service.
+        assert!(!served_by_the_right_process(
+            &crate::path::service_pipe_name(),
+            me
+        ));
+    }
+
+    /// And over a real pipe: the service's name taken by an ordinary
+    /// process is refused at connect. (Skipped while the real service holds
+    /// the name.)
+    #[tokio::test]
+    async fn a_squatted_service_pipe_is_refused() {
+        let name = crate::path::service_pipe_name();
+        let Ok(_squatter) = listen(&name) else {
+            eprintln!("the service's pipe is held (the service runs): skipped");
+            return;
+        };
+        let err = connect(&name).await.expect_err("a squatter was trusted");
+        assert!(
+            err.to_string().contains("not served by the indexer"),
+            "{err}"
+        );
     }
 }

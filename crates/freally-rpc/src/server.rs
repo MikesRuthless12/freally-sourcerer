@@ -35,8 +35,8 @@ pub struct ServerConfig {
     pub socket: SocketPath,
     /// Windows only: optional SDDL string for the pipe's DACL. When
     /// `None`, the transport uses the current-user SDDL (per-user
-    /// pipes). The Windows service sets this to `service_sddl()` so
-    /// unelevated user processes can connect to the elevated pipe.
+    /// pipes). The Windows service sets this to `service_sddl(owner)` so
+    /// its owner's unelevated processes can connect to the elevated pipe.
     pub sddl_override: Option<String>,
 }
 

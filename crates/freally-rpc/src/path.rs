@@ -123,59 +123,59 @@ pub fn default_pipe_name() -> String {
 }
 
 /// Well-known pipe name for the elevated Windows service. Unlike the
-/// per-user `default_pipe_name`, this is a single shared endpoint that
-/// any logged-in user can connect to (DACL governs access — see
-/// `service_sddl`). The Tauri UI prefers this pipe over spawning its
-/// own child daemon when the service is installed.
+/// per-user `default_pipe_name`, this is one machine-wide name, open to
+/// the account the service was installed for (see `service_sddl`). The
+/// Tauri UI prefers this pipe over spawning its own child daemon when the
+/// service is installed.
 #[cfg(windows)]
 pub fn service_pipe_name() -> String {
     r"\\.\pipe\freally-indexd".to_string()
 }
 
-/// SDDL for the service-mode pipe.
+/// The Service Control Manager's name for the Windows service.
+#[cfg(windows)]
+pub const WINDOWS_SERVICE_NAME: &str = "Freally-Indexd";
+
+/// SDDL for the Windows service's pipe: the account the service was
+/// installed for, and the service itself.
 ///
-/// - `(A;;FRFW;;;AU)` — `FILE_GENERIC_READ | FILE_GENERIC_WRITE` for any
-///   logged-in local user. This used to be `GENERIC_ALL`, which also
-///   carried `WRITE_DAC` and `WRITE_OWNER` — a client that could rewrite
-///   the pipe's own ACL.
+/// - `(A;;FRFW;;;<owner>)` — read and write for the owner, the account
+///   that ran `freally-indexd install` (it runs `service --owner <SID>`).
+///   Not `GENERIC_ALL`, which also carried `WRITE_DAC` and `WRITE_OWNER`.
 /// - `(A;;GA;;;SY)` — the service itself.
 ///
-/// The server also calls `reject_remote_clients(true)`, so none of this
+/// ⛔ It admitted every signed-in account (`AU`), and the service runs as
+/// SYSTEM (Gemini's review, S-1 and S-12): any account on the machine
+/// could drive it (add a folder, trust an extractor, stop it) and, with
+/// `FILE_CREATE_PIPE_INSTANCE` (the same bit as `FILE_APPEND_DATA`, part of
+/// `FRFW`), add instances of its own to the pipe and answer the app with
+/// forged search hits. No other account can open the pipe or add to it
+/// now, and a client checks who serves the pipe it reached
+/// (`transport::windows::connect`), which covers the name taken while the
+/// service is stopped.
+///
+/// With no owner, or one that is not a SID, only SYSTEM is admitted. The
+/// server also calls `reject_remote_clients(true)`, so none of this
 /// extends across the network.
-///
-/// # Two gaps this DACL does not close
-///
-/// **Instance squatting.** `FILE_CREATE_PIPE_INSTANCE` lets a caller add
-/// their own instances to an existing pipe name, and clients round-robin
-/// across instances — so another local user could intercept a share of
-/// connections and, because the app mints `Provenance::QueryHit` for every
-/// path in a `query:batch`, forge the attestation that `files_delete` /
-/// `files_rename` / `shell_verbs` gate on.
-///
-/// The obvious mitigation — a `(D;;CC;;;AU)` deny ACE — **does not work,
-/// and this was measured, not assumed.** `FILE_CREATE_PIPE_INSTANCE` is
-/// `0x0004`, which is the *same bit* as `FILE_APPEND_DATA`, and
-/// `FILE_GENERIC_WRITE` includes it. Tokio's client opens with
-/// `GENERIC_READ | GENERIC_WRITE`, so denying the create right denies
-/// every legitimate client: `phase_13_daemon_service` fails with
-/// `Access is denied. (os error 5)`. There is no access mask that admits
-/// a `GENERIC_WRITE` client and refuses instance creation. The fix has to
-/// be on the **client** side — `GetNamedPipeServerProcessId` and verify
-/// the peer is the registered service — not in this string.
-///
-/// **No peer check on accept.** Unlike the Unix listener, the Windows
-/// accept loop does not look at who connected.
-///
-/// Both are written up under TASK-102 in `docs/ROADMAP.md`. Until they
-/// are closed, the installed Windows service is not safe on a machine
-/// with more than one account.
 #[cfg(windows)]
-pub fn service_sddl() -> String {
-    "D:(A;;FRFW;;;AU)(A;;GA;;;SY)".to_string()
+pub fn service_sddl(owner: Option<&str>) -> String {
+    match owner.filter(|sid| is_sid(sid)) {
+        Some(sid) => format!("D:(A;;FRFW;;;{sid})(A;;GA;;;SY)"),
+        None => "D:(A;;GA;;;SY)".to_string(),
+    }
 }
 
+/// `S-1-…` of digits and dashes: nothing that could add to an SDDL.
 #[cfg(windows)]
-fn current_user_sid_string() -> Option<String> {
+fn is_sid(s: &str) -> bool {
+    s.strip_prefix("S-1-").is_some_and(|rest| {
+        !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit() || c == '-')
+    })
+}
+
+/// This process's account, as `S-1-…`.
+#[cfg(windows)]
+pub fn current_user_sid_string() -> Option<String> {
     use windows::Win32::Foundation::HANDLE;
     use windows::Win32::Security::Authorization::ConvertSidToStringSidW;
     use windows::Win32::Security::{GetTokenInformation, PSID, TOKEN_QUERY, TOKEN_USER, TokenUser};
@@ -238,6 +238,27 @@ pub fn default_socket_path() -> SocketPath {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// S-1 and S-12 (Gemini, 2026-12-01): the SYSTEM service's pipe was
+    /// open to every signed-in account, to drive and to add instances to.
+    /// It admits its owner and SYSTEM now, and a name that is not a SID
+    /// adds nothing.
+    #[cfg(windows)]
+    #[test]
+    fn the_service_pipe_admits_its_owner_and_system_only() {
+        let owner = "S-1-5-21-1111-2222-3333-1001";
+        let sddl = service_sddl(Some(owner));
+        assert_eq!(sddl, format!("D:(A;;FRFW;;;{owner})(A;;GA;;;SY)"));
+        assert!(!sddl.contains(";AU)"), "{sddl}");
+        assert_eq!(service_sddl(None), "D:(A;;GA;;;SY)");
+        for not_a_sid in ["S-1-5-21-1)(A;;GA;;;WD", "WD", "S-1-", "AU"] {
+            assert_eq!(
+                service_sddl(Some(not_a_sid)),
+                "D:(A;;GA;;;SY)",
+                "{not_a_sid}"
+            );
+        }
+    }
 
     #[test]
     fn default_path_is_well_formed() {

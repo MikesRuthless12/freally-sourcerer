@@ -69,7 +69,7 @@ pub use path::{SocketPath, default_socket_path, parse_socket, socket_override};
 #[cfg(any(target_os = "macos", target_os = "linux", windows))]
 pub use path::service_socket_path;
 #[cfg(windows)]
-pub use path::{service_pipe_name, service_sddl};
+pub use path::{WINDOWS_SERVICE_NAME, current_user_sid_string, service_pipe_name, service_sddl};
 pub use rename::{
     CaseTransform, InvalidReason, NamePart, RenameApplyError, RenameItem, RenamePlan, RenameRule,
     RenameStatus, destination_for, perform_moves, plan as plan_rename,
