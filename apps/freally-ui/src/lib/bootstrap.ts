@@ -576,16 +576,11 @@ function registerHandlers() {
   registry.register("view.sort.descending", async () => sortStore.setOrder("desc"));
 
   registry.register("view.go_to", async () => {
-    // Phase 11: prompt for a path via the dialog plugin and reveal it.
-    // The OS-native dialog is the trust boundary; whitelist the chosen
-    // path so the file-ops gate accepts it.
+    // Phase 11: pick a folder and reveal it. The dialog is the backend's,
+    // and so is the grant (Gemini's review, S-13: the webview named the
+    // folder to a command that took any string).
     try {
-      const { open } = await import("@tauri-apps/plugin-dialog");
-      const target = await open({ directory: true });
-      if (typeof target === "string") {
-        await invoke("files_whitelist_user_chosen", { path: target });
-        await files.reveal(target);
-      }
+      await invoke("files_go_to");
     } catch (e) {
       console.warn("[cmd] view.go_to:", e);
     }

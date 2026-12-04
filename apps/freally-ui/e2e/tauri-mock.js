@@ -373,7 +373,7 @@
     icon_for_ext: () => null,
     files_thumbnail: () => null,
     files_preview: () => ({ kind: "unsupported", message: "No preview in the mock." }),
-    files_whitelist_user_chosen: () => null,
+    files_go_to: () => null,
 
     // ---- Build 2 (v0.22.0) ----
 

@@ -46,7 +46,6 @@
     let cancelled = false;
     void (async () => {
       try {
-        await files.whitelistUserChosen(shown.path).catch(() => {});
         const answer = await files.preview(shown.path);
         if (!cancelled) payload = answer;
       } catch {

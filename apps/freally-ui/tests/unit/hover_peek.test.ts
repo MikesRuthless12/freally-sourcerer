@@ -212,7 +212,9 @@ describe("what it shows", () => {
     expect(square.textContent).toContain("alpha notes");
     expect(square.style.width).toBe(square.style.height);
     expect(Number.parseFloat(square.style.left)).toBeGreaterThan(200);
-    expect(calls).toEqual(["files_whitelist_user_chosen", "files_preview"]);
+    // A result row is previewed as the search hit it is: the webview no
+    // longer names it "chosen" first (S-13).
+    expect(calls).toEqual(["files_preview"]);
   });
 
   it("a picture", async () => {

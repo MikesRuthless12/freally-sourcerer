@@ -508,7 +508,7 @@ pub fn run() {
             commands::files::files_thumbnail,
             commands::files::files_preview,
             commands::files::files_copy_text,
-            commands::files::files_whitelist_user_chosen,
+            commands::files::files_go_to,
             // SRC-M19 — macOS-only escape hatch out of the modal.
             commands::files::quick_look_native,
             // SRC-M18 inline media playback.

@@ -44,9 +44,6 @@
     nativeError = null;
     void (async () => {
       try {
-        // Same trust signal the docked pane uses: the user selected
-        // this row, so registering it before previewing is legitimate.
-        await files.whitelistUserChosen(target).catch(() => {});
         const p = await files.preview(target);
         if (!cancelled) payload = p;
       } catch {

@@ -37,15 +37,11 @@
     if (!path || path === lastPath) return;
     lastPath = path;
     loading = true;
-    // KnownPaths only gets populated by user-initiated dialogs by
-    // default; query-result hits aren't registered, so we whitelist
-    // the path explicitly right before calling `files.preview` — the
-    // user just selected it, which is a legitimate trust signal.
+    // A result row: the backend registered it as a search hit when the
+    // daemon returned it, and previews it as such (S-13).
     const target = path;
     files
-      .whitelistUserChosen(target)
-      .catch((e) => console.warn("[preview] whitelist failed:", e))
-      .then(() => files.preview(target))
+      .preview(target)
       .then(
         (p) => {
           payload = p;

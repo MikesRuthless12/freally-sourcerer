@@ -85,12 +85,9 @@ pub async fn media_waveform(
     path: String,
     known: State<'_, KnownPaths>,
 ) -> Result<Waveform, String> {
-    // Daemon-attested, not the frontend-asserted read level: this hands
-    // the *complete* contents of a named file to the webview, and
-    // `files_whitelist_user_chosen` lets the webview mint
-    // `FrontendAsserted` for any string it likes. `content_view` and
-    // `copy_file_contents` — the other two commands that return file
-    // contents — already demand this level, for this reason.
+    // Daemon-attested: this hands the *complete* contents of a named file
+    // to the webview. `content_view` and `copy_file_contents`, the other
+    // commands that return file contents, demand this level too.
     known.verify(&path, Provenance::QueryHit)?;
     let p = std::path::PathBuf::from(&path);
     // Decoding is CPU-bound and can run for seconds on a long file;
@@ -127,12 +124,9 @@ pub async fn media_bytes(
     path: String,
     known: State<'_, KnownPaths>,
 ) -> Result<tauri::ipc::Response, String> {
-    // Daemon-attested, not the frontend-asserted read level: this hands
-    // the *complete* contents of a named file to the webview, and
-    // `files_whitelist_user_chosen` lets the webview mint
-    // `FrontendAsserted` for any string it likes. `content_view` and
-    // `copy_file_contents` — the other two commands that return file
-    // contents — already demand this level, for this reason.
+    // Daemon-attested: this hands the *complete* contents of a named file
+    // to the webview. `content_view` and `copy_file_contents`, the other
+    // commands that return file contents, demand this level too.
     known.verify(&path, Provenance::QueryHit)?;
     let p = std::path::PathBuf::from(&path);
 

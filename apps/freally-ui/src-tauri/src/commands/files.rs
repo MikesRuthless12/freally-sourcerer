@@ -8,6 +8,7 @@
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_clipboard_manager::ClipboardExt;
+use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
 use super::known_paths::{KnownPaths, Provenance};
@@ -19,13 +20,14 @@ use crate::report;
 /// layer (supply-chain on a frontend dep) asking the backend to act on
 /// arbitrary filesystem paths.
 ///
-/// These commands all *read*, so the weakest grant is enough — the
-/// preview pane and Go To both name a path the user just picked in a
-/// JS-opened dialog. Destructive commands ask for [`Provenance::QueryHit`]
-/// (daemon-attested) and content-writing ones for
-/// [`Provenance::UserChosen`].
+/// ⛔ A search hit the daemon returned, or a path picked in a dialog the
+/// backend opened (Gemini's review, S-13). The webview could name any path as
+/// "chosen" (`files_whitelist_user_chosen`, gone) and then open it, which runs
+/// it, or preview it, which reads it. Every caller acts on a result row
+/// (open, reveal, preview, Quick Look, the hover peek, the media player) or
+/// on Go To's folder, picked in Rust ([`files_go_to`]).
 pub(super) fn verify_readable(path: &str, known: &KnownPaths) -> Result<(), String> {
-    known.verify(path, Provenance::FrontendAsserted).map(|_| ())
+    known.verify(path, Provenance::QueryHit).map(|_| ())
 }
 
 /// Largest payload any command will put on the OS clipboard. Past this,
@@ -200,11 +202,8 @@ pub async fn files_delete(paths: Vec<String>, app: AppHandle) -> Result<(), Stri
 }
 
 fn delete(paths: Vec<String>, known: &KnownPaths) -> Result<(), String> {
-    // Destructive, so it demands a **daemon-attested** hit rather than the
-    // read gate above. `files_whitelist_user_chosen` is reachable from the
-    // webview with an arbitrary string, so accepting the weaker level here
-    // would let a compromised frontend dependency trash any path it names,
-    // with no user interaction.
+    // Destructive, so it demands a **daemon-attested** hit: nothing the
+    // webview names on its own may be trashed.
     known.verify_all(&paths, Provenance::QueryHit)?;
     // Sends to OS trash / recycle bin (recoverable). UI confirms before
     // calling. The `trash` crate routes to the right native API on each
@@ -332,25 +331,41 @@ pub fn files_copy_text(text: String, app: AppHandle) -> Result<(), String> {
         .map_err(|e| report::fault(report::faults::OS_FAILED, e.to_string()))
 }
 
-/// Records a path the user pointed at *inside the app* — a selected
-/// result row, a folder picked for `view.go_to` — so the read-side
-/// file-ops commands accept it.
-///
-/// Grants only [`Provenance::QueryHit`], deliberately. This command is
-/// reachable from the webview with an arbitrary string, so whatever it
-/// grants is in practice caller-chosen; it must therefore never be able
-/// to hand out the write-capable `UserChosen` level. That level is
-/// granted in exactly one place — `commands::file_lists`, after a
-/// dialog the *backend* ran and whose result it read directly.
+/// Edit › Go To: a folder the user picks in a dialog the **backend** opens,
+/// shown in the file manager. The dialog was the webview's, which then named
+/// the folder to `files_whitelist_user_chosen`, a command that took any
+/// string; the folder is granted here, from the answer Rust read itself
+/// (Gemini's review, S-13).
 #[tauri::command]
-pub fn files_whitelist_user_chosen(path: String, known: State<'_, KnownPaths>) {
-    known.add_frontend_asserted(&path);
+pub async fn files_go_to(app: AppHandle, known: State<'_, KnownPaths>) -> Result<(), String> {
+    let dialog = app.dialog().file();
+    let Some(folder) = super::file_lists::picked(move || dialog.blocking_pick_folder())? else {
+        return Ok(());
+    };
+    let folder = folder.to_string_lossy().into_owned();
+    known.whitelist_user_chosen(&folder);
+    files_reveal(folder, app, known).await
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::report::{global, tests::made};
+
+    /// S-13 (Gemini, 2026-12-01): the webview could name any path as
+    /// "chosen", then open (run) or preview (read) it. A path is read only
+    /// as a search hit or a backend-dialog pick, and the command that let
+    /// the webview grant one is gone.
+    #[test]
+    fn only_a_search_hit_or_a_backend_pick_is_read() {
+        let known = KnownPaths::new();
+        assert!(verify_readable("C:/Windows/System32/cmd.exe", &known).is_err());
+        known.add("D:/vault/report.pdf");
+        assert!(verify_readable("D:/vault/report.pdf", &known).is_ok());
+        known.whitelist_user_chosen("D:/vault");
+        assert!(verify_readable("D:/vault", &known).is_ok());
+        assert!(!include_str!("../lib.rs").contains("files_whitelist_user_chosen"));
+    }
 
     /// ⛔ The opener failing on a file that is there is the app's failure,
     /// at the command that asked; failing on one deleted since the search
