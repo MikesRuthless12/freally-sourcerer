@@ -8,9 +8,103 @@ Gathered from the history by Freally Bugs' `fixes/harvest.py` (the owner, 2026-1
 cause and everything as a part of my changelogs"*). It is run again after each fix;
 a fix's commit says what broke, why, and how it was fixed.
 
-87 fixes, the newest on 2026-12-02.
+91 fixes, the newest on 2026-12-04.
 
 ## 2026-12
+
+### Indexer pipes: the SYSTEM service serves only the account that installed it and reads no file for a caller; a client checks who serves a pipe; a portable socket never falls back (Gemini's review, S-1, S-12)
+
+`4293c8e`, 2026-12-04
+
+What broke:
+- S-1: the installed Windows service runs as SYSTEM and its pipe admitted
+  every signed-in account (AU). Any account on the machine could drive
+  it (add a folder, trust an extractor, stop it), and preview.text_head
+  read any local file it was named and sent back its first megabyte.
+- S-12: pipe names are machine-wide. Another account could add instances
+  of its own to the service's pipe (FILE_CREATE_PIPE_INSTANCE is part of
+  FRFW), or take a per-user daemon's name before it started, and answer
+  the app with forged query:batch hits: each one a path the app then lets
+  the person open, delete or rename. A client checked nothing. On Unix,
+  a portable install's runtime directory under a shared /tmp was taken
+  through a link (set_permissions and metadata follow it), and when it
+  was refused every caller fell back to the installed daemon's socket.
+
+(the rest: `git show 4293c8e`)
+
+### Files: only a search hit or a backend-dialog pick is opened or previewed; the webview can no longer name a path "chosen" (Gemini's review, S-13)
+
+`4fd0d8e`, 2026-12-04
+
+What broke: files_whitelist_user_chosen took any string from the webview
+and granted it the read level, which was enough for files_open (the OS
+opener: it runs executables and scripts, local or UNC) and files_preview
+(it reads the file). A compromised frontend dependency could name any
+path and run or read it, past the KnownPaths boundary.
+
+Why: the preview pane and Go To needed a way to grant a path; the grant
+was the webview's to make.
+
+The fix: verify_readable requires a daemon-attested search hit (or a
+path picked in a dialog the backend opened). Every read caller acts on a
+result row (open, reveal, preview, Quick Look, the hover peek, the media
+player), registered as a hit when the daemon returned it (daemon.rs), so
+the previews no longer whitelist first. Edit > Go To is files_go_to: the
+backend opens the folder dialog and grants the folder it read itself.
+files_whitelist_user_chosen, the FrontendAsserted level and its helpers
+are gone; the e2e mock bridge answers files_go_to.
+
+(the rest: `git show 4fd0d8e`)
+
+### Privacy Mode: one switch for the history and the app, loaded before the first search (Gemini's review, S-26)
+
+`ad85985`, 2026-12-04
+
+What broke: Privacy Mode lived in two places. Options > History set the
+indexer's history config only, so the app's own privacy_mode, the one
+that turns the property lens and the SQLite row peek off, stayed off
+with Privacy Mode on. And the history config was loaded only when
+Options opened, so every search typed after launch was recorded in the
+sidebar's Recent searches with Privacy Mode on.
+
+Why: two stores, each with a privacy_mode, and nothing tying them; the
+history store had no place in bootstrap.
+
+The fix: the History panel's switch also patches the app setting, so OK
+and Apply keep both and Cancel undoes both. At start, before any search,
+loadHistoryAndPrivacy loads the history config and brings the app's
+Privacy Mode into line with it, saving it and telling the indexer.
+
+Tests, watched failing first: privacy_mode.test.ts (the panel's switch
+is the app's Privacy Mode too; at start the app follows the history
+config, settings_set and settings_apply_to_daemon sent). All 538 UI unit
+tests pass; svelte-check has no errors. Not yet seen in the running app
+(the app leg).
+
+### Bug reports: every path keeps only its file name (Gemini's review, S-38; the owner, 2026-12-04)
+
+`a223eba`, 2026-12-04
+
+What broke: a report's message had the home folder written ~ and the
+account name replaced, but every other path stayed whole:
+D:\Clients\Acme Corp\contract.docx went out with its drive, its share,
+its client's name. Since 2026-12-03 a report goes out as a public GitHub
+issue.
+
+The fix (the owner, asked this morning: "File names only"):
+file_names_only runs first in without_home, on every message, panic and
+kept crash. A path starting at a drive (X:\), a share (\host), the home
+(~\) or a / after a space, a quote or a bracket keeps only its last part:
+<path>\contract.docx, <path>/a.txt. Folders run to each separator (a
+folder's name may hold spaces, but never ends in one before its
+separator); the file name runs to a space, a quote, a bracket or the end.
+Web addresses and fractions are left alone. The home-folder and
+account-name scrub still runs after it. The Privacy settings say so in
+all 18 languages (settings-privacy-reports).
+
+Tests, watched failing first: a_report_keeps_file_names_only (drive,
+share, Unix, home, a URL, fractions); a_fault_carries_its_words_with_no_
+home_folder now expects <path>\taxes.pdf. xtask i18n-lint OK.
 
 ### Supply chain: sevenz-rust2 past RUSTSEC-2026-0624, cargo-deny refuses yanked and wildcard crates, and the vendor pipe fails cleanly (Gemini's review, S-45)
 
