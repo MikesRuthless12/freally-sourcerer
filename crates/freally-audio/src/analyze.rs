@@ -446,6 +446,16 @@ mod tests {
         out
     }
 
+    /// No AAC decoder is built in (the legal register, 2026-12-05): AAC's later patents may
+    /// still run, and the fleet takes the clean alternative over a question only a lawyer could
+    /// answer (as MIDI Master and File Manager did). An AAC track is recognised as audio and
+    /// reported as a codec it can't read; `deny.toml` bans the crate.
+    #[test]
+    fn no_aac_decoder_is_built_in() {
+        use symphonia::core::codecs::CODEC_TYPE_AAC;
+        assert!(symphonia::default::get_codecs().get_codec(CODEC_TYPE_AAC).is_none());
+    }
+
     #[test]
     fn rejects_non_audio_extension() {
         let dir = tempdir().unwrap();

@@ -18,8 +18,8 @@ tracing = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 parking_lot = "0.12"
+# No AAC (the legal register, 2026-12-05): its later patents may still run; deny.toml bans the codec.
 symphonia = { version = "0.5", default-features = false, features = [
-    "aac",
     "alac",
     "flac",
     "isomp4",

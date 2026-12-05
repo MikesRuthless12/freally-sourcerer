@@ -147,6 +147,9 @@ deny = [
   { crate = "curl", reason = "no HTTP client but the updater's" },
   { crate = "minreq", reason = "no HTTP client but the updater's" },
   { crate = "surf", reason = "no HTTP client but the updater's" },
+  # AAC: its later patents may still run; the clean alternative is to leave it out
+  # (the legal register, 2026-12-05, as MIDI Master and File Manager did).
+  { crate = "symphonia-codec-aac", reason = "AAC patents: left out by construction" },
 ]
 
 [sources]
