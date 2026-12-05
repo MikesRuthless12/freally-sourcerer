@@ -268,14 +268,8 @@ mod mft {
         let stream = subscriber.bootstrap();
         let mut stream = Box::pin(stream);
 
-        // Lowercase prefix for case-insensitive filtering — NTFS is case-
-        // preserving but case-insensitive at the API level.
-        let prefix = root.to_string_lossy().to_lowercase();
-        let prefix_with_sep = if prefix.ends_with('\\') || prefix.ends_with('/') {
-            prefix.clone()
-        } else {
-            format!("{prefix}\\")
-        };
+        let prefix_with_sep = mft_prefix(root);
+        let prefix = prefix_with_sep.trim_end_matches('\\').to_string();
 
         let started = Instant::now();
         let mut total: u64 = 0;
@@ -313,6 +307,15 @@ mod mft {
             idx.bootstrap_apply(&batch)?;
             total += batch.len() as u64;
         }
+        // Nothing under a folder that holds something: the journal names it
+        // some other way (a junction, a mounted folder). The walk finds it
+        // instead of a scan that "succeeded" with nothing.
+        if total == 0 && std::fs::read_dir(root).is_ok_and(|mut d| d.next().is_some()) {
+            return Err(anyhow::anyhow!(
+                "the journal named nothing under {}",
+                root.display()
+            ));
+        }
         let walk_elapsed = started.elapsed();
         info!(
             volume = %volume_root.display(),
@@ -342,6 +345,36 @@ mod mft {
         Ok(total)
     }
 
+    /// The folder as the journal names its files, lowercased (NTFS is
+    /// case-preserving but case-insensitive at the API level), with a
+    /// trailing separator: what a descendant's path starts with.
+    ///
+    /// The journal names files by their long, backslashed path, so the folder
+    /// is first made the same: canonical (no `..`, its 8.3 short names made
+    /// long, forward slashes made back), without the `\\?\` verbatim prefix
+    /// (found 2026-12-05: any other spelling of the folder matched nothing).
+    fn mft_prefix(root: &Path) -> String {
+        let long = long_form(root);
+        let prefix = long.to_string_lossy().to_lowercase();
+        if prefix.ends_with('\\') {
+            prefix
+        } else {
+            format!("{prefix}\\")
+        }
+    }
+
+    /// `root` canonical, as a plain drive path; as given, its slashes turned,
+    /// when it can't be read.
+    fn long_form(root: &Path) -> PathBuf {
+        match std::fs::canonicalize(root) {
+            Ok(canon) => {
+                let s = canon.to_string_lossy();
+                PathBuf::from(s.strip_prefix(r"\\?\").unwrap_or(&s).to_string())
+            }
+            Err(_) => PathBuf::from(root.to_string_lossy().replace('/', "\\")),
+        }
+    }
+
     /// Returns the volume root (e.g. `C:\`) for a path like `C:\Users\…`.
     /// Returns `None` for UNC paths, paths without a drive letter, etc.
     fn volume_root_of(p: &Path) -> Option<PathBuf> {
@@ -354,6 +387,32 @@ mod mft {
             Some(PathBuf::from(out))
         } else {
             None
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        /// Found 2026-12-05 by the hosted Windows run (an elevated runner,
+        /// so the MFT path): a folder added by another spelling of its path
+        /// (the runner's 8.3 temp folder, forward slashes, a `..`) matched
+        /// none of the journal's names, and the scan "succeeded" with 0 files.
+        /// Every spelling of one folder filters by the same prefix.
+        #[test]
+        fn every_spelling_of_a_folder_is_one_prefix() {
+            let tmp = tempfile::tempdir().unwrap();
+            let files = tmp.path().join("Files");
+            std::fs::create_dir_all(&files).unwrap();
+            std::fs::create_dir_all(tmp.path().join("x")).unwrap();
+            let want = mft_prefix(&files);
+            let dotted = tmp.path().join("x").join("..").join("Files");
+            let slashed = PathBuf::from(files.to_string_lossy().replace('\\', "/"));
+            let shouted = PathBuf::from(files.to_string_lossy().to_uppercase());
+            for spelling in [dotted, slashed, shouted] {
+                assert_eq!(mft_prefix(&spelling), want, "{}", spelling.display());
+            }
+            assert!(want.ends_with('\\') && !want.starts_with(r"\\?\"), "{want}");
         }
     }
 }
