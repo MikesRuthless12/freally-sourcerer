@@ -3,7 +3,8 @@
 Read `Havoc Software\HANDOFF.md` › *HANDOFF 2026-12-05, overnight* first. **Held private for the owner's review** (`freally-private-docs\Havoc Software\audits\file-manager-and-sourcerer-before-public-2026-12-05.md`). This app's part:
 
 - **Done:** TASK-LEGAL1 (`docs/legal-review.md` + gate); AAC out and banned; `freally-report` from the public Freally Bugs; **Settings ▸ Accessibility** (`659335d`); fixed: the first-run wizard lost the chosen folder while the indexer started (`62c1343`, found by the app leg), a Windows path in a bug report kept the account name on Linux (`3ed8c8f`), AGPL on cargo-deny's allow list (`8fd9454`), the cursor kit behind (`a1c64cd`), kit.css drifted from Wavelyne's (`c1190cc`).
-- **Open:** `build_12_cli_parity` fails on GitHub's Windows runner only ("Indexed (0 files)"); suspect the elevated runner taking the volume-journal path: reproduce in an elevated shell (the owner's), and fix the product if a real administrator would lose a folder. Re-run the app leg on a fresh release build (`node scripts/e2e-app.mjs`).
+- **Since (03:00-03:40):** an elevated scan found nothing under a folder spelled another way (`df51e42`), calamine 0.39 and wasmtime 48.0.11 (`000e692`), two leg specs brought up to date (`3de8220`). Local `ci:local` 30/30; **app leg 116/116** on a fresh release build; hosted Ubuntu green.
+- **Open:** `build_12_cli_parity` still fails on GitHub's Windows runner only ("Indexed (0 files)" after its 30 s wait; it took 31.5 s). Elevated, the indexer's MFT path enumerates the whole volume before a small folder's files appear; on a runner's large C: that may just outlast 30 s. Reproduce in an elevated shell (the owner's), then decide: walk a subfolder rather than journal-scan the volume, or give the test longer.
 
 ## ▶▶▶ NEXT SESSION, FIRST — 2026-12-01 (from the Havoc Software session)
 
