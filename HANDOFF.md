@@ -1,3 +1,10 @@
+## ▶▶▶ NEXT SESSION, FIRST — 2026-12-05, overnight (from the Havoc Software session)
+
+Read `Havoc Software\HANDOFF.md` › *HANDOFF 2026-12-05, overnight* first. **Held private for the owner's review** (`freally-private-docs\Havoc Software\audits\file-manager-and-sourcerer-before-public-2026-12-05.md`). This app's part:
+
+- **Done:** TASK-LEGAL1 (`docs/legal-review.md` + gate); AAC out and banned; `freally-report` from the public Freally Bugs; **Settings ▸ Accessibility** (`659335d`); fixed: the first-run wizard lost the chosen folder while the indexer started (`62c1343`, found by the app leg), a Windows path in a bug report kept the account name on Linux (`3ed8c8f`), AGPL on cargo-deny's allow list (`8fd9454`), the cursor kit behind (`a1c64cd`), kit.css drifted from Wavelyne's (`c1190cc`).
+- **Open:** `build_12_cli_parity` fails on GitHub's Windows runner only ("Indexed (0 files)"); suspect the elevated runner taking the volume-journal path: reproduce in an elevated shell (the owner's), and fix the product if a real administrator would lose a folder. Re-run the app leg on a fresh release build (`node scripts/e2e-app.mjs`).
+
 ## ▶▶▶ NEXT SESSION, FIRST — 2026-12-01 (from the Havoc Software session)
 
 Read **`Havoc Software\HANDOFF.md` › *HANDOFF 2026-12-01*** first: the fleet-wide part (the intros, free forever, what was published and pushed). This app's part:
