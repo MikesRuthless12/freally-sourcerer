@@ -59,7 +59,6 @@ const FALLBACK: SettingsState = {
   single_click_tray: false,
   open_new_window_from_tray: false,
   open_new_window_when_launching: false,
-  skip_splash: false,
   search_as_you_type: true,
   select_search_on_mouse_click: true,
   focus_search_on_activate: true,
@@ -262,8 +261,7 @@ const PANEL_KEYS: Record<PanelId, (keyof SettingsState)[]> = {
     "underline_icon_titles",
     "row_density",
     "show_timing_badges",
-    "animated_theme_crossfade",
-    "skip_splash"
+    "animated_theme_crossfade"
   ],
   "general.home": [
     "default_match_case",

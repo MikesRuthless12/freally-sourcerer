@@ -9,9 +9,12 @@
 //! `SPLASH_MS`): the page hands over when its animation ends, and a watchdog hands over if the
 //! page never does, so the application always appears.
 //!
-//! *Skip the splash screen* (Settings ▸ General ▸ UI) is honoured only once the intro has played
-//! all the way through. That record is its own file, `splash.json` beside `settings.json`: the
-//! window saves its whole settings object, and a stale copy would otherwise wipe it.
+//! ⛔⛔ **It plays on the app's first run only, and never again** (the owner, 2026-12-04: "it can
+//! just be literally a first run splash screen and literally never show again", "for all my
+//! apps"): once it has played through, the record says so and every later start opens straight
+//! onto the app. No Skip setting: there is nothing left to skip. That record is its own file,
+//! `splash.json` beside `settings.json`: the window saves its whole settings object, and a stale
+//! copy would otherwise wipe it.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -27,10 +30,10 @@ pub const MAIN_WINDOW: &str = "main";
 /// The transparent window the intro plays in.
 pub const SPLASH_WINDOW: &str = "splash";
 
-/// The intro, plus its fade. ⛔ Must match `PLAY_MS + LEAVE_MS` in `src/splash/Splash.svelte`
-/// (`splash_window.test.ts` fails the build if they part): 8127 ms is the scene's own length (a
-/// 520 ms lead-in, four bars and the last downbeat's ring at 140 BPM, `music.json`).
-pub const SPLASH_MS: u64 = 8127 + 420;
+/// The intro, plus its fade: the intro kit's `SCAN_MS` (two sweeps of the website's scanner over
+/// the icon, 4000 ms) + `LEAVE_MS` (420). ⛔ `splash_window.test.ts` fails the build if Rust, the
+/// kit and the stylesheet part (the owner, 2026-12-04: the scanner intro, silent).
+pub const SPLASH_MS: u64 = 4000 + 420;
 
 /// How long past the intro the watchdog waits before it hands over itself: a page that threw,
 /// a missing asset or a webview that never started must not leave the app without a window.
@@ -58,27 +61,14 @@ pub fn record_seen(path: &Path) -> std::io::Result<()> {
     std::fs::rename(&tmp, path)
 }
 
-/// Whether the intro plays: always until it has played through once; after that, unless the
-/// person has chosen to skip it.
-pub fn plays(seen: bool, skip: bool) -> bool {
-    !(seen && skip)
+/// Whether the intro plays: on the first run only, until it has played through once; never
+/// after that (the owner, 2026-12-04).
+pub fn plays(seen: bool) -> bool {
+    !seen
 }
 
 fn record_path(app: &tauri::AppHandle) -> PathBuf {
     app_data_root(app).join("splash.json")
-}
-
-fn skip_chosen(app: &tauri::AppHandle) -> bool {
-    app.try_state::<SettingsStore>().is_some_and(|store| {
-        store
-            .state
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .extras
-            .get("skip_splash")
-            .and_then(serde_json::Value::as_bool)
-            .unwrap_or(false)
-    })
 }
 
 /// Opens the intro's window if it plays, arming the watchdog. `false` when it does not play (or
@@ -87,7 +77,7 @@ fn skip_chosen(app: &tauri::AppHandle) -> bool {
 /// ⚠ Not on macOS: a transparent window there needs Tauri's private macOS API, which this app
 /// does not take; the Mac opens straight onto the app.
 pub fn open(app: &tauri::AppHandle) -> bool {
-    if cfg!(target_os = "macos") || !plays(seen_in(&record_path(app)), skip_chosen(app)) {
+    if cfg!(target_os = "macos") || !plays(seen_in(&record_path(app))) {
         return false;
     }
     // ⛔ No browser arguments of its own: every webview of the app shares one WebView2
@@ -178,7 +168,7 @@ pub fn splash_finished(app: tauri::AppHandle, played_through: bool) {
     hand_over(&app);
 }
 
-/// Whether the intro has played through, for Settings (its *Skip* is offered only then).
+/// Whether the intro has played through (it never plays again once it has).
 #[tauri::command]
 pub fn splash_seen(app: tauri::AppHandle) -> bool {
     seen_in(&record_path(&app))
@@ -189,14 +179,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn it_plays_until_seen_and_then_unless_skipped() {
-        assert!(plays(false, false));
-        assert!(
-            plays(false, true),
-            "the skip is not offered before it has played through"
-        );
-        assert!(plays(true, false));
-        assert!(!plays(true, true));
+    fn it_plays_on_the_first_run_only() {
+        assert!(plays(false), "the first run: not yet seen");
+        assert!(!plays(true), "never again once it has played through");
     }
 
     #[test]

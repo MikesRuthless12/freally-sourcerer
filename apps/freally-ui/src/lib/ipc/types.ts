@@ -693,8 +693,6 @@ export interface SettingsState {
   single_click_tray: boolean;
   open_new_window_from_tray: boolean;
   open_new_window_when_launching: boolean;
-  /** The Freally intro: skipped, once it has played through (`splash.rs`). */
-  skip_splash: boolean;
   search_as_you_type: boolean;
   select_search_on_mouse_click: boolean;
   focus_search_on_activate: boolean;
