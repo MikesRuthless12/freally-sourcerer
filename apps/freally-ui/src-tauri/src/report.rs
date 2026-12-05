@@ -773,9 +773,13 @@ fn without_homes(text: &str, homes: &[String]) -> String {
         for spelling in spellings(home) {
             out = replace_whole_path_ignoring_case(&out, &spelling, "~");
         }
-        if let Some(user) = Path::new(home)
-            .file_name()
-            .and_then(|name| name.to_str())
+        // The last part after either separator, on every OS: `Path` splits on
+        // the running OS's own, so on Linux a Windows home (`C:\Users\mike`)
+        // was one name and the account stayed in the report (found by the
+        // hosted Linux run, 2026-12-05).
+        if let Some(user) = home
+            .rsplit(['\\', '/'])
+            .next()
             .filter(|name| !name.is_empty())
         {
             // A whole path component: after a separator, with nothing glued
