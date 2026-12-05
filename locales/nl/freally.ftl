@@ -1271,3 +1271,21 @@ catalogues-forget-plugged-in = Een aangesloten schijf kan niet worden vergeten.
 catalogues-forget-confirm = “{ $name }” vergeten? De bestanden verlaten de index van Sourcerer (bestanden: { $files }, { $size }); de bestanden op de schijf blijven onaangeroerd. Opnieuw aangesloten wordt hij opnieuw geïndexeerd.
 catalogues-forgotten = “{ $name }” vergeten (bestanden: { $files }).
 catalogues-failed = De catalogi konden niet worden gewijzigd: { $error }
+
+# Settings ▸ Accessibility (2026-12-05)
+settings-node-accessibility = Toegankelijkheid
+a11y-hint = Kleuren met een betekenis worden voor de gekozen modus opnieuw gekleurd; elke betekenis heeft ook een woord of een teken.
+a11y-color-vision = Kleurenzien
+a11y-color-vision-none = Standaard
+a11y-color-vision-red-green = Rood-groen
+a11y-color-vision-blue-yellow = Blauw-geel
+a11y-color-vision-mono = Monochroom
+a11y-contrast = Contrast
+a11y-contrast-system = Volgens het systeem
+a11y-contrast-normal = Normaal
+a11y-contrast-high = Hoog
+a11y-motion = Beweging
+a11y-motion-system = Volgens het systeem
+a11y-motion-on = Beperkt
+a11y-motion-off = Volledig
+a11y-text-size = Tekstgrootte

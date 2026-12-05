@@ -1271,3 +1271,21 @@ catalogues-forget-plugged-in = Ein angeschlossenes Laufwerk kann nicht vergessen
 catalogues-forget-confirm = „{ $name }“ vergessen? Seine Dateien verlassen den Index von Sourcerer (Dateien: { $files }, { $size }); die Dateien auf dem Laufwerk bleiben unberührt. Wieder angeschlossen, wird es neu indexiert.
 catalogues-forgotten = „{ $name }“ vergessen (Dateien: { $files }).
 catalogues-failed = Die Kataloge konnten nicht geändert werden: { $error }
+
+# Settings ▸ Accessibility (2026-12-05)
+settings-node-accessibility = Barrierefreiheit
+a11y-hint = Farben mit Bedeutung werden für den gewählten Modus neu eingefärbt; jede Bedeutung hat zusätzlich ein Wort oder ein Zeichen.
+a11y-color-vision = Farbsehen
+a11y-color-vision-none = Standard
+a11y-color-vision-red-green = Rot-Grün
+a11y-color-vision-blue-yellow = Blau-Gelb
+a11y-color-vision-mono = Monochrom
+a11y-contrast = Kontrast
+a11y-contrast-system = Wie das System
+a11y-contrast-normal = Normal
+a11y-contrast-high = Hoch
+a11y-motion = Bewegung
+a11y-motion-system = Wie das System
+a11y-motion-on = Reduziert
+a11y-motion-off = Voll
+a11y-text-size = Textgröße

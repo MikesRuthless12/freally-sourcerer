@@ -1271,3 +1271,21 @@ catalogues-forget-plugged-in = 연결된 드라이브는 잊을 수 없습니다
 catalogues-forget-confirm = “{ $name }”을(를) 잊을까요? 그 파일들이 Sourcerer 색인에서 빠집니다(파일: { $files }, { $size }). 드라이브의 파일은 건드리지 않습니다. 다시 연결하면 새로 색인됩니다.
 catalogues-forgotten = “{ $name }”을(를) 잊었습니다(파일: { $files }).
 catalogues-failed = 카탈로그를 바꾸지 못했습니다: { $error }
+
+# Settings ▸ Accessibility (2026-12-05)
+settings-node-accessibility = 접근성
+a11y-hint = 의미를 담은 색은 선택한 모드에 맞게 다시 칠해지며, 모든 의미에는 단어나 표시도 함께 붙습니다.
+a11y-color-vision = 색각
+a11y-color-vision-none = 표준
+a11y-color-vision-red-green = 적록
+a11y-color-vision-blue-yellow = 청황
+a11y-color-vision-mono = 흑백
+a11y-contrast = 대비
+a11y-contrast-system = 시스템 설정 따르기
+a11y-contrast-normal = 보통
+a11y-contrast-high = 높음
+a11y-motion = 움직임
+a11y-motion-system = 시스템 설정 따르기
+a11y-motion-on = 줄이기
+a11y-motion-off = 전체
+a11y-text-size = 글자 크기

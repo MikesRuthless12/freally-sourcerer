@@ -5,6 +5,7 @@
   import SettingsTreeNav from "./SettingsTreeNav.svelte";
   import SettingsButtonBar from "./SettingsButtonBar.svelte";
   import UIPanel from "./panels/UIPanel.svelte";
+  import AccessibilityPanel from "./panels/AccessibilityPanel.svelte";
   import HomePanel from "./panels/HomePanel.svelte";
   import SearchPanel from "./panels/SearchPanel.svelte";
   import ResultsPanel from "./panels/ResultsPanel.svelte";
@@ -61,7 +62,9 @@
   <div class="body">
     <SettingsTreeNav />
     <main class="pane" inert={settingsDialog.saving} aria-busy={settingsDialog.saving}>
-      {#if settingsDialog.selected === "general.ui"}
+      {#if settingsDialog.selected === "general.accessibility"}
+        <AccessibilityPanel />
+      {:else if settingsDialog.selected === "general.ui"}
         <UIPanel />
       {:else if settingsDialog.selected === "general.home"}
         <HomePanel />

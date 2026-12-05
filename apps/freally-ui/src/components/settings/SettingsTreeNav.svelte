@@ -15,6 +15,7 @@
       labelKey: "settings-group-general",
       children: [
         { id: "general.ui", labelKey: "settings-node-ui", keywords: ["theme", "tray", "row density", "thumbnails"] },
+        { id: "general.accessibility", labelKey: "settings-node-accessibility", keywords: ["colour", "color", "colour blind", "contrast", "text size", "zoom", "motion", "screen reader"] },
         { id: "general.home", labelKey: "settings-node-home", keywords: ["defaults"] },
         { id: "general.search", labelKey: "settings-node-search", keywords: ["dsl", "regex", "wildcard"] },
         { id: "general.results", labelKey: "settings-node-results", keywords: ["columns", "sort", "icons"] },

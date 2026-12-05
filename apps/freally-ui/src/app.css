@@ -1,6 +1,8 @@
 /* ⛔ The Freally UI kit first: the two themes every Freally app wears (synced from
    Freally Bugs/ui-kit, never edited); Sourcerer's own tokens on top of it. */
 @import "./ui-kit/theme.css";
+/* Settings ▸ Accessibility: the UI kit's colour-vision, high-contrast, motion and forced-colours layer. */
+@import "./ui-kit/a11y.css";
 @import "./theme/tokens.shared.css";
 @import "./theme/tokens.dark.css";
 @import "./theme/tokens.light.css";

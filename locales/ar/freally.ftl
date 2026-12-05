@@ -1271,3 +1271,21 @@ catalogues-forget-plugged-in = لا يمكن نسيان قرص موصول.
 catalogues-forget-confirm = نسيان «{ $name }»؟ تخرج ملفاته من فهرس Sourcerer (الملفات: { $files }، { $size })؛ ولا تُمسّ الملفات على القرص. وإن وُصل مجددًا فُهرس من جديد.
 catalogues-forgotten = نُسي «{ $name }» (الملفات: { $files }).
 catalogues-failed = تعذّر تغيير الفهارس: { $error }
+
+# Settings ▸ Accessibility (2026-12-05)
+settings-node-accessibility = إمكانية الوصول
+a11y-hint = يُعاد تلوين الألوان ذات المعنى وفق الوضع الذي تختاره؛ ولكل معنى كلمة أو علامة أيضًا.
+a11y-color-vision = رؤية الألوان
+a11y-color-vision-none = قياسي
+a11y-color-vision-red-green = أحمر-أخضر
+a11y-color-vision-blue-yellow = أزرق-أصفر
+a11y-color-vision-mono = أحادي اللون
+a11y-contrast = التباين
+a11y-contrast-system = اتّباع النظام
+a11y-contrast-normal = عادي
+a11y-contrast-high = عالٍ
+a11y-motion = الحركة
+a11y-motion-system = اتّباع النظام
+a11y-motion-on = مخفّضة
+a11y-motion-off = كاملة
+a11y-text-size = حجم النص

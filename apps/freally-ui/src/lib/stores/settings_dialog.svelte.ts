@@ -26,9 +26,11 @@ import { customExtractorsStore } from "./custom_extractors.svelte";
 import { historyStore } from "./history.svelte";
 import { themeStore } from "./theme.svelte";
 import { applyFontsAndColors } from "./fonts_apply.svelte";
+import { applyAccessibilityFromSettings } from "./accessibility_apply";
 
 export type PanelId =
   | "general.ui"
+  | "general.accessibility"
   | "general.home"
   | "general.search"
   | "general.results"
@@ -60,6 +62,7 @@ export type PanelId =
 
 export const PANEL_IDS: PanelId[] = [
   "general.ui",
+  "general.accessibility",
   "general.home",
   "general.search",
   "general.results",
@@ -171,6 +174,7 @@ class SettingsDialogModel {
       await networkStore.flush();
       await customExtractorsStore.flush();
       await historyStore.flush();
+      applyAccessibilityFromSettings(settingsStore.state);
       this.dirtyPanels = new Set();
     } finally {
       this.saving = false;
@@ -189,6 +193,7 @@ class SettingsDialogModel {
     // the theme it had just cancelled).
     themeStore.set(settingsStore.state.theme);
     applyFontsAndColors();
+    applyAccessibilityFromSettings(settingsStore.state);
     volumesStore.rollback();
     foldersStore.rollback();
     excludesStore.rollback();
@@ -218,6 +223,7 @@ class SettingsDialogModel {
   private async resetPanelStores(p: PanelId): Promise<void> {
     switch (p) {
       case "general.ui":
+      case "general.accessibility":
       case "general.home":
       case "general.search":
       case "general.results":

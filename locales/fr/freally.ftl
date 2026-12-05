@@ -1271,3 +1271,21 @@ catalogues-forget-plugged-in = Un disque branché ne peut pas être oublié.
 catalogues-forget-confirm = Oublier « { $name } » ? Ses fichiers quittent l'index de Sourcerer (fichiers : { $files }, { $size }) ; les fichiers du disque ne sont pas touchés. Rebranché, il est indexé à nouveau.
 catalogues-forgotten = « { $name } » oublié (fichiers : { $files }).
 catalogues-failed = Les catalogues n'ont pas pu être modifiés : { $error }
+
+# Settings ▸ Accessibility (2026-12-05)
+settings-node-accessibility = Accessibilité
+a11y-hint = Les couleurs porteuses de sens sont repeintes selon le mode choisi ; chaque sens est aussi donné par un mot ou un signe.
+a11y-color-vision = Vision des couleurs
+a11y-color-vision-none = Standard
+a11y-color-vision-red-green = Rouge-vert
+a11y-color-vision-blue-yellow = Bleu-jaune
+a11y-color-vision-mono = Monochrome
+a11y-contrast = Contraste
+a11y-contrast-system = Comme le système
+a11y-contrast-normal = Normal
+a11y-contrast-high = Élevé
+a11y-motion = Mouvement
+a11y-motion-system = Comme le système
+a11y-motion-on = Réduit
+a11y-motion-off = Complet
+a11y-text-size = Taille du texte

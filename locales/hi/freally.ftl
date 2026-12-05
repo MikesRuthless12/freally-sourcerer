@@ -1271,3 +1271,21 @@ catalogues-forget-plugged-in = जुड़ी हुई ड्राइव क�
 catalogues-forget-confirm = “{ $name }” भूलें? इसकी फ़ाइलें Sourcerer के इंडेक्स से निकल जाती हैं (फ़ाइलें: { $files }, { $size }); ड्राइव की फ़ाइलों को छुआ नहीं जाता। फिर जोड़ने पर यह नए सिरे से इंडेक्स होती है।
 catalogues-forgotten = “{ $name }” भुला दी गई (फ़ाइलें: { $files })।
 catalogues-failed = कैटलॉग बदले नहीं जा सके: { $error }
+
+# Settings ▸ Accessibility (2026-12-05)
+settings-node-accessibility = सुलभता
+a11y-hint = अर्थ बताने वाले रंग आपके चुने मोड के लिए दोबारा रंगे जाते हैं; हर अर्थ के साथ एक शब्द या चिह्न भी होता है।
+a11y-color-vision = रंग दृष्टि
+a11y-color-vision-none = मानक
+a11y-color-vision-red-green = लाल-हरा
+a11y-color-vision-blue-yellow = नीला-पीला
+a11y-color-vision-mono = एकरंगी
+a11y-contrast = कंट्रास्ट
+a11y-contrast-system = सिस्टम के अनुसार
+a11y-contrast-normal = सामान्य
+a11y-contrast-high = उच्च
+a11y-motion = गति
+a11y-motion-system = सिस्टम के अनुसार
+a11y-motion-on = कम
+a11y-motion-off = पूरी
+a11y-text-size = टेक्स्ट का आकार

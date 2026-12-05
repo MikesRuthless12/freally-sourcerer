@@ -1277,3 +1277,21 @@ catalogues-forget-plugged-in = A drive that is plugged in cannot be forgotten.
 catalogues-forget-confirm = Forget “{ $name }”? Its files leave Sourcerer's index (files: { $files }, { $size }); the files on the drive are not touched. Plugged in again, it is indexed afresh.
 catalogues-forgotten = Forgot “{ $name }” (files: { $files }).
 catalogues-failed = The catalogues could not be changed: { $error }
+
+# Settings ▸ Accessibility (2026-12-05)
+settings-node-accessibility = Accessibility
+a11y-hint = Colours that carry a meaning are repainted for the mode you choose; every meaning also has a word or a mark.
+a11y-color-vision = Colour vision
+a11y-color-vision-none = Standard
+a11y-color-vision-red-green = Red-green
+a11y-color-vision-blue-yellow = Blue-yellow
+a11y-color-vision-mono = Monochrome
+a11y-contrast = Contrast
+a11y-contrast-system = Follow the system
+a11y-contrast-normal = Normal
+a11y-contrast-high = High
+a11y-motion = Motion
+a11y-motion-system = Follow the system
+a11y-motion-on = Reduced
+a11y-motion-off = Full
+a11y-text-size = Text size

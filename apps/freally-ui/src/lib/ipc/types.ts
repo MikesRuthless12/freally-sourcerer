@@ -703,6 +703,13 @@ export interface SettingsState {
   show_timing_badges: boolean;
   animated_theme_crossfade: boolean;
 
+  // ---- General → Accessibility (2026-12-05; the UI kit's ids, ui-kit/a11y.js) ----
+  color_vision: "none" | "red-green" | "blue-yellow" | "mono";
+  contrast: "system" | "normal" | "high";
+  reduce_motion: "system" | "on" | "off";
+  /** The whole interface's size, 1 to 2 (100 % to 200 %). */
+  text_scale: number;
+
   // ---- General → Home (§8.3) ----
   default_match_case: LastValueOption;
   default_match_whole_word: LastValueOption;

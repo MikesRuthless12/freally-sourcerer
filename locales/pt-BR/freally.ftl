@@ -1271,3 +1271,21 @@ catalogues-forget-plugged-in = Uma unidade conectada não pode ser esquecida.
 catalogues-forget-confirm = Esquecer “{ $name }”? Os arquivos dela saem do índice do Sourcerer (arquivos: { $files }, { $size }); os arquivos na unidade não são tocados. Reconectada, ela é indexada de novo.
 catalogues-forgotten = “{ $name }” esquecida (arquivos: { $files }).
 catalogues-failed = Não foi possível alterar os catálogos: { $error }
+
+# Settings ▸ Accessibility (2026-12-05)
+settings-node-accessibility = Acessibilidade
+a11y-hint = As cores que têm um significado são repintadas para o modo escolhido; todo significado também tem uma palavra ou um sinal.
+a11y-color-vision = Visão de cores
+a11y-color-vision-none = Padrão
+a11y-color-vision-red-green = Vermelho-verde
+a11y-color-vision-blue-yellow = Azul-amarelo
+a11y-color-vision-mono = Monocromático
+a11y-contrast = Contraste
+a11y-contrast-system = Seguir o sistema
+a11y-contrast-normal = Normal
+a11y-contrast-high = Alto
+a11y-motion = Movimento
+a11y-motion-system = Seguir o sistema
+a11y-motion-on = Reduzido
+a11y-motion-off = Completo
+a11y-text-size = Tamanho do texto

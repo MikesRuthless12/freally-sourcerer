@@ -9,6 +9,7 @@ import { t } from "../i18n/t";
 import { toastStore } from "./toast.svelte";
 import type { SettingsState } from "../ipc/types";
 import type { PanelId } from "./settings_dialog.svelte";
+import { applyAccessibilityFromSettings } from "./accessibility_apply";
 
 const FALLBACK: SettingsState = {
   // Phase 11 carry-over
@@ -66,6 +67,10 @@ const FALLBACK: SettingsState = {
   single_click_open: "system_settings",
   underline_icon_titles: "system_settings",
   animated_theme_crossfade: true,
+  color_vision: "none",
+  contrast: "system",
+  reduce_motion: "system",
+  text_scale: 1,
   // §8.3
   default_match_case: "use_last",
   default_match_whole_word: "use_last",
@@ -263,6 +268,7 @@ const PANEL_KEYS: Record<PanelId, (keyof SettingsState)[]> = {
     "show_timing_badges",
     "animated_theme_crossfade"
   ],
+  "general.accessibility": ["color_vision", "contrast", "reduce_motion", "text_scale"],
   "general.home": [
     "default_match_case",
     "default_match_whole_word",
@@ -372,6 +378,7 @@ class SettingsStore {
       console.warn("[settings] using fallback (IPC unavailable):", e);
     }
     this.loaded = true;
+    applyAccessibilityFromSettings(this.state);
     // The daemon keeps none of these across its own restart; the shell
     // tells it the saved settings the moment its boot finishes
     // (`lib.rs`, the daemon-boot thread). A replay from here came before

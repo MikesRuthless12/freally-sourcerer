@@ -318,6 +318,11 @@ fn phase_12_default_extras() -> HashMap<String, serde_json::Value> {
         ("single_click_open", "system_settings".into()),
         ("underline_icon_titles", "system_settings".into()),
         ("animated_theme_crossfade", true.into()),
+        // Settings ▸ Accessibility (2026-12-05): the UI kit's ids; "system" follows the OS.
+        ("color_vision", "none".into()),
+        ("contrast", "system".into()),
+        ("reduce_motion", "system".into()),
+        ("text_scale", 1.0.into()),
         // §8.3 General → Home
         ("default_match_case", "use_last".into()),
         ("default_match_whole_word", "use_last".into()),
@@ -1246,6 +1251,24 @@ fn merge_with_depth(target: &mut serde_json::Value, patch: serde_json::Value, de
 #[cfg(test)]
 mod patch_key_tests {
     use super::*;
+
+    /// Settings ▸ Accessibility (2026-12-05): its four choices have defaults that
+    /// follow the OS (no colour remap, 100 %), so a write that carries them is
+    /// accepted; one that the allowlist didn't know would fail every save.
+    #[test]
+    fn the_accessibility_choices_have_defaults_and_are_accepted() {
+        let extras = phase_12_default_extras();
+        assert_eq!(extras.get("color_vision"), Some(&serde_json::json!("none")));
+        assert_eq!(extras.get("contrast"), Some(&serde_json::json!("system")));
+        assert_eq!(
+            extras.get("reduce_motion"),
+            Some(&serde_json::json!("system"))
+        );
+        assert_eq!(extras.get("text_scale"), Some(&serde_json::json!(1.0)));
+        for key in ["color_vision", "contrast", "reduce_motion", "text_scale"] {
+            assert!(allowed_patch_keys().contains(key), "{key} is refused");
+        }
+    }
 
     #[test]
     fn the_keys_the_ui_actually_writes_are_all_accepted() {

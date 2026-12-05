@@ -1271,3 +1271,21 @@ catalogues-forget-plugged-in = 已接入的驱动器不能忘掉。
 catalogues-forget-confirm = 忘掉“{ $name }”？它的文件会离开 Sourcerer 的索引（文件：{ $files }，{ $size }）；驱动器上的文件不受影响。再次接入时会重新索引。
 catalogues-forgotten = 已忘掉“{ $name }”（文件：{ $files }）。
 catalogues-failed = 无法更改目录：{ $error }
+
+# Settings ▸ Accessibility (2026-12-05)
+settings-node-accessibility = 无障碍
+a11y-hint = 带有含义的颜色会按你选择的模式重新着色；每种含义也都配有文字或标记。
+a11y-color-vision = 色觉
+a11y-color-vision-none = 标准
+a11y-color-vision-red-green = 红绿
+a11y-color-vision-blue-yellow = 蓝黄
+a11y-color-vision-mono = 单色
+a11y-contrast = 对比度
+a11y-contrast-system = 跟随系统
+a11y-contrast-normal = 正常
+a11y-contrast-high = 高
+a11y-motion = 动效
+a11y-motion-system = 跟随系统
+a11y-motion-on = 减少
+a11y-motion-off = 完整
+a11y-text-size = 文字大小

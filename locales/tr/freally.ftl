@@ -1271,3 +1271,21 @@ catalogues-forget-plugged-in = Takılı bir sürücü unutulamaz.
 catalogues-forget-confirm = “{ $name }” unutulsun mu? Dosyaları Sourcerer'ın dizininden çıkar (dosyalar: { $files }, { $size }); sürücüdeki dosyalara dokunulmaz. Yeniden takılırsa baştan dizinlenir.
 catalogues-forgotten = “{ $name }” unutuldu (dosyalar: { $files }).
 catalogues-failed = Kataloglar değiştirilemedi: { $error }
+
+# Settings ▸ Accessibility (2026-12-05)
+settings-node-accessibility = Erişilebilirlik
+a11y-hint = Anlam taşıyan renkler seçtiğiniz moda göre yeniden boyanır; her anlamın ayrıca bir sözcüğü ya da işareti vardır.
+a11y-color-vision = Renk görme
+a11y-color-vision-none = Standart
+a11y-color-vision-red-green = Kırmızı-yeşil
+a11y-color-vision-blue-yellow = Mavi-sarı
+a11y-color-vision-mono = Tek renkli
+a11y-contrast = Kontrast
+a11y-contrast-system = Sistemi izle
+a11y-contrast-normal = Normal
+a11y-contrast-high = Yüksek
+a11y-motion = Hareket
+a11y-motion-system = Sistemi izle
+a11y-motion-on = Azaltılmış
+a11y-motion-off = Tam
+a11y-text-size = Metin boyutu

@@ -1271,3 +1271,21 @@ catalogues-forget-plugged-in = Un'unità collegata non può essere dimenticata.
 catalogues-forget-confirm = Dimenticare «{ $name }»? I suoi file escono dall'indice di Sourcerer (file: { $files }, { $size }); i file sull'unità non vengono toccati. Se la ricolleghi, viene indicizzata di nuovo.
 catalogues-forgotten = «{ $name }» dimenticata (file: { $files }).
 catalogues-failed = Impossibile modificare i cataloghi: { $error }
+
+# Settings ▸ Accessibility (2026-12-05)
+settings-node-accessibility = Accessibilità
+a11y-hint = I colori che hanno un significato vengono ridipinti per la modalità scelta; ogni significato ha anche una parola o un segno.
+a11y-color-vision = Visione dei colori
+a11y-color-vision-none = Standard
+a11y-color-vision-red-green = Rosso-verde
+a11y-color-vision-blue-yellow = Blu-giallo
+a11y-color-vision-mono = Monocromatico
+a11y-contrast = Contrasto
+a11y-contrast-system = Come il sistema
+a11y-contrast-normal = Normale
+a11y-contrast-high = Alto
+a11y-motion = Movimento
+a11y-motion-system = Come il sistema
+a11y-motion-on = Ridotto
+a11y-motion-off = Completo
+a11y-text-size = Dimensione del testo

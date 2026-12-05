@@ -1271,3 +1271,21 @@ catalogues-forget-plugged-in = 接続中のドライブは忘れられません�
 catalogues-forget-confirm = 「{ $name }」を忘れますか? そのファイルは Sourcerer のインデックスから外れます (ファイル: { $files }、{ $size })。ドライブ上のファイルには触れません。再び接続すると、改めてインデックスされます。
 catalogues-forgotten = 「{ $name }」を忘れました (ファイル: { $files })。
 catalogues-failed = カタログを変更できませんでした: { $error }
+
+# Settings ▸ Accessibility (2026-12-05)
+settings-node-accessibility = アクセシビリティ
+a11y-hint = 意味を持つ色は選んだモードに合わせて塗り直されます。どの意味にも言葉か記号が添えられます。
+a11y-color-vision = 色覚
+a11y-color-vision-none = 標準
+a11y-color-vision-red-green = 赤緑
+a11y-color-vision-blue-yellow = 青黄
+a11y-color-vision-mono = モノクロ
+a11y-contrast = コントラスト
+a11y-contrast-system = システムに従う
+a11y-contrast-normal = 通常
+a11y-contrast-high = 高
+a11y-motion = 動き
+a11y-motion-system = システムに従う
+a11y-motion-on = 減らす
+a11y-motion-off = すべて
+a11y-text-size = 文字サイズ

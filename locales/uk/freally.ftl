@@ -1271,3 +1271,21 @@ catalogues-forget-plugged-in = Під’єднаний диск не можна 
 catalogues-forget-confirm = Забути «{ $name }»? Його файли вийдуть з індексу Sourcerer (файли: { $files }, { $size }); файлів на самому диску це не торкнеться. Під’єднаний знову, він проіндексується наново.
 catalogues-forgotten = «{ $name }» забуто (файли: { $files }).
 catalogues-failed = Не вдалося змінити каталоги: { $error }
+
+# Settings ▸ Accessibility (2026-12-05)
+settings-node-accessibility = Доступність
+a11y-hint = Кольори, що несуть значення, перефарбовуються для обраного режиму; кожне значення має також слово або знак.
+a11y-color-vision = Кольоровий зір
+a11y-color-vision-none = Стандартний
+a11y-color-vision-red-green = Червоно-зелений
+a11y-color-vision-blue-yellow = Синьо-жовтий
+a11y-color-vision-mono = Монохромний
+a11y-contrast = Контраст
+a11y-contrast-system = Як у системі
+a11y-contrast-normal = Звичайний
+a11y-contrast-high = Високий
+a11y-motion = Анімація
+a11y-motion-system = Як у системі
+a11y-motion-on = Зменшена
+a11y-motion-off = Повна
+a11y-text-size = Розмір тексту

@@ -1271,3 +1271,21 @@ catalogues-forget-plugged-in = Không thể quên một ổ đang cắm.
 catalogues-forget-confirm = Quên “{ $name }”? Các tệp của nó rời khỏi chỉ mục của Sourcerer (tệp: { $files }, { $size }); các tệp trên ổ không bị động đến. Khi cắm lại, ổ được lập chỉ mục lại từ đầu.
 catalogues-forgotten = Đã quên “{ $name }” (tệp: { $files }).
 catalogues-failed = Không thể thay đổi danh mục: { $error }
+
+# Settings ▸ Accessibility (2026-12-05)
+settings-node-accessibility = Trợ năng
+a11y-hint = Các màu mang ý nghĩa được tô lại theo chế độ bạn chọn; mỗi ý nghĩa còn có một từ hoặc một dấu hiệu.
+a11y-color-vision = Thị giác màu
+a11y-color-vision-none = Tiêu chuẩn
+a11y-color-vision-red-green = Đỏ-lục
+a11y-color-vision-blue-yellow = Lam-vàng
+a11y-color-vision-mono = Đơn sắc
+a11y-contrast = Độ tương phản
+a11y-contrast-system = Theo hệ thống
+a11y-contrast-normal = Bình thường
+a11y-contrast-high = Cao
+a11y-motion = Chuyển động
+a11y-motion-system = Theo hệ thống
+a11y-motion-on = Giảm
+a11y-motion-off = Đầy đủ
+a11y-text-size = Cỡ chữ

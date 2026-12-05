@@ -1271,3 +1271,21 @@ catalogues-forget-plugged-in = Drive yang tercolok tidak bisa dilupakan.
 catalogues-forget-confirm = Lupakan “{ $name }”? Berkasnya keluar dari indeks Sourcerer (berkas: { $files }, { $size }); berkas di drive tidak disentuh. Jika dicolokkan lagi, drive diindeks ulang.
 catalogues-forgotten = “{ $name }” dilupakan (berkas: { $files }).
 catalogues-failed = Katalog tidak dapat diubah: { $error }
+
+# Settings ▸ Accessibility (2026-12-05)
+settings-node-accessibility = Aksesibilitas
+a11y-hint = Warna yang membawa makna diwarnai ulang untuk mode yang Anda pilih; setiap makna juga punya kata atau tanda.
+a11y-color-vision = Penglihatan warna
+a11y-color-vision-none = Standar
+a11y-color-vision-red-green = Merah-hijau
+a11y-color-vision-blue-yellow = Biru-kuning
+a11y-color-vision-mono = Monokrom
+a11y-contrast = Kontras
+a11y-contrast-system = Ikuti sistem
+a11y-contrast-normal = Normal
+a11y-contrast-high = Tinggi
+a11y-motion = Gerakan
+a11y-motion-system = Ikuti sistem
+a11y-motion-on = Dikurangi
+a11y-motion-off = Penuh
+a11y-text-size = Ukuran teks
