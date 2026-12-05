@@ -29,7 +29,7 @@ freally-properties = { path = "../freally-properties" }
 # Office / archive-peek / OOXML helpers
 zip = { version = "9", default-features = false, features = ["deflate", "deflate64", "bzip2", "zstd"] }
 quick-xml = "0.41"
-calamine = "0.38"
+calamine = "0.39"
 sevenz-rust2 = "0.21"
 tar = "0.4"
 

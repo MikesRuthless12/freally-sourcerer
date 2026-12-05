@@ -4,7 +4,7 @@ Freally Sourcerer is built on the work of others. This file credits every third-
 
 It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`; a gate fails when it no longer matches what ships.
 
-## Rust crates (877)
+## Rust crates (876)
 
 | Name | Version | Licence | Authors | Home |
 |---|---|---|---|---|
@@ -76,7 +76,7 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | bzip2 | 0.6.1 | MIT OR Apache-2.0 |  | https://github.com/trifectatechfoundation/bzip2-rs |
 | cairo-rs | 0.18.5 | MIT | The gtk-rs Project Developers | https://github.com/gtk-rs/gtk-rs-core |
 | cairo-sys-rs | 0.18.2 | MIT | The gtk-rs Project Developers | https://github.com/gtk-rs/gtk-rs-core |
-| calamine | 0.38.0 | MIT | Johann Tuffe | https://github.com/tafia/calamine |
+| calamine | 0.39.0 | MIT | Johann Tuffe | https://github.com/tafia/calamine |
 | camino | 1.2.2 | MIT OR Apache-2.0 | Without Boats, Ashley Williams, Steve Klabnik, Rain | https://github.com/camino-rs/camino |
 | cargo-platform | 0.1.9 | MIT OR Apache-2.0 |  | https://github.com/rust-lang/cargo |
 | cargo_metadata | 0.19.2 | MIT | Oliver Schneider | https://github.com/oli-obk/cargo_metadata |
@@ -86,6 +86,7 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | census | 0.4.2 | MIT | Paul Masurel | https://github.com/quickwit-inc/census |
 | cesu8 | 1.1.0 | Apache-2.0/MIT | Eric Kidd | https://github.com/emk/cesu8-rs |
 | cfb | 0.14.0 | MIT | Matthew D. Steele | https://github.com/mdsteele/rust-cfb |
+| cfb | 0.16.0 | MIT | Matthew D. Steele | https://github.com/mdsteele/rust-cfb |
 | cff-parser | 0.2.0 | MIT OR Apache-2.0 | Evgeniy Reizner, Jeff Muizelaar | https://github.com/jrmuizel/cff-parser |
 | cfg-if | 1.0.4 | MIT OR Apache-2.0 | Alex Crichton | https://github.com/rust-lang/cfg-if |
 | chacha20 | 0.10.2 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/stream-ciphers |
@@ -122,15 +123,15 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | cpubits | 0.1.1 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/utils |
 | cpufeatures | 0.2.17 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/utils |
 | cpufeatures | 0.3.0 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/utils |
-| cranelift-assembler-x64 | 0.135.9 | Apache-2.0 WITH LLVM-exception |  | https://crates.io/crates/cranelift-assembler-x64 |
-| cranelift-bforest | 0.135.9 | Apache-2.0 WITH LLVM-exception | The Cranelift Project Developers | https://github.com/bytecodealliance/wasmtime |
-| cranelift-bitset | 0.135.9 | Apache-2.0 WITH LLVM-exception | The Cranelift Project Developers | https://github.com/bytecodealliance/wasmtime |
-| cranelift-codegen | 0.135.9 | Apache-2.0 WITH LLVM-exception | The Cranelift Project Developers | https://github.com/bytecodealliance/wasmtime |
-| cranelift-codegen-shared | 0.135.9 | Apache-2.0 WITH LLVM-exception | The Cranelift Project Developers | https://github.com/bytecodealliance/wasmtime |
-| cranelift-control | 0.135.9 | Apache-2.0 WITH LLVM-exception | The Cranelift Project Developers | https://github.com/bytecodealliance/wasmtime |
-| cranelift-entity | 0.135.9 | Apache-2.0 WITH LLVM-exception | The Cranelift Project Developers | https://github.com/bytecodealliance/wasmtime |
-| cranelift-frontend | 0.135.9 | Apache-2.0 WITH LLVM-exception | The Cranelift Project Developers | https://github.com/bytecodealliance/wasmtime |
-| cranelift-native | 0.135.9 | Apache-2.0 WITH LLVM-exception | The Cranelift Project Developers | https://github.com/bytecodealliance/wasmtime |
+| cranelift-assembler-x64 | 0.135.11 | Apache-2.0 WITH LLVM-exception |  | https://crates.io/crates/cranelift-assembler-x64 |
+| cranelift-bforest | 0.135.11 | Apache-2.0 WITH LLVM-exception | The Cranelift Project Developers | https://github.com/bytecodealliance/wasmtime |
+| cranelift-bitset | 0.135.11 | Apache-2.0 WITH LLVM-exception | The Cranelift Project Developers | https://github.com/bytecodealliance/wasmtime |
+| cranelift-codegen | 0.135.11 | Apache-2.0 WITH LLVM-exception | The Cranelift Project Developers | https://github.com/bytecodealliance/wasmtime |
+| cranelift-codegen-shared | 0.135.11 | Apache-2.0 WITH LLVM-exception | The Cranelift Project Developers | https://github.com/bytecodealliance/wasmtime |
+| cranelift-control | 0.135.11 | Apache-2.0 WITH LLVM-exception | The Cranelift Project Developers | https://github.com/bytecodealliance/wasmtime |
+| cranelift-entity | 0.135.11 | Apache-2.0 WITH LLVM-exception | The Cranelift Project Developers | https://github.com/bytecodealliance/wasmtime |
+| cranelift-frontend | 0.135.11 | Apache-2.0 WITH LLVM-exception | The Cranelift Project Developers | https://github.com/bytecodealliance/wasmtime |
+| cranelift-native | 0.135.11 | Apache-2.0 WITH LLVM-exception | The Cranelift Project Developers | https://github.com/bytecodealliance/wasmtime |
 | crc | 3.4.0 | MIT OR Apache-2.0 | Rui Hu, Akhil Velagapudi | https://github.com/mrhooray/crc-rs.git |
 | crc-catalog | 2.5.0 | MIT OR Apache-2.0 | Akhil Velagapudi | https://github.com/akhilles/crc-catalog.git |
 | crc32fast | 1.5.0 | MIT OR Apache-2.0 | Sam Rijs, Alex Crichton | https://github.com/srijs/rust-crc32fast |
@@ -226,7 +227,8 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | foreign-types-macros | 0.2.3 | MIT/Apache-2.0 | Steven Fackler | https://github.com/sfackler/foreign-types |
 | foreign-types-shared | 0.3.1 | MIT/Apache-2.0 | Steven Fackler | https://github.com/sfackler/foreign-types |
 | form_urlencoded | 1.2.3 | MIT OR Apache-2.0 | The rust-url developers | https://github.com/servo/rust-url |
-| freally-report | 1.0.0-rc | LicenseRef-AllRightsReserved | Mike Weaver | https://github.com/MikesRuthless12/freally-midi-master |
+| freally-report | 1.0.0 | AGPL-3.0-only | Mike Weaver | https://github.com/MikesRuthless12/freally-bugs |
+| freally-window-picture | 1.0.0 | AGPL-3.0-only | Mike Weaver | https://github.com/MikesRuthless12/freally-bugs |
 | fs4 | 0.13.1 | MIT OR Apache-2.0 | Dan Burkert, Al Liu | https://github.com/al8n/fs4-rs |
 | fsevent-sys | 4.1.0 | MIT | Pierre Baillet | https://github.com/octplane/fsevent-rust/tree/master/fsevent-sys |
 | futures | 0.3.32 | MIT OR Apache-2.0 |  | https://github.com/rust-lang/futures-rs |
@@ -356,8 +358,7 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | lru | 0.16.4 | MIT | Jerome Froelich | https://github.com/jeromefroe/lru-rs.git |
 | lz4_flex | 0.13.0 | MIT | Pascal Seitz, Arthur Silva, ticki | https://github.com/pseitz/lz4_flex |
 | lzma-rs | 0.3.0 | MIT | Guillaume Endignoux | https://github.com/gendx/lzma-rs |
-| lzma-rust2 | 0.16.2 | Apache-2.0 |  | https://github.com/hasenbanck/lzma-rust2/ |
-| lzma-rust2 | 0.16.5 | Apache-2.0 |  | https://github.com/hasenbanck/lzma-rust2/ |
+| lzma-rust2 | 0.19.0 | Apache-2.0 |  | https://github.com/hasenbanck/lzma-rust2/ |
 | mach2 | 0.6.0 | BSD-2-Clause OR MIT OR Apache-2.0 |  | https://github.com/JohnTitor/mach2 |
 | markup5ever | 0.39.0 | MIT OR Apache-2.0 | The html5ever Project Developers | https://github.com/servo/html5ever |
 | markup5ever | 0.40.0 | MIT OR Apache-2.0 | The html5ever Project Developers | https://github.com/servo/html5ever |
@@ -441,7 +442,7 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | phf_macros | 0.14.0 | MIT | Steven Fackler | https://github.com/rust-phf/rust-phf |
 | phf_shared | 0.13.1 | MIT | Steven Fackler | https://github.com/rust-phf/rust-phf |
 | phf_shared | 0.14.0 | MIT | Steven Fackler | https://github.com/rust-phf/rust-phf |
-| pin-project-lite | 0.2.17 | Apache-2.0 OR MIT |  | https://github.com/taiki-e/pin-project-lite |
+| pin-project-lite | 0.2.19 | Apache-2.0 OR MIT |  | https://github.com/taiki-e/pin-project-lite |
 | pinyin | 0.11.0 | MIT | mozillazg, Xidorn Quan | https://github.com/mozillazg/rust-pinyin |
 | piper | 0.2.5 | MIT OR Apache-2.0 | Stjepan Glavina, John Nunley | https://github.com/smol-rs/piper |
 | plain | 0.2.3 | MIT/Apache-2.0 | jzr | https://github.com/randomites/plain |
@@ -465,8 +466,8 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | proc-macro-error | 1.0.4 | MIT OR Apache-2.0 | CreepySkeleton | https://gitlab.com/CreepySkeleton/proc-macro-error |
 | proc-macro-error-attr | 1.0.4 | MIT OR Apache-2.0 | CreepySkeleton | https://gitlab.com/CreepySkeleton/proc-macro-error |
 | proc-macro2 | 1.0.106 | MIT OR Apache-2.0 | David Tolnay, Alex Crichton | https://github.com/dtolnay/proc-macro2 |
-| pulley-interpreter | 48.0.9 | Apache-2.0 WITH LLVM-exception | The Pulley Project Developers | https://github.com/bytecodealliance/wasmtime/tree/main/pulley |
-| pulley-macros | 48.0.9 | Apache-2.0 WITH LLVM-exception |  | https://github.com/bytecodealliance/wasmtime/tree/main/pulley/macros |
+| pulley-interpreter | 48.0.11 | Apache-2.0 WITH LLVM-exception | The Pulley Project Developers | https://github.com/bytecodealliance/wasmtime/tree/main/pulley |
+| pulley-macros | 48.0.11 | Apache-2.0 WITH LLVM-exception |  | https://github.com/bytecodealliance/wasmtime/tree/main/pulley/macros |
 | pxfm | 0.1.29 | BSD-3-Clause OR Apache-2.0 | Radzivon Bartoshyk | https://github.com/awxkee/pxfm |
 | quick-error | 2.0.1 | MIT/Apache-2.0 | Paul Colomiets, Colin Kiegel | http://github.com/tailhook/quick-error |
 | quick-xml | 0.41.0 | MIT |  | https://github.com/tafia/quick-xml |
@@ -537,8 +538,7 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | serialize-to-javascript-impl | 0.1.2 | MIT OR Apache-2.0 | Chip Reed | https://github.com/chippers/serialize-to-javascript |
 | servo_arc | 0.4.3 | MIT OR Apache-2.0 | The Servo Project Developers | https://github.com/servo/stylo |
 | servo_arc | 0.5.0 | MIT OR Apache-2.0 | The Servo Project Developers | https://github.com/servo/stylo |
-| sevenz-rust2 | 0.21.0 | Apache-2.0 |  | https://github.com/hasenbanck/sevenz-rust |
-| sevenz-rust2 | 0.21.3 | Apache-2.0 |  | https://github.com/hasenbanck/sevenz-rust |
+| sevenz-rust2 | 0.21.6 | Apache-2.0 |  | https://github.com/hasenbanck/sevenz-rust |
 | sha1 | 0.10.7 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/hashes |
 | sha2 | 0.10.9 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/hashes |
 | sha2 | 0.11.0 | MIT OR Apache-2.0 | RustCrypto Developers | https://github.com/RustCrypto/hashes |
@@ -571,7 +571,6 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | symphonia | 0.5.5 | MPL-2.0 | Philip Deljanov | https://github.com/pdeljanov/Symphonia |
 | symphonia-bundle-flac | 0.5.5 | MPL-2.0 | Philip Deljanov | https://github.com/pdeljanov/Symphonia |
 | symphonia-bundle-mp3 | 0.5.5 | MPL-2.0 | Philip Deljanov | https://github.com/pdeljanov/Symphonia |
-| symphonia-codec-aac | 0.5.5 | MPL-2.0 | Philip Deljanov, Kostya Shishkov | https://github.com/pdeljanov/Symphonia |
 | symphonia-codec-alac | 0.5.5 | MPL-2.0 | Philip Deljanov | https://github.com/pdeljanov/Symphonia |
 | symphonia-codec-pcm | 0.5.5 | MPL-2.0 | Philip Deljanov | https://github.com/pdeljanov/Symphonia |
 | symphonia-codec-vorbis | 0.5.5 | MPL-2.0 | Philip Deljanov | https://github.com/pdeljanov/Symphonia |
@@ -746,16 +745,16 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | wasmparser | 0.244.0 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | Yury Delendik | https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasmparser |
 | wasmparser | 0.254.2 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | Yury Delendik | https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasmparser |
 | wasmprinter | 0.254.2 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | Alex Crichton | https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasmprinter |
-| wasmtime | 48.0.9 | Apache-2.0 WITH LLVM-exception | The Wasmtime Project Developers | https://github.com/bytecodealliance/wasmtime |
-| wasmtime-environ | 48.0.9 | Apache-2.0 WITH LLVM-exception | The Wasmtime Project Developers | https://github.com/bytecodealliance/wasmtime |
-| wasmtime-internal-component-util | 48.0.9 | Apache-2.0 WITH LLVM-exception | The Wasmtime Project Developers | https://github.com/bytecodealliance/wasmtime |
-| wasmtime-internal-core | 48.0.9 | Apache-2.0 WITH LLVM-exception | The Wasmtime Project Developers | https://crates.io/crates/wasmtime-internal-core |
-| wasmtime-internal-cranelift | 48.0.9 | Apache-2.0 WITH LLVM-exception | The Wasmtime Project Developers | https://github.com/bytecodealliance/wasmtime |
-| wasmtime-internal-fiber | 48.0.9 | Apache-2.0 WITH LLVM-exception | The Wasmtime Project Developers | https://github.com/bytecodealliance/wasmtime |
-| wasmtime-internal-jit-debug | 48.0.9 | Apache-2.0 WITH LLVM-exception | The Wasmtime Project Developers | https://github.com/bytecodealliance/wasmtime |
-| wasmtime-internal-jit-icache-coherence | 48.0.9 | Apache-2.0 WITH LLVM-exception | The Wasmtime Project Developers | https://github.com/bytecodealliance/wasmtime |
-| wasmtime-internal-unwinder | 48.0.9 | Apache-2.0 WITH LLVM-exception | The Wasmtime Project Developers | https://github.com/bytecodealliance/wasmtime |
-| wasmtime-internal-versioned-export-macros | 48.0.9 | Apache-2.0 WITH LLVM-exception | The Wasmtime Project Developers | https://github.com/bytecodealliance/wasmtime |
+| wasmtime | 48.0.11 | Apache-2.0 WITH LLVM-exception | The Wasmtime Project Developers | https://github.com/bytecodealliance/wasmtime |
+| wasmtime-environ | 48.0.11 | Apache-2.0 WITH LLVM-exception | The Wasmtime Project Developers | https://github.com/bytecodealliance/wasmtime |
+| wasmtime-internal-component-util | 48.0.11 | Apache-2.0 WITH LLVM-exception | The Wasmtime Project Developers | https://github.com/bytecodealliance/wasmtime |
+| wasmtime-internal-core | 48.0.11 | Apache-2.0 WITH LLVM-exception | The Wasmtime Project Developers | https://crates.io/crates/wasmtime-internal-core |
+| wasmtime-internal-cranelift | 48.0.11 | Apache-2.0 WITH LLVM-exception | The Wasmtime Project Developers | https://github.com/bytecodealliance/wasmtime |
+| wasmtime-internal-fiber | 48.0.11 | Apache-2.0 WITH LLVM-exception | The Wasmtime Project Developers | https://github.com/bytecodealliance/wasmtime |
+| wasmtime-internal-jit-debug | 48.0.11 | Apache-2.0 WITH LLVM-exception | The Wasmtime Project Developers | https://github.com/bytecodealliance/wasmtime |
+| wasmtime-internal-jit-icache-coherence | 48.0.11 | Apache-2.0 WITH LLVM-exception | The Wasmtime Project Developers | https://github.com/bytecodealliance/wasmtime |
+| wasmtime-internal-unwinder | 48.0.11 | Apache-2.0 WITH LLVM-exception | The Wasmtime Project Developers | https://github.com/bytecodealliance/wasmtime |
+| wasmtime-internal-versioned-export-macros | 48.0.11 | Apache-2.0 WITH LLVM-exception | The Wasmtime Project Developers | https://github.com/bytecodealliance/wasmtime |
 | wayland-backend | 0.3.15 | MIT | Elinor Berger | https://github.com/smithay/wayland-rs |
 | wayland-client | 0.31.14 | MIT | Elinor Berger | https://github.com/smithay/wayland-rs |
 | wayland-protocols | 0.32.12 | MIT | Elinor Berger | https://github.com/smithay/wayland-rs |
