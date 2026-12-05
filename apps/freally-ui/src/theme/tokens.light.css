@@ -31,6 +31,9 @@
     0 1px 2px rgb(40 52 38 / 22%);
   --kit-display-glow: none;
   --kit-led-glow: 0 0 0 1px #2d6a06, 0 0 5px rgb(108 200 26 / 65%);
+  /* The rendered lamp's light round it (Wavelyne's TASK-679K): the dark theme's glow; none in the
+     light, where the lamp's own lens is the light. */
+  --kit-lamp-glow: none;
   --kit-chassis: linear-gradient(180deg, #fbfcfa 0%, #f2f5ef 100%);
   --kit-chassis-2: linear-gradient(180deg, #eef1eb 0%, #e5e9e1 100%);
   --kit-brush: repeating-linear-gradient(

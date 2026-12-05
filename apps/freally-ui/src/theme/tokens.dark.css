@@ -36,6 +36,9 @@
     0 1px 0 rgb(255 255 255 / 4%) inset, 0 8px 24px rgb(0 0 0 / 55%), 0 1px 2px rgb(0 0 0 / 60%);
   --kit-display-glow: 0 0 6px rgb(121 217 32 / 45%);
   --kit-led-glow: 0 0 6px rgb(121 217 32 / 75%), 0 0 1px rgb(121 217 32 / 100%);
+  /* The rendered lamp's light round it (Wavelyne's TASK-679K): the dark theme's glow; none in the
+     light, where the lamp's own lens is the light. */
+  --kit-lamp-glow: 0 0 6px rgb(121 217 32 / 75%), 0 0 1px rgb(121 217 32 / 100%);
   --kit-chassis: linear-gradient(180deg, #151a15 0%, #121712 100%);
   --kit-chassis-2: linear-gradient(180deg, #1b221b 0%, #171d17 100%);
   /* ⚠ Light only: brushed aluminium, hairlines far below text contrast. */
