@@ -1,3 +1,18 @@
+## ▶▶▶ BEFORE GOING PUBLIC — 2026-12-05 morning (from the Havoc Software session, the owner's word)
+
+**Stays private until the owner does these steps himself, with this session, every CI run fully green first** (his words, 2026-12-05: *"do not make sourcerer or file manager public, i want to re-run their ci runners or whatever their handoff says to do first with theirs being fully green and i know that file manager's is not yet and i will do their last steps before being fully public in my next session with them"*). In order:
+
+1. **First: the freally-bugs pin.** On 2026-12-05 the public freally-bugs history was rewritten (the address scrub below), so its tags have new commit ids. `apps/freally-ui/src-tauri/Cargo.lock` pins `report-v1` at the old commit `09cab68`, which no branch or tag holds any more: a fresh checkout (GitHub's runners) can't find it. Replace `09cab68012b17e209c77c54afe7a30ba07abe04a` with `ccf6c505fd45d4cd0a9981d0a8cf79a7ad86cff1` (the same files), run `cargo fetch --locked`, and commit with a `Bug-fix:` line. Capture (`d651075`) and Teleprompt (`cdbe978`) did exactly this.
+2. **The CI runs, fully green** (his condition): `ci:local`, the hosted Linux and Windows runs, and the app leg on the release build, each reported gate by gate.
+3. **His personal addresses out of the history, on GitHub and on this PC** (his decision of 2026-12-05 ~07:45, his yes given; only freallyproducts@gmail.com stays). The tools are in `Havoc Software\_rewrite-backups\2026-12-05\address-scrub\tools\` (`scrub.py prepare|push|local`, used that day on the eight public repos), the rules beside them (`mailmap.txt`, `messages.txt`: never committed, they hold the addresses).
+   - `prepare`: a fresh bare copy from GitHub, a verified bundle first, then git-filter-repo with the mailmap and message rules. The checks: no address left in any branch's or tag's author, committer, tagger, messages or file contents, and every commit's files unchanged.
+   - `push`: force-with-lease, with the workflows that run on push paused around it.
+   - `local` (his word, 2026-12-05: *"ensure that what i have locally on my machine too … matches what's going to be on github so i don't commit anything locally to github that would put anything back"*): every local branch and tag rewritten the same way, so commits shared with GitHub come out identical (checked). The old local state is bundled first, the working tree is untouched, and the local backup refs (`refs/original-*`) stay as proof. Then every other copy of this repository on the PC (other clones, worktrees, WSL copies) gets the same.
+   - `disk_scan.py <folder>`: every file on disk, untracked and ignored docs included, must show 0 addresses (a doc committed later with `git add -f` would put one back).
+   - Then `docs/bug-fixes.md` gathered again (`fixes/harvest.py`) and pushed.
+   - Sourcerer's commit `4d2bb6e` has his personal Gmail in its message: the message rule replaces it.
+4. **The pre-public checks again** over the rewritten history (`public_audit.py <clone>`); then he makes it public himself in that session.
+
 ## ▶▶▶ NEXT SESSION, FIRST — 2026-12-05, overnight (from the Havoc Software session)
 
 Read `Havoc Software\HANDOFF.md` › *HANDOFF 2026-12-05, overnight* first. **Held private for the owner's review** (`freally-private-docs\Havoc Software\audits\file-manager-and-sourcerer-before-public-2026-12-05.md`). This app's part:
