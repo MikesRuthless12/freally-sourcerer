@@ -14,7 +14,7 @@
 //   * it is above the EULA and the app both, so the window can be moved and closed from the first
 //     frame.
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -141,5 +141,24 @@ describe("its look", () => {
 
   it("asks for no cursor of its own, so the ring shows on it", () => {
     expect(style()).not.toMatch(/cursor\s*:/);
+  });
+});
+
+// ⛔⛔ THE NAME IN THE TITLE BAR (the owner, 2026-12-04, a fleet rule): the bar
+// carries the app's name as plain text in the theme's colours, like any
+// desktop app ("Plain text"), and no wordmark anywhere in the window.
+describe("the name in the title bar", () => {
+  const read = (p: string) => readFileSync(join(__dirname, "..", "..", p), "utf8");
+  it("is plain text: no gradient, no clipped fill, no transparent letters", () => {
+    const css = /\.name\s*\{([^}]*)\}/.exec(read("src/components/titlebar/TitleBar.svelte"))?.[1] ?? "";
+    expect(css).not.toMatch(/gradient|background-clip|transparent/);
+  });
+  it("has no wordmark anywhere in the window", () => {
+    const walk = (dir: string): string[] =>
+      readdirSync(join(__dirname, "..", "..", dir), { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory() ? walk(`${dir}/${e.name}`) : /\.(svelte|ts|css)$/.test(e.name) ? [`${dir}/${e.name}`] : [],
+      );
+    // the synced UI kit (src/ui-kit) still names the old tokens until the kit drops them
+    expect(walk("src").filter((f) => !f.startsWith("src/ui-kit/") && /wordmark/i.test(read(f)))).toEqual([]);
   });
 });
