@@ -22,7 +22,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, Runtime, WebviewWindow};
 
-use crate::commands::settings::{SettingsStore, app_data_root};
+use crate::commands::settings::app_data_root;
 
 /// The label of the application's window (tauri.conf.json's).
 pub const MAIN_WINDOW: &str = "main";
