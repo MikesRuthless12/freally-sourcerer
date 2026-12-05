@@ -73,6 +73,9 @@ jobs:
           # extraction below both use the *input* tag — so a manual rebuild
           # would publish some other tree under the right tag name.
           ref: ${{ github.event.inputs.tag || github.ref_name }}
+      # The legal gate: nothing flagged is released (the legal register, 2026-12-05).
+      - name: Nothing flagged in the legal register
+        run: node scripts/check-legal-flags.mjs
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable

@@ -1,8 +1,42 @@
 # Legal review — Freally Sourcerer
 
-Kept under the owner's rule *Always legal, always disclosed* (2026-11-30). Claude is not a lawyer: this records
-what was checked, against which licence or rule, and what was done. The full register (every feature's verdict
-and the whole history) is TASK-LEGAL1, still to write; this file starts with the licence.
+Kept under the owner's rule *Always legal, always disclosed* (2026-11-30). Claude is not a lawyer: this records what was checked, against which licence or rule, and what was done. It is clean by construction: the owner's own work, others' only under a licence the AGPL-3.0 can include, everything disclosed. Written in full on 2026-12-05 for the owner's review before Sourcerer goes public (his word of 2026-12-04 night: hold for his morning review). **The gate:** nothing flagged is released. `scripts/check-legal-flags.mjs` reads the register below and refuses while any row says *flagged*; the release workflow and the shared gate list (`ci:local`, the Linux leg) run it, and `scripts/check-legal-flags.test.mjs` pins it.
+
+## The register (2026-12-05)
+
+| What | Verdict | Why |
+|---|---|---|
+| The live index of every disk, the journals (`freally-index`, `freally-indexd`, `freally-journal-win`/`-mac`/`-lin`) | cleared | the owner's own code over the operating systems' documented change journals (NTFS USN, FSEvents, fanotify/inotify); it reads metadata, never bypasses a permission |
+| The elevated service (Windows) | cleared | the owner's own code; serves only the account that installed it, checks who calls (S-1, S-12) |
+| File-name search, its query language (`freally-query`) | cleared | the owner's own code. **"At home if you come from Everything":** the site and the syntax help name voidtools' *Everything* to say Sourcerer understands the same kind of search; that is a nominative, factual mention and a behaviour (a query syntax), never their code, text or icon |
+| The text inside files, what a file says about itself (`freally-properties`, `freally-extractors`, `freally-extractor-host`) | cleared | readers under MIT/Apache-2.0/BSD (`pdf-extract`, `lopdf`, `calamine`, `quick-xml`, `zip`, `sevenz-rust2`, `tar`, `zstd`, `lzma-rs`, `flate2`), run in a sandboxed helper. **Interoperability:** the user's own files only, no protection bypassed: no RAR (its unpacking licence doesn't allow the GPL), no password tried on an encrypted archive or document |
+| Audio by how it sounds (`freally-audio`) | changed | loudness by the published EBU R128 / ITU-R BS.1770 standards (`ebur128`, MIT), true peak, silence. **2026-12-05:** the AAC decoder was taken out (later AAC patents may still run; the clean alternative, as MIDI Master and File Manager did); `deny.toml` bans it; WAV, AIFF, MP3 (patents expired 2017), FLAC, Ogg Vorbis, ALAC (released royalty-free by Apple under Apache-2.0) stay |
+| Names that are only close (`freally-similarity`) | cleared | bigram MinHash with LSH, a technique published in 1997 whose patents have run out |
+| Results, rename and undo, bookmarks, filters, lenses, preview, health, the command line (`freally-cli`), portable mode | cleared | the owner's own code; renames and moves act on the user's own files, on their command, with undo |
+| LAN, catalogs and Index Pro (`freally-http`, Build 13) | cleared | off until the user starts it; serves the user's own index to their own devices |
+| The Report button | changed | the fleet's no-server report (a GitHub issue or an email the person reads and sends). **2026-12-05:** its crate comes from the public Freally Bugs (`report-v1`), no longer from MIDI Master's private repository |
+| The update check | cleared | the updater asks GitHub for the newest release; every release is a draft for now (no downloads, the owner's word of 2026-12-04), so it finds none. It is the one HTTP client in what ships (`deny.toml`) |
+| The intro, the title bar, the cursor, the EULA form, the UI kit | cleared | the owner's own, from the fleet's kits; the intro is the silent scanner over the owner's logo |
+| The demo recordings (`docs/demos/*.webm`) | cleared | recordings of Sourcerer itself on the owner's machine, for the docs site |
+| Fonts | cleared | Inter and JetBrains Mono on the docs site (SIL OFL 1.1, with their licences) |
+| The docs site (`docs/`) | cleared | the fleet's site kit; the features page compares commercial desktop search tools from their makers' own pages, checked 2026-10-02 (nominative and dated; to be re-checked or dropped when stale); no download is offered (`scripts/check-no-downloads.mjs`) |
+| Development tools | cleared | not shipped: Storybook and its `browser-assert` (whose package names no licence; development only, never in the app), Playwright, Vitest; `.claude/skills/` (Anthropic's, Apache-2.0; two under MIT) |
+
+## Third-party code
+
+1,375 packages (the Rust and pnpm lock files, read 2026-12-05 by `Havoc Software\tools\agpl\licence_compat.py`): 1,341 permissive, 33 under MPL-2.0 or GPL-3.0/AGPL-3.0 that the AGPL-3.0 can include (Tauri's `cssparser` and `selectors`, `symphonia`'s crates, `option-ext`, `dtoa-short`, the build-time `lightningcss`, and the fleet's own crates), none that it can't. `cargo deny check licenses` enforces the allow-list on every build.
+
+## The history (every pushed commit, every branch; checked 2026-12-05)
+
+- **Authors:** all 419 pushed commits are the owner's (his own addresses, his GitHub account and freallyproducts@gmail.com) or Claude's at his direction; no outside contribution was ever merged.
+- **No secret or key** (15 patterns; no key file was ever committed); the scan's "password" hits are interface strings and tests. **No personal data** beyond the owner's commit address, which he has said may be public (2026-11-30); the other addresses are npm packages' authors in the lock file and a skill's README. **No real person's name** (the 2,352 names of MIDI Master's former roster, exact case: the matches are ordinary words, "Case", "Chip", "Total", German "Solange"); **no sample-pack name**; **no paid-plan wording** at the tip.
+- **Media:** the 13 demo recordings (above), nothing else.
+- **Releases:** one, a draft (v0.23.2). No Actions artifact is live.
+
+## Found and changed
+
+- **2026-12-05 — the audio attributes decoded AAC:** out, and banned (above).
+- **2026-12-05 — the report crate came from a private repository:** now from the public Freally Bugs (above), so a public Sourcerer builds.
 
 ## The licence: AGPL-3.0-only, with a commercial licence on request (2026-12-04)
 

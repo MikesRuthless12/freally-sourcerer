@@ -37,6 +37,8 @@ export const GATES = [
     lane: 'ui',
   },
   { name: 'site: no downloads', cmd: 'node scripts/check-no-downloads.mjs', in: 'root', lane: 'ui' },
+  // The legal gate: nothing flagged is released (the legal register, 2026-12-05).
+  { name: 'legal: no open flag', cmd: 'node scripts/check-legal-flags.mjs', in: 'root', lane: 'ui' },
   // One version in every place it is written: both Cargo.toml files, the
   // interface's package, tauri.conf.json, the site, the changelog, the ladder.
   { name: 'version (one, everywhere)', cmd: 'node scripts/version.mjs check', in: 'root', lane: 'ui' },
