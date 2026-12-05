@@ -63,7 +63,7 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 # person's browser. Freally MIDI Master's repository is private, so cargo
 # reaches it through the git CLI and the machine's credentials
 # (`.cargo/config.toml`).
-freally-report = { git = "https://github.com/MikesRuthless12/freally-midi-master", tag = "shared-v35", package = "freally-report" }
+freally-report = { version = "1.0.0", git = "https://github.com/MikesRuthless12/freally-bugs", tag = "report-v1" }
 # The OS folders the app id names a child of (`src/identity.rs`): the crate
 # Tauri's own path resolver uses, already in this tree through `tauri`.
 dirs = "6"

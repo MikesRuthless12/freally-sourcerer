@@ -153,6 +153,6 @@ deny = [
 unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
-# The fleet's shared crates (the bug report), from Freally MIDI Master's
-# private repository at a pinned tag.
-allow-git = ["https://github.com/MikesRuthless12/freally-midi-master"]
+# The fleet's report crate (and its window picture), from the public Freally Bugs
+# repository at a pinned tag (report-v1, 2026-12-05; before, MIDI Master's shared-v35).
+allow-git = ["https://github.com/MikesRuthless12/freally-bugs"]

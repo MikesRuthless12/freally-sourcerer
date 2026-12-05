@@ -39,7 +39,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-14, ubuntu-22.04]
+        # macOS only once the repository is public (free there); while it is private, Linux and
+        # Windows only: macOS minutes count ten times (the owner, 2026-12-05).
+        os: ${{ github.event.repository.private && fromJSON('["windows-latest","ubuntu-22.04"]') || fromJSON('["windows-latest","macos-14","ubuntu-22.04"]') }}
 
     steps:
       - name: Checkout

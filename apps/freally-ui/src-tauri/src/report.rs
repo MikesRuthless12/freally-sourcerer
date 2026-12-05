@@ -28,7 +28,7 @@
 //!   the words it is showing (`report_find`) and opens it by that id
 //!   (`report_open`); this signs what the ledger holds. A page cannot say
 //!   where the app failed.
-//! - ⛔ **A development build without a key offers nothing; a release build needs none** (since 2026-12-03, `freally-report` `shared-v35`: nothing checks a signature, so there is no key to keep) ([`Key::from_build`]): every
+//! - ⛔ **A development build without a key offers nothing; a release build needs none** (since 2026-12-03, `freally-report` `shared-v35`, now Freally Bugs' `report-v1`: nothing checks a signature, so there is no key to keep) ([`Key::from_build`]): every
 //!   development and CI build has none, so no fault is kept, no Report
 //!   button appears and no crash is kept. Only `cargo run -p xtask --
 //!   release` builds with one.
