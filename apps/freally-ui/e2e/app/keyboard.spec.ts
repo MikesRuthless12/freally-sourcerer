@@ -1,8 +1,10 @@
 import { execFileSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 import type { Page } from "@playwright/test";
 
-import { expect, invoke, openOptions, restartApp, test } from "./window";
+import { APP_DATA, expect, invoke, openOptions, restartApp, test } from "./window";
 
 /**
  * Options › Keyboard › Global Hotkey on the real app (TASK-031C; a fixed bug,
@@ -62,14 +64,16 @@ test("the chord the setting names is the one the keyboard fires @hotkey-chord", 
 /**
  * The intro first, then the app (the owner, 2026-11-18: "it should be the intro, then the app
  * opens, not open the app and the intro at the same time"; TASK-037A): the hotkey pressed while
- * the intro plays ends the intro, then shows the app, never the app behind it. Started again, the
- * app plays its intro again (it has played through, and skipping it is not chosen).
+ * the intro plays ends the intro, then shows the app, never the app behind it. The intro plays on
+ * the first run only (the owner, 2026-12-04), so the leg's profile is told it has not been seen
+ * before the start again (found 2026-12-05: the restart opened straight onto the app, as it should).
  */
 test("pressed during the intro, the hotkey ends it and then shows the app @intro-hotkey", async ({
   window: page
 }) => {
   test.setTimeout(180_000);
   await setChord(page, "Ctrl+Alt+Shift+F12");
+  writeFileSync(join(APP_DATA, "splash.json"), JSON.stringify({ seen: false }));
   const again = await restartApp();
   const intro = () =>
     again

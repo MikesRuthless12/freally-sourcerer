@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { answerDialogs, expect, FIXTURES, invoke, menuItem, openedSoFar, pick, RESULTS, search, searched, test } from "./window";
+import { answerAppDialogs, expect, FIXTURES, invoke, menuItem, openedSoFar, pick, RESULTS, search, searched, test } from "./window";
 
 /**
  * The View menu on the real app (TASK-031C): each item does what it says on
@@ -296,9 +296,11 @@ test("View › Go To shows the folder chosen in the file manager @view-go-to", a
   const kept = async () =>
     (await openedSoFar(page)).filter((o) => o.cmd === "shell").map((o) => o.args.what);
   const before = (await kept()).length;
-  await answerDialogs(page, null);
+  // The folder dialog is the backend's since S-13 (4fd0d8e), so its answers go
+  // to the backend's door (found 2026-12-05: the page's queue never reached it).
+  await answerAppDialogs(page, null);
   await pick(page, "View", "Go To");
-  await answerDialogs(page, FIXTURES);
+  await answerAppDialogs(page, FIXTURES);
   await pick(page, "View", "Go To");
   await expect.poll(async () => (await kept()).slice(before)).toEqual([`reveal ${FIXTURES}`]);
 });
