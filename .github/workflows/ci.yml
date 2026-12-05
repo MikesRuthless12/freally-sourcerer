@@ -25,6 +25,11 @@ env:
   # builds faster and the saved cache is substantially smaller — which
   # is itself download time on every later job.
   CARGO_INCREMENTAL: 0
+  # No debug info in CI's test builds (2026-12-05): the Linux runner ran out of disk
+  # (0 MB left) linking src-tauri's tests, and the linker died with a bus error.
+  # Tests and their backtraces' line numbers don't need full debug info.
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+  CARGO_PROFILE_TEST_DEBUG: line-tables-only
   # A flaky crates.io fetch should retry, not fail a three-OS matrix.
   CARGO_NET_RETRY: 10
   RUSTUP_MAX_RETRIES: 10
@@ -49,6 +54,14 @@ jobs:
         with:
           # No submodules: this repository has none.
           submodules: false
+
+      # The Linux runner's disk holds ~14 GB free; .NET, Android and the Haskell and
+      # CodeQL toolchains, none of which this build uses, take ~20 GB more (2026-12-05).
+      - name: Free disk space (Linux only)
+        if: runner.os == 'Linux'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h / | tail -1
 
       - name: Disable Defender real-time scan for workspace (Windows only)
         # Windows-hosted runners ship Defender with real-time
