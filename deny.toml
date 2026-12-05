@@ -1,5 +1,7 @@
 # cargo-deny configuration for Freally.
-# Enforces Mike Weaver's license policy: permissive only, AGPL hard-banned.
+# Enforces Mike Weaver's license policy: dependencies permissive only, AGPL
+# hard-banned for them. The project's own crates are AGPL-3.0-only (2026-12-04)
+# and unpublished, so [licenses.private] keeps them out of the check.
 # The owner's word, 2026-11-16: "i want MIT or Apache 2.0 licenses or
 # licenses that are fully permissive". Every licence on the allow list below
 # is fully permissive; anything else is an exception, crate by crate, with
@@ -74,10 +76,12 @@ allow = [
     # FSF lists it as a free, GPL-compatible license; required for archive-peek
     # to enumerate `.tar.bz2` and bzip2-compressed zip / 7z entries.
     "bzip2-1.0.6",
-    # Project license (Mike Weaver: AGPL-3.0-only since 2026-12-04). Applies to in-tree crates
-    # only; cargo-deny treats it as an opaque LicenseRef and never propagates it.
-    "AGPL-3.0-only",
 ]
+# The project's own crates (AGPL-3.0-only since 2026-12-04, every one
+# `publish = false`, the shared freally-report too) are not judged here: an
+# AGPL licence on the allow list let any third-party AGPL crate in with them
+# (found 2026-12-05 by phase_00_scaffold's deny_toml_bans_agpl).
+private = { ignore = true }
 # Hard-banned licenses. AGPL is the headline ban; SSPL/BUSL/CC-BY-NC/CC-BY-SA also blocked
 # per the Build Guide. cargo-deny rejects anything not on the `allow` list above, so this
 # section is documentation-of-intent rather than functional.
@@ -86,9 +90,6 @@ allow = [
 # this file first judged the app shell's own graph (apps/freally-ui/src-tauri,
 # outside the workspace): each has shipped in the app all along.
 exceptions = [
-    # The fleet's shared bug-report crate, the owner's own code (Freally MIDI
-    # Master's repository: the owner's own; AGPL-3.0-only from its next shared tag).
-    { allow = ["LicenseRef-AllRightsReserved"], crate = "freally-report" },
     # MPL-2.0 is not fully permissive (file-level copyleft: whoever ships it
     # must offer those files' source). Until 2026-11-16 it was allowed for
     # every crate; now only these, by name. The owner's word, 2026-11-16:
