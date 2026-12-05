@@ -12,6 +12,7 @@
    - Then `docs/bug-fixes.md` gathered again (`fixes/harvest.py`) and pushed.
    - Sourcerer's commit `4d2bb6e` has his personal Gmail in its message: the message rule replaces it.
 4. **The pre-public checks again** over the rewritten history (`public_audit.py <clone>`); then he makes it public himself in that session.
+   - **Credit what's under `.claude/`** (found 2026-12-05 in Freally OS, the same file here): `.claude/CLAUDE.md` is the `CLAUDE.md` of *andrej-karpathy-skills* by forrestchang, byte for byte, under **MIT** (its README and `.claude-plugin/plugin.json` say so; it has no `LICENSE` file): it stays, credited in `THIRD-PARTY-NOTICES.md` with the MIT text, as Freally OS's does (`bfcd71b`). Every skill under `.claude/skills/` (`dark-luxury-design`, `frontend-design`) gets the same check: its source and licence found and credited, or the owner asked.
 
 ## ▶▶▶ NEXT SESSION, FIRST — 2026-12-05, overnight (from the Havoc Software session)
 
