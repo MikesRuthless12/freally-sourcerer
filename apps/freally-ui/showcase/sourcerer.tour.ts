@@ -281,7 +281,7 @@ tour('rename', 'renaming in bulk, previewed first', async ({ page, director, cam
   await dismiss(director);
 });
 
-tour('preview', 'the preview pane and Quick Look', async ({ page, director, camera }) => {
+tour('preview', 'the preview pane and the Large Preview', async ({ page, director, camera }) => {
   await search(page, director, 'srcfx-notes-alpha');
   await director.click(row(page, /srcfx-notes-alpha/));
   await pick(page, director, 'View', 'Preview');

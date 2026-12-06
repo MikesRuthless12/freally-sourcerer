@@ -79,6 +79,29 @@ test("Options › Search From Another PC: on, where it listens, the token once, 
   await expect(rows.first()).toBeVisible();
   await expect(rows.first().getByTestId("remote-badge")).toHaveCount(0);
 
+  // A new token: shown once, and the old one stops working at once (TASK-070's design).
+  options = await openOptions(page, "Search From Another PC");
+  await options.getByRole("button", { name: "Make a new token", exact: true }).click();
+  await expect(options.getByTestId("lan-token")).not.toHaveText(token);
+  const fresh = (await options.getByTestId("lan-token").textContent())?.trim() ?? "";
+  expect(fresh).toMatch(/^[0-9a-f]{48}$/);
+  expect((await status(page)).token_set).toBe(true);
+  await options.getByRole("button", { name: "OK", exact: true }).click();
+  await expect(options).toBeHidden();
+  // The refusal of the old token is asked below, on purpose.
+  allowErrors(testInfo, /token/i);
+  await pick(page, "Tools", "Connect to Another Sourcerer…");
+  await dialog.getByLabel("Address:").fill(`127.0.0.1:${PORT}`);
+  await dialog.getByLabel("Token:").fill(token);
+  await dialog.getByRole("button", { name: "Connect", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toHaveText("The token was refused.");
+  await dialog.getByLabel("Token:").fill(fresh);
+  await dialog.getByRole("button", { name: "Connect", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByTestId("status-remote")).toContainText("Searching");
+  await pick(page, "Tools", "Disconnect from Another Sourcerer");
+  await expect(page.getByTestId("status-remote")).toHaveCount(0);
+
   // Forgotten, and the server off: nothing listens.
   options = await openOptions(page, "Other PCs");
   await options.getByRole("button", { name: /^Forget / }).click();
