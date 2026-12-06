@@ -1,9 +1,11 @@
 name: release
 
-# Tag-triggered cross-platform release. Push a `v*` tag (or run manually with a
-# tag input) and tauri-action builds the installers on each OS and uploads them
-# to a GitHub release. The release is created as a DRAFT — verify all artifacts,
-# then publish it (gh release edit <tag> --draft=false).
+# A cross-platform release BUILD, started by hand with a tag input: tauri-action
+# builds the installers on each OS to prove they build, and KEEPS NOTHING.
+# ⛔ No installer on GitHub, ever (the owner, 2026-12-05: "never post them on
+# github"): no release (draft or published), no Actions artifact, no upload of
+# any kind; `scripts/workflows.test.mjs` holds that. People build from the
+# source; the owner's own builds are made on his PC (`npm run release:local`).
 #
 # Installers carry FREE ed25519/minisign UPDATER signatures (TAURI_SIGNING_*
 # secrets) so the auto-updater can verify downloads, and tauri-action uploads
@@ -23,12 +25,12 @@ on:
         description: "Release tag to build/publish (e.g. v0.19.84)"
         required: true
 
+# Read only: it uploads nothing (the owner, 2026-12-05).
 permissions:
-  contents: write
+  contents: read
 
 # Deliberately no `concurrency` block. `ci.yml` cancels superseded runs;
-# a release build must never be cancelled — a half-uploaded draft with
-# some platforms missing is worse than a redundant run.
+# a release build is started by hand and is left to finish.
 env:
   CARGO_TERM_COLOR: always
   # Nothing here reads incremental state back, so it is written and
@@ -175,7 +177,7 @@ jobs:
       #
       # `awk` trims the leading/trailing blank lines itself rather than piping
       # through `tac`, which does not exist on the macOS runners.
-      - name: Extract release notes from the changelog
+      - name: Check the changelog has this version's notes
         id: notes
         shell: bash
         env:
@@ -217,32 +219,17 @@ jobs:
             echo "__FREALLY_NOTES__"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Build app + upload to draft release (updater-signed)
+      - name: Build app (updater-signed; nothing uploaded)
         uses: tauri-apps/tauri-action@v0
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Free ed25519/minisign updater signing. The private key + its
-          # password are repo secrets; tauri bundles the .sig files and
-          # tauri-action emits/uploads latest.json for the updater.
+          # Free ed25519/minisign updater signing, so the build is the one the
+          # updater would accept. The private key + its password are repo secrets.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: apps/freally-ui
-          tagName: ${{ github.event.inputs.tag || github.ref_name }}
-          releaseName: Freally ${{ github.event.inputs.tag || github.ref_name }}
-          releaseBody: ${{ steps.notes.outputs.body }}
-          releaseDraft: true
-          prerelease: false
-          # Emit + upload latest.json (the updater manifest the app polls).
-          includeUpdaterJson: true
-          # We bundle BOTH `wix` (.msi) and `nsis` (setup.exe). tauri-action
-          # defaults this to false, which puts the **MSI** behind the
-          # `windows-x86_64` key that the updater actually reads. The site hands
-          # people `x64-setup.exe`, so a typical install is NSIS — and an MSI run
-          # over an NSIS install has a different product code, so it installs a
-          # *second* copy beside the first instead of upgrading it. The running
-          # executable is never replaced. Ship the installer our users have.
-          updaterJsonPreferNsis: true
+          # ⛔ No tagName and no releaseId: given either, tauri-action uploads the
+          # installers to a release. Without them it only builds (2026-12-05).
           # Per-leg build args — the macOS Intel leg passes
           # `--target x86_64-apple-darwin` to cross-compile on the arm64 runner;
           # tauri-action names its bundles per-arch and merges each platform into

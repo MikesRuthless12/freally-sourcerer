@@ -52,6 +52,39 @@ export function triggersOf(text) {
   return events;
 }
 
+/**
+ * Every way a workflow here could leave a build on GitHub: an Actions artifact,
+ * a release (tauri-action uploads to one whenever it is given a tag or a
+ * release id), or the `gh` command making or filling one. Comments are read
+ * past by the caller.
+ */
+export function keepsABuild(code) {
+  const found = [];
+  if (/actions\/upload-artifact/.test(code)) found.push('an upload-artifact step');
+  if (/tauri-apps\/tauri-action/.test(code) && /^\s*(tagName|releaseId)\s*:/m.test(code)) {
+    found.push('tauri-action given a release to upload to');
+  }
+  if (/gh\s+release\s+(create|upload)/.test(code)) found.push('gh release create/upload');
+  if (/softprops\/action-gh-release|ncipollo\/release-action/.test(code)) found.push('a release-upload action');
+  if (/^\s*contents\s*:\s*write/m.test(code)) found.push('permission to write releases (contents: write)');
+  return found;
+}
+
+describe('a workflow that keeps a build', () => {
+  it('is caught whichever way it uploads', () => {
+    assert.deepEqual(keepsABuild('- uses: actions/upload-artifact@v4\n'), ['an upload-artifact step']);
+    assert.deepEqual(keepsABuild('- uses: tauri-apps/tauri-action@v0\n  with:\n    tagName: v1\n'), [
+      'tauri-action given a release to upload to',
+    ]);
+    assert.deepEqual(keepsABuild('run: gh release upload v1 x.exe\n'), ['gh release create/upload']);
+    assert.deepEqual(keepsABuild('permissions:\n  contents: write\n'), ['permission to write releases (contents: write)']);
+  });
+
+  it('passes tauri-action building alone', () => {
+    assert.deepEqual(keepsABuild('permissions:\n  contents: read\n- uses: tauri-apps/tauri-action@v0\n  with:\n    projectPath: apps/x\n'), []);
+  });
+});
+
 describe('reading a workflow’s triggers', () => {
   it('reads a mapping, however deep its events go', () => {
     const text = 'name: ci\non:\n  push:\n    branches: [main]\n  pull_request:\n    branches: [main]\n  workflow_dispatch:\n\nenv:\n  A: 1\n';
@@ -79,6 +112,19 @@ describe('no workflow starts by itself', () => {
   });
 
   for (const file of files) {
+    it(`${file} keeps no build on GitHub`, () => {
+      // ⛔ The owner, 2026-12-05: no installer on GitHub, ever: not a release
+      // asset (published or draft), not an Actions artifact, nothing a run
+      // leaves behind. A workflow that builds the app builds and keeps nothing.
+      const text = readFileSync(join(WORKFLOWS, file), 'utf8');
+      const code = text
+        .split(/\r?\n/)
+        .filter((line) => !line.trimStart().startsWith('#'))
+        .join('\n');
+      const kept = keepsABuild(code);
+      assert.deepEqual(kept, [], `${file} keeps a build on GitHub: ${kept.join('; ')}`);
+    });
+
     it(`${file} starts only when a person starts it`, () => {
       const triggers = triggersOf(readFileSync(join(WORKFLOWS, file), 'utf8'));
       assert.deepEqual(
