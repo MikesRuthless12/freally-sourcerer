@@ -904,3 +904,18 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | vite | 5.4.21 | MIT | Evan You | https://vite.dev |
 | vite | 6.4.2 | MIT | Evan You | https://vite.dev |
 
+## In the repository, never in the app
+
+These files guide Claude Code while it works in this repository. They are never compiled, never in an installer and never in the app.
+
+- **`.claude/CLAUDE.md`** is the `CLAUDE.md` of *andrej-karpathy-skills* by forrestchang, word for word, under the MIT License as that project states it (its README's *License* section and its `.claude-plugin/plugin.json`; the project has no `LICENSE` file and gives no copyright line). Source: <https://github.com/multica-ai/andrej-karpathy-skills> (formerly `forrestchang/andrej-karpathy-skills`). The MIT License's text, as it applies to that file:
+
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+- **`.claude/skills/frontend-design/`**, the *frontend-design* skill by Anthropic, word for word, under the Apache License 2.0, its text beside it in [`LICENSE.txt`](.claude/skills/frontend-design/LICENSE.txt). Source: <https://github.com/anthropics/skills/tree/main/skills/frontend-design>.
+- **`.claude/skills/security-audit-skill-main/`**, the *security-audit* skill by Cloudflare, Inc., word for word, under the MIT License, its text and copyright notice beside it in [`LICENSE`](.claude/skills/security-audit-skill-main/LICENSE). Source: <https://github.com/cloudflare/security-audit-skill>.
+

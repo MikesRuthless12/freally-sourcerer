@@ -283,6 +283,39 @@ fn cell(s: &str) -> String {
     s.replace('|', "\\|").replace(['\n', '\r'], " ")
 }
 
+/// What the repository holds from others and never ships: the files Claude
+/// Code reads while it works here. Each was checked byte for byte against its
+/// source on 2026-12-05.
+const IN_THE_REPOSITORY: &str = "## In the repository, never in the app\n\n\
+These files guide Claude Code while it works in this repository. They are never compiled, \
+never in an installer and never in the app.\n\n\
+- **`.claude/CLAUDE.md`** is the `CLAUDE.md` of *andrej-karpathy-skills* by forrestchang, \
+word for word, under the MIT License as that project states it (its README's *License* \
+section and its `.claude-plugin/plugin.json`; the project has no `LICENSE` file and gives no \
+copyright line). Source: <https://github.com/multica-ai/andrej-karpathy-skills> (formerly \
+`forrestchang/andrej-karpathy-skills`). The MIT License's text, as it applies to that file:\n\n\
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this \
+software and associated documentation files (the \"Software\"), to deal in the Software \
+without restriction, including without limitation the rights to use, copy, modify, merge, \
+publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to \
+whom the Software is furnished to do so, subject to the following conditions:\n>\n\
+> The above copyright notice and this permission notice shall be included in all copies or \
+substantial portions of the Software.\n>\n\
+> THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, \
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR \
+PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR \
+ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, \
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE \
+SOFTWARE.\n\n\
+- **`.claude/skills/frontend-design/`**, the *frontend-design* skill by Anthropic, word for \
+word, under the Apache License 2.0, its text beside it in \
+[`LICENSE.txt`](.claude/skills/frontend-design/LICENSE.txt). Source: \
+<https://github.com/anthropics/skills/tree/main/skills/frontend-design>.\n\
+- **`.claude/skills/security-audit-skill-main/`**, the *security-audit* skill by Cloudflare, \
+Inc., word for word, under the MIT License, its text and copyright notice beside it in \
+[`LICENSE`](.claude/skills/security-audit-skill-main/LICENSE). Source: \
+<https://github.com/cloudflare/security-audit-skill>.\n\n";
+
 fn render(rust: &BTreeSet<Credit>, js: &[Credit]) -> String {
     let mut out = String::new();
     out.push_str("# Third-Party Notices\n\n");
@@ -312,6 +345,7 @@ fn render(rust: &BTreeSet<Credit>, js: &[Credit]) -> String {
         }
         out.push('\n');
     }
+    out.push_str(IN_THE_REPOSITORY);
     let notices: Vec<&Credit> = rust
         .iter()
         .chain(js.iter())
@@ -360,6 +394,26 @@ mod tests {
                 notices.contains(&format!("| {name} | ")),
                 "{name} is not credited"
             );
+        }
+    }
+
+    /// What the repository holds from others that never ships (the files
+    /// Claude Code reads) is credited too, with its licence: before going
+    /// public, 2026-12-05.
+    #[test]
+    fn the_notices_credit_what_the_repository_holds_and_never_ships() {
+        let out = render(&BTreeSet::new(), &[]);
+        for needle in [
+            "## In the repository, never in the app",
+            "`.claude/CLAUDE.md`",
+            "andrej-karpathy-skills",
+            "`.claude/skills/frontend-design/`",
+            "Apache License 2.0",
+            "`.claude/skills/security-audit-skill-main/`",
+            "Cloudflare, Inc.",
+            "Permission is hereby granted, free of charge",
+        ] {
+            assert!(out.contains(needle), "the notices lack {needle}");
         }
     }
 

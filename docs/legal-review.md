@@ -15,12 +15,12 @@ Kept under the owner's rule *Always legal, always disclosed* (2026-11-30). Claud
 | Results, rename and undo, bookmarks, filters, lenses, preview, health, the command line (`freally-cli`), portable mode | cleared | the owner's own code; renames and moves act on the user's own files, on their command, with undo |
 | LAN, catalogs and Index Pro (`freally-http`, Build 13) | cleared | off until the user starts it; serves the user's own index to their own devices |
 | The Report button | changed | the fleet's no-server report (a GitHub issue or an email the person reads and sends). **2026-12-05:** its crate comes from the public Freally Bugs (`report-v1`), no longer from MIDI Master's private repository |
-| The update check | cleared | the updater asks GitHub for the newest release; every release is a draft for now (no downloads, the owner's word of 2026-12-04), so it finds none. It is the one HTTP client in what ships (`deny.toml`) |
+| The update check | cleared | the updater asks GitHub for the newest release; there is none (no installer on GitHub, ever: the owner, 2026-12-05), so it finds nothing until he says where updates live (freallyproducts.com, by the fleet's updater rule). It is the one HTTP client in what ships (`deny.toml`) |
 | The intro, the title bar, the cursor, the EULA form, the UI kit | cleared | the owner's own, from the fleet's kits; the intro is the silent scanner over the owner's logo |
 | The demo recordings (`docs/demos/*.webm`) | cleared | recordings of Sourcerer itself on the owner's machine, for the docs site |
 | Fonts | cleared | Inter and JetBrains Mono on the docs site (SIL OFL 1.1, with their licences) |
 | The docs site (`docs/`) | cleared | the fleet's site kit; the features page compares commercial desktop search tools from their makers' own pages, checked 2026-10-02 (nominative and dated; to be re-checked or dropped when stale); no download is offered (`scripts/check-no-downloads.mjs`) |
-| Development tools | cleared | not shipped: Storybook and its `browser-assert` (whose package names no licence; development only, never in the app), Playwright, Vitest; `.claude/skills/` (Anthropic's, Apache-2.0; two under MIT) |
+| Development tools | cleared | not shipped: Storybook and its `browser-assert` (whose package names no licence; development only, never in the app), Playwright, Vitest. **What guides Claude Code here** (never compiled, never in the app; each checked byte for byte against its source, 2026-12-05, and credited in `THIRD-PARTY-NOTICES.md` › *In the repository, never in the app*): `.claude/CLAUDE.md`, the *andrej-karpathy-skills* file by forrestchang (MIT, as that project states it; the licence text carried in the notices); `.claude/skills/frontend-design/`, Anthropic's (Apache-2.0, its `LICENSE.txt` beside it); `.claude/skills/security-audit-skill-main/`, Cloudflare's (MIT, its `LICENSE` beside it). A fourth skill on the owner's PC (`dark-luxury-design`) is excluded from git (`.git/info/exclude`) and was never committed. |
 
 ## Third-party code
 
@@ -31,7 +31,7 @@ Kept under the owner's rule *Always legal, always disclosed* (2026-11-30). Claud
 - **Authors:** all 419 pushed commits are the owner's (his own addresses, his GitHub account and freallyproducts@gmail.com) or Claude's at his direction; no outside contribution was ever merged.
 - **No secret or key** (15 patterns; no key file was ever committed); the scan's "password" hits are interface strings and tests. **No personal data** beyond the owner's commit address, which he has said may be public (2026-11-30); the other addresses are npm packages' authors in the lock file and a skill's README. **No real person's name** (the 2,352 names of MIDI Master's former roster, exact case: the matches are ordinary words, "Case", "Chip", "Total", German "Solange"); **no sample-pack name**; **no paid-plan wording** at the tip.
 - **Media:** the 13 demo recordings (above), nothing else.
-- **Releases:** one, a draft (v0.23.2). No Actions artifact is live.
+- **Releases:** none. The one there was, a draft (v0.23.2), was saved to the owner's PC and deleted at his word on 2026-12-05 (with the fleet's 41 others). No Actions artifact is live, and `release.yml` uploads nothing since 2026-12-05 (*no installer on GitHub, ever*; `scripts/workflows.test.mjs`).
 
 ## Found and changed
 
