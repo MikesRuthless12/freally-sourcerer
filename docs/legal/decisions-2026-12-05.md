@@ -275,6 +275,13 @@ The owner's rules of 2026-12-05 night, after these records were written (`produc
 4. **Keeping *Freally Sourcerer*.** Free; nothing to test. Filing his own trademark application (workaround 3) moves to `paid-options.md`.
 5. **The guided pass's written steps and test ids.** Free. Proven: finding a control by its test id is one of Playwright's own documented locators (`getByTestId`), used openly in test suites, and every Freally app leg already does it. Tested when TASK-084B is built. A licence from WalkMe (workaround 3) moves to `paid-options.md`.
 
+**How close each comes** (the owner's direction of the same night: a workaround weighed against what it replaces, on the job's own measures, the gap given in numbers):
+
+1. **The hover preview held still:** the same square opens after the same wait, from the same decode, so its speed is unchanged (the app leg's `hover-preview.spec.ts` times the opening against the wait). The gap is one click: a moving picture or a sound plays after a press of Play instead of on its own.
+2. **AAC left out:** every other format is measured exactly as before; for `.m4a` and `.aac` the gap is the whole of the audio lens (no loudness, peak or silence; found by name, size, dates and tags only). The operating system's own decoder would close it; it is benchmarked against the left-out decoder before it is ever offered.
+3. **The Large Preview** and 4. **the name:** a name only; nothing measurable changes.
+5. **The guided pass:** not built; its benchmark comes with TASK-084B.
+
 ## Corrections
 
 - **2026-12-05, the same night:** `legal-review.md` first gave the WalkMe patents' ends as 2042 and
