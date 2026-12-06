@@ -1250,6 +1250,18 @@ fn as_indexed(path: &str) -> std::path::PathBuf {
     std::path::PathBuf::from(path)
 }
 
+/// `as_indexed`, as the string tags, notes and collections are kept under: they name the
+/// files the index holds, so a path the app names is spelled the same way (GitHub's macOS
+/// run, 2026-12-06: with the folder kept by its real path, a tag given through `/var/…` was
+/// found on no file).
+fn indexed_string(path: &str) -> String {
+    as_indexed(path).to_string_lossy().into_owned()
+}
+
+fn indexed_strings(paths: &[String]) -> Vec<String> {
+    paths.iter().map(|path| indexed_string(path)).collect()
+}
+
 /// A folder's real path on macOS and Linux, as the change watchers name its files (they
 /// resolve the folder they watch): a folder added through a link is scanned, kept and shown
 /// by the path it really has, so a change the watcher reports lands on the row the scan made.
@@ -1570,11 +1582,12 @@ async fn annotations_get(svc: &IndexdService, params: Value) -> Result<Value, Rp
         .paths
         .iter()
         .map(|path| {
+            let kept = indexed_string(path);
             json!({
                 "path": path,
-                "tags": a.tags(path),
-                "note": a.note(path),
-                "collections": a.collections_of(path),
+                "tags": a.tags(&kept),
+                "note": a.note(&kept),
+                "collections": a.collections_of(&kept),
             })
         })
         .collect();
@@ -1606,7 +1619,7 @@ async fn annotations_tags(svc: &IndexdService, params: Value) -> Result<Value, R
     svc.state
         .index
         .annotations()
-        .edit_tags(&p.paths, &p.add, &p.remove)
+        .edit_tags(&indexed_strings(&p.paths), &p.add, &p.remove)
         .map_err(annotation_error)?;
     Ok(json!({ "ok": true }))
 }
@@ -1623,7 +1636,7 @@ async fn annotations_note(svc: &IndexdService, params: Value) -> Result<Value, R
     svc.state
         .index
         .annotations()
-        .set_note(&p.path, &p.note)
+        .set_note(&indexed_string(&p.path), &p.note)
         .map_err(annotation_error)?;
     Ok(json!({ "ok": true }))
 }
@@ -1640,7 +1653,7 @@ async fn collections_add(svc: &IndexdService, params: Value) -> Result<Value, Rp
     svc.state
         .index
         .annotations()
-        .collection_add(&p.name, &p.paths)
+        .collection_add(&p.name, &indexed_strings(&p.paths))
         .map_err(annotation_error)?;
     Ok(json!({ "ok": true }))
 }
@@ -1651,7 +1664,7 @@ async fn collections_remove(svc: &IndexdService, params: Value) -> Result<Value,
     svc.state
         .index
         .annotations()
-        .collection_remove(&p.name, &p.paths)
+        .collection_remove(&p.name, &indexed_strings(&p.paths))
         .map_err(annotation_error)?;
     Ok(json!({ "ok": true }))
 }
