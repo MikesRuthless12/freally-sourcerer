@@ -83,6 +83,10 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
   opened by resting the pointer, that shows more of a file the longer it rests.
 - **Quick Look is now called the Large Preview**: *Quick Look* is Apple's name for the macOS
   feature, which Sourcerer still offers to open a file in.
+- **Every decision is kept on record** (the owner's rule, 2026-12-05): for each, the other side's patent or mark first (its
+  number, owner, dates and claim), then what Sourcerer does instead and how it differs, the workarounds offered and the
+  owner's own words: [`legal/decisions-2026-12-05.md`](legal/decisions-2026-12-05.md). What is held waits as a task: the
+  moving hover preview until 2027-09-29, and AAC.
 
 ### Licence
 

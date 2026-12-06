@@ -2,6 +2,8 @@
 
 Every prompt below starts here. Before the first task of any task list is worked on, the whole task list, `product-roadmap.md` and this guide (every item not yet done) are checked for patents, copyright and trademarks, the findings go to the owner with a recommendation, and nothing is built until he okays them and chooses. His words, the method and his choices so far are in `product-roadmap.md` › *THE LEGAL REVIEW*; every verdict is in `docs/legal-review.md`. ⚠ This guide is only partly recovered (2026-11-26): the roadmap's per-build phase prompts are the plan where it is missing.
 
+
+**Added the same night (the owner's words, in `product-roadmap.md` › THE LEGAL REVIEW, 6 to 9):** the two checks (what is built and planned; the patents in force) run **at the same time**, and every patent question goes to him together; a **new project** gets this check before its repository exists; every finding comes with **several workarounds**, the recommended one first, each with what it changes and what it costs (free first; a paid one marked *for later, if money allows*); and once he has decided, every task a patent, copyright or trademark touches keeps a **record** in `docs/legal/` (theirs first: type, name, number, owner, dates, status, claim; then ours: app and brand, what the code does, what it uses, the files and commit, how it differs; his decision in his words), every held item a task in the roadmap (today FUT-013 and FUT-014).
 ---
 
 

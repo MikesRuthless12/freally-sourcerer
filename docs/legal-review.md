@@ -30,6 +30,8 @@ The owner's word that night (relayed by Freally OS's and Freally Wavelyne's sess
 
 ### Patents, technique by technique
 
+Every decision taken here, with the other side's facts first and Sourcerer's after, the workarounds offered and the owner's words: [`legal/decisions-2026-12-05.md`](legal/decisions-2026-12-05.md) (the owner's rule of 2026-12-05 night: a record of every workaround, hold, credit and rename, kept for good). ⚠ Corrected there the same night: the two WalkMe patents' ends were first written here as 2042 and 2041.
+
 | Technique (where) | Searched for, and found | Verdict |
 |---|---|---|
 | The hover preview (`HoverPeek.svelte`, `PeekPlayer.svelte`) | Apple **US 8,117,548** *Image preview*, **active, adjusted expiry 2027-09-29**; its continuations US 8,990,737 (to 2026-09-14), US 9,678,926 (to 2026-01-31) and US 9,934,201 (fee lapsed, 2025-05-03) have expired. Microsoft US 7,159,188 expired 2024-11-03; HP US 6,160,554 expired 2018-03-19 | **changed**: every independent claim (1, 5, 6, 11, 18, 22) needs a rollover preview **and** either a window sized by the data (the square is always 640 px: absent) or more content the longer the pointer stays (a GIF animating, a sound or video playing: arguably present). The owner read it strictly, 2026-12-05: until 2027-09-29 the square shows a still picture and a sound or video waits for Play. The preview pane and the Space-key preview open by a selection or a key, never a rollover |
@@ -63,7 +65,7 @@ The owner's word that night (relayed by Freally OS's and Freally Wavelyne's sess
 
 ### The plan: every unfinished roadmap item
 
-- **TASK-084B, the owner's guided pass**: WalkMe's **US 12,136,422** (active to 2042) claims replaying a sequence **recorded while a user performed it**; WalkMe's **US 12,405,809** (active to 2041) claims finding a GUI element by several alternative representations that must **all identify the same one element**. The pass is built so neither reads: its steps are written in `steps.json`, never recorded from a person; an element is found by its `data-testid`, with no agreement test across alternatives (the app leg's `.or()` locators take whichever matches).
+- **TASK-084B, the owner's guided pass**: WalkMe's **US 12,136,422** (active; anticipated to expire 2035-09-22) claims replaying a sequence **recorded while a user performed it**; WalkMe's **US 12,405,809** (active; adjusted expiry 2040-04-20) claims finding a GUI element by several alternative representations that must **all identify the same one element**. The pass is built so neither reads: its steps are written in `steps.json`, never recorded from a person; an element is found by its `data-testid`, with no agreement test across alternatives (the app leg's `.or()` locators take whichever matches).
 - **TASK-076** (the content lens, archive contents without unpacking): no patent found; long-standing practice.
 - **TASK-077, TASK-078** (code and knowledge lenses): nothing to read until TASK-075 writes their items; each is checked then, before code.
 - **FUT-008** (Outlook mail files): built only from Microsoft's published `[MS-PST]` specification, under its Open Specification Promise.
