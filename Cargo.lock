@@ -1561,6 +1561,7 @@ name = "freally-indexd"
 version = "0.32.0"
 dependencies = [
  "anyhow",
+ "chrono",
  "clap",
  "freally-audio",
  "freally-extractor-host",

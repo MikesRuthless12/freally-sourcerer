@@ -2204,8 +2204,30 @@ async fn folders_list(svc: &IndexdService) -> Result<Value, RpcError> {
     Ok(serde_json::to_value(folders)?)
 }
 
+/// Build 13 (TASK-072): what the indexer says of a folder, whatever the client sent: whether it
+/// is on another machine, which has no change journal to watch, and a just-added one's
+/// schedule then (every 30 minutes); a schedule in minutes kept within its bounds.
+fn as_the_indexer_sees_it(mut folder: WatchedFolder, added: bool) -> WatchedFolder {
+    folder.network = crate::network_paths::is_network_path(&folder.path);
+    if folder.network {
+        folder.monitor_changes = false;
+        if added {
+            folder.rescan_schedule = freally_rpc::RescanSchedule::EveryMinutes {
+                minutes: crate::schedule::NETWORK_MINUTES,
+            };
+        }
+    }
+    if let freally_rpc::RescanSchedule::EveryMinutes { minutes } = &mut folder.rescan_schedule {
+        *minutes = (*minutes).clamp(
+            *crate::schedule::MINUTES_RANGE.start(),
+            *crate::schedule::MINUTES_RANGE.end(),
+        );
+    }
+    folder
+}
+
 async fn folders_add(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
-    let folder: WatchedFolder = serde_json::from_value(params)?;
+    let folder = as_the_indexer_sees_it(serde_json::from_value(params)?, true);
     tracing::info!(id = %folder.id, path = %folder.path, "folders.add received");
     let scan_path = std::path::PathBuf::from(&folder.path);
     let mut cur = svc.state.folders.write().await;
@@ -2240,7 +2262,7 @@ async fn folders_remove(svc: &IndexdService, params: Value) -> Result<Value, Rpc
 }
 
 async fn folders_update(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
-    let folder: WatchedFolder = serde_json::from_value(params)?;
+    let folder = as_the_indexer_sees_it(serde_json::from_value(params)?, false);
     let mut cur = svc.state.folders.write().await;
     if let Some(f) = cur.iter_mut().find(|f| f.id == folder.id) {
         *f = folder;
@@ -2481,6 +2503,40 @@ async fn settings_apply(svc: &IndexdService, params: Value) -> Result<Value, Rpc
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn folder(path: &str, schedule: freally_rpc::RescanSchedule) -> WatchedFolder {
+        WatchedFolder {
+            id: "f".into(),
+            path: path.into(),
+            monitor_changes: true,
+            buffer_kb: 64,
+            rescan_on_full_buffer: false,
+            rescan_schedule: schedule,
+            network: false,
+        }
+    }
+
+    /// Build 13 (TASK-072, the owner, 2026-12-05): a share is the indexer's to call network,
+    /// never watched (it has no journal here), added to be rescanned every 30 minutes, and a
+    /// schedule in minutes never under five or over a day, whatever the client sent.
+    #[test]
+    fn a_share_is_rescanned_every_30_minutes_and_never_watched() {
+        use freally_rpc::RescanSchedule as S;
+        let daily = S::AtTime { hour: 3, minute: 0 };
+        let share = as_the_indexer_sees_it(folder(r"\\nas\music", daily.clone()), true);
+        assert!(share.network && !share.monitor_changes);
+        assert_eq!(share.rescan_schedule, S::EveryMinutes { minutes: 30 });
+        let kept = as_the_indexer_sees_it(folder(r"\\nas\music", S::EveryHours { hours: 6 }), false);
+        assert_eq!(kept.rescan_schedule, S::EveryHours { hours: 6 }, "the person's own schedule kept");
+        let too_often = as_the_indexer_sees_it(folder(r"\\nas\music", S::EveryMinutes { minutes: 1 }), false);
+        assert_eq!(too_often.rescan_schedule, S::EveryMinutes { minutes: 5 });
+        let here = std::env::temp_dir();
+        let local = as_the_indexer_sees_it(folder(&here.to_string_lossy(), daily.clone()), true);
+        assert!(!local.network && local.monitor_changes);
+        assert_eq!(local.rescan_schedule, daily);
+        let lied = WatchedFolder { network: true, ..folder(&here.to_string_lossy(), daily) };
+        assert!(!as_the_indexer_sees_it(lied, false).network, "the client's word is read past");
+    }
 
     /// S-2 (Gemini, 2026-12-01): `pkexec … elevate` runs the indexer as root,
     /// and a root fanotify watcher sees every account's files. So it takes an

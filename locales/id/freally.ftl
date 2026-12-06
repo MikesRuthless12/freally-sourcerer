@@ -19,7 +19,7 @@ status-selection = · { $count } dipilih
 status-selection-size = Dipilih: { $size }
 status-query-timing = Kueri: { $ms } ms
 status-endpoint-local = DB Lokal
-status-endpoint-remote = API: { $name }
+status-endpoint-remote = Mencari di { $name }
 
 menu-file = Berkas
 menu-edit = Edit
@@ -92,8 +92,8 @@ settings-node-volumes = Volume
 settings-node-folders = Folder
 settings-node-file-lists = Daftar Berkas
 settings-node-exclude = Kecualikan
-settings-node-https-server = Server HTTP / HTTPS
-settings-node-etp-api = API ETP / FTP
+settings-node-https-server = Cari dari PC lain
+settings-node-etp-api = PC lain
 settings-node-privacy = Privasi & Pembaruan
 settings-node-logs = Log & Debug
 settings-node-backup = Cadangkan, Ekspor, Reset
@@ -103,6 +103,7 @@ settings-node-about = Tentang
 # §8.2 General → UI.
 settings-ui-theme = Tema
 settings-ui-run-bg = Jalankan di latar belakang
+settings-ui-run-bg-hint = Menutup jendela membiarkan Sourcerer tetap berjalan di baki (perlu ikon baki untuk kembali); Berkas › Keluar menutupnya.
 settings-ui-show-tray = Tampilkan ikon baki / bilah menu
 settings-ui-single-click-tray = Klik tunggal baki / bilah menu
 settings-ui-new-window-from-tray = Buka jendela baru dari ikon baki
@@ -347,14 +348,9 @@ settings-custom-trust = Tepercaya
 settings-custom-refresh-hashes = Segarkan hash
 
 # §8.21-§8.22 Network.
-settings-net-https-enable = Aktifkan server HTTPS
-settings-net-bind = Ikat ke antarmuka
+settings-net-bind = Dengarkan di alamat
 settings-net-port = Dengarkan di port
-settings-net-force-https = Paksa HTTPS
-settings-net-legacy-auth = Autentikasi HTTP-basic lawas
-settings-net-token-regen = Buat ulang token
-settings-net-api-enable = Aktifkan server API
-settings-net-legacy-ftp = Dukungan FTP/ETP polos lawas
+settings-net-token-regen = Buat token baru
 
 # §8.23 Privacy & Updates.
 settings-privacy-auto-update = Pembaruan otomatis
@@ -443,12 +439,6 @@ about-close = Tutup
 about-notices = Pemberitahuan pihak ketiga
 
 # Connect endpoint dialog.
-connect-ftp-title = Sambungkan ke Server FTP
-connect-ftp-host = Host:
-connect-ftp-port = Port:
-connect-ftp-username = Nama pengguna:
-connect-ftp-password = Kata sandi:
-connect-ftp-link-type = Tipe tautan:
 
 # UI panel.
 ui-hint = Tema, integrasi baki / bilah menu, cari sambil mengetik, kepadatan baris. Kesetaraan langsung dengan voidtools-Everything plus tambahan Freally Sourcerer yang ditandai dengan (+).
@@ -530,6 +520,9 @@ folders-section-title-dynamic = Pengaturan untuk { $path }
 folders-section-schedule = Jadwal pindai ulang
 folders-schedule-daily = Setiap hari pukul HH:MM
 folders-schedule-hours = Setiap N jam
+folders-schedule-minutes = Setiap N menit
+folders-minutes = Menit
+folders-network-note = Folder di mesin lain: folder ini tidak punya jurnal perubahan yang bisa dibaca PC ini, jadi dipindai ulang sesuai jadwalnya (setiap 30 menit kecuali Anda mengubahnya), tidak pernah dipantau.
 folders-schedule-never = Tidak pernah
 folders-hour = Jam
 folders-minute = Menit
@@ -662,8 +655,8 @@ menu-bookmarks-organize = Atur Markah…
 
 # Tools menu.
 menu-tools-hint = Berisi perintah alat.
-menu-tools-connect = Sambungkan ke Server FTP…
-menu-tools-disconnect = Putuskan dari Server FTP
+menu-tools-connect = Hubungkan ke Sourcerer lain…
+menu-tools-disconnect = Putuskan dari Sourcerer lain
 menu-tools-file-list-editor = Editor Daftar Berkas…
 menu-tools-index-maintenance = Pemeliharaan indeks
 menu-tools-index-maintenance-hint = Alat pemeliharaan indeks.
@@ -711,7 +704,7 @@ section-logging = Pencatatan Log
 section-tools = Alat
 section-privacy = Privasi
 section-auto-update = Pembaruan otomatis (+)
-section-bind = Ikat
+section-bind = Server
 section-lens = Lensa
 section-budgets = Anggaran
 section-other = Lainnya
@@ -723,7 +716,7 @@ section-top-level = Tingkat atas
 section-file-globs = Glob berkas
 section-file-list-settings = Pengaturan untuk daftar berkas terpilih
 section-editor-format = Editor + Format (E + +)
-section-api-server = Server API (E disesuaikan)
+section-api-server = PC yang terhubung
 section-freally-extras = Tambahan Freally Sourcerer (+)
 section-freally-additions = Tambahan Freally Sourcerer (+)
 section-freally-extensions = Ekstensi Freally Sourcerer (+)
@@ -1289,3 +1282,43 @@ a11y-motion-system = Ikuti sistem
 a11y-motion-on = Dikurangi
 a11y-motion-off = Penuh
 a11y-text-size = Ukuran teks
+
+# Build 13 (2026-12-05): search another PC's Sourcerer, and let other PCs search this one
+lan-intro = Biarkan PC Anda yang lain di jaringan rumah yang sama mencari di indeks PC ini. Mereka melihat nama file dan folder, lokasinya, ukuran, dan tanggalnya, tidak pernah isi sebuah file. Hanya PC di alamat jaringan pribadi yang memegang token yang bisa masuk. Tidak ada yang mendengarkan sampai Anda menyalakannya, dan tidak ada yang diumumkan di jaringan.
+lan-enable = Izinkan PC lain mencari di PC ini
+lan-listening = Mendengarkan di { $address }.
+lan-not-listening = Tidak mendengarkan: { $error }
+lan-off = Mati: tidak ada yang mendengarkan.
+lan-started = PC lain sekarang bisa mencari di PC ini.
+lan-fingerprint = Sertifikat PC ini (PC lain menampilkan yang sama saat pertama terhubung):
+lan-token-section = Token
+lan-token-once = Token, ditampilkan sekali ini saja. Salin ke PC lain:
+lan-token-copy = Salin token
+lan-token-copied = Token disalin.
+lan-token-kept = Token sudah diatur. Token hanya ditampilkan saat dibuat: buat yang baru jika Anda memerlukannya lagi (yang lama lalu tidak berlaku).
+lan-token-none = Token dibuat saat Anda pertama kali menyalakannya.
+lan-token-made = Token baru dibuat; yang lama tidak berlaku lagi.
+lan-failed = Gagal: { $error }
+lan-remotes-intro = PC yang pernah terhubung dengan PC ini, dan sertifikat yang ditunjukkan masing-masing pertama kali. Lupakan satu untuk terhubung lagi dari awal setelah PC itu membuat sertifikat baru.
+lan-remotes-none = Belum ada. Alat › Hubungkan ke Sourcerer lain… menghubungkan ke satu PC.
+lan-remotes-forget = Lupakan
+lan-remotes-forget-named = Lupakan { $name }
+lan-remotes-searched = sedang dicari
+connect-title = Hubungkan ke Sourcerer lain
+connect-address = Alamat:
+connect-token = Token:
+connect-hint = Alamat PC lain di jaringan rumah Anda, misalnya 192.168.1.20 (tambahkan :port jika bukan 7437), dan token yang ditampilkan di Opsi › Cari dari PC lain miliknya. Kosongkan token untuk PC yang pernah Anda hubungkan.
+connect-go = Hubungkan
+connect-trust-question = Sertifikat ini yang menjawab. Bandingkan dengan yang ada di Opsi › Cari dari PC lain di PC itu, dan hubungkan hanya jika sama:
+connect-trust = Sama: hubungkan
+connect-connected = Sekarang mencari di { $name }.
+connect-error-address = Itu bukan alamat.
+connect-error-unreachable = Tidak dapat dijangkau: { $error }
+connect-error-changed = Sertifikatnya berubah sejak terakhir terhubung. Jika PC itu membuat yang baru, lupakan di Opsi › PC lain, lalu hubungkan lagi.
+connect-error-token = Token ditolak.
+connect-error-tries = Terlalu banyak token salah: coba lagi dalam satu menit.
+connect-error-not-connected = Tidak terhubung ke PC lain.
+connect-error-refused = Ditolak: { $error }
+results-remote-badge = di { $name }
+results-remote-badge-title = Ditemukan di PC lain: dibuka di PC itu, bukan di sini
+remote-open-there = { $name } ada di { $pc }: buka di PC itu.

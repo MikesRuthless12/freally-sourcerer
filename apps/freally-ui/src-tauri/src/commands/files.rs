@@ -56,6 +56,7 @@ pub async fn files_open(
     app: AppHandle,
     known: State<'_, KnownPaths>,
 ) -> Result<(), String> {
+    crate::remote::local_files_only()?;
     verify_readable(&path, &known)?;
     if !crate::kept_by_the_leg(&format!("open {path}")) {
         app.opener()
@@ -73,6 +74,7 @@ pub async fn files_reveal(
     app: AppHandle,
     known: State<'_, KnownPaths>,
 ) -> Result<(), String> {
+    crate::remote::local_files_only()?;
     verify_readable(&path, &known)?;
     let parent = std::path::Path::new(&path)
         .parent()
@@ -136,6 +138,7 @@ fn opener_failed(path: &str, error: impl std::fmt::Display) -> String {
 /// a name containing spaces or shell metacharacters is inert.
 #[tauri::command]
 pub fn quick_look_native(path: String, known: State<'_, KnownPaths>) -> Result<(), String> {
+    crate::remote::local_files_only()?;
     verify_readable(&path, &known)?;
     #[cfg(target_os = "macos")]
     {
@@ -198,6 +201,7 @@ pub fn files_copy_name(
 
 #[tauri::command]
 pub async fn files_delete(paths: Vec<String>, app: AppHandle) -> Result<(), String> {
+    crate::remote::local_files_only()?;
     super::off_the_window(move || delete(paths, &app.state::<KnownPaths>())).await
 }
 
@@ -263,6 +267,7 @@ pub async fn files_thumbnail(
     size: u32,
     known: State<'_, KnownPaths>,
 ) -> Result<Option<String>, String> {
+    crate::remote::local_files_only()?;
     verify_readable(&path, &known)?;
     // Clamp size so a hostile caller can't ask the system for a 4-billion-pixel bitmap.
     let size = size.clamp(16, 512);
@@ -279,6 +284,7 @@ pub async fn files_preview(
     path: String,
     known: State<'_, KnownPaths>,
 ) -> Result<PreviewPayload, String> {
+    crate::remote::local_files_only()?;
     let t0 = std::time::Instant::now();
     tracing::info!(target: "freally::preview", path = %path, "files_preview ENTER");
     if let Err(e) = verify_readable(&path, &known) {
@@ -338,6 +344,7 @@ pub fn files_copy_text(text: String, app: AppHandle) -> Result<(), String> {
 /// (Gemini's review, S-13).
 #[tauri::command]
 pub async fn files_go_to(app: AppHandle, known: State<'_, KnownPaths>) -> Result<(), String> {
+    crate::remote::local_files_only()?;
     let dialog = app.dialog().file();
     let Some(folder) = super::file_lists::picked(move || dialog.blocking_pick_folder())? else {
         return Ok(());

@@ -22,6 +22,7 @@ import { volumesStore } from "./volumes.svelte";
 import { foldersStore } from "./folders.svelte";
 import { excludesStore } from "./excludes.svelte";
 import { networkStore } from "./network.svelte";
+import { remoteStore } from "./remote.svelte";
 import { customExtractorsStore } from "./custom_extractors.svelte";
 import { historyStore } from "./history.svelte";
 import { themeStore } from "./theme.svelte";
@@ -270,8 +271,11 @@ class SettingsDialogModel {
         await customExtractorsStore.reset();
         break;
       case "network.https":
-      case "network.api":
         await networkStore.reset();
+        break;
+      case "network.api":
+        // Options › Other PCs has nothing to restore: a PC is forgotten one at a time, on
+        // purpose (Build 13).
         break;
       case "history":
         await historyStore.reset();
@@ -296,7 +300,7 @@ class SettingsDialogModel {
       // user's (Gemini's review, B-45).
       settingsStore.snapshot();
       this.loaded = Promise.all(
-        [volumesStore, foldersStore, excludesStore, networkStore, customExtractorsStore, historyStore].map(
+        [volumesStore, foldersStore, excludesStore, networkStore, remoteStore, customExtractorsStore, historyStore].map(
           (store) => store.hydrate().then(() => store.snapshot()),
         ),
       );

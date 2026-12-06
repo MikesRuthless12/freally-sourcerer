@@ -35,6 +35,8 @@ import { sortStore } from "./sort.svelte";
 import { recentSearchesStore } from "./recent_searches.svelte";
 import { settingsStore } from "./settings.svelte";
 import { typeFilterStore } from "./type_filter.svelte";
+import * as ipcRemote from "../ipc/remote";
+import { remoteErrorText, remoteHit, remoteStore } from "./remote.svelte";
 
 /** Lens render order, mirrored from `ResultList`. Held here too so
  *  `visibleHits` walks the lenses in the order they appear on screen —
@@ -261,6 +263,31 @@ class ResultsStore {
       this.lastQueryMs = 0;
       // Finished, as a daemon search is when its done arrives (found
       // 2026-11-17: a search a file list answered was never counted).
+      this.doneCount += 1;
+      return;
+    }
+    // Build 13 (TASK-071): connected to another PC's Sourcerer, the search is that PC's,
+    // its rows badged with its name. It is asked the words as typed: its own index, its
+    // own settings, names and folders only.
+    if (remoteStore.active) {
+      await this.cancelRunning();
+      if (my !== this.seq) return;
+      const pc = remoteStore.active.name;
+      const started = performance.now();
+      let hits: QueryHit[] = [];
+      try {
+        const limit = settingsStore.state.default_lens_result_limits.filename;
+        const found = await ipcRemote.search(source.trim() || "*", limit);
+        hits = found.rows.map((row) => remoteHit(row, pc));
+      } catch (e) {
+        if (my !== this.seq) return;
+        toastStore.error(t("toast-search-failed", { error: remoteErrorText(e) }), e);
+      }
+      if (my !== this.seq) return;
+      this.batches = [{ handle: "remote", lens: "filename", hits, done: true }];
+      selectionStore.clear();
+      this.timings = null;
+      this.lastQueryMs = Math.round(performance.now() - started);
       this.doneCount += 1;
       return;
     }

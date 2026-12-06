@@ -55,7 +55,8 @@ const FALLBACK: SettingsState = {
   first_run_complete: false,
   privacy_mode: false,
   // §8.2
-  run_in_background: true,
+  // Record 101 (the owner, 2026-12-05): real, off by default (`tray.rs`, BACKGROUND).
+  background_on_close: false,
   show_tray_icon: true,
   single_click_tray: false,
   open_new_window_from_tray: false,
@@ -253,7 +254,7 @@ const FALLBACK: SettingsState = {
 const PANEL_KEYS: Record<PanelId, (keyof SettingsState)[]> = {
   "general.ui": [
     "theme",
-    "run_in_background",
+    "background_on_close",
     "show_tray_icon",
     "single_click_tray",
     "open_new_window_from_tray",

@@ -502,13 +502,20 @@ pub struct WatchedFolder {
     pub buffer_kb: u32,
     pub rescan_on_full_buffer: bool,
     pub rescan_schedule: RescanSchedule,
+    /// Build 13 (TASK-072): a folder on another machine (a share, a mapped or mounted network
+    /// drive). It has no change journal this PC can read, so it is rescanned on its schedule,
+    /// never watched. The indexer says so; a client's value is read past.
+    #[serde(default)]
+    pub network: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
 pub enum RescanSchedule {
     AtTime { hour: u8, minute: u8 },
     EveryHours { hours: u32 },
+    /// Build 13 (TASK-072): a network folder's, every 30 minutes unless the person says.
+    EveryMinutes { minutes: u32 },
     Never,
 }
 

@@ -19,7 +19,7 @@ status-selection = · { $count } selecionado(s)
 status-selection-size = Selecionado: { $size }
 status-query-timing = Consulta: { $ms } ms
 status-endpoint-local = Banco de dados local
-status-endpoint-remote = API: { $name }
+status-endpoint-remote = Pesquisando em { $name }
 
 menu-file = Arquivo
 menu-edit = Editar
@@ -92,8 +92,8 @@ settings-node-volumes = Volumes
 settings-node-folders = Pastas
 settings-node-file-lists = Listas de arquivos
 settings-node-exclude = Excluir
-settings-node-https-server = Servidor HTTP / HTTPS
-settings-node-etp-api = API ETP / FTP
+settings-node-https-server = Pesquisar de outro PC
+settings-node-etp-api = Outros PCs
 settings-node-privacy = Privacidade e atualizações
 settings-node-logs = Logs e depuração
 settings-node-backup = Backup, exportação, redefinição
@@ -103,6 +103,7 @@ settings-node-about = Sobre
 # §8.2 General → UI.
 settings-ui-theme = Tema
 settings-ui-run-bg = Executar em segundo plano
+settings-ui-run-bg-hint = Fechar a janela mantém o Sourcerer rodando na bandeja (é preciso o ícone da bandeja para voltar); Arquivo › Sair o encerra.
 settings-ui-show-tray = Mostrar ícone na bandeja / barra de menus
 settings-ui-single-click-tray = Clique único na bandeja / barra de menus
 settings-ui-new-window-from-tray = Abrir nova janela pelo ícone da bandeja
@@ -347,14 +348,9 @@ settings-custom-trust = Confiança
 settings-custom-refresh-hashes = Atualizar hashes
 
 # §8.21-§8.22 Network.
-settings-net-https-enable = Ativar servidor HTTPS
-settings-net-bind = Vincular às interfaces
+settings-net-bind = Escutar no endereço
 settings-net-port = Escutar na porta
-settings-net-force-https = Forçar HTTPS
-settings-net-legacy-auth = Autenticação HTTP básica legada
-settings-net-token-regen = Regenerar token
-settings-net-api-enable = Ativar servidor de API
-settings-net-legacy-ftp = Suporte legado a FTP/ETP simples
+settings-net-token-regen = Criar um novo token
 
 # §8.23 Privacy & Updates.
 settings-privacy-auto-update = Atualização automática
@@ -443,12 +439,6 @@ about-close = Fechar
 about-notices = Avisos de terceiros
 
 # Connect endpoint dialog.
-connect-ftp-title = Conectar ao servidor FTP
-connect-ftp-host = Host:
-connect-ftp-port = Porta:
-connect-ftp-username = Nome de usuário:
-connect-ftp-password = Senha:
-connect-ftp-link-type = Tipo de conexão:
 
 # UI panel.
 ui-hint = Tema, integração com bandeja / barra de menus, pesquisa enquanto digita, densidade das linhas. Paridade direta com o Everything da voidtools, mais adições do Freally Sourcerer marcadas com (+).
@@ -530,6 +520,9 @@ folders-section-title-dynamic = Configurações de { $path }
 folders-section-schedule = Agendamento de reverificação
 folders-schedule-daily = Todos os dias às HH:MM
 folders-schedule-hours = A cada N horas
+folders-schedule-minutes = A cada N minutos
+folders-minutes = Minutos
+folders-network-note = Uma pasta em outra máquina: ela não tem um diário de alterações que este PC consiga ler, então é examinada de novo conforme a programação (a cada 30 minutos, a menos que você mude), nunca monitorada.
 folders-schedule-never = Nunca
 folders-hour = Hora
 folders-minute = Minuto
@@ -662,8 +655,8 @@ menu-bookmarks-organize = Organizar favoritos…
 
 # Tools menu.
 menu-tools-hint = Contém comandos de ferramentas.
-menu-tools-connect = Conectar ao servidor FTP…
-menu-tools-disconnect = Desconectar do servidor FTP
+menu-tools-connect = Conectar a outro Sourcerer…
+menu-tools-disconnect = Desconectar do outro Sourcerer
 menu-tools-file-list-editor = Editor de listas de arquivos…
 menu-tools-index-maintenance = Manutenção do índice
 menu-tools-index-maintenance-hint = Ferramentas de manutenção do índice.
@@ -711,7 +704,7 @@ section-logging = Registro em log
 section-tools = Ferramentas
 section-privacy = Privacidade
 section-auto-update = Atualização automática (+)
-section-bind = Vincular
+section-bind = Servidor
 section-lens = Lente
 section-budgets = Orçamentos
 section-other = Outros
@@ -723,7 +716,7 @@ section-top-level = Nível superior
 section-file-globs = Globs de arquivos
 section-file-list-settings = Configurações da lista de arquivos selecionada
 section-editor-format = Editor + formato (E + +)
-section-api-server = Servidor de API (E adaptado)
+section-api-server = PCs conectados
 section-freally-extras = Extras do Freally Sourcerer (+)
 section-freally-additions = Adições do Freally Sourcerer (+)
 section-freally-extensions = Extensões do Freally Sourcerer (+)
@@ -1289,3 +1282,43 @@ a11y-motion-system = Seguir o sistema
 a11y-motion-on = Reduzido
 a11y-motion-off = Completo
 a11y-text-size = Tamanho do texto
+
+# Build 13 (2026-12-05): search another PC's Sourcerer, and let other PCs search this one
+lan-intro = Deixe seus outros PCs na mesma rede doméstica pesquisarem o índice deste PC. Eles veem os nomes de arquivos e pastas, onde estão, seus tamanhos e datas, nunca o que há dentro de um arquivo. Só entra um PC com um endereço de rede privado que tenha o token. Nada escuta até você ativar, e nada é anunciado na rede.
+lan-enable = Deixar outros PCs pesquisarem este
+lan-listening = Escutando em { $address }.
+lan-not-listening = Não está escutando: { $error }
+lan-off = Desligado: nada escuta.
+lan-started = Agora outros PCs podem pesquisar este.
+lan-fingerprint = O certificado deste PC (o outro PC mostra o mesmo ao se conectar pela primeira vez):
+lan-token-section = Token
+lan-token-once = O token, mostrado só desta vez. Copie-o para o outro PC:
+lan-token-copy = Copiar o token
+lan-token-copied = Token copiado.
+lan-token-kept = Há um token definido. Ele só aparece quando é criado: crie um novo se precisar dele de novo (o antigo deixa de funcionar).
+lan-token-none = Um token é criado na primeira vez que você ativar.
+lan-token-made = Novo token criado; o antigo não funciona mais.
+lan-failed = Falhou: { $error }
+lan-remotes-intro = Os PCs a que este se conectou e o certificado que cada um mostrou na primeira vez. Esqueça um para se conectar de novo depois que ele criar um novo certificado.
+lan-remotes-none = Nenhum ainda. Ferramentas › Conectar a outro Sourcerer… conecta a um.
+lan-remotes-forget = Esquecer
+lan-remotes-forget-named = Esquecer { $name }
+lan-remotes-searched = pesquisado agora
+connect-title = Conectar a outro Sourcerer
+connect-address = Endereço:
+connect-token = Token:
+connect-hint = O endereço do outro PC na sua rede doméstica, como 192.168.1.20 (adicione :porta se não for 7437), e o token mostrado em Opções › Pesquisar de outro PC nele. Deixe o token vazio para um PC a que você já se conectou.
+connect-go = Conectar
+connect-trust-question = Este certificado respondeu. Compare-o com o de Opções › Pesquisar de outro PC naquele PC e conecte só se forem iguais:
+connect-trust = São iguais: conectar
+connect-connected = Pesquisando agora em { $name }.
+connect-error-address = Isso não é um endereço.
+connect-error-unreachable = Não foi possível alcançá-lo: { $error }
+connect-error-changed = O certificado dele mudou desde a última conexão. Se aquele PC criou um novo, esqueça-o em Opções › Outros PCs e conecte de novo.
+connect-error-token = O token foi recusado.
+connect-error-tries = Tokens errados demais: tente de novo em um minuto.
+connect-error-not-connected = Não está conectado a outro PC.
+connect-error-refused = Recusou: { $error }
+results-remote-badge = em { $name }
+results-remote-badge-title = Encontrado em outro PC: abre naquele PC, não neste
+remote-open-there = { $name } está em { $pc }: abra naquele PC.

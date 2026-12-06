@@ -17,6 +17,7 @@ import { annotationsStore } from "./stores/annotations.svelte";
 import { bookmarksStore } from "./stores/bookmarks.svelte";
 import { queryStore } from "./stores/query.svelte";
 import { resultsStore } from "./stores/results.svelte";
+import { remoteStore } from "./stores/remote.svelte";
 import { selectionStore } from "./stores/selection.svelte";
 import { zoomStore } from "./stores/zoom.svelte";
 import { sortStore, type SortField } from "./stores/sort.svelte";
@@ -56,6 +57,8 @@ export async function bootstrap() {
   await loadHistoryAndPrivacy();
   await indexStateStore.hydrate();
   await bookmarksStore.hydrate();
+  // Build 13 (TASK-071): a second search window searches the PC the first is connected to.
+  await remoteStore.hydrate();
   // Build 8: the tags and collections in use, for the sidebar and the
   // result menu. Not awaited: they wait for the indexer, the window doesn't.
   void annotationsStore.hydrate();
@@ -716,9 +719,11 @@ function registerHandlers() {
 
   // ---- Tools ----
   registry.register("tools.connect_endpoint", async () => dialogsStore.open("connect_endpoint"));
-  registry.register("tools.disconnect_endpoint", async () =>
-    settingsStore.save({ endpoint: { name: "Local DB", kind: "local" } })
-  );
+  // Build 13 (TASK-071): back to this PC's own index, searched again at once.
+  registry.register("tools.disconnect_endpoint", async () => {
+    await remoteStore.disconnect();
+    await resultsStore.run(queryStore.source);
+  });
   registry.register("tools.file_list_editor", async () => {
     settingsDialog.setSelected("indexes.file_lists");
     dialogsStore.open("settings");

@@ -7,6 +7,7 @@
   import { settingsStore } from "../../lib/stores/settings.svelte";
   import { menuHoverStore } from "../../lib/stores/menu_hover.svelte";
   import { fileListStore } from "../../lib/stores/file_list.svelte";
+  import { remoteStore } from "../../lib/stores/remote.svelte";
   import { themeStore } from "../../lib/stores/theme.svelte";
   import { formatBytes, formatCount } from "../../lib/util/format";
   import { dialogsStore } from "../../lib/stores/dialogs.svelte";
@@ -140,8 +141,9 @@
     <span class="seg endpoint">
       {#if fileListStore.active}
         {t("status-file-list", { name: fileListStore.label })}
-      {:else if settingsStore.state.endpoint.kind === "remote"}
-        {t("status-endpoint-remote", { name: settingsStore.state.endpoint.name })}
+      {:else if remoteStore.active}
+        <!-- Build 13 (TASK-071): the other PC this window searches. -->
+        <span data-testid="status-remote">{t("status-endpoint-remote", { name: remoteStore.active.name })}</span>
       {:else}
         {t("status-endpoint-local")}
       {/if}

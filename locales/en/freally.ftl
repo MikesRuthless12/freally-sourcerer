@@ -19,7 +19,7 @@ status-selection = · { $count } selected
 status-selection-size = Selected: { $size }
 status-query-timing = Query: { $ms } ms
 status-endpoint-local = Local DB
-status-endpoint-remote = API: { $name }
+status-endpoint-remote = Searching { $name }
 
 menu-file = File
 menu-edit = Edit
@@ -92,8 +92,8 @@ settings-node-volumes = Volumes
 settings-node-folders = Folders
 settings-node-file-lists = File Lists
 settings-node-exclude = Exclude
-settings-node-https-server = HTTP / HTTPS Server
-settings-node-etp-api = ETP / FTP API
+settings-node-https-server = Search From Another PC
+settings-node-etp-api = Other PCs
 settings-node-privacy = Privacy & Updates
 settings-node-logs = Logs & Debug
 settings-node-backup = Backup, Export, Reset
@@ -103,6 +103,7 @@ settings-node-about = About
 # §8.2 General → UI.
 settings-ui-theme = Theme
 settings-ui-run-bg = Run in background
+settings-ui-run-bg-hint = Closing the window keeps Sourcerer running in the tray (it needs the tray icon to come back by); File › Exit quits it.
 settings-ui-show-tray = Show tray / menu-bar icon
 settings-ui-single-click-tray = Single click tray / menu bar
 settings-ui-new-window-from-tray = Open new window from tray icon
@@ -347,14 +348,9 @@ settings-custom-trust = Trust
 settings-custom-refresh-hashes = Refresh hashes
 
 # §8.21-§8.22 Network.
-settings-net-https-enable = Enable HTTPS server
-settings-net-bind = Bind to interfaces
+settings-net-bind = Listen on address
 settings-net-port = Listen on port
-settings-net-force-https = Force HTTPS
-settings-net-legacy-auth = Legacy HTTP-basic auth
-settings-net-token-regen = Token regenerate
-settings-net-api-enable = Enable API server
-settings-net-legacy-ftp = Legacy plain FTP/ETP support
+settings-net-token-regen = Make a new token
 
 # §8.23 Privacy & Updates.
 settings-privacy-auto-update = Auto-update
@@ -443,12 +439,6 @@ about-close = Close
 about-notices = Third-party notices
 
 # Connect endpoint dialog.
-connect-ftp-title = Connect To FTP Server
-connect-ftp-host = Host:
-connect-ftp-port = Port:
-connect-ftp-username = Username:
-connect-ftp-password = Password:
-connect-ftp-link-type = Link type:
 
 # UI panel.
 ui-hint = Theme, tray / menu-bar integration, search-as-you-type, row density. Direct voidtools-Everything parity plus Freally Sourcerer additions marked with (+).
@@ -530,6 +520,9 @@ folders-section-title-dynamic = Settings for { $path }
 folders-section-schedule = Rescan schedule
 folders-schedule-daily = Every day at HH:MM
 folders-schedule-hours = Every N hours
+folders-schedule-minutes = Every N minutes
+folders-minutes = Minutes
+folders-network-note = A folder on another machine: it has no change journal this PC can read, so it is rescanned on its schedule (every 30 minutes unless you change it), never watched.
 folders-schedule-never = Never
 folders-hour = Hour
 folders-minute = Minute
@@ -662,8 +655,8 @@ menu-bookmarks-organize = Organize Bookmarks…
 
 # Tools menu.
 menu-tools-hint = Contains tools commands.
-menu-tools-connect = Connect to FTP Server…
-menu-tools-disconnect = Disconnect from FTP Server
+menu-tools-connect = Connect to Another Sourcerer…
+menu-tools-disconnect = Disconnect from Another Sourcerer
 menu-tools-file-list-editor = File List Editor…
 menu-tools-index-maintenance = Index maintenance
 menu-tools-index-maintenance-hint = Index maintenance tools.
@@ -711,7 +704,7 @@ section-logging = Logging
 section-tools = Tools
 section-privacy = Privacy
 section-auto-update = Auto-update (+)
-section-bind = Bind
+section-bind = Server
 section-lens = Lens
 section-budgets = Budgets
 section-other = Other
@@ -723,7 +716,7 @@ section-top-level = Top-level
 section-file-globs = File globs
 section-file-list-settings = Settings for selected file list
 section-editor-format = Editor + Format (E + +)
-section-api-server = API Server (E adapted)
+section-api-server = PCs connected to
 section-freally-extras = Freally Sourcerer Extras (+)
 section-freally-additions = Freally Sourcerer Additions (+)
 section-freally-extensions = Freally Sourcerer Extensions (+)
@@ -1295,3 +1288,43 @@ a11y-motion-system = Follow the system
 a11y-motion-on = Reduced
 a11y-motion-off = Full
 a11y-text-size = Text size
+
+# Build 13 (2026-12-05): search another PC's Sourcerer, and let other PCs search this one
+lan-intro = Let your other PCs on the same home network search this PC's index. They see the names of files and folders, where they are, their sizes and dates, never what is inside a file. Only a PC on a private network address that holds the token gets in. Nothing listens until you turn it on, and nothing is announced on the network.
+lan-enable = Let other PCs search this one
+lan-listening = Listening on { $address }.
+lan-not-listening = Not listening: { $error }
+lan-off = Off: nothing listens.
+lan-started = Other PCs can search this one now.
+lan-fingerprint = This PC's certificate (the other PC shows the same when it first connects):
+lan-token-section = Token
+lan-token-once = The token, shown this once. Copy it to the other PC:
+lan-token-copy = Copy the token
+lan-token-copied = Token copied.
+lan-token-kept = A token is set. It is shown only when it is made: make a new one if you need it again (the old one then stops working).
+lan-token-none = A token is made when you first turn this on.
+lan-token-made = New token made; the old one no longer works.
+lan-failed = Failed: { $error }
+lan-remotes-intro = The PCs this one has connected to, and the certificate each showed the first time. Forget one to connect to it afresh after it has made a new certificate.
+lan-remotes-none = None yet. Tools › Connect to Another Sourcerer… connects to one.
+lan-remotes-forget = Forget
+lan-remotes-forget-named = Forget { $name }
+lan-remotes-searched = searched now
+connect-title = Connect to Another Sourcerer
+connect-address = Address:
+connect-token = Token:
+connect-hint = The other PC's address on your home network, such as 192.168.1.20 (add :port if it is not 7437), and the token shown in its Options › Search From Another PC. Leave the token empty for a PC you have connected to before.
+connect-go = Connect
+connect-trust-question = This certificate answered. Compare it with the one in Options › Search From Another PC on that PC, and connect only if they match:
+connect-trust = They match: connect
+connect-connected = Now searching { $name }.
+connect-error-address = That is not an address.
+connect-error-unreachable = Could not reach it: { $error }
+connect-error-changed = Its certificate has changed since you last connected. If that PC made a new one, forget it in Options › Other PCs, then connect again.
+connect-error-token = The token was refused.
+connect-error-tries = Too many wrong tokens: try again in a minute.
+connect-error-not-connected = Not connected to another PC.
+connect-error-refused = It refused: { $error }
+results-remote-badge = on { $name }
+results-remote-badge-title = Found on another PC: it opens on that PC, not this one
+remote-open-there = { $name } is on { $pc }: open it on that PC.

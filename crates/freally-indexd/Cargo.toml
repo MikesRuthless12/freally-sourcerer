@@ -29,6 +29,8 @@ tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 toml = "0.8"
 walkdir = "2"
+# Build 13 (TASK-072): a folder's daily rescan at its local time (MIT OR Apache-2.0).
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 
 freally-rpc = { path = "../freally-rpc" }
 freally-index = { path = "../freally-index" }

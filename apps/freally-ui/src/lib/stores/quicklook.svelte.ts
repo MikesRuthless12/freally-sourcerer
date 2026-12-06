@@ -40,6 +40,8 @@ class QuickLookStore {
       return;
     }
     if (selectionStore.count === 0) return;
+    // Build 13 (TASK-071): a file another PC found is never read here.
+    if (this.current?.remote) return;
     this.open = true;
   }
 

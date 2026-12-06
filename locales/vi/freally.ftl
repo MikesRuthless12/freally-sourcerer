@@ -19,7 +19,7 @@ status-selection = · Đã chọn { $count }
 status-selection-size = Đã chọn: { $size }
 status-query-timing = Truy vấn: { $ms } ms
 status-endpoint-local = CSDL cục bộ
-status-endpoint-remote = API: { $name }
+status-endpoint-remote = Đang tìm trên { $name }
 
 menu-file = Tệp
 menu-edit = Chỉnh sửa
@@ -92,8 +92,8 @@ settings-node-volumes = Ổ đĩa
 settings-node-folders = Thư mục
 settings-node-file-lists = Danh sách tệp
 settings-node-exclude = Loại trừ
-settings-node-https-server = Máy chủ HTTP / HTTPS
-settings-node-etp-api = ETP / FTP API
+settings-node-https-server = Tìm kiếm từ PC khác
+settings-node-etp-api = Các PC khác
 settings-node-privacy = Quyền riêng tư & Cập nhật
 settings-node-logs = Nhật ký & Gỡ lỗi
 settings-node-backup = Sao lưu, Xuất, Đặt lại
@@ -103,6 +103,7 @@ settings-node-about = Giới thiệu
 # §8.2 General → UI.
 settings-ui-theme = Giao diện
 settings-ui-run-bg = Chạy trong nền
+settings-ui-run-bg-hint = Đóng cửa sổ vẫn để Sourcerer chạy trong khay hệ thống (cần biểu tượng khay để quay lại); Tệp › Thoát sẽ đóng nó.
 settings-ui-show-tray = Hiện biểu tượng khay / thanh menu
 settings-ui-single-click-tray = Nhấp một lần vào khay / thanh menu
 settings-ui-new-window-from-tray = Mở cửa sổ mới từ biểu tượng khay
@@ -347,14 +348,9 @@ settings-custom-trust = Tin cậy
 settings-custom-refresh-hashes = Làm mới mã băm
 
 # §8.21-§8.22 Network.
-settings-net-https-enable = Bật máy chủ HTTPS
-settings-net-bind = Liên kết với giao diện mạng
+settings-net-bind = Lắng nghe trên địa chỉ
 settings-net-port = Lắng nghe trên cổng
-settings-net-force-https = Buộc dùng HTTPS
-settings-net-legacy-auth = Xác thực HTTP-basic cũ
-settings-net-token-regen = Tạo lại token
-settings-net-api-enable = Bật máy chủ API
-settings-net-legacy-ftp = Hỗ trợ FTP/ETP thuần cũ
+settings-net-token-regen = Tạo mã thông báo mới
 
 # §8.23 Privacy & Updates.
 settings-privacy-auto-update = Tự động cập nhật
@@ -443,12 +439,6 @@ about-close = Đóng
 about-notices = Thông báo bên thứ ba
 
 # Connect endpoint dialog.
-connect-ftp-title = Kết nối tới máy chủ FTP
-connect-ftp-host = Máy chủ:
-connect-ftp-port = Cổng:
-connect-ftp-username = Tên người dùng:
-connect-ftp-password = Mật khẩu:
-connect-ftp-link-type = Loại liên kết:
 
 # UI panel.
 ui-hint = Giao diện, tích hợp khay / thanh menu, tìm kiếm khi đang gõ, mật độ hàng. Tương đương trực tiếp với voidtools-Everything cùng các bổ sung của Freally Sourcerer được đánh dấu (+).
@@ -530,6 +520,9 @@ folders-section-title-dynamic = Cài đặt cho { $path }
 folders-section-schedule = Lịch quét lại
 folders-schedule-daily = Mỗi ngày lúc HH:MM
 folders-schedule-hours = Mỗi N giờ
+folders-schedule-minutes = Mỗi N phút
+folders-minutes = Phút
+folders-network-note = Một thư mục trên máy khác: nó không có nhật ký thay đổi mà PC này đọc được, nên được quét lại theo lịch (30 phút một lần trừ khi bạn đổi), không bao giờ được theo dõi.
 folders-schedule-never = Không bao giờ
 folders-hour = Giờ
 folders-minute = Phút
@@ -662,8 +655,8 @@ menu-bookmarks-organize = Sắp xếp dấu trang…
 
 # Tools menu.
 menu-tools-hint = Chứa các lệnh công cụ.
-menu-tools-connect = Kết nối tới máy chủ FTP…
-menu-tools-disconnect = Ngắt kết nối khỏi máy chủ FTP
+menu-tools-connect = Kết nối tới Sourcerer khác…
+menu-tools-disconnect = Ngắt kết nối khỏi Sourcerer khác
 menu-tools-file-list-editor = Trình chỉnh sửa danh sách tệp…
 menu-tools-index-maintenance = Bảo trì chỉ mục
 menu-tools-index-maintenance-hint = Công cụ bảo trì chỉ mục.
@@ -711,7 +704,7 @@ section-logging = Ghi nhật ký
 section-tools = Công cụ
 section-privacy = Quyền riêng tư
 section-auto-update = Tự động cập nhật (+)
-section-bind = Liên kết
+section-bind = Máy chủ
 section-lens = Ống kính
 section-budgets = Hạn mức
 section-other = Khác
@@ -723,7 +716,7 @@ section-top-level = Cấp cao nhất
 section-file-globs = Glob tệp
 section-file-list-settings = Cài đặt cho danh sách tệp đã chọn
 section-editor-format = Trình chỉnh sửa + Định dạng (E + +)
-section-api-server = Máy chủ API (E điều chỉnh)
+section-api-server = PC đã kết nối
 section-freally-extras = Bổ sung của Freally Sourcerer (+)
 section-freally-additions = Phần thêm của Freally Sourcerer (+)
 section-freally-extensions = Phần mở rộng của Freally Sourcerer (+)
@@ -1289,3 +1282,43 @@ a11y-motion-system = Theo hệ thống
 a11y-motion-on = Giảm
 a11y-motion-off = Đầy đủ
 a11y-text-size = Cỡ chữ
+
+# Build 13 (2026-12-05): search another PC's Sourcerer, and let other PCs search this one
+lan-intro = Cho các PC khác của bạn trong cùng mạng gia đình tìm kiếm chỉ mục của PC này. Chúng thấy tên tệp và thư mục, vị trí, kích thước và ngày của chúng, không bao giờ thấy nội dung bên trong tệp. Chỉ PC có địa chỉ mạng riêng và giữ mã thông báo mới vào được. Không có gì lắng nghe cho đến khi bạn bật lên, và không có gì được thông báo trên mạng.
+lan-enable = Cho các PC khác tìm kiếm PC này
+lan-listening = Đang lắng nghe trên { $address }.
+lan-not-listening = Không lắng nghe: { $error }
+lan-off = Tắt: không có gì lắng nghe.
+lan-started = Giờ các PC khác có thể tìm kiếm PC này.
+lan-fingerprint = Chứng chỉ của PC này (PC kia hiển thị đúng chứng chỉ này khi kết nối lần đầu):
+lan-token-section = Mã thông báo
+lan-token-once = Mã thông báo, chỉ hiển thị lần này. Hãy sao chép sang PC kia:
+lan-token-copy = Sao chép mã thông báo
+lan-token-copied = Đã sao chép mã thông báo.
+lan-token-kept = Đã có mã thông báo. Mã chỉ hiển thị khi được tạo: hãy tạo mã mới nếu bạn cần lại (mã cũ khi đó ngừng hoạt động).
+lan-token-none = Mã thông báo được tạo khi bạn bật lần đầu.
+lan-token-made = Đã tạo mã thông báo mới; mã cũ không còn dùng được.
+lan-failed = Thất bại: { $error }
+lan-remotes-intro = Các PC mà PC này đã kết nối, và chứng chỉ mỗi PC hiển thị lần đầu. Hãy quên một PC để kết nối lại từ đầu sau khi nó tạo chứng chỉ mới.
+lan-remotes-none = Chưa có. Công cụ › Kết nối tới Sourcerer khác… kết nối tới một PC.
+lan-remotes-forget = Quên
+lan-remotes-forget-named = Quên { $name }
+lan-remotes-searched = đang được tìm
+connect-title = Kết nối tới Sourcerer khác
+connect-address = Địa chỉ:
+connect-token = Mã thông báo:
+connect-hint = Địa chỉ của PC kia trong mạng gia đình của bạn, ví dụ 192.168.1.20 (thêm :cổng nếu không phải 7437), và mã thông báo hiển thị trong Tùy chọn › Tìm kiếm từ PC khác của nó. Để trống mã thông báo cho PC bạn đã từng kết nối.
+connect-go = Kết nối
+connect-trust-question = Chứng chỉ này đã trả lời. Hãy so sánh với chứng chỉ trong Tùy chọn › Tìm kiếm từ PC khác trên PC đó, và chỉ kết nối nếu chúng trùng khớp:
+connect-trust = Trùng khớp: kết nối
+connect-connected = Đang tìm trên { $name }.
+connect-error-address = Đó không phải là một địa chỉ.
+connect-error-unreachable = Không thể kết nối tới: { $error }
+connect-error-changed = Chứng chỉ của nó đã thay đổi kể từ lần kết nối trước. Nếu PC đó đã tạo chứng chỉ mới, hãy quên nó trong Tùy chọn › Các PC khác, rồi kết nối lại.
+connect-error-token = Mã thông báo bị từ chối.
+connect-error-tries = Quá nhiều mã thông báo sai: hãy thử lại sau một phút.
+connect-error-not-connected = Chưa kết nối tới PC nào khác.
+connect-error-refused = Bị từ chối: { $error }
+results-remote-badge = trên { $name }
+results-remote-badge-title = Tìm thấy trên PC khác: mở trên PC đó, không phải ở đây
+remote-open-there = { $name } nằm trên { $pc }: hãy mở trên PC đó.

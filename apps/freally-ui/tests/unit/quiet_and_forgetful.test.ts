@@ -1,6 +1,7 @@
 // Gemini's review, S-43 (2026-12-01): every result row clicked and every
 // preview wrote the file's full path to the webview's console, and the
-// "Connect to FTP server" dialog kept the password typed after OK.
+// "Connect to FTP server" dialog kept the password typed after OK (its
+// successor since Build 13, Connect to Another Sourcerer, the token).
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -36,15 +37,27 @@ describe("what the app keeps to itself", () => {
     expect(chatty).toEqual([]);
   });
 
-  it("the FTP dialog forgets the password once OK is pressed", async () => {
-    setIpcMock(async <T,>(): Promise<T> => ({}) as T);
+  it("the connect dialog forgets the token once it has connected", async () => {
+    // Build 13 (TASK-071): the dialog asks the certificate first, then connects.
+    setIpcMock(async <T,>(cmd: string): Promise<T> => {
+      const answers: Record<string, unknown> = {
+        remote_probe: { fingerprint: "AB:CD", known: false, changed: false, has_token: false },
+        remote_connect: { address: "192.168.1.20", name: "DESK", fingerprint: "AB:CD" },
+        remote_known: [],
+        remote_search: { rows: [], truncated: false }
+      };
+      return (answers[cmd] ?? {}) as T;
+    });
     const { container } = render(ConnectEndpointDialog, { open: true, onClose: () => {} });
     const host = container.querySelector<HTMLInputElement>('input[type="text"]')!;
-    const password = container.querySelector<HTMLInputElement>('input[type="password"]')!;
-    await fireEvent.input(host, { target: { value: "ftp.example" } });
-    await fireEvent.input(password, { target: { value: "s3cret" } });
+    const token = container.querySelector<HTMLInputElement>('input[type="password"]')!;
+    await fireEvent.input(host, { target: { value: "192.168.1.20" } });
+    await fireEvent.input(token, { target: { value: "s3cret" } });
     await fireEvent.submit(container.querySelector("form")!);
     for (let i = 0; i < 6; i++) await tick();
+    expect(container.querySelector('[data-testid="connect-fingerprint"]')?.textContent).toBe("AB:CD");
+    await fireEvent.submit(container.querySelector("form")!);
+    for (let i = 0; i < 12; i++) await tick();
     expect(container.querySelector<HTMLInputElement>('input[type="password"]')?.value ?? "").toBe("");
   });
 });

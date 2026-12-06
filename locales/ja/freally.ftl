@@ -19,7 +19,7 @@ status-selection = · { $count } 件選択中
 status-selection-size = 選択中: { $size }
 status-query-timing = クエリ: { $ms } ミリ秒
 status-endpoint-local = ローカルDB
-status-endpoint-remote = API: { $name }
+status-endpoint-remote = { $name } を検索中
 
 menu-file = ファイル
 menu-edit = 編集
@@ -92,8 +92,8 @@ settings-node-volumes = ボリューム
 settings-node-folders = フォルダー
 settings-node-file-lists = ファイルリスト
 settings-node-exclude = 除外
-settings-node-https-server = HTTP / HTTPS サーバー
-settings-node-etp-api = ETP / FTP API
+settings-node-https-server = 別のPCから検索
+settings-node-etp-api = ほかのPC
 settings-node-privacy = プライバシーと更新
 settings-node-logs = ログとデバッグ
 settings-node-backup = バックアップ・エクスポート・リセット
@@ -103,6 +103,7 @@ settings-node-about = バージョン情報
 # §8.2 General → UI.
 settings-ui-theme = テーマ
 settings-ui-run-bg = バックグラウンドで実行
+settings-ui-run-bg-hint = ウィンドウを閉じても Sourcerer は通知領域で動き続けます（戻るには通知領域のアイコンが必要です）。ファイル › 終了 で終了します。
 settings-ui-show-tray = トレイ／メニューバーアイコンを表示
 settings-ui-single-click-tray = トレイ／メニューバーをシングルクリック
 settings-ui-new-window-from-tray = トレイアイコンから新しいウィンドウを開く
@@ -347,14 +348,9 @@ settings-custom-trust = 信頼
 settings-custom-refresh-hashes = ハッシュを更新
 
 # §8.21-§8.22 Network.
-settings-net-https-enable = HTTPS サーバーを有効化
-settings-net-bind = インターフェイスにバインド
+settings-net-bind = 待ち受けアドレス
 settings-net-port = 待ち受けポート
-settings-net-force-https = HTTPS を強制
-settings-net-legacy-auth = レガシー HTTP ベーシック認証
-settings-net-token-regen = トークンを再生成
-settings-net-api-enable = API サーバーを有効化
-settings-net-legacy-ftp = レガシー平文 FTP／ETP サポート
+settings-net-token-regen = 新しいトークンを作成
 
 # §8.23 Privacy & Updates.
 settings-privacy-auto-update = 自動更新
@@ -443,12 +439,6 @@ about-close = 閉じる
 about-notices = サードパーティの通知
 
 # Connect endpoint dialog.
-connect-ftp-title = FTP サーバーに接続
-connect-ftp-host = ホスト:
-connect-ftp-port = ポート:
-connect-ftp-username = ユーザー名:
-connect-ftp-password = パスワード:
-connect-ftp-link-type = 接続タイプ:
 
 # UI panel.
 ui-hint = テーマ、トレイ／メニューバー統合、入力に合わせた検索、行の表示密度。voidtools-Everything と直接同等の機能に加え、(+) 印の Freally Sourcerer 独自機能を含みます。
@@ -530,6 +520,9 @@ folders-section-title-dynamic = { $path } の設定
 folders-section-schedule = 再スキャンのスケジュール
 folders-schedule-daily = 毎日 HH:MM に
 folders-schedule-hours = N 時間ごと
+folders-schedule-minutes = N 分ごと
+folders-minutes = 分
+folders-network-note = 別のマシン上のフォルダーです。このPCが読める変更ジャーナルがないため、監視はせず、スケジュールに従って再スキャンします（変更しない限り30分ごと）。
 folders-schedule-never = しない
 folders-hour = 時
 folders-minute = 分
@@ -662,8 +655,8 @@ menu-bookmarks-organize = ブックマークの整理…
 
 # Tools menu.
 menu-tools-hint = ツールのコマンドが含まれます。
-menu-tools-connect = FTP サーバーに接続…
-menu-tools-disconnect = FTP サーバーから切断
+menu-tools-connect = 別のSourcererに接続…
+menu-tools-disconnect = 別のSourcererから切断
 menu-tools-file-list-editor = ファイルリストエディター…
 menu-tools-index-maintenance = インデックスのメンテナンス
 menu-tools-index-maintenance-hint = インデックスのメンテナンスツール。
@@ -711,7 +704,7 @@ section-logging = ログ記録
 section-tools = ツール
 section-privacy = プライバシー
 section-auto-update = 自動更新 (+)
-section-bind = バインド
+section-bind = サーバー
 section-lens = レンズ
 section-budgets = 上限
 section-other = その他
@@ -723,7 +716,7 @@ section-top-level = 最上位
 section-file-globs = ファイルの glob
 section-file-list-settings = 選択したファイルリストの設定
 section-editor-format = エディター＋形式 (E + +)
-section-api-server = API サーバー（E を改変）
+section-api-server = 接続したPC
 section-freally-extras = Freally Sourcerer 独自機能 (+)
 section-freally-additions = Freally Sourcerer 追加機能 (+)
 section-freally-extensions = Freally Sourcerer 拡張機能 (+)
@@ -1289,3 +1282,43 @@ a11y-motion-system = システムに従う
 a11y-motion-on = 減らす
 a11y-motion-off = すべて
 a11y-text-size = 文字サイズ
+
+# Build 13 (2026-12-05): search another PC's Sourcerer, and let other PCs search this one
+lan-intro = 同じ家庭内ネットワークにあるほかのPCから、このPCのインデックスを検索できるようにします。見えるのはファイルとフォルダーの名前、場所、サイズ、日付だけで、ファイルの中身は決して見えません。入れるのは、トークンを持つプライベートネットワークアドレスのPCだけです。オンにするまで何も待ち受けず、ネットワークに何も通知しません。
+lan-enable = ほかのPCからこのPCを検索できるようにする
+lan-listening = { $address } で待ち受け中。
+lan-not-listening = 待ち受けていません: { $error }
+lan-off = オフ: 何も待ち受けていません。
+lan-started = ほかのPCからこのPCを検索できるようになりました。
+lan-fingerprint = このPCの証明書（相手のPCは最初の接続時に同じものを表示します）:
+lan-token-section = トークン
+lan-token-once = トークンは今回だけ表示されます。相手のPCにコピーしてください:
+lan-token-copy = トークンをコピー
+lan-token-copied = トークンをコピーしました。
+lan-token-kept = トークンは設定済みです。表示されるのは作成したときだけです。もう一度必要なら新しく作成してください（古いトークンは使えなくなります）。
+lan-token-none = 最初にオンにしたときにトークンが作成されます。
+lan-token-made = 新しいトークンを作成しました。古いトークンは使えません。
+lan-failed = 失敗しました: { $error }
+lan-remotes-intro = このPCが接続したPCと、それぞれが最初に示した証明書です。相手が新しい証明書を作成したら、そのPCを忘れてから接続し直してください。
+lan-remotes-none = まだありません。ツール › 別のSourcererに接続… で接続します。
+lan-remotes-forget = 忘れる
+lan-remotes-forget-named = { $name } を忘れる
+lan-remotes-searched = 検索中
+connect-title = 別のSourcererに接続
+connect-address = アドレス:
+connect-token = トークン:
+connect-hint = 家庭内ネットワーク上の相手のPCのアドレス（例: 192.168.1.20、7437以外なら :ポート を付ける）と、相手の オプション › 別のPCから検索 に表示されたトークンです。以前に接続したPCならトークンは空のままでかまいません。
+connect-go = 接続
+connect-trust-question = この証明書が応答しました。そのPCの オプション › 別のPCから検索 にある証明書と比べ、一致する場合だけ接続してください:
+connect-trust = 一致しています: 接続
+connect-connected = { $name } を検索しています。
+connect-error-address = アドレスではありません。
+connect-error-unreachable = 接続できませんでした: { $error }
+connect-error-changed = 前回の接続から証明書が変わっています。そのPCが新しい証明書を作成したなら、オプション › ほかのPC で忘れてから接続し直してください。
+connect-error-token = トークンが拒否されました。
+connect-error-tries = 誤ったトークンが多すぎます。1分後にもう一度お試しください。
+connect-error-not-connected = ほかのPCに接続していません。
+connect-error-refused = 拒否されました: { $error }
+results-remote-badge = { $name } 上
+results-remote-badge-title = ほかのPCで見つかりました。このPCではなく、そのPCで開きます
+remote-open-there = { $name } は { $pc } にあります。そのPCで開いてください。

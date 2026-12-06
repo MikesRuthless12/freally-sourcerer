@@ -19,7 +19,7 @@ status-selection = · { $count } sélectionné(s)
 status-selection-size = Sélection : { $size }
 status-query-timing = Requête : { $ms } ms
 status-endpoint-local = Base locale
-status-endpoint-remote = API : { $name }
+status-endpoint-remote = Recherche dans { $name }
 
 menu-file = Fichier
 menu-edit = Édition
@@ -92,8 +92,8 @@ settings-node-volumes = Volumes
 settings-node-folders = Dossiers
 settings-node-file-lists = Listes de fichiers
 settings-node-exclude = Exclure
-settings-node-https-server = Serveur HTTP / HTTPS
-settings-node-etp-api = API ETP / FTP
+settings-node-https-server = Rechercher depuis un autre PC
+settings-node-etp-api = Autres PC
 settings-node-privacy = Confidentialité et mises à jour
 settings-node-logs = Journaux et débogage
 settings-node-backup = Sauvegarde, export, réinitialisation
@@ -103,6 +103,7 @@ settings-node-about = À propos
 # §8.2 General → UI.
 settings-ui-theme = Thème
 settings-ui-run-bg = Exécuter en arrière-plan
+settings-ui-run-bg-hint = Fermer la fenêtre laisse Sourcerer tourner dans la zone de notification (il faut son icône pour y revenir) ; Fichier › Quitter le ferme.
 settings-ui-show-tray = Afficher l'icône dans la zone de notification / barre de menus
 settings-ui-single-click-tray = Simple clic dans la zone de notification / barre de menus
 settings-ui-new-window-from-tray = Ouvrir une nouvelle fenêtre depuis l'icône de la zone de notification
@@ -347,14 +348,9 @@ settings-custom-trust = Confiance
 settings-custom-refresh-hashes = Actualiser les empreintes
 
 # §8.21-§8.22 Network.
-settings-net-https-enable = Activer le serveur HTTPS
-settings-net-bind = Lier aux interfaces
+settings-net-bind = Écouter sur l’adresse
 settings-net-port = Écouter sur le port
-settings-net-force-https = Forcer HTTPS
-settings-net-legacy-auth = Authentification HTTP-basic héritée
-settings-net-token-regen = Régénérer le jeton
-settings-net-api-enable = Activer le serveur API
-settings-net-legacy-ftp = Prise en charge FTP/ETP en clair héritée
+settings-net-token-regen = Créer un nouveau jeton
 
 # §8.23 Privacy & Updates.
 settings-privacy-auto-update = Mise à jour automatique
@@ -443,12 +439,6 @@ about-close = Fermer
 about-notices = Mentions des tiers
 
 # Connect endpoint dialog.
-connect-ftp-title = Se connecter au serveur FTP
-connect-ftp-host = Hôte :
-connect-ftp-port = Port :
-connect-ftp-username = Nom d'utilisateur :
-connect-ftp-password = Mot de passe :
-connect-ftp-link-type = Type de liaison :
 
 # UI panel.
 ui-hint = Thème, intégration à la zone de notification / barre de menus, recherche à la frappe, densité des lignes. Parité directe avec voidtools-Everything, plus les ajouts Freally Sourcerer marqués d'un (+).
@@ -530,6 +520,9 @@ folders-section-title-dynamic = Paramètres pour { $path }
 folders-section-schedule = Planification de la réanalyse
 folders-schedule-daily = Tous les jours à HH:MM
 folders-schedule-hours = Toutes les N heures
+folders-schedule-minutes = Toutes les N minutes
+folders-minutes = Minutes
+folders-network-note = Un dossier sur une autre machine : il n’a pas de journal des modifications lisible par ce PC, il est donc réanalysé selon son calendrier (toutes les 30 minutes sauf si vous le changez), jamais surveillé.
 folders-schedule-never = Jamais
 folders-hour = Heure
 folders-minute = Minute
@@ -662,8 +655,8 @@ menu-bookmarks-organize = Organiser les favoris…
 
 # Tools menu.
 menu-tools-hint = Contient les commandes d'outils.
-menu-tools-connect = Se connecter au serveur FTP…
-menu-tools-disconnect = Se déconnecter du serveur FTP
+menu-tools-connect = Se connecter à un autre Sourcerer…
+menu-tools-disconnect = Se déconnecter de l’autre Sourcerer
 menu-tools-file-list-editor = Éditeur de liste de fichiers…
 menu-tools-index-maintenance = Maintenance de l'index
 menu-tools-index-maintenance-hint = Outils de maintenance de l'index.
@@ -711,7 +704,7 @@ section-logging = Journalisation
 section-tools = Outils
 section-privacy = Confidentialité
 section-auto-update = Mise à jour automatique (+)
-section-bind = Liaison
+section-bind = Serveur
 section-lens = Filtre
 section-budgets = Budgets
 section-other = Autre
@@ -723,7 +716,7 @@ section-top-level = Niveau supérieur
 section-file-globs = Globs de fichiers
 section-file-list-settings = Paramètres de la liste de fichiers sélectionnée
 section-editor-format = Éditeur + Format (E + +)
-section-api-server = Serveur API (E adapté)
+section-api-server = PC connectés
 section-freally-extras = Extras Freally Sourcerer (+)
 section-freally-additions = Ajouts Freally Sourcerer (+)
 section-freally-extensions = Extensions Freally Sourcerer (+)
@@ -1289,3 +1282,43 @@ a11y-motion-system = Comme le système
 a11y-motion-on = Réduit
 a11y-motion-off = Complet
 a11y-text-size = Taille du texte
+
+# Build 13 (2026-12-05): search another PC's Sourcerer, and let other PCs search this one
+lan-intro = Laissez vos autres PC du même réseau domestique rechercher dans l’index de ce PC. Ils voient les noms des fichiers et des dossiers, leur emplacement, leur taille et leur date, jamais le contenu d’un fichier. Seul un PC à une adresse de réseau privé qui détient le jeton peut entrer. Rien n’écoute tant que vous ne l’activez pas, et rien n’est annoncé sur le réseau.
+lan-enable = Laisser d’autres PC rechercher dans celui-ci
+lan-listening = À l’écoute sur { $address }.
+lan-not-listening = Pas à l’écoute : { $error }
+lan-off = Arrêté : rien n’écoute.
+lan-started = D’autres PC peuvent maintenant rechercher dans celui-ci.
+lan-fingerprint = Le certificat de ce PC (l’autre PC affiche le même lors de sa première connexion) :
+lan-token-section = Jeton
+lan-token-once = Le jeton, affiché cette seule fois. Copiez-le sur l’autre PC :
+lan-token-copy = Copier le jeton
+lan-token-copied = Jeton copié.
+lan-token-kept = Un jeton est défini. Il n’est affiché qu’à sa création : créez-en un nouveau si vous en avez de nouveau besoin (l’ancien cesse alors de fonctionner).
+lan-token-none = Un jeton est créé à la première activation.
+lan-token-made = Nouveau jeton créé ; l’ancien ne fonctionne plus.
+lan-failed = Échec : { $error }
+lan-remotes-intro = Les PC auxquels celui-ci s’est connecté, et le certificat que chacun a montré la première fois. Oubliez-en un pour vous y reconnecter après qu’il a créé un nouveau certificat.
+lan-remotes-none = Aucun pour l’instant. Outils › Se connecter à un autre Sourcerer… s’y connecte.
+lan-remotes-forget = Oublier
+lan-remotes-forget-named = Oublier { $name }
+lan-remotes-searched = en cours de recherche
+connect-title = Se connecter à un autre Sourcerer
+connect-address = Adresse :
+connect-token = Jeton :
+connect-hint = L’adresse de l’autre PC sur votre réseau domestique, par exemple 192.168.1.20 (ajoutez :port si ce n’est pas 7437), et le jeton affiché dans ses Options › Rechercher depuis un autre PC. Laissez le jeton vide pour un PC auquel vous vous êtes déjà connecté.
+connect-go = Se connecter
+connect-trust-question = Ce certificat a répondu. Comparez-le avec celui de Options › Rechercher depuis un autre PC sur ce PC, et ne vous connectez que s’ils sont identiques :
+connect-trust = Ils sont identiques : se connecter
+connect-connected = Recherche maintenant dans { $name }.
+connect-error-address = Ce n’est pas une adresse.
+connect-error-unreachable = Impossible de l’atteindre : { $error }
+connect-error-changed = Son certificat a changé depuis votre dernière connexion. Si ce PC en a créé un nouveau, oubliez-le dans Options › Autres PC, puis reconnectez-vous.
+connect-error-token = Le jeton a été refusé.
+connect-error-tries = Trop de jetons erronés : réessayez dans une minute.
+connect-error-not-connected = Pas connecté à un autre PC.
+connect-error-refused = Refusé : { $error }
+results-remote-badge = sur { $name }
+results-remote-badge-title = Trouvé sur un autre PC : il s’ouvre sur ce PC-là, pas ici
+remote-open-there = { $name } est sur { $pc } : ouvrez-le sur ce PC.

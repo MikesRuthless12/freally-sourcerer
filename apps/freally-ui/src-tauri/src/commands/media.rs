@@ -85,6 +85,7 @@ pub async fn media_waveform(
     path: String,
     known: State<'_, KnownPaths>,
 ) -> Result<Waveform, String> {
+    crate::remote::local_files_only()?;
     // Daemon-attested: this hands the *complete* contents of a named file
     // to the webview. `content_view` and `copy_file_contents`, the other
     // commands that return file contents, demand this level too.
@@ -124,6 +125,7 @@ pub async fn media_bytes(
     path: String,
     known: State<'_, KnownPaths>,
 ) -> Result<tauri::ipc::Response, String> {
+    crate::remote::local_files_only()?;
     // Daemon-attested: this hands the *complete* contents of a named file
     // to the webview. `content_view` and `copy_file_contents`, the other
     // commands that return file contents, demand this level too.

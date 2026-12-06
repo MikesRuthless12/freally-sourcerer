@@ -44,11 +44,12 @@
     settingsDialog.markDirty("indexes.folders");
   }
 
-  function setSchedule(kind: "at_time" | "every_hours" | "never") {
+  function setSchedule(kind: "at_time" | "every_hours" | "every_minutes" | "never") {
     if (!selected) return;
     let s: RescanSchedule;
     if (kind === "at_time") s = { kind: "at_time", hour: 3, minute: 0 };
     else if (kind === "every_hours") s = { kind: "every_hours", hours: 24 };
+    else if (kind === "every_minutes") s = { kind: "every_minutes", minutes: 30 };
     else s = { kind: "never" };
     update({ rescan_schedule: s });
   }
@@ -84,8 +85,13 @@
   <div class="fdetail">
     {#if selected}
       <Section title={t("folders-section-title-dynamic", { path: selected.path })}>
+        {#if selected.network}
+          <!-- Build 13 (TASK-072): a share has no change journal here: rescanned, never watched. -->
+          <p class="note" data-testid="folder-network-note">{t("folders-network-note")}</p>
+        {/if}
         <Checkbox id={`fld-${selected.id}-monitor`} label={t("settings-folders-monitor")}
-          checked={selected.monitor_changes} onChange={(v) => update({ monitor_changes: v })} />
+          checked={selected.monitor_changes && !selected.network} disabled={selected.network}
+          onChange={(v) => update({ monitor_changes: v })} />
         <NumberInput id={`fld-${selected.id}-buf`} label={t("settings-folders-buffer")}
           min={0} max={65536} suffix={t("unit-kb")}
           value={selected.buffer_kb} onChange={(n) => update({ buffer_kb: n })} />
@@ -94,7 +100,7 @@
           onChange={(v) => update({ rescan_on_full_buffer: v })} />
         <Dropdown id={`fld-${selected.id}-sched`} label={t("folders-section-schedule")}
           value={selected.rescan_schedule.kind}
-          options={[ { value: "at_time", label: t("folders-schedule-daily") }, { value: "every_hours", label: t("folders-schedule-hours") }, { value: "never", label: t("folders-schedule-never") } ]}
+          options={[ { value: "at_time", label: t("folders-schedule-daily") }, { value: "every_hours", label: t("folders-schedule-hours") }, { value: "every_minutes", label: t("folders-schedule-minutes") }, { value: "never", label: t("folders-schedule-never") } ]}
           onChange={(v) => setSchedule(v)} />
         {#if selected.rescan_schedule.kind === "at_time"}
           <NumberInput id={`fld-${selected.id}-hour`} label={t("folders-hour")} min={0} max={23}
@@ -104,6 +110,9 @@
         {:else if selected.rescan_schedule.kind === "every_hours"}
           <NumberInput id={`fld-${selected.id}-hours`} label={t("folders-hours")} min={1} max={720}
             value={selected.rescan_schedule.hours} onChange={(n) => update({ rescan_schedule: { kind: "every_hours", hours: n } })} />
+        {:else if selected.rescan_schedule.kind === "every_minutes"}
+          <NumberInput id={`fld-${selected.id}-minutes`} label={t("folders-minutes")} min={5} max={1440}
+            value={selected.rescan_schedule.minutes} onChange={(n) => update({ rescan_schedule: { kind: "every_minutes", minutes: n } })} />
         {/if}
         <TextInput id={`fld-${selected.id}-id`} label={t("folders-id-label")}
           value={selected.id} onChange={() => {}} />
@@ -131,5 +140,6 @@
   .actions { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
 
   .fdetail { flex: 1; }
+  .note { margin: 0 0 8px; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
   .muted { color: var(--text-secondary); }
 </style>

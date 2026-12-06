@@ -16,6 +16,7 @@ mod identity;
 pub mod menu_spec;
 pub mod native_menu;
 pub mod preview;
+pub mod remote;
 pub mod report;
 pub mod run_history;
 pub mod search_windows;
@@ -411,6 +412,7 @@ pub fn run() {
             app.manage(BookmarksStore::new(handle));
             app.manage(KnownPaths::new());
             app.manage(run_history::RunHistoryStore::new(handle));
+            app.manage(remote::RemoteStore::new(handle));
             app.manage(tray::TrayState::default());
 
             #[cfg(target_os = "macos")]
@@ -573,13 +575,19 @@ pub fn run() {
             commands::folders::folders_rescan_all,
             commands::excludes::excludes_get,
             commands::excludes::excludes_set,
-            // Phase 12 daemon-routed Network panels.
+            // Build 13 (TASK-070): the server another PC searches, run by the indexer.
             commands::network::network_status,
-            commands::network::network_start_https,
-            commands::network::network_stop_https,
-            commands::network::network_regen_token,
-            commands::network::network_start_api,
-            commands::network::network_stop_api,
+            commands::network::network_start,
+            commands::network::network_stop,
+            commands::network::network_new_token,
+            // Build 13 (TASK-071): another PC's Sourcerer, searched from this window.
+            remote::remote_probe,
+            remote::remote_connect,
+            remote::remote_disconnect,
+            remote::remote_active,
+            remote::remote_known,
+            remote::remote_forget,
+            remote::remote_search,
             // Phase 12 daemon-routed Custom Extractors panel.
             commands::custom_extractors::custom_extractors_list,
             commands::custom_extractors::custom_extractors_set_trusted,
@@ -603,6 +611,19 @@ pub fn run() {
         .run(|app, event| match event {
             // The app's own indexer leaves with it (`daemon::stop_on_exit`).
             tauri::RunEvent::Exit => daemon::stop_on_exit(),
+            // Record 101 (the owner, 2026-12-05): with *Run in background* ticked and the tray
+            // icon there to come back by, closing the first window hides it, and the app and its
+            // indexer go on in the tray until File › Exit or the menu's Exit.
+            tauri::RunEvent::WindowEvent {
+                label,
+                event: tauri::WindowEvent::CloseRequested { api, .. },
+                ..
+            } if label == splash::MAIN_WINDOW && tray::hides_on_close(app) => {
+                api.prevent_close();
+                if let Some(window) = app.get_webview_window(&label) {
+                    let _ = window.hide();
+                }
+            }
             // Build 10 (TASK-056): the search windows go with the first window, so the app still
             // ends with it.
             tauri::RunEvent::WindowEvent {

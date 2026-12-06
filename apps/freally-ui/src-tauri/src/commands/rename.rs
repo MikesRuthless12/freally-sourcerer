@@ -57,6 +57,7 @@ pub fn files_rename_preview(
     rule: RenameRule,
     known: State<'_, KnownPaths>,
 ) -> Result<RenamePreview, String> {
+    crate::remote::local_files_only()?;
     if paths.len() > MAX_BATCH {
         return Err(format!("selection exceeds {MAX_BATCH} files"));
     }
@@ -106,6 +107,7 @@ pub async fn files_rename_apply(
     rule: RenameRule,
     app: tauri::AppHandle,
 ) -> Result<RenameOutcome, String> {
+    crate::remote::local_files_only()?;
     super::off_the_window(move || rename_apply(paths, rule, &app.state::<KnownPaths>())).await
 }
 

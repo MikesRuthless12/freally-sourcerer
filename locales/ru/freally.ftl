@@ -19,7 +19,7 @@ status-selection = · выбрано: { $count }
 status-selection-size = Выбрано: { $size }
 status-query-timing = Запрос: { $ms } мс
 status-endpoint-local = Локальная БД
-status-endpoint-remote = API: { $name }
+status-endpoint-remote = Поиск на { $name }
 
 menu-file = Файл
 menu-edit = Правка
@@ -92,8 +92,8 @@ settings-node-volumes = Тома
 settings-node-folders = Папки
 settings-node-file-lists = Списки файлов
 settings-node-exclude = Исключения
-settings-node-https-server = Сервер HTTP / HTTPS
-settings-node-etp-api = API ETP / FTP
+settings-node-https-server = Поиск с другого ПК
+settings-node-etp-api = Другие ПК
 settings-node-privacy = Конфиденциальность и обновления
 settings-node-logs = Журналы и отладка
 settings-node-backup = Резервная копия, экспорт, сброс
@@ -103,6 +103,7 @@ settings-node-about = О программе
 # §8.2 General → UI.
 settings-ui-theme = Тема
 settings-ui-run-bg = Работать в фоне
+settings-ui-run-bg-hint = При закрытии окна Sourcerer продолжает работать в области уведомлений (для возврата нужен его значок); Файл › Выход завершает его.
 settings-ui-show-tray = Показывать значок в трее / строке меню
 settings-ui-single-click-tray = Одиночный клик по трею / строке меню
 settings-ui-new-window-from-tray = Открывать новое окно из значка в трее
@@ -347,14 +348,9 @@ settings-custom-trust = Доверие
 settings-custom-refresh-hashes = Обновить хеши
 
 # §8.21-§8.22 Network.
-settings-net-https-enable = Включить сервер HTTPS
-settings-net-bind = Привязка к интерфейсам
+settings-net-bind = Слушать адрес
 settings-net-port = Слушать порт
-settings-net-force-https = Принудительный HTTPS
-settings-net-legacy-auth = Устаревшая базовая аутентификация HTTP
-settings-net-token-regen = Перегенерировать токен
-settings-net-api-enable = Включить сервер API
-settings-net-legacy-ftp = Поддержка устаревших FTP/ETP без шифрования
+settings-net-token-regen = Создать новый токен
 
 # §8.23 Privacy & Updates.
 settings-privacy-auto-update = Автообновление
@@ -443,12 +439,6 @@ about-close = Закрыть
 about-notices = Сведения о сторонних компонентах
 
 # Connect endpoint dialog.
-connect-ftp-title = Подключение к серверу FTP
-connect-ftp-host = Хост:
-connect-ftp-port = Порт:
-connect-ftp-username = Имя пользователя:
-connect-ftp-password = Пароль:
-connect-ftp-link-type = Тип соединения:
 
 # UI panel.
 ui-hint = Тема, интеграция с треем / строкой меню, поиск по мере ввода, плотность строк. Прямой паритет с voidtools-Everything плюс дополнения Freally Sourcerer, отмеченные (+).
@@ -530,6 +520,9 @@ folders-section-title-dynamic = Настройки для { $path }
 folders-section-schedule = Расписание пересканирования
 folders-schedule-daily = Каждый день в ЧЧ:ММ
 folders-schedule-hours = Каждые N часов
+folders-schedule-minutes = Каждые N минут
+folders-minutes = Минуты
+folders-network-note = Папка на другом компьютере: у неё нет журнала изменений, который может читать этот ПК, поэтому она пересканируется по расписанию (каждые 30 минут, если вы не измените), а не отслеживается.
 folders-schedule-never = Никогда
 folders-hour = Час
 folders-minute = Минута
@@ -662,8 +655,8 @@ menu-bookmarks-organize = Упорядочить закладки…
 
 # Tools menu.
 menu-tools-hint = Содержит команды инструментов.
-menu-tools-connect = Подключиться к серверу FTP…
-menu-tools-disconnect = Отключиться от сервера FTP
+menu-tools-connect = Подключиться к другому Sourcerer…
+menu-tools-disconnect = Отключиться от другого Sourcerer
 menu-tools-file-list-editor = Редактор списка файлов…
 menu-tools-index-maintenance = Обслуживание индекса
 menu-tools-index-maintenance-hint = Инструменты обслуживания индекса.
@@ -711,7 +704,7 @@ section-logging = Журналирование
 section-tools = Инструменты
 section-privacy = Конфиденциальность
 section-auto-update = Автообновление (+)
-section-bind = Привязка
+section-bind = Сервер
 section-lens = Линза
 section-budgets = Лимиты
 section-other = Прочее
@@ -723,7 +716,7 @@ section-top-level = Верхний уровень
 section-file-globs = Маски файлов
 section-file-list-settings = Настройки выбранного списка файлов
 section-editor-format = Редактор + формат (E + +)
-section-api-server = Сервер API (адаптировано из E)
+section-api-server = Подключённые ПК
 section-freally-extras = Дополнения Freally Sourcerer (+)
 section-freally-additions = Дополнения Freally Sourcerer (+)
 section-freally-extensions = Расширения Freally Sourcerer (+)
@@ -1289,3 +1282,43 @@ a11y-motion-system = Как в системе
 a11y-motion-on = Уменьшенная
 a11y-motion-off = Полная
 a11y-text-size = Размер текста
+
+# Build 13 (2026-12-05): search another PC's Sourcerer, and let other PCs search this one
+lan-intro = Позвольте другим вашим ПК в той же домашней сети искать в индексе этого ПК. Они видят имена файлов и папок, где они лежат, их размер и дату, но никогда не содержимое файла. Войти может только ПК с частным сетевым адресом, у которого есть токен. Ничто не слушает, пока вы это не включите, и в сети ничего не объявляется.
+lan-enable = Разрешить другим ПК искать на этом
+lan-listening = Слушает { $address }.
+lan-not-listening = Не слушает: { $error }
+lan-off = Выключено: ничто не слушает.
+lan-started = Теперь другие ПК могут искать на этом.
+lan-fingerprint = Сертификат этого ПК (другой ПК покажет такой же при первом подключении):
+lan-token-section = Токен
+lan-token-once = Токен, показанный только один раз. Скопируйте его на другой ПК:
+lan-token-copy = Копировать токен
+lan-token-copied = Токен скопирован.
+lan-token-kept = Токен задан. Он показывается только при создании: создайте новый, если он снова понадобится (старый тогда перестанет работать).
+lan-token-none = Токен создаётся при первом включении.
+lan-token-made = Создан новый токен; старый больше не работает.
+lan-failed = Ошибка: { $error }
+lan-remotes-intro = ПК, к которым подключался этот, и сертификат, который каждый показал в первый раз. Забудьте ПК, чтобы подключиться заново после того, как он создал новый сертификат.
+lan-remotes-none = Пока нет. Инструменты › Подключиться к другому Sourcerer… подключает к одному.
+lan-remotes-forget = Забыть
+lan-remotes-forget-named = Забыть { $name }
+lan-remotes-searched = сейчас в поиске
+connect-title = Подключиться к другому Sourcerer
+connect-address = Адрес:
+connect-token = Токен:
+connect-hint = Адрес другого ПК в вашей домашней сети, например 192.168.1.20 (добавьте :порт, если это не 7437), и токен из его Параметры › Поиск с другого ПК. Оставьте токен пустым для ПК, к которому вы уже подключались.
+connect-go = Подключиться
+connect-trust-question = Ответил этот сертификат. Сравните его с сертификатом в Параметры › Поиск с другого ПК на том ПК и подключайтесь, только если они совпадают:
+connect-trust = Совпадают: подключиться
+connect-connected = Теперь поиск на { $name }.
+connect-error-address = Это не адрес.
+connect-error-unreachable = Не удалось связаться: { $error }
+connect-error-changed = Его сертификат изменился с прошлого подключения. Если тот ПК создал новый, забудьте его в Параметры › Другие ПК и подключитесь снова.
+connect-error-token = Токен отклонён.
+connect-error-tries = Слишком много неверных токенов: попробуйте через минуту.
+connect-error-not-connected = Нет подключения к другому ПК.
+connect-error-refused = Отказано: { $error }
+results-remote-badge = на { $name }
+results-remote-badge-title = Найдено на другом ПК: открывается там, а не здесь
+remote-open-there = { $name } находится на { $pc }: откройте его на том ПК.

@@ -19,7 +19,7 @@ status-selection = · { $count } seçildi
 status-selection-size = Seçilen: { $size }
 status-query-timing = Sorgu: { $ms } ms
 status-endpoint-local = Yerel VT
-status-endpoint-remote = API: { $name }
+status-endpoint-remote = { $name } aranıyor
 
 menu-file = Dosya
 menu-edit = Düzen
@@ -92,8 +92,8 @@ settings-node-volumes = Birimler
 settings-node-folders = Klasörler
 settings-node-file-lists = Dosya Listeleri
 settings-node-exclude = Hariç Tut
-settings-node-https-server = HTTP / HTTPS Sunucusu
-settings-node-etp-api = ETP / FTP API
+settings-node-https-server = Başka bir PC'den ara
+settings-node-etp-api = Diğer PC'ler
 settings-node-privacy = Gizlilik ve Güncellemeler
 settings-node-logs = Günlükler ve Hata Ayıklama
 settings-node-backup = Yedekleme, Dışa Aktarma, Sıfırlama
@@ -103,6 +103,7 @@ settings-node-about = Hakkında
 # §8.2 General → UI.
 settings-ui-theme = Tema
 settings-ui-run-bg = Arka planda çalıştır
+settings-ui-run-bg-hint = Pencereyi kapatmak Sourcerer'ı bildirim alanında çalışır bırakır (geri dönmek için simgesi gerekir); Dosya › Çıkış onu kapatır.
 settings-ui-show-tray = Tepsi / menü çubuğu simgesini göster
 settings-ui-single-click-tray = Tepsiye / menü çubuğuna tek tıklama
 settings-ui-new-window-from-tray = Tepsi simgesinden yeni pencere aç
@@ -347,14 +348,9 @@ settings-custom-trust = Güven
 settings-custom-refresh-hashes = Karmaları yenile
 
 # §8.21-§8.22 Network.
-settings-net-https-enable = HTTPS sunucusunu etkinleştir
-settings-net-bind = Arayüzlere bağlan
+settings-net-bind = Bu adreste dinle
 settings-net-port = Bağlantı noktasını dinle
-settings-net-force-https = HTTPS'yi zorunlu kıl
-settings-net-legacy-auth = Eski HTTP-basic kimlik doğrulaması
-settings-net-token-regen = Belirteci yeniden oluştur
-settings-net-api-enable = API sunucusunu etkinleştir
-settings-net-legacy-ftp = Eski düz FTP/ETP desteği
+settings-net-token-regen = Yeni belirteç oluştur
 
 # §8.23 Privacy & Updates.
 settings-privacy-auto-update = Otomatik güncelleme
@@ -443,12 +439,6 @@ about-close = Kapat
 about-notices = Üçüncü taraf bildirimleri
 
 # Connect endpoint dialog.
-connect-ftp-title = FTP Sunucusuna Bağlan
-connect-ftp-host = Ana bilgisayar:
-connect-ftp-port = Bağlantı noktası:
-connect-ftp-username = Kullanıcı adı:
-connect-ftp-password = Parola:
-connect-ftp-link-type = Bağlantı türü:
 
 # UI panel.
 ui-hint = Tema, tepsi / menü çubuğu tümleştirmesi, yazarken arama, satır yoğunluğu. Doğrudan voidtools-Everything denkliği artı (+) ile işaretlenmiş Freally Sourcerer eklentileri.
@@ -530,6 +520,9 @@ folders-section-title-dynamic = { $path } için ayarlar
 folders-section-schedule = Yeniden tarama zamanlaması
 folders-schedule-daily = Her gün SS:DD'de
 folders-schedule-hours = Her N saatte bir
+folders-schedule-minutes = Her N dakikada bir
+folders-minutes = Dakika
+folders-network-note = Başka bir makinedeki klasör: bu PC'nin okuyabileceği bir değişiklik günlüğü yoktur, bu yüzden izlenmez, zamanlamasına göre yeniden taranır (siz değiştirmezseniz 30 dakikada bir).
 folders-schedule-never = Asla
 folders-hour = Saat
 folders-minute = Dakika
@@ -662,8 +655,8 @@ menu-bookmarks-organize = Yer İmlerini Düzenle…
 
 # Tools menu.
 menu-tools-hint = Araç komutlarını içerir.
-menu-tools-connect = FTP Sunucusuna Bağlan…
-menu-tools-disconnect = FTP Sunucusu Bağlantısını Kes
+menu-tools-connect = Başka bir Sourcerer'a bağlan…
+menu-tools-disconnect = Diğer Sourcerer ile bağlantıyı kes
 menu-tools-file-list-editor = Dosya Listesi Düzenleyicisi…
 menu-tools-index-maintenance = Dizin bakımı
 menu-tools-index-maintenance-hint = Dizin bakım araçları.
@@ -711,7 +704,7 @@ section-logging = Günlük Kaydı
 section-tools = Araçlar
 section-privacy = Gizlilik
 section-auto-update = Otomatik güncelleme (+)
-section-bind = Bağlama
+section-bind = Sunucu
 section-lens = Mercek
 section-budgets = Bütçeler
 section-other = Diğer
@@ -723,7 +716,7 @@ section-top-level = Üst düzey
 section-file-globs = Dosya glob'ları
 section-file-list-settings = Seçili dosya listesi için ayarlar
 section-editor-format = Düzenleyici + Biçim (E + +)
-section-api-server = API Sunucusu (E uyarlanmış)
+section-api-server = Bağlanılan PC'ler
 section-freally-extras = Freally Sourcerer Ekstraları (+)
 section-freally-additions = Freally Sourcerer Eklentileri (+)
 section-freally-extensions = Freally Sourcerer Uzantıları (+)
@@ -1289,3 +1282,43 @@ a11y-motion-system = Sistemi izle
 a11y-motion-on = Azaltılmış
 a11y-motion-off = Tam
 a11y-text-size = Metin boyutu
+
+# Build 13 (2026-12-05): search another PC's Sourcerer, and let other PCs search this one
+lan-intro = Aynı ev ağındaki diğer PC'lerinizin bu PC'nin dizininde arama yapmasına izin verin. Dosya ve klasörlerin adlarını, nerede olduklarını, boyutlarını ve tarihlerini görürler, bir dosyanın içini asla görmezler. Yalnızca belirteci olan, özel ağ adresindeki bir PC girebilir. Siz açana kadar hiçbir şey dinlemez ve ağda hiçbir şey duyurulmaz.
+lan-enable = Diğer PC'lerin bunda arama yapmasına izin ver
+lan-listening = { $address } dinleniyor.
+lan-not-listening = Dinlemiyor: { $error }
+lan-off = Kapalı: hiçbir şey dinlemiyor.
+lan-started = Diğer PC'ler artık bunda arama yapabilir.
+lan-fingerprint = Bu PC'nin sertifikası (diğer PC ilk bağlandığında aynısını gösterir):
+lan-token-section = Belirteç
+lan-token-once = Belirteç, yalnızca bu kez gösteriliyor. Diğer PC'ye kopyalayın:
+lan-token-copy = Belirteci kopyala
+lan-token-copied = Belirteç kopyalandı.
+lan-token-kept = Bir belirteç ayarlı. Yalnızca oluşturulduğunda gösterilir: yeniden gerekirse yenisini oluşturun (eskisi o zaman çalışmaz).
+lan-token-none = Bunu ilk açtığınızda bir belirteç oluşturulur.
+lan-token-made = Yeni belirteç oluşturuldu; eskisi artık çalışmıyor.
+lan-failed = Başarısız: { $error }
+lan-remotes-intro = Bu PC'nin bağlandığı PC'ler ve her birinin ilk seferde gösterdiği sertifika. Yeni bir sertifika oluşturan bir PC'ye baştan bağlanmak için onu unutun.
+lan-remotes-none = Henüz yok. Araçlar › Başka bir Sourcerer'a bağlan… birine bağlanır.
+lan-remotes-forget = Unut
+lan-remotes-forget-named = { $name } adlı PC'yi unut
+lan-remotes-searched = şu an aranıyor
+connect-title = Başka bir Sourcerer'a bağlan
+connect-address = Adres:
+connect-token = Belirteç:
+connect-hint = Diğer PC'nin ev ağınızdaki adresi, örneğin 192.168.1.20 (7437 değilse :port ekleyin), ve onun Seçenekler › Başka bir PC'den ara bölümünde gösterilen belirteç. Daha önce bağlandığınız bir PC için belirteci boş bırakın.
+connect-go = Bağlan
+connect-trust-question = Bu sertifika yanıt verdi. O PC'deki Seçenekler › Başka bir PC'den ara bölümündekiyle karşılaştırın ve yalnızca aynıysa bağlanın:
+connect-trust = Aynılar: bağlan
+connect-connected = Artık { $name } aranıyor.
+connect-error-address = Bu bir adres değil.
+connect-error-unreachable = Ulaşılamadı: { $error }
+connect-error-changed = Son bağlantınızdan beri sertifikası değişti. O PC yenisini oluşturduysa onu Seçenekler › Diğer PC'ler içinde unutun, sonra yeniden bağlanın.
+connect-error-token = Belirteç reddedildi.
+connect-error-tries = Çok fazla yanlış belirteç: bir dakika sonra yeniden deneyin.
+connect-error-not-connected = Başka bir PC'ye bağlı değil.
+connect-error-refused = Reddetti: { $error }
+results-remote-badge = { $name } üzerinde
+results-remote-badge-title = Başka bir PC'de bulundu: burada değil, o PC'de açılır
+remote-open-there = { $name }, { $pc } üzerinde: onu o PC'de açın.

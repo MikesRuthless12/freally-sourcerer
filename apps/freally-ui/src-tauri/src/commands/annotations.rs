@@ -21,6 +21,7 @@ pub async fn annotations_tags(
     add: Vec<String>,
     remove: Vec<String>,
 ) -> Result<(), String> {
+    crate::remote::local_files_only()?;
     daemon::ask_void(
         "annotations.tags",
         json!({ "paths": paths, "add": add, "remove": remove }),
@@ -31,18 +32,21 @@ pub async fn annotations_tags(
 /// Set the file's note; an empty one takes it away.
 #[tauri::command]
 pub async fn annotations_note(path: String, note: String) -> Result<(), String> {
+    crate::remote::local_files_only()?;
     daemon::ask_void("annotations.note", json!({ "path": path, "note": note })).await
 }
 
 /// Add `paths` to the collection `name`, making it if it is new.
 #[tauri::command]
 pub async fn collections_add(name: String, paths: Vec<String>) -> Result<(), String> {
+    crate::remote::local_files_only()?;
     daemon::ask_void("collections.add", json!({ "name": name, "paths": paths })).await
 }
 
 /// Take `paths` out of the collection `name`.
 #[tauri::command]
 pub async fn collections_remove(name: String, paths: Vec<String>) -> Result<(), String> {
+    crate::remote::local_files_only()?;
     daemon::ask_void(
         "collections.remove",
         json!({ "name": name, "paths": paths }),

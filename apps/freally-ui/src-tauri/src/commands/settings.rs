@@ -306,7 +306,9 @@ fn phase_12_default_extras() -> HashMap<String, serde_json::Value> {
     let mut m = HashMap::new();
     let pairs: Vec<(&str, serde_json::Value)> = vec![
         // §8.2 General → UI
-        ("run_in_background", true.into()),
+        // Record 101 (the owner, 2026-12-05): real, off by default; a key of its own
+        // (`tray::BACKGROUND`), since the old one was saved ticked and read by nothing.
+        ("background_on_close", false.into()),
         ("show_tray_icon", true.into()),
         ("single_click_tray", false.into()),
         ("open_new_window_from_tray", false.into()),

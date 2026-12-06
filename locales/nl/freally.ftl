@@ -19,7 +19,7 @@ status-selection = · { $count } geselecteerd
 status-selection-size = Geselecteerd: { $size }
 status-query-timing = Zoekopdracht: { $ms } ms
 status-endpoint-local = Lokale database
-status-endpoint-remote = API: { $name }
+status-endpoint-remote = Doorzoekt { $name }
 
 menu-file = Bestand
 menu-edit = Bewerken
@@ -92,8 +92,8 @@ settings-node-volumes = Volumes
 settings-node-folders = Mappen
 settings-node-file-lists = Bestandslijsten
 settings-node-exclude = Uitsluiten
-settings-node-https-server = HTTP-/HTTPS-server
-settings-node-etp-api = ETP-/FTP-API
+settings-node-https-server = Zoeken vanaf een andere pc
+settings-node-etp-api = Andere pc's
 settings-node-privacy = Privacy en updates
 settings-node-logs = Logboeken en foutopsporing
 settings-node-backup = Back-up, export, reset
@@ -103,6 +103,7 @@ settings-node-about = Over
 # §8.2 General → UI.
 settings-ui-theme = Thema
 settings-ui-run-bg = Op de achtergrond uitvoeren
+settings-ui-run-bg-hint = Het venster sluiten laat Sourcerer in het systeemvak doordraaien (het pictogram daar is nodig om terug te komen); Bestand › Afsluiten sluit het.
 settings-ui-show-tray = Pictogram in systeemvak/menubalk tonen
 settings-ui-single-click-tray = Enkele klik op systeemvak/menubalk
 settings-ui-new-window-from-tray = Nieuw venster openen via systeemvakpictogram
@@ -347,14 +348,9 @@ settings-custom-trust = Vertrouwen
 settings-custom-refresh-hashes = Hashes vernieuwen
 
 # §8.21-§8.22 Network.
-settings-net-https-enable = HTTPS-server inschakelen
-settings-net-bind = Aan interfaces binden
+settings-net-bind = Luisteren op adres
 settings-net-port = Luisteren op poort
-settings-net-force-https = HTTPS afdwingen
-settings-net-legacy-auth = Verouderde HTTP-basisauthenticatie
-settings-net-token-regen = Token opnieuw genereren
-settings-net-api-enable = API-server inschakelen
-settings-net-legacy-ftp = Ondersteuning voor verouderde gewone FTP/ETP
+settings-net-token-regen = Nieuw token maken
 
 # §8.23 Privacy & Updates.
 settings-privacy-auto-update = Automatisch bijwerken
@@ -443,12 +439,6 @@ about-close = Sluiten
 about-notices = Kennisgevingen van derden
 
 # Connect endpoint dialog.
-connect-ftp-title = Verbinden met FTP-server
-connect-ftp-host = Host:
-connect-ftp-port = Poort:
-connect-ftp-username = Gebruikersnaam:
-connect-ftp-password = Wachtwoord:
-connect-ftp-link-type = Verbindingstype:
 
 # UI panel.
 ui-hint = Thema, integratie met systeemvak/menubalk, zoeken tijdens het typen, rijdichtheid. Directe pariteit met voidtools Everything plus toevoegingen van Freally Sourcerer, gemarkeerd met (+).
@@ -530,6 +520,9 @@ folders-section-title-dynamic = Instellingen voor { $path }
 folders-section-schedule = Schema voor opnieuw scannen
 folders-schedule-daily = Elke dag om HH:MM
 folders-schedule-hours = Elke N uur
+folders-schedule-minutes = Elke N minuten
+folders-minutes = Minuten
+folders-network-note = Een map op een andere computer: die heeft geen wijzigingslogboek dat deze pc kan lezen, dus wordt hij volgens schema opnieuw gescand (elke 30 minuten tenzij je dat wijzigt), nooit bewaakt.
 folders-schedule-never = Nooit
 folders-hour = Uur
 folders-minute = Minuut
@@ -662,8 +655,8 @@ menu-bookmarks-organize = Bladwijzers ordenen…
 
 # Tools menu.
 menu-tools-hint = Bevat opdrachten voor extra functies.
-menu-tools-connect = Verbinden met FTP-server…
-menu-tools-disconnect = Verbinding met FTP-server verbreken
+menu-tools-connect = Verbinden met een andere Sourcerer…
+menu-tools-disconnect = Verbinding met de andere Sourcerer verbreken
 menu-tools-file-list-editor = Editor voor bestandslijsten…
 menu-tools-index-maintenance = Indexonderhoud
 menu-tools-index-maintenance-hint = Hulpmiddelen voor indexonderhoud.
@@ -711,7 +704,7 @@ section-logging = Logboekregistratie
 section-tools = Extra
 section-privacy = Privacy
 section-auto-update = Automatisch bijwerken (+)
-section-bind = Binden
+section-bind = Server
 section-lens = Lens
 section-budgets = Budgetten
 section-other = Overig
@@ -723,7 +716,7 @@ section-top-level = Hoofdniveau
 section-file-globs = Bestandsglobs
 section-file-list-settings = Instellingen voor geselecteerde bestandslijst
 section-editor-format = Editor + formaat (E + +)
-section-api-server = API-server (E aangepast)
+section-api-server = Verbonden pc's
 section-freally-extras = Freally Sourcerer-extra's (+)
 section-freally-additions = Freally Sourcerer-toevoegingen (+)
 section-freally-extensions = Freally Sourcerer-uitbreidingen (+)
@@ -1289,3 +1282,43 @@ a11y-motion-system = Volgens het systeem
 a11y-motion-on = Beperkt
 a11y-motion-off = Volledig
 a11y-text-size = Tekstgrootte
+
+# Build 13 (2026-12-05): search another PC's Sourcerer, and let other PCs search this one
+lan-intro = Laat je andere pc's in hetzelfde thuisnetwerk de index van deze pc doorzoeken. Ze zien de namen van bestanden en mappen, waar ze staan, hun grootte en datum, nooit wat er in een bestand staat. Alleen een pc op een privé-netwerkadres die het token heeft, komt erin. Niets luistert totdat je het aanzet, en niets wordt op het netwerk aangekondigd.
+lan-enable = Andere pc's deze laten doorzoeken
+lan-listening = Luistert op { $address }.
+lan-not-listening = Luistert niet: { $error }
+lan-off = Uit: niets luistert.
+lan-started = Andere pc's kunnen deze nu doorzoeken.
+lan-fingerprint = Het certificaat van deze pc (de andere pc toont hetzelfde bij de eerste verbinding):
+lan-token-section = Token
+lan-token-once = Het token, alleen deze keer getoond. Kopieer het naar de andere pc:
+lan-token-copy = Token kopiëren
+lan-token-copied = Token gekopieerd.
+lan-token-kept = Er is een token ingesteld. Het wordt alleen getoond als het wordt gemaakt: maak een nieuw als je het weer nodig hebt (het oude werkt dan niet meer).
+lan-token-none = Er wordt een token gemaakt als je dit voor het eerst aanzet.
+lan-token-made = Nieuw token gemaakt; het oude werkt niet meer.
+lan-failed = Mislukt: { $error }
+lan-remotes-intro = De pc's waarmee deze verbonden is geweest, en het certificaat dat elk de eerste keer toonde. Vergeet er een om opnieuw te verbinden nadat die een nieuw certificaat heeft gemaakt.
+lan-remotes-none = Nog geen. Extra › Verbinden met een andere Sourcerer… verbindt met een.
+lan-remotes-forget = Vergeten
+lan-remotes-forget-named = { $name } vergeten
+lan-remotes-searched = nu doorzocht
+connect-title = Verbinden met een andere Sourcerer
+connect-address = Adres:
+connect-token = Token:
+connect-hint = Het adres van de andere pc in je thuisnetwerk, zoals 192.168.1.20 (voeg :poort toe als het niet 7437 is), en het token uit zijn Opties › Zoeken vanaf een andere pc. Laat het token leeg voor een pc waarmee je al eens verbonden was.
+connect-go = Verbinden
+connect-trust-question = Dit certificaat antwoordde. Vergelijk het met dat in Opties › Zoeken vanaf een andere pc op die pc, en verbind alleen als ze gelijk zijn:
+connect-trust = Ze komen overeen: verbinden
+connect-connected = Doorzoekt nu { $name }.
+connect-error-address = Dat is geen adres.
+connect-error-unreachable = Niet bereikbaar: { $error }
+connect-error-changed = Het certificaat is veranderd sinds de vorige verbinding. Heeft die pc een nieuw gemaakt, vergeet hem dan in Opties › Andere pc's en verbind opnieuw.
+connect-error-token = Het token is geweigerd.
+connect-error-tries = Te veel verkeerde tokens: probeer het over een minuut opnieuw.
+connect-error-not-connected = Niet verbonden met een andere pc.
+connect-error-refused = Geweigerd: { $error }
+results-remote-badge = op { $name }
+results-remote-badge-title = Gevonden op een andere pc: het opent daar, niet hier
+remote-open-there = { $name } staat op { $pc }: open het op die pc.

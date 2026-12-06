@@ -4,7 +4,7 @@ Freally Sourcerer is built on the work of others. This file credits every third-
 
 It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`; a gate fails when it no longer matches what ships.
 
-## Rust crates (876)
+## Rust crates (893)
 
 | Name | Version | Licence | Authors | Home |
 |---|---|---|---|---|
@@ -32,6 +32,9 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | arc-swap | 1.9.1 | MIT OR Apache-2.0 | Michal 'vorner' Vaner | https://github.com/vorner/arc-swap |
 | arrayref | 0.3.9 | BSD-2-Clause | David Roundy | https://github.com/droundy/arrayref |
 | arrayvec | 0.7.6 | MIT OR Apache-2.0 | bluss | https://github.com/bluss/arrayvec |
+| asn1-rs | 0.7.2 | MIT OR Apache-2.0 | Pierre Chifflier | https://github.com/rusticata/asn1-rs.git |
+| asn1-rs-derive | 0.6.0 | MIT OR Apache-2.0 | Pierre Chifflier | https://github.com/rusticata/asn1-rs.git |
+| asn1-rs-impl | 0.2.0 | MIT/Apache-2.0 | Pierre Chifflier | https://github.com/rusticata/asn1-rs.git |
 | async-broadcast | 0.7.2 | MIT OR Apache-2.0 | Stjepan Glavina, Yoshua Wuyts, Zeeshan Ali Khan | https://github.com/smol-rs/async-broadcast |
 | async-channel | 2.5.0 | Apache-2.0 OR MIT | Stjepan Glavina | https://github.com/smol-rs/async-channel |
 | async-executor | 1.14.1 | Apache-2.0 OR MIT | Stjepan Glavina, John Nunley | https://github.com/smol-rs/async-executor |
@@ -53,6 +56,7 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | bit-set | 0.8.0 | Apache-2.0 OR MIT | Alexis Beingessner | https://github.com/contain-rs/bit-set |
 | bit-vec | 0.10.2 | Apache-2.0 OR MIT | Alexis Beingessner | https://github.com/contain-rs/bit-vec |
 | bit-vec | 0.8.0 | Apache-2.0 OR MIT | Alexis Beingessner | https://github.com/contain-rs/bit-vec |
+| bit-vec | 0.9.1 | Apache-2.0 OR MIT | Alexis Beingessner | https://github.com/contain-rs/bit-vec |
 | bitflags | 1.3.2 | MIT/Apache-2.0 | The Rust Project Developers | https://github.com/bitflags/bitflags |
 | bitflags | 2.11.1 | MIT OR Apache-2.0 | The Rust Project Developers | https://github.com/bitflags/bitflags |
 | bitpacking | 0.9.3 | MIT | Paul Masurel | https://github.com/quickwit-oss/bitpacking |
@@ -160,6 +164,7 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | darling_macro | 0.23.0 | MIT | Ted Driggs | https://github.com/TedDriggs/darling |
 | dasp_frame | 0.11.0 | MIT OR Apache-2.0 | mitchmindtree | https://github.com/rustaudio/dasp.git |
 | dasp_sample | 0.11.0 | MIT OR Apache-2.0 | mitchmindtree | https://github.com/rustaudio/sample.git |
+| data-encoding | 2.11.1 | MIT |  | https://github.com/ia0/data-encoding |
 | datasketches | 0.2.0 | Apache-2.0 |  | https://github.com/apache/datasketches-rust |
 | dbus | 0.9.11 | Apache-2.0/MIT | David Henningsson | https://github.com/diwic/dbus-rs |
 | debug_unsafe | 0.1.4 | MIT OR Apache-2.0 | Dmitry Rodionov | https://github.com/RoDmitry/debug_unsafe |
@@ -167,6 +172,7 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | defmt | 1.1.1 | MIT OR Apache-2.0 | The Knurling-rs developers | https://github.com/knurling-rs/defmt |
 | defmt-macros | 1.1.1 | MIT OR Apache-2.0 | The Knurling-rs developers | https://github.com/knurling-rs/defmt |
 | defmt-parser | 1.0.0 | MIT OR Apache-2.0 | The Knurling-rs developers | https://github.com/knurling-rs/defmt |
+| der-parser | 10.0.0 | MIT OR Apache-2.0 | Pierre Chifflier | https://github.com/rusticata/der-parser.git |
 | deranged | 0.5.8 | MIT OR Apache-2.0 | Jacob Pratt | https://github.com/jhpratt/deranged |
 | derive_more | 2.1.1 | MIT | Jelte Fennema | https://github.com/JelteF/derive_more |
 | derive_more-impl | 2.1.1 | MIT | Jelte Fennema | https://github.com/JelteF/derive_more |
@@ -177,6 +183,7 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | dirs-sys | 0.5.0 | MIT OR Apache-2.0 | Simon Ochsenreither | https://github.com/dirs-dev/dirs-sys-rs |
 | dispatch2 | 0.3.1 | Zlib OR Apache-2.0 OR MIT | Mads Marquart, Mary | https://github.com/madsmtm/objc2 |
 | displaydoc | 0.2.5 | MIT OR Apache-2.0 | Jane Lusby | https://github.com/yaahc/displaydoc |
+| displaydoc | 0.2.7 | MIT OR Apache-2.0 | Jane Lusby | https://github.com/yaahc/displaydoc |
 | dlopen2 | 0.8.2 | MIT | Szymon Wieloch, Ahmed Masud, OpenByte | https://github.com/OpenByteDev/dlopen2 |
 | dlopen2_derive | 0.4.3 | MIT | Szymon Wieloch, OpenByte | https://github.com/OpenByteDev/dlopen2 |
 | dlv-list | 0.5.2 | MIT OR Apache-2.0 | Scott Godwin | https://github.com/sgodwincs/dlv-list-rs |
@@ -387,6 +394,7 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | nom | 7.1.3 | MIT |  | https://github.com/Geal/nom |
 | nom | 8.0.0 | MIT |  | https://github.com/rust-bakery/nom |
 | nu-ansi-term | 0.50.3 | MIT | Ryan Scheel (Havvy), Josh Triplett, The Nushell Project Developers | https://github.com/nushell/nu-ansi-term |
+| num-bigint | 0.4.8 | MIT OR Apache-2.0 | The Rust Project Developers | https://github.com/rust-num/num-bigint |
 | num-complex | 0.4.6 | MIT OR Apache-2.0 | The Rust Project Developers | https://github.com/rust-num/num-complex |
 | num-conv | 0.2.1 | MIT OR Apache-2.0 | Jacob Pratt | https://github.com/jhpratt/num-conv |
 | num-integer | 0.1.46 | MIT OR Apache-2.0 | The Rust Project Developers | https://github.com/rust-num/num-integer |
@@ -412,6 +420,7 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | objc2-user-notifications | 0.3.2 | Zlib OR Apache-2.0 OR MIT |  | https://github.com/madsmtm/objc2 |
 | objc2-web-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT |  | https://github.com/madsmtm/objc2 |
 | object | 0.39.1 | Apache-2.0 OR MIT |  | https://github.com/gimli-rs/object |
+| oid-registry | 0.8.1 | MIT OR Apache-2.0 | Pierre Chifflier | https://github.com/rusticata/oid-registry.git |
 | once_cell | 1.21.4 | MIT OR Apache-2.0 | Aleksey Kladov | https://github.com/matklad/once_cell |
 | once_cell_polyfill | 1.70.2 | MIT OR Apache-2.0 |  | https://github.com/polyfill-rs/once_cell_polyfill |
 | oneshot | 0.1.13 | MIT OR Apache-2.0 | Linus Färnstrand | https://github.com/faern/oneshot |
@@ -482,6 +491,8 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | raw-window-handle | 0.6.2 | MIT OR Apache-2.0 OR Zlib | Osspial | https://github.com/rust-windowing/raw-window-handle |
 | rayon | 1.12.0 | MIT OR Apache-2.0 |  | https://github.com/rayon-rs/rayon |
 | rayon-core | 1.13.0 | MIT OR Apache-2.0 |  | https://github.com/rayon-rs/rayon |
+| rcgen | 0.14.10 | MIT OR Apache-2.0 |  | https://github.com/rustls/rcgen |
+| rcgen | 0.14.11 | MIT OR Apache-2.0 |  | https://github.com/rustls/rcgen |
 | redox_syscall | 0.5.18 | MIT | Jeremy Soller | https://gitlab.redox-os.org/redox-os/syscall |
 | redox_syscall | 0.7.5 | MIT | Jeremy Soller | https://gitlab.redox-os.org/redox-os/syscall |
 | redox_users | 0.5.2 | MIT | Jose Narvaez, Wesley Hershberger | https://gitlab.redox-os.org/redox-os/users |
@@ -501,10 +512,13 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | rustc-demangle | 0.1.27 | MIT/Apache-2.0 | Alex Crichton | https://github.com/rust-lang/rustc-demangle |
 | rustc-hash | 2.1.2 | Apache-2.0 OR MIT | The Rust Project Developers | https://github.com/rust-lang/rustc-hash |
 | rustfft | 6.4.1 | MIT OR Apache-2.0 | Allen Welkie, Elliott Mahler | https://github.com/ejmahler/RustFFT |
+| rusticata-macros | 4.1.0 | MIT/Apache-2.0 | Pierre Chifflier | https://github.com/rusticata/rusticata-macros.git |
 | rustix | 1.1.4 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | Dan Gohman, Jakub Konka | https://github.com/bytecodealliance/rustix |
 | rustls | 0.23.46 | Apache-2.0 OR ISC OR MIT |  | https://github.com/rustls/rustls |
+| rustls | 0.23.48 | Apache-2.0 OR ISC OR MIT |  | https://github.com/rustls/rustls |
 | rustls-native-certs | 0.8.4 | Apache-2.0 OR ISC OR MIT |  | https://github.com/rustls/rustls-native-certs |
 | rustls-pki-types | 1.14.1 | MIT OR Apache-2.0 |  | https://github.com/rustls/pki-types |
+| rustls-pki-types | 1.15.1 | MIT OR Apache-2.0 |  | https://github.com/rustls/pki-types |
 | rustls-platform-verifier | 0.7.0 | MIT OR Apache-2.0 |  | https://github.com/rustls/rustls-platform-verifier |
 | rustls-platform-verifier-android | 0.1.1 | MIT OR Apache-2.0 |  | https://github.com/rustls/rustls-platform-verifier |
 | rustls-webpki | 0.103.17 | ISC |  | https://github.com/rustls/webpki |
@@ -635,6 +649,7 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | tokio | 1.54.1 | MIT | Tokio Contributors | https://github.com/tokio-rs/tokio |
 | tokio-macros | 2.7.0 | MIT | Tokio Contributors | https://github.com/tokio-rs/tokio |
 | tokio-rustls | 0.26.4 | MIT OR Apache-2.0 |  | https://github.com/rustls/tokio-rustls |
+| tokio-rustls | 0.26.5 | MIT OR Apache-2.0 |  | https://github.com/rustls/tokio-rustls |
 | tokio-util | 0.7.18 | MIT | Tokio Contributors | https://github.com/tokio-rs/tokio |
 | toml | 0.8.23 | MIT OR Apache-2.0 |  | https://github.com/toml-rs/toml |
 | toml | 1.1.2+spec-1.1.0 | MIT OR Apache-2.0 |  | https://github.com/toml-rs/toml |
@@ -851,8 +866,10 @@ It is written from the lockfiles by `cargo run -p xtask -- third-party-notices`;
 | x11-dl | 2.21.0 | MIT | daggerbot, Erle Pereira, AltF02 | https://github.com/AltF02/x11-rs.git |
 | x11rb | 0.13.2 | MIT OR Apache-2.0 | Uli Schlachter, Eduardo Sánchez Muñoz, notgull | https://github.com/psychon/x11rb |
 | x11rb-protocol | 0.13.2 | MIT OR Apache-2.0 | Uli Schlachter, Eduardo Sánchez Muñoz, notgull | https://github.com/psychon/x11rb |
+| x509-parser | 0.18.1 | MIT OR Apache-2.0 | Pierre Chifflier | https://github.com/rusticata/x509-parser.git |
 | xattr | 1.6.1 | MIT OR Apache-2.0 | Steven Allen | https://github.com/Stebalien/xattr |
 | xkeysym | 0.2.1 | MIT OR Apache-2.0 OR Zlib | John Nunley | https://github.com/notgull/xkeysym |
+| yasna | 0.6.0 | MIT OR Apache-2.0 | Masaki Hara | https://github.com/qnighy/yasna.rs |
 | yoke | 0.8.2 | Unicode-3.0 | Manish Goregaokar | https://github.com/unicode-org/icu4x |
 | yoke-derive | 0.8.2 | Unicode-3.0 | Manish Goregaokar | https://github.com/unicode-org/icu4x |
 | zbus | 5.19.0 | MIT | Zeeshan Ali Khan | https://github.com/z-galaxy/zbus/ |

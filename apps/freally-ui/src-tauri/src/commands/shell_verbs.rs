@@ -50,6 +50,7 @@ pub async fn open_with_candidates(
     path: String,
     known: State<'_, KnownPaths>,
 ) -> Result<Vec<AppHandler>, String> {
+    crate::remote::local_files_only()?;
     let p = known.verify(&path, Provenance::QueryHit)?;
     shell_actions::open_with_candidates(&p).map_err(|e| e.to_string())
 }
@@ -61,6 +62,7 @@ pub async fn open_with(
     app: tauri::AppHandle,
     known: State<'_, KnownPaths>,
 ) -> Result<(), String> {
+    crate::remote::local_files_only()?;
     let p = known.verify(&path, Provenance::QueryHit)?;
     if !crate::kept_by_the_leg(&format!("open {path} with {handler_id}")) {
         os_result(shell_actions::open_with(&p, &handler_id))?;
@@ -80,6 +82,7 @@ pub async fn copy_file_contents(
     app: AppHandle,
     known: State<'_, KnownPaths>,
 ) -> Result<(), String> {
+    crate::remote::local_files_only()?;
     let p = known.verify(&path, Provenance::QueryHit)?;
     let meta = std::fs::metadata(&p).map_err(|e| e.to_string())?;
     if meta.is_dir() {
@@ -107,6 +110,7 @@ pub async fn copy_files_as_objects(
     paths: Vec<String>,
     known: State<'_, KnownPaths>,
 ) -> Result<(), String> {
+    crate::remote::local_files_only()?;
     let verified = known.verify_all(&paths, Provenance::QueryHit)?;
     os_result(shell_actions::copy_files_to_clipboard(&verified))
 }
@@ -218,6 +222,7 @@ pub async fn copy_path_list(
 
 #[tauri::command]
 pub async fn open_terminal_here(path: String, known: State<'_, KnownPaths>) -> Result<(), String> {
+    crate::remote::local_files_only()?;
     let p = known.verify(&path, Provenance::QueryHit)?;
     if crate::kept_by_the_leg(&format!("terminal at {path}")) {
         return Ok(());
@@ -246,6 +251,7 @@ pub async fn run_custom_command(
     known: State<'_, KnownPaths>,
     settings: State<'_, SettingsStore>,
 ) -> Result<(), String> {
+    crate::remote::local_files_only()?;
     let p = known.verify(&path, Provenance::QueryHit)?;
     let command = configured_command(&settings, &command_id)
         .ok_or_else(|| "no such custom command".to_string())?;

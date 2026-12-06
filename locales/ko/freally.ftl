@@ -19,7 +19,7 @@ status-selection = · { $count }개 선택됨
 status-selection-size = 선택됨: { $size }
 status-query-timing = 쿼리: { $ms } ms
 status-endpoint-local = 로컬 DB
-status-endpoint-remote = API: { $name }
+status-endpoint-remote = { $name } 검색 중
 
 menu-file = 파일
 menu-edit = 편집
@@ -92,8 +92,8 @@ settings-node-volumes = 볼륨
 settings-node-folders = 폴더
 settings-node-file-lists = 파일 목록
 settings-node-exclude = 제외
-settings-node-https-server = HTTP / HTTPS 서버
-settings-node-etp-api = ETP / FTP API
+settings-node-https-server = 다른 PC에서 검색
+settings-node-etp-api = 다른 PC
 settings-node-privacy = 개인정보 및 업데이트
 settings-node-logs = 로그 및 디버그
 settings-node-backup = 백업, 내보내기, 초기화
@@ -103,6 +103,7 @@ settings-node-about = 정보
 # §8.2 General → UI.
 settings-ui-theme = 테마
 settings-ui-run-bg = 백그라운드에서 실행
+settings-ui-run-bg-hint = 창을 닫아도 Sourcerer는 알림 영역에서 계속 실행됩니다 (돌아오려면 알림 영역 아이콘이 필요합니다). 파일 › 종료로 끝냅니다.
 settings-ui-show-tray = 트레이 / 메뉴 막대 아이콘 표시
 settings-ui-single-click-tray = 트레이 / 메뉴 막대 한 번 클릭
 settings-ui-new-window-from-tray = 트레이 아이콘에서 새 창 열기
@@ -347,14 +348,9 @@ settings-custom-trust = 신뢰
 settings-custom-refresh-hashes = 해시 새로 고침
 
 # §8.21-§8.22 Network.
-settings-net-https-enable = HTTPS 서버 사용
-settings-net-bind = 인터페이스에 바인딩
+settings-net-bind = 수신 주소
 settings-net-port = 수신 포트
-settings-net-force-https = HTTPS 강제 적용
-settings-net-legacy-auth = 레거시 HTTP 기본 인증
-settings-net-token-regen = 토큰 재생성
-settings-net-api-enable = API 서버 사용
-settings-net-legacy-ftp = 레거시 일반 FTP/ETP 지원
+settings-net-token-regen = 새 토큰 만들기
 
 # §8.23 Privacy & Updates.
 settings-privacy-auto-update = 자동 업데이트
@@ -443,12 +439,6 @@ about-close = 닫기
 about-notices = 타사 고지
 
 # Connect endpoint dialog.
-connect-ftp-title = FTP 서버에 연결
-connect-ftp-host = 호스트:
-connect-ftp-port = 포트:
-connect-ftp-username = 사용자 이름:
-connect-ftp-password = 비밀번호:
-connect-ftp-link-type = 연결 유형:
 
 # UI panel.
 ui-hint = 테마, 트레이 / 메뉴 막대 통합, 입력하는 대로 검색, 행 밀도. voidtools-Everything와 동일한 기능에 Freally Sourcerer 추가 항목은 (+)로 표시됩니다.
@@ -530,6 +520,9 @@ folders-section-title-dynamic = { $path } 설정
 folders-section-schedule = 다시 스캔 일정
 folders-schedule-daily = 매일 HH:MM에
 folders-schedule-hours = N시간마다
+folders-schedule-minutes = N분마다
+folders-minutes = 분
+folders-network-note = 다른 컴퓨터에 있는 폴더입니다. 이 PC가 읽을 수 있는 변경 저널이 없으므로 감시하지 않고 일정에 따라 다시 검사합니다 (바꾸지 않으면 30분마다).
 folders-schedule-never = 안 함
 folders-hour = 시
 folders-minute = 분
@@ -662,8 +655,8 @@ menu-bookmarks-organize = 북마크 정리…
 
 # Tools menu.
 menu-tools-hint = 도구 명령이 들어 있습니다.
-menu-tools-connect = FTP 서버에 연결…
-menu-tools-disconnect = FTP 서버 연결 끊기
+menu-tools-connect = 다른 Sourcerer에 연결…
+menu-tools-disconnect = 다른 Sourcerer에서 연결 끊기
 menu-tools-file-list-editor = 파일 목록 편집기…
 menu-tools-index-maintenance = 색인 유지 관리
 menu-tools-index-maintenance-hint = 색인 유지 관리 도구입니다.
@@ -711,7 +704,7 @@ section-logging = 로깅
 section-tools = 도구
 section-privacy = 개인정보
 section-auto-update = 자동 업데이트 (+)
-section-bind = 바인딩
+section-bind = 서버
 section-lens = 렌즈
 section-budgets = 예산
 section-other = 기타
@@ -723,7 +716,7 @@ section-top-level = 최상위
 section-file-globs = 파일 glob
 section-file-list-settings = 선택한 파일 목록 설정
 section-editor-format = 편집기 + 형식 (E + +)
-section-api-server = API 서버 (E 적용)
+section-api-server = 연결한 PC
 section-freally-extras = Freally Sourcerer 추가 기능 (+)
 section-freally-additions = Freally Sourcerer 추가 항목 (+)
 section-freally-extensions = Freally Sourcerer 확장 (+)
@@ -1289,3 +1282,43 @@ a11y-motion-system = 시스템 설정 따르기
 a11y-motion-on = 줄이기
 a11y-motion-off = 전체
 a11y-text-size = 글자 크기
+
+# Build 13 (2026-12-05): search another PC's Sourcerer, and let other PCs search this one
+lan-intro = 같은 홈 네트워크에 있는 다른 PC에서 이 PC의 인덱스를 검색하게 합니다. 파일과 폴더의 이름, 위치, 크기, 날짜만 보이며 파일 안의 내용은 절대 보이지 않습니다. 토큰을 가진 사설 네트워크 주소의 PC만 들어올 수 있습니다. 켜기 전까지는 아무것도 수신하지 않으며, 네트워크에 아무것도 알리지 않습니다.
+lan-enable = 다른 PC가 이 PC를 검색하도록 허용
+lan-listening = { $address }에서 수신 중입니다.
+lan-not-listening = 수신하지 않음: { $error }
+lan-off = 꺼짐: 아무것도 수신하지 않습니다.
+lan-started = 이제 다른 PC가 이 PC를 검색할 수 있습니다.
+lan-fingerprint = 이 PC의 인증서 (다른 PC가 처음 연결할 때 같은 인증서를 표시합니다):
+lan-token-section = 토큰
+lan-token-once = 토큰은 이번 한 번만 표시됩니다. 다른 PC로 복사하세요:
+lan-token-copy = 토큰 복사
+lan-token-copied = 토큰을 복사했습니다.
+lan-token-kept = 토큰이 설정되어 있습니다. 만들 때만 표시됩니다. 다시 필요하면 새로 만드세요 (이전 토큰은 더 이상 작동하지 않습니다).
+lan-token-none = 처음 켤 때 토큰이 만들어집니다.
+lan-token-made = 새 토큰을 만들었습니다. 이전 토큰은 더 이상 작동하지 않습니다.
+lan-failed = 실패: { $error }
+lan-remotes-intro = 이 PC가 연결한 PC와 각 PC가 처음 보여 준 인증서입니다. 상대가 새 인증서를 만든 뒤 처음부터 다시 연결하려면 그 PC를 잊으세요.
+lan-remotes-none = 아직 없습니다. 도구 › 다른 Sourcerer에 연결…로 연결합니다.
+lan-remotes-forget = 잊기
+lan-remotes-forget-named = { $name } 잊기
+lan-remotes-searched = 지금 검색 중
+connect-title = 다른 Sourcerer에 연결
+connect-address = 주소:
+connect-token = 토큰:
+connect-hint = 홈 네트워크에 있는 다른 PC의 주소(예: 192.168.1.20, 7437이 아니면 :포트 추가)와 그 PC의 옵션 › 다른 PC에서 검색에 표시된 토큰입니다. 전에 연결한 PC라면 토큰을 비워 두세요.
+connect-go = 연결
+connect-trust-question = 이 인증서가 응답했습니다. 그 PC의 옵션 › 다른 PC에서 검색에 있는 인증서와 비교하고, 일치할 때만 연결하세요:
+connect-trust = 일치합니다: 연결
+connect-connected = 이제 { $name }을(를) 검색합니다.
+connect-error-address = 주소가 아닙니다.
+connect-error-unreachable = 연결할 수 없습니다: { $error }
+connect-error-changed = 지난번 연결 이후 인증서가 바뀌었습니다. 그 PC가 새 인증서를 만들었다면 옵션 › 다른 PC에서 잊은 뒤 다시 연결하세요.
+connect-error-token = 토큰이 거부되었습니다.
+connect-error-tries = 잘못된 토큰이 너무 많습니다. 1분 뒤에 다시 시도하세요.
+connect-error-not-connected = 다른 PC에 연결되어 있지 않습니다.
+connect-error-refused = 거부됨: { $error }
+results-remote-badge = { $name }에 있음
+results-remote-badge-title = 다른 PC에서 찾음: 이 PC가 아니라 그 PC에서 열립니다
+remote-open-there = { $name }은(는) { $pc }에 있습니다. 그 PC에서 여세요.

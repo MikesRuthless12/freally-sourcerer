@@ -231,8 +231,12 @@ const MFT_FROM_ENTRIES: usize = 50_000;
 pub fn spawn_scan(idx: Arc<Index>, root: &Path, ledger: Option<Ledger>) {
     let root = root.to_path_buf();
     tokio::task::spawn_blocking(move || {
+        // A network folder is walked: it has no volume journal here, and counting it first
+        // would read the share twice (Build 13, TASK-072).
         #[cfg(windows)]
-        if !mft::fewer_entries_than(&root, MFT_FROM_ENTRIES) {
+        if !crate::network_paths::is_network_path(&root.to_string_lossy())
+            && !mft::fewer_entries_than(&root, MFT_FROM_ENTRIES)
+        {
             match mft::try_mft_scan(idx.clone(), &root) {
                 Ok(n) => {
                     info!(root = %root.display(), files = n, "MFT scan ok");

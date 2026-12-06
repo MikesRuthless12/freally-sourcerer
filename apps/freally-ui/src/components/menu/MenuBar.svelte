@@ -4,6 +4,7 @@
   import { registry } from "../../lib/commands/registry.svelte";
   import { menuHoverStore } from "../../lib/stores/menu_hover.svelte";
   import { resultsStore } from "../../lib/stores/results.svelte";
+  import { remoteStore } from "../../lib/stores/remote.svelte";
   import { searchOptsStore } from "../../lib/stores/search_opts.svelte";
   import { settingsStore } from "../../lib/stores/settings.svelte";
   import { sortStore } from "../../lib/stores/sort.svelte";
@@ -46,11 +47,10 @@
   };
 
   function isItemEnabled(item: MenuItemSpec): boolean {
-    // The "Disconnect" command should only be live when the user has
-    // actually connected to a remote endpoint. Local DB = nothing to
-    // disconnect from, so grey it out (voidtools-Everything parity).
+    // Disconnect is live only while this window searches another PC
+    // (Build 13, TASK-071).
     if (item.id === "tools.disconnect_endpoint") {
-      return settingsStore.state.endpoint?.kind !== "local";
+      return remoteStore.active !== null;
     }
     // Build 7 (TASK-041A): only while the results hold groups of duplicates.
     if (item.id.startsWith("edit.select_dupes.")) {

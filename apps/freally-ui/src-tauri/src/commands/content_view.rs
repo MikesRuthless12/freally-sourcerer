@@ -63,6 +63,7 @@ pub async fn content_document(
     terms: Vec<String>,
     known: State<'_, KnownPaths>,
 ) -> Result<ContentDocument, String> {
+    crate::remote::local_files_only()?;
     let target = known.verify(&path, Provenance::QueryHit)?;
     let p = target.as_path();
     let pipeline = register_all(Pipeline::builder()).build();

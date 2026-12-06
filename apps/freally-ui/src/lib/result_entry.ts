@@ -9,10 +9,20 @@ import { contextMenuStore } from "./stores/context_menu.svelte";
 import { hoverPeekStore } from "./stores/hover_peek.svelte";
 import { registry } from "./commands/registry.svelte";
 import * as files from "./ipc/files";
+import { t } from "./i18n/t";
+import { toastStore } from "./stores/toast.svelte";
 
 /** Whether the entry is a folder (the directory attribute). */
 export function isFolder(hit: QueryHit): boolean {
   return ((hit.attrs ?? 0) & 0x10) !== 0;
+}
+
+/** Build 13 (TASK-071): a row another PC found is that PC's file, never opened or previewed
+ *  here (the app refuses it too, `remote::local_files_only`); said, instead of failing. */
+function onAnotherPc(hit: QueryHit): boolean {
+  if (!hit.remote) return false;
+  toastStore.show(t("remote-open-there", { name: hit.name, pc: hit.remote }));
+  return true;
 }
 
 /** The handlers for the entry `hitOf()` names, read at each event so a reused element follows it. */
@@ -23,7 +33,7 @@ export function entryHandlers(hitOf: () => QueryHit) {
   // not plugged in, has nothing to read.
   const peekable = () => {
     const hit = hitOf();
-    return !isFolder(hit) && !hit.volume_offline;
+    return !isFolder(hit) && !hit.volume_offline && !hit.remote;
   };
   const onPointerOnEntry = (ev: PointerEvent) => {
     if (!peekable()) return;
@@ -42,7 +52,9 @@ export function entryHandlers(hitOf: () => QueryHit) {
       }
     },
     async ondblclick() {
-      await files.open(hitOf().path);
+      const hit = hitOf();
+      if (onAnotherPc(hit)) return;
+      await files.open(hit.path);
     },
     oncontextmenu(ev: MouseEvent) {
       ev.preventDefault();
@@ -64,6 +76,7 @@ export function entryHandlers(hitOf: () => QueryHit) {
     async onkeydown(ev: KeyboardEvent) {
       const hit = hitOf();
       if (ev.key === "Enter") {
+        if (onAnotherPc(hit)) return;
         if (ev.metaKey || ev.ctrlKey) await files.reveal(hit.path);
         else await files.open(hit.path);
       } else if (ev.key === "c" && (ev.metaKey || ev.ctrlKey)) {

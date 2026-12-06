@@ -134,6 +134,12 @@
           {t("results-offline-badge", { name: hit.volume_label ?? "" })}
         </span>
       {/if}
+      {#if col.id === "name" && hit.remote}
+        <!-- Build 13 (TASK-071): found on another PC; its path is that PC's. -->
+        <span class="remote-badge" data-testid="remote-badge" title={t("results-remote-badge-title")}>
+          {t("results-remote-badge", { name: hit.remote })}
+        </span>
+      {/if}
       {#if col.id === "name" && hit.lens === "similarity" && settingsStore.state.show_minhash_similarity_score}
         <!-- Build 7 (TASK-040): how alike the names are, 0 to 1 (Options › View). -->
         <span class="similarity-badge" data-testid="similarity-score">
@@ -166,6 +172,7 @@
     border-radius: 0;
   }
   .offline-badge,
+  .remote-badge,
   .similarity-badge {
     margin-left: 8px;
     padding: 0 6px;

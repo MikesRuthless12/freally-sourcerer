@@ -47,8 +47,10 @@
   <Checkbox
     id="ui-run-bg"
     label={t("settings-ui-run-bg")}
-    checked={settingsStore.state.run_in_background}
-    onChange={(v) => patch("run_in_background", v)}
+    description={t("settings-ui-run-bg-hint")}
+    checked={settingsStore.state.background_on_close && settingsStore.state.show_tray_icon}
+    disabled={!settingsStore.state.show_tray_icon}
+    onChange={(v) => patch("background_on_close", v)}
   />
   <Checkbox
     id="ui-show-tray"

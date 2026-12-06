@@ -51,6 +51,8 @@ freally-properties = { path = "../../../crates/freally-properties" }
 freally-audio = { path = "../../../crates/freally-audio" }
 freally-query = { path = "../../../crates/freally-query" }
 freally-rpc = { path = "../../../crates/freally-rpc" }
+# Build 13 (TASK-071): another PC's Sourcerer, searched from this window (`src/remote.rs`).
+freally-http = { path = "../../../crates/freally-http" }
 base64 = "0.22"
 # SRC-M20 — the regex builder tests patterns with the same engine the
 # query executor uses, so "it matches here" means "it will match there".

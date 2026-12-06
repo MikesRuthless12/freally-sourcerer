@@ -19,7 +19,7 @@ status-selection = · { $count } चयनित
 status-selection-size = चयनित: { $size }
 status-query-timing = क्वेरी: { $ms } ms
 status-endpoint-local = स्थानीय DB
-status-endpoint-remote = API: { $name }
+status-endpoint-remote = { $name } में खोज
 
 menu-file = फ़ाइल
 menu-edit = संपादन
@@ -92,8 +92,8 @@ settings-node-volumes = वॉल्यूम
 settings-node-folders = फ़ोल्डर
 settings-node-file-lists = फ़ाइल सूचियाँ
 settings-node-exclude = बहिष्कृत करें
-settings-node-https-server = HTTP / HTTPS सर्वर
-settings-node-etp-api = ETP / FTP API
+settings-node-https-server = किसी दूसरे पीसी से खोजें
+settings-node-etp-api = दूसरे पीसी
 settings-node-privacy = गोपनीयता और अपडेट
 settings-node-logs = लॉग और डिबग
 settings-node-backup = बैकअप, निर्यात, रीसेट
@@ -103,6 +103,7 @@ settings-node-about = परिचय
 # §8.2 General → UI.
 settings-ui-theme = थीम
 settings-ui-run-bg = पृष्ठभूमि में चलाएँ
+settings-ui-run-bg-hint = विंडो बंद करने पर Sourcerer ट्रे में चलता रहता है (वापस आने के लिए ट्रे आइकन चाहिए); फ़ाइल › बाहर निकलें इसे बंद करता है।
 settings-ui-show-tray = ट्रे / मेनू-बार आइकन दिखाएँ
 settings-ui-single-click-tray = ट्रे / मेनू बार पर सिंगल क्लिक
 settings-ui-new-window-from-tray = ट्रे आइकन से नई विंडो खोलें
@@ -347,14 +348,9 @@ settings-custom-trust = विश्वास
 settings-custom-refresh-hashes = हैश ताज़ा करें
 
 # §8.21-§8.22 Network.
-settings-net-https-enable = HTTPS सर्वर सक्षम करें
-settings-net-bind = इंटरफ़ेस से बाँधें
+settings-net-bind = इस पते पर सुनें
 settings-net-port = इस पोर्ट पर सुनें
-settings-net-force-https = HTTPS के लिए बाध्य करें
-settings-net-legacy-auth = लीगेसी HTTP-बेसिक प्रमाणीकरण
-settings-net-token-regen = टोकन पुनर्जनन
-settings-net-api-enable = API सर्वर सक्षम करें
-settings-net-legacy-ftp = लीगेसी सादा FTP/ETP समर्थन
+settings-net-token-regen = नया टोकन बनाएँ
 
 # §8.23 Privacy & Updates.
 settings-privacy-auto-update = स्वतः-अपडेट
@@ -443,12 +439,6 @@ about-close = बंद करें
 about-notices = तृतीय-पक्ष सूचनाएँ
 
 # Connect endpoint dialog.
-connect-ftp-title = FTP सर्वर से कनेक्ट करें
-connect-ftp-host = होस्ट:
-connect-ftp-port = पोर्ट:
-connect-ftp-username = उपयोगकर्ता नाम:
-connect-ftp-password = पासवर्ड:
-connect-ftp-link-type = लिंक प्रकार:
 
 # UI panel.
 ui-hint = थीम, ट्रे / मेनू-बार एकीकरण, टाइप करते ही खोज, पंक्ति घनत्व। प्रत्यक्ष voidtools-Everything समानता के साथ (+) से चिह्नित Freally Sourcerer अतिरिक्त सुविधाएँ।
@@ -530,6 +520,9 @@ folders-section-title-dynamic = { $path } के लिए सेटिंग
 folders-section-schedule = पुनः स्कैन अनुसूची
 folders-schedule-daily = हर दिन HH:MM बजे
 folders-schedule-hours = हर N घंटे
+folders-schedule-minutes = हर N मिनट
+folders-minutes = मिनट
+folders-network-note = किसी दूसरी मशीन पर रखा फ़ोल्डर: इसके पास ऐसा बदलाव-जर्नल नहीं है जिसे यह पीसी पढ़ सके, इसलिए इस पर नज़र नहीं रखी जाती, इसे अपनी अनुसूची पर दोबारा स्कैन किया जाता है (जब तक आप न बदलें, हर 30 मिनट)।
 folders-schedule-never = कभी नहीं
 folders-hour = घंटा
 folders-minute = मिनट
@@ -662,8 +655,8 @@ menu-bookmarks-organize = बुकमार्क व्यवस्थित �
 
 # Tools menu.
 menu-tools-hint = उपकरण कमांड शामिल हैं।
-menu-tools-connect = FTP सर्वर से कनेक्ट करें…
-menu-tools-disconnect = FTP सर्वर से डिस्कनेक्ट करें
+menu-tools-connect = किसी दूसरे Sourcerer से जुड़ें…
+menu-tools-disconnect = दूसरे Sourcerer से डिस्कनेक्ट करें
 menu-tools-file-list-editor = फ़ाइल सूची संपादक…
 menu-tools-index-maintenance = अनुक्रमणिका अनुरक्षण
 menu-tools-index-maintenance-hint = अनुक्रमणिका अनुरक्षण उपकरण।
@@ -711,7 +704,7 @@ section-logging = लॉगिंग
 section-tools = उपकरण
 section-privacy = गोपनीयता
 section-auto-update = स्वतः-अपडेट (+)
-section-bind = बाँधें
+section-bind = सर्वर
 section-lens = लेंस
 section-budgets = बजट
 section-other = अन्य
@@ -723,7 +716,7 @@ section-top-level = शीर्ष-स्तर
 section-file-globs = फ़ाइल glob
 section-file-list-settings = चयनित फ़ाइल सूची के लिए सेटिंग
 section-editor-format = संपादक + प्रारूप (E + +)
-section-api-server = API सर्वर (E अनुकूलित)
+section-api-server = जुड़े हुए पीसी
 section-freally-extras = Freally Sourcerer अतिरिक्त (+)
 section-freally-additions = Freally Sourcerer अतिरिक्त सुविधाएँ (+)
 section-freally-extensions = Freally Sourcerer एक्सटेंशन (+)
@@ -1289,3 +1282,43 @@ a11y-motion-system = सिस्टम के अनुसार
 a11y-motion-on = कम
 a11y-motion-off = पूरी
 a11y-text-size = टेक्स्ट का आकार
+
+# Build 13 (2026-12-05): search another PC's Sourcerer, and let other PCs search this one
+lan-intro = उसी घरेलू नेटवर्क के अपने दूसरे पीसी को इस पीसी का इंडेक्स खोजने दें। वे फ़ाइलों और फ़ोल्डरों के नाम, उनकी जगह, आकार और तारीख देखते हैं, किसी फ़ाइल के अंदर की चीज़ कभी नहीं। केवल निजी नेटवर्क पते वाला वह पीसी अंदर आ सकता है जिसके पास टोकन हो। जब तक आप इसे चालू नहीं करते, कुछ नहीं सुनता, और नेटवर्क पर कुछ भी घोषित नहीं होता।
+lan-enable = दूसरे पीसी को यह पीसी खोजने दें
+lan-listening = { $address } पर सुन रहा है।
+lan-not-listening = नहीं सुन रहा: { $error }
+lan-off = बंद: कुछ नहीं सुन रहा।
+lan-started = अब दूसरे पीसी इस पीसी को खोज सकते हैं।
+lan-fingerprint = इस पीसी का प्रमाणपत्र (दूसरा पीसी पहली बार जुड़ते समय यही दिखाता है):
+lan-token-section = टोकन
+lan-token-once = टोकन, केवल इसी एक बार दिखाया गया। इसे दूसरे पीसी पर कॉपी करें:
+lan-token-copy = टोकन कॉपी करें
+lan-token-copied = टोकन कॉपी हुआ।
+lan-token-kept = एक टोकन सेट है। यह केवल बनाते समय दिखता है: फिर ज़रूरत हो तो नया बनाएँ (तब पुराना काम करना बंद कर देता है)।
+lan-token-none = पहली बार चालू करने पर एक टोकन बनता है।
+lan-token-made = नया टोकन बना; पुराना अब काम नहीं करता।
+lan-failed = विफल: { $error }
+lan-remotes-intro = वे पीसी जिनसे यह पीसी जुड़ा है, और हर एक ने पहली बार जो प्रमाणपत्र दिखाया। नया प्रमाणपत्र बनाने के बाद किसी पीसी से नए सिरे से जुड़ने के लिए उसे भूल जाएँ।
+lan-remotes-none = अभी कोई नहीं। उपकरण › किसी दूसरे Sourcerer से जुड़ें… किसी एक से जोड़ता है।
+lan-remotes-forget = भूलें
+lan-remotes-forget-named = { $name } को भूलें
+lan-remotes-searched = अभी खोजा जा रहा है
+connect-title = किसी दूसरे Sourcerer से जुड़ें
+connect-address = पता:
+connect-token = टोकन:
+connect-hint = आपके घरेलू नेटवर्क पर दूसरे पीसी का पता, जैसे 192.168.1.20 (यदि 7437 नहीं है तो :पोर्ट जोड़ें), और उसके विकल्प › किसी दूसरे पीसी से खोजें में दिखाया गया टोकन। जिस पीसी से आप पहले जुड़ चुके हैं, उसके लिए टोकन खाली छोड़ दें।
+connect-go = जुड़ें
+connect-trust-question = इस प्रमाणपत्र ने जवाब दिया। उस पीसी के विकल्प › किसी दूसरे पीसी से खोजें वाले प्रमाणपत्र से मिलाएँ, और केवल मेल खाने पर जुड़ें:
+connect-trust = मेल खाते हैं: जुड़ें
+connect-connected = अब { $name } में खोज हो रही है।
+connect-error-address = यह कोई पता नहीं है।
+connect-error-unreachable = उस तक नहीं पहुँच सके: { $error }
+connect-error-changed = पिछली बार जुड़ने के बाद से उसका प्रमाणपत्र बदल गया है। अगर उस पीसी ने नया बनाया है, तो उसे विकल्प › दूसरे पीसी में भूलें, फिर दोबारा जुड़ें।
+connect-error-token = टोकन अस्वीकार हुआ।
+connect-error-tries = बहुत सारे गलत टोकन: एक मिनट बाद फिर कोशिश करें।
+connect-error-not-connected = किसी दूसरे पीसी से नहीं जुड़ा।
+connect-error-refused = अस्वीकार किया: { $error }
+results-remote-badge = { $name } पर
+results-remote-badge-title = दूसरे पीसी पर मिला: यह उसी पीसी पर खुलता है, यहाँ नहीं
+remote-open-there = { $name } { $pc } पर है: इसे उसी पीसी पर खोलें।

@@ -8,7 +8,10 @@
 //! tray / menu bar* is on; macOS reports only the single click, and Linux no press at all, only
 //! the menu. The menu: Show Freally Sourcerer, New Search Window, Options…, Exit, in the person's
 //! language: the first window's page sends the words (`tray_labels`), so the icon waits for it.
-//! Closing the window still quits the app.
+//!
+//! Closing the first window quits the app, unless *Run in background* is ticked and the icon is
+//! there to come back by (record 101, the owner's word of 2026-12-05: real, off by default): then
+//! it hides, and the app and its indexer go on in the tray until File › Exit or the menu's Exit.
 
 use std::sync::Mutex;
 
@@ -73,6 +76,31 @@ impl Choices {
             new_window: flag("open_new_window_from_tray", false),
         }
     }
+}
+
+/// Options › UI › Tray / Menu Bar › *Run in background*, as the settings keep it (record 101).
+/// ⛔ A key of its own: the one the panel showed before (`run_in_background`) was saved ticked
+/// by default and read by nothing, so a saved tick there was never anyone's choice. Off unless
+/// ticked since.
+pub const BACKGROUND: &str = "background_on_close";
+
+/// Whether closing the first window leaves the app running in the tray: only when the person
+/// asked for it and there is an icon to come back by (without one, a hidden window would be
+/// lost: the hotkey or a second launch alone would bring it back).
+pub fn keeps_running(background: bool, choices: Choices, icon_possible: bool) -> bool {
+    background && choices.shown && icon_possible
+}
+
+/// [`keeps_running`], as this app's settings and desktop say now.
+pub fn hides_on_close<R: Runtime>(app: &AppHandle<R>) -> bool {
+    let store = app.state::<SettingsStore>();
+    let settings = store.state.lock().unwrap_or_else(|p| p.into_inner());
+    let background = settings
+        .extras
+        .get(BACKGROUND)
+        .and_then(serde_json::Value::as_bool)
+        .unwrap_or(false);
+    keeps_running(background, Choices::of(&settings), can_show())
 }
 
 /// A press on the icon, as the system reports it.
@@ -269,6 +297,29 @@ mod tests {
         single_click: false,
         new_window: false,
     };
+
+    /// Record 101 (the owner, 2026-12-05): *Run in background*, real and off by default, never
+    /// hiding the window with no icon to come back by; an old saved tick of the key the panel
+    /// showed before is no choice.
+    #[test]
+    fn closing_keeps_the_app_only_when_asked_and_with_an_icon_to_come_back_by() {
+        assert!(keeps_running(true, DEFAULTS, true));
+        assert!(!keeps_running(false, DEFAULTS, true), "off: closing quits");
+        let no_icon = Choices {
+            shown: false,
+            ..DEFAULTS
+        };
+        assert!(!keeps_running(true, no_icon, true), "no icon to come back by");
+        assert!(!keeps_running(true, DEFAULTS, false), "a desktop with no tray");
+
+        let mut settings = SettingsState::defaults();
+        assert_eq!(settings.extras.get(BACKGROUND), Some(&serde_json::Value::Bool(false)));
+        settings
+            .extras
+            .insert("run_in_background".into(), serde_json::Value::Bool(true));
+        let background = settings.extras.get(BACKGROUND).and_then(serde_json::Value::as_bool);
+        assert_eq!(background, Some(false), "the old key's tick is read past");
+    }
 
     #[test]
     fn on_windows_a_double_click_shows_the_first_window_and_a_single_one_nothing() {

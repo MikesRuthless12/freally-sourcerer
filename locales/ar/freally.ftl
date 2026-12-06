@@ -19,7 +19,7 @@ status-selection = · { $count } محدّد
 status-selection-size = المحدّد: { $size }
 status-query-timing = الاستعلام: { $ms } مللي ثانية
 status-endpoint-local = قاعدة بيانات محلية
-status-endpoint-remote = واجهة API: { $name }
+status-endpoint-remote = البحث في { $name }
 
 menu-file = ملف
 menu-edit = تحرير
@@ -92,8 +92,8 @@ settings-node-volumes = وحدات التخزين
 settings-node-folders = المجلدات
 settings-node-file-lists = قوائم الملفات
 settings-node-exclude = الاستبعاد
-settings-node-https-server = خادم HTTP / HTTPS
-settings-node-etp-api = واجهة ETP / FTP
+settings-node-https-server = البحث من جهاز آخر
+settings-node-etp-api = أجهزة أخرى
 settings-node-privacy = الخصوصية والتحديثات
 settings-node-logs = السجلات والتصحيح
 settings-node-backup = النسخ الاحتياطي والتصدير وإعادة التعيين
@@ -103,6 +103,7 @@ settings-node-about = حول
 # §8.2 General → UI.
 settings-ui-theme = السمة
 settings-ui-run-bg = التشغيل في الخلفية
+settings-ui-run-bg-hint = إغلاق النافذة يُبقي Sourcerer يعمل في منطقة الإشعارات (يلزم رمزه هناك للعودة)؛ ملف › خروج يُنهيه.
 settings-ui-show-tray = إظهار أيقونة شريط المهام / شريط القوائم
 settings-ui-single-click-tray = نقرة واحدة على شريط المهام / شريط القوائم
 settings-ui-new-window-from-tray = فتح نافذة جديدة من أيقونة شريط المهام
@@ -347,14 +348,9 @@ settings-custom-trust = الثقة
 settings-custom-refresh-hashes = تحديث التجزئات
 
 # §8.21-§8.22 Network.
-settings-net-https-enable = تفعيل خادم HTTPS
-settings-net-bind = الربط بالواجهات
+settings-net-bind = الاستماع على العنوان
 settings-net-port = الاستماع على المنفذ
-settings-net-force-https = فرض HTTPS
-settings-net-legacy-auth = مصادقة HTTP الأساسية القديمة
-settings-net-token-regen = إعادة توليد الرمز المميّز
-settings-net-api-enable = تفعيل خادم API
-settings-net-legacy-ftp = دعم FTP/ETP النصي القديم
+settings-net-token-regen = إنشاء رمز جديد
 
 # §8.23 Privacy & Updates.
 settings-privacy-auto-update = التحديث التلقائي
@@ -443,12 +439,6 @@ about-close = إغلاق
 about-notices = إشعارات الأطراف الثالثة
 
 # Connect endpoint dialog.
-connect-ftp-title = الاتصال بخادم FTP
-connect-ftp-host = المضيف:
-connect-ftp-port = المنفذ:
-connect-ftp-username = اسم المستخدم:
-connect-ftp-password = كلمة المرور:
-connect-ftp-link-type = نوع الاتصال:
 
 # UI panel.
 ui-hint = السمة، تكامل شريط المهام / شريط القوائم، البحث أثناء الكتابة، كثافة الصفوف. تطابق مباشر مع voidtools-Everything إضافةً إلى إضافات Freally Sourcerer المميّزة بـ (+).
@@ -530,6 +520,9 @@ folders-section-title-dynamic = إعدادات { $path }
 folders-section-schedule = جدول إعادة الفحص
 folders-schedule-daily = كل يوم في الساعة HH:MM
 folders-schedule-hours = كل N ساعة
+folders-schedule-minutes = كل N دقيقة
+folders-minutes = الدقائق
+folders-network-note = مجلد على جهاز آخر: ليس له سجل تغييرات يستطيع هذا الجهاز قراءته، لذا يُعاد فحصه حسب جدوله (كل 30 دقيقة ما لم تغيّر ذلك) ولا يُراقَب أبدًا.
 folders-schedule-never = أبدًا
 folders-hour = الساعة
 folders-minute = الدقيقة
@@ -662,8 +655,8 @@ menu-bookmarks-organize = تنظيم الإشارات المرجعية…
 
 # Tools menu.
 menu-tools-hint = يحتوي على أوامر الأدوات.
-menu-tools-connect = الاتصال بخادم FTP…
-menu-tools-disconnect = قطع الاتصال بخادم FTP
+menu-tools-connect = الاتصال بـ Sourcerer آخر…
+menu-tools-disconnect = قطع الاتصال بـ Sourcerer الآخر
 menu-tools-file-list-editor = محرّر قائمة الملفات…
 menu-tools-index-maintenance = صيانة الفهرس
 menu-tools-index-maintenance-hint = أدوات صيانة الفهرس.
@@ -711,7 +704,7 @@ section-logging = التسجيل
 section-tools = الأدوات
 section-privacy = الخصوصية
 section-auto-update = التحديث التلقائي (+)
-section-bind = الربط
+section-bind = الخادم
 section-lens = العدسة
 section-budgets = الميزانيات
 section-other = أخرى
@@ -723,7 +716,7 @@ section-top-level = المستوى الأعلى
 section-file-globs = أنماط الملفات
 section-file-list-settings = إعدادات قائمة الملفات المحدّدة
 section-editor-format = المحرّر + التنسيق (E + +)
-section-api-server = خادم API (E مُكيّف)
+section-api-server = الأجهزة المتصل بها
 section-freally-extras = إضافات Freally Sourcerer (+)
 section-freally-additions = إضافات Freally Sourcerer (+)
 section-freally-extensions = امتدادات Freally Sourcerer (+)
@@ -1289,3 +1282,43 @@ a11y-motion-system = اتّباع النظام
 a11y-motion-on = مخفّضة
 a11y-motion-off = كاملة
 a11y-text-size = حجم النص
+
+# Build 13 (2026-12-05): search another PC's Sourcerer, and let other PCs search this one
+lan-intro = اسمح لأجهزتك الأخرى على شبكة المنزل نفسها بالبحث في فهرس هذا الجهاز. ترى أسماء الملفات والمجلدات ومواضعها وأحجامها وتواريخها، ولا ترى أبدًا ما بداخل الملف. لا يدخل إلا جهاز على عنوان شبكة خاصة يملك الرمز. لا شيء يستمع حتى تشغّله، ولا يُعلَن عن شيء على الشبكة.
+lan-enable = السماح لأجهزة أخرى بالبحث في هذا الجهاز
+lan-listening = يستمع على { $address }.
+lan-not-listening = لا يستمع: { $error }
+lan-off = متوقف: لا شيء يستمع.
+lan-started = يمكن الآن لأجهزة أخرى البحث في هذا الجهاز.
+lan-fingerprint = شهادة هذا الجهاز (يعرض الجهاز الآخر الشهادة نفسها عند أول اتصال):
+lan-token-section = الرمز
+lan-token-once = الرمز، معروض هذه المرة فقط. انسخه إلى الجهاز الآخر:
+lan-token-copy = نسخ الرمز
+lan-token-copied = تم نسخ الرمز.
+lan-token-kept = تم تعيين رمز. لا يُعرض إلا عند إنشائه: أنشئ رمزًا جديدًا إذا احتجت إليه مرة أخرى (ويتوقف القديم عندها عن العمل).
+lan-token-none = يُنشأ رمز عند أول تشغيل.
+lan-token-made = تم إنشاء رمز جديد؛ لم يعد القديم يعمل.
+lan-failed = فشل: { $error }
+lan-remotes-intro = الأجهزة التي اتصل بها هذا الجهاز، والشهادة التي عرضها كل منها أول مرة. انسَ جهازًا لتتصل به من جديد بعد أن ينشئ شهادة جديدة.
+lan-remotes-none = لا يوجد بعد. أدوات › الاتصال بـ Sourcerer آخر… يتصل بأحدها.
+lan-remotes-forget = نسيان
+lan-remotes-forget-named = نسيان { $name }
+lan-remotes-searched = قيد البحث الآن
+connect-title = الاتصال بـ Sourcerer آخر
+connect-address = العنوان:
+connect-token = الرمز:
+connect-hint = عنوان الجهاز الآخر على شبكة منزلك، مثل 192.168.1.20 (أضف :المنفذ إن لم يكن 7437)، والرمز المعروض في الخيارات › البحث من جهاز آخر عليه. اترك الرمز فارغًا لجهاز اتصلت به من قبل.
+connect-go = اتصال
+connect-trust-question = أجابت هذه الشهادة. قارنها بالشهادة في الخيارات › البحث من جهاز آخر على ذلك الجهاز، ولا تتصل إلا إذا تطابقتا:
+connect-trust = متطابقتان: اتصال
+connect-connected = يجري الآن البحث في { $name }.
+connect-error-address = هذا ليس عنوانًا.
+connect-error-unreachable = تعذّر الوصول إليه: { $error }
+connect-error-changed = تغيّرت شهادته منذ آخر اتصال. إن أنشأ ذلك الجهاز شهادة جديدة، فانسَه في الخيارات › أجهزة أخرى ثم اتصل مجددًا.
+connect-error-token = رُفض الرمز.
+connect-error-tries = رموز خاطئة كثيرة جدًا: حاول مجددًا بعد دقيقة.
+connect-error-not-connected = غير متصل بجهاز آخر.
+connect-error-refused = رفض: { $error }
+results-remote-badge = على { $name }
+results-remote-badge-title = وُجد على جهاز آخر: يُفتح على ذلك الجهاز، لا هنا
+remote-open-there = { $name } على { $pc }: افتحه على ذلك الجهاز.

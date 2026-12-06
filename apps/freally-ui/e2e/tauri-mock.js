@@ -336,14 +336,18 @@
     }),
     excludes_set: () => null,
 
+    // Build 13 (TASK-070, 071): the server, off; no other PC connected or remembered.
     network_status: () => ({
-      https_running: false,
-      https_bind: null,
-      https_port: null,
-      https_token_fingerprint: null,
-      api_running: false,
-      api_port: null,
+      server_on: false,
+      listening: null,
+      bind: "0.0.0.0",
+      port: 7437,
+      fingerprint: null,
+      token_set: false,
+      error: null,
     }),
+    remote_active: () => null,
+    remote_known: () => [],
 
     history_get: () => ({
       search_history_enabled: true,

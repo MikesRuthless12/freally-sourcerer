@@ -109,3 +109,24 @@ test("the tray icon's menu: Show, New Search Window and Options… @tray-menu", 
     await restore(page);
   }
 });
+
+test("Run in background: ticked, closing the window leaves the app in the tray, and the icon brings it back @tray-background", async ({
+  window: page
+}) => {
+  // Record 101 (the owner, 2026-12-05): real, and off by default.
+  const visible = () => invoke<boolean>(page, "plugin:window|is_visible", { label: "main" });
+  const options = await openOptions(page, "UI");
+  await expect(options.getByRole("switch", { name: "Run in background" })).toHaveAttribute("aria-checked", "false");
+  await options.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(options).toBeHidden();
+  await uiSwitch(page, "Run in background", true);
+  try {
+    // ⛔ Closed from its own title bar, as a person closes it.
+    await page.getByTestId("window-close").click();
+    await expect.poll(visible).toBe(false);
+    await press(page, "double_click");
+    await expect.poll(visible).toBe(true);
+  } finally {
+    await uiSwitch(page, "Run in background", false);
+  }
+});

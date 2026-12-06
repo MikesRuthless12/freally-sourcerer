@@ -1,6 +1,6 @@
-//! Network panels — HTTP/HTTPS Server + ETP/FTP API (PRD §8.21–§8.22).
-
-use serde::Deserialize;
+//! Options › Search From Another PC (Build 13, TASK-070): the server another PC on the
+//! home network searches. The indexer runs it (`freally-indexd/src/lan.rs`); these pass the
+//! panel's presses through.
 
 use crate::daemon;
 
@@ -9,60 +9,20 @@ pub async fn network_status() -> Result<serde_json::Value, String> {
     daemon::ask("network.status", serde_json::Value::Null).await
 }
 
-#[derive(Debug, Deserialize)]
-pub struct StartHttpsArgs {
-    pub bind: String,
-    pub port: u16,
-    #[serde(default)]
-    pub force_https: bool,
-    #[serde(default)]
-    pub legacy_auth: bool,
+/// Turns it on at `bind`:`port` (each the default when absent). The first time, the answer
+/// carries the new token, this once.
+#[tauri::command]
+pub async fn network_start(bind: Option<String>, port: Option<u16>) -> Result<serde_json::Value, String> {
+    daemon::ask("network.start", serde_json::json!({ "bind": bind, "port": port })).await
 }
 
 #[tauri::command]
-pub async fn network_start_https(args: StartHttpsArgs) -> Result<serde_json::Value, String> {
-    daemon::ask(
-        "network.start_https",
-        serde_json::json!({
-            "bind": args.bind,
-            "port": args.port,
-            "force_https": args.force_https,
-            "legacy_auth": args.legacy_auth,
-        }),
-    )
-    .await
+pub async fn network_stop() -> Result<serde_json::Value, String> {
+    daemon::ask("network.stop", serde_json::Value::Null).await
 }
 
+/// A new token, returned this once; the old one stops working.
 #[tauri::command]
-pub async fn network_stop_https() -> Result<(), String> {
-    daemon::ask_void("network.stop_https", serde_json::Value::Null).await
-}
-
-#[tauri::command]
-pub async fn network_regen_token() -> Result<serde_json::Value, String> {
-    daemon::ask("network.regen_token", serde_json::Value::Null).await
-}
-
-#[derive(Debug, Deserialize)]
-pub struct StartApiArgs {
-    pub port: u16,
-    #[serde(default)]
-    pub legacy_ftp: bool,
-}
-
-#[tauri::command]
-pub async fn network_start_api(args: StartApiArgs) -> Result<(), String> {
-    daemon::ask_void(
-        "network.start_api",
-        serde_json::json!({
-            "port": args.port,
-            "legacy_ftp": args.legacy_ftp,
-        }),
-    )
-    .await
-}
-
-#[tauri::command]
-pub async fn network_stop_api() -> Result<(), String> {
-    daemon::ask_void("network.stop_api", serde_json::Value::Null).await
+pub async fn network_new_token() -> Result<serde_json::Value, String> {
+    daemon::ask("network.new_token", serde_json::Value::Null).await
 }

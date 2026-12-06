@@ -1,8 +1,16 @@
 <script lang="ts">
+  // Tools › Connect to Another Sourcerer… (Build 13, TASK-071; the owner's design of
+  // 2026-12-05): an address typed by hand and the token the other PC showed. The first
+  // time, the certificate that answers is shown to compare with the one on that PC before
+  // anything is sent to it; a remembered PC whose certificate changed is refused.
   import Modal from "../common/Modal.svelte";
-  import { settingsStore } from "../../lib/stores/settings.svelte";
-  import { t } from "../../lib/i18n/t";
   import HardButton from "../hardware/HardButton.svelte";
+  import * as ipc from "../../lib/ipc/remote";
+  import { remoteErrorText, remoteStore } from "../../lib/stores/remote.svelte";
+  import { queryStore } from "../../lib/stores/query.svelte";
+  import { resultsStore } from "../../lib/stores/results.svelte";
+  import { toastStore } from "../../lib/stores/toast.svelte";
+  import { t } from "../../lib/i18n/t";
 
   interface Props {
     open: boolean;
@@ -10,41 +18,56 @@
   }
   let { open, onClose }: Props = $props();
 
-  let host = $state("");
-  let port = $state(21);
-  let username = $state("");
-  let password = $state("");
-  let linkType = $state("\\\\Server\\C");
+  let address = $state("");
+  let token = $state("");
+  /** The certificate shown to compare, while asking whether to trust it. */
+  let toTrust = $state<string | null>(null);
+  let busy = $state(false);
+  let failure = $state("");
 
-  const canSubmit = $derived(host.trim().length > 0 && Number.isFinite(port) && port > 0);
+  const canSubmit = $derived(address.trim().length > 0 && !busy);
 
+  async function connectWith(fingerprint: string) {
+    await remoteStore.connect(address.trim(), token, fingerprint);
+    toastStore.show(t("connect-connected", { name: remoteStore.active?.name ?? address.trim() }));
+    close();
+    await resultsStore.run(queryStore.source);
+  }
+
+  /** First press: which certificate answers there. Known, it connects; new, it asks. */
   async function submit() {
     if (!canSubmit) return;
-    // Persist as the active endpoint. `kind` is what the menu's
-    // "Disconnect" gate reads — anything ≠ "local" enables it.
-    await settingsStore.save({
-      endpoint: {
-        name: host,
-        // FTP servers connect over the network — surface them as "remote"
-        // so the menu's Disconnect gate (kind !== "local") lights up.
-        kind: "remote",
-      },
-    });
-    // The password and the rest go with the dialog: it stays mounted, and
-    // kept them after OK (Gemini's review, S-43).
-    reset();
-    onClose();
+    busy = true;
+    failure = "";
+    try {
+      if (toTrust) {
+        await connectWith(toTrust);
+        return;
+      }
+      const probe = await ipc.probe(address.trim());
+      if (probe.changed) {
+        failure = t("connect-error-changed");
+      } else if (probe.known) {
+        await connectWith(probe.fingerprint);
+      } else {
+        toTrust = probe.fingerprint;
+      }
+    } catch (e) {
+      failure = remoteErrorText(e);
+    } finally {
+      busy = false;
+    }
   }
 
   function reset() {
-    host = "";
-    port = 21;
-    username = "";
-    password = "";
-    linkType = "\\\\Server\\C";
+    address = "";
+    token = "";
+    toTrust = null;
+    failure = "";
   }
 
   function close() {
+    // The token goes with the dialog: it stays mounted (Gemini's review, S-43).
     reset();
     onClose();
   }
@@ -54,42 +77,36 @@
   {open}
   onClose={close}
   labelledBy="connect-endpoint-title"
-  style="width: 420px; padding: 20px 24px 16px;"
+  style="width: 460px; padding: 20px 24px 16px;"
 >
-  <h2 id="connect-endpoint-title">{t("connect-ftp-title")}</h2>
+  <h2 id="connect-endpoint-title">{t("connect-title")}</h2>
   <form
+    data-testid="connect-form"
     onsubmit={(e) => {
       e.preventDefault();
       void submit();
     }}
   >
-    <label>
-      <span>{t("connect-ftp-host")}</span>
-      <input type="text" bind:value={host} autocomplete="off" />
-    </label>
-    <label>
-      <span>{t("connect-ftp-port")}</span>
-      <input type="number" min="1" max="65535" bind:value={port} />
-    </label>
-    <label>
-      <span>{t("connect-ftp-username")}</span>
-      <input type="text" bind:value={username} autocomplete="off" />
-    </label>
-    <label>
-      <span>{t("connect-ftp-password")}</span>
-      <input type="password" bind:value={password} autocomplete="off" />
-    </label>
-    <label>
-      <span>{t("connect-ftp-link-type")}</span>
-      <select bind:value={linkType}>
-        <option value="\\\\Server\\C">{"\\\\Server\\C"}</option>
-        <option value="C:\\">C:\</option>
-        <option value="/">/</option>
-      </select>
-    </label>
+    {#if toTrust}
+      <p class="ask">{t("connect-trust-question")}</p>
+      <code class="fingerprint" data-testid="connect-fingerprint">{toTrust}</code>
+    {:else}
+      <label>
+        <span>{t("connect-address")}</span>
+        <input type="text" bind:value={address} autocomplete="off" spellcheck="false" placeholder="192.168.1.20" />
+      </label>
+      <label>
+        <span>{t("connect-token")}</span>
+        <input type="password" bind:value={token} autocomplete="off" spellcheck="false" />
+      </label>
+      <p class="hint">{t("connect-hint")}</p>
+    {/if}
+    {#if failure}<p class="failure" role="alert">{failure}</p>{/if}
     <footer>
       <button type="button" class="freally-textbutton" onclick={close}>{t("settings-cancel")}</button>
-      <HardButton primary type="submit" disabled={!canSubmit}>{t("settings-ok")}</HardButton>
+      <HardButton primary type="submit" disabled={!canSubmit}>
+        {toTrust ? t("connect-trust") : t("connect-go")}
+      </HardButton>
     </footer>
   </form>
 </Modal>
@@ -117,8 +134,7 @@
     color: var(--text-secondary);
     text-align: right;
   }
-  input,
-  select {
+  input {
     padding: 6px 8px;
     background: var(--bg-canvas);
     border: 1px solid var(--border);
@@ -127,10 +143,35 @@
     font-size: 13px;
     font-family: inherit;
   }
-  input:focus,
-  select:focus {
+  input:focus {
     outline: none;
     border-color: var(--accent-cyan);
+  }
+  .hint,
+  .ask {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .ask {
+    color: var(--text-primary);
+    font-size: 13px;
+  }
+  .fingerprint {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    word-break: break-all;
+    line-height: 1.6;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg-canvas);
+  }
+  .failure {
+    margin: 0;
+    color: var(--danger);
+    font-size: 12px;
   }
   footer {
     margin-top: 12px;

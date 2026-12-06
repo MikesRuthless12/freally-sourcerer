@@ -107,6 +107,9 @@ export interface QueryHit {
   /** True when the device this row came from is not currently attached —
    *  what the "offline — Orange WD 4TB" badge keys off. */
   volume_offline?: boolean;
+  /** Build 13 (TASK-071): the other PC this row was found on. A row from another PC is
+   *  never opened, previewed, renamed or moved here: its path is that PC's, not this one's. */
+  remote?: string;
   /** SRC-N06. Property values for the columns this client asked for,
    *  keyed by registry key (`width`, `camera-model`, …). Absent when the
    *  active column profile has no property columns, which is the
@@ -688,7 +691,9 @@ export interface LocaleSettings {
 export interface SettingsState {
   // ---- General → UI (§8.2) ----
   theme: "system" | "light" | "dark";
-  run_in_background: boolean;
+  /** Options › UI › Run in background: closing the first window leaves the app in the tray
+   *  (record 101, real since Build 13; off by default). */
+  background_on_close: boolean;
   show_tray_icon: boolean;
   single_click_tray: boolean;
   open_new_window_from_tray: boolean;
@@ -830,6 +835,9 @@ export interface SettingsState {
   on_top: OnTopMode;
   zoom: number;
   hotkey: string;
+  /** Read by nothing since Build 13 (TASK-071): the PC a window searches is the session's
+   *  (`remote.svelte.ts`), never saved. Kept so a settings file written before still loads
+   *  (the app's `SettingsState` requires it). */
   endpoint: { name: string; kind: "local" | "remote" };
   extractor_modes: Record<string, "eager" | "lazy" | "disabled">;
   first_run_complete: boolean;
@@ -891,6 +899,8 @@ export interface VolumeUpdate {
 export type RescanSchedule =
   | { kind: "at_time"; hour: number; minute: number }
   | { kind: "every_hours"; hours: number }
+  /** Build 13 (TASK-072): a network folder's, every 30 minutes unless the person says (5 to 1440). */
+  | { kind: "every_minutes"; minutes: number }
   | { kind: "never" };
 
 export interface WatchedFolder {
@@ -900,6 +910,8 @@ export interface WatchedFolder {
   buffer_kb: number;
   rescan_on_full_buffer: boolean;
   rescan_schedule: RescanSchedule;
+  /** Build 13 (TASK-072): on another machine, as the indexer says: rescanned, never watched. */
+  network?: boolean;
 }
 
 // ---- excludes (Phase 12) ----
@@ -915,13 +927,20 @@ export interface ExcludeRules {
 
 // ---- network (Phase 12) ----
 
+/** Build 13 (TASK-070): the server another PC searches, as the indexer reports it
+ *  (`freally-indexd/src/lan.rs`, `Status`). */
 export interface NetworkStatus {
-  https_running: boolean;
-  https_bind: string | null;
-  https_port: number | null;
-  https_token_fingerprint: string | null;
-  api_running: boolean;
-  api_port: number | null;
+  /** As the person left it. */
+  server_on: boolean;
+  /** Where it listens now; null while it does not. */
+  listening: string | null;
+  bind: string;
+  port: number;
+  /** This PC's certificate, to compare on the other PC; null until it first started. */
+  fingerprint: string | null;
+  token_set: boolean;
+  /** Why it is not listening though it is on. */
+  error: string | null;
 }
 
 // ---- custom extractors (Phase 12) ----

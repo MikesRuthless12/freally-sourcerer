@@ -22,8 +22,10 @@ pub mod health;
 pub mod history;
 pub mod installed;
 pub mod lan;
+pub mod network_paths;
 pub mod permissions;
 pub mod scanner;
+pub mod schedule;
 pub mod service;
 pub mod settings;
 pub mod state;
@@ -74,6 +76,8 @@ pub async fn spawn_with(state: Arc<DaemonState>, cfg: ServerConfig) -> Result<Jo
     state.reconcile_watchers().await;
     // Build 13 (TASK-070): the server another PC searches, if the person left it on.
     lan::restore(&state).await;
+    // Build 13 (TASK-072): each folder rescanned on its schedule, a network folder's included.
+    schedule::spawn(Arc::downgrade(&state));
     let service = Arc::new(IndexdService::new(state));
     Ok(Server::new(cfg).spawn(service))
 }

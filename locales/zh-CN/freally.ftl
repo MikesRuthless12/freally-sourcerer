@@ -19,7 +19,7 @@ status-selection = · 已选择 { $count } 项
 status-selection-size = 已选择：{ $size }
 status-query-timing = 查询：{ $ms } 毫秒
 status-endpoint-local = 本地数据库
-status-endpoint-remote = API：{ $name }
+status-endpoint-remote = 正在搜索 { $name }
 
 menu-file = 文件
 menu-edit = 编辑
@@ -92,8 +92,8 @@ settings-node-volumes = 卷
 settings-node-folders = 文件夹
 settings-node-file-lists = 文件列表
 settings-node-exclude = 排除
-settings-node-https-server = HTTP / HTTPS 服务器
-settings-node-etp-api = ETP / FTP API
+settings-node-https-server = 从另一台电脑搜索
+settings-node-etp-api = 其他电脑
 settings-node-privacy = 隐私与更新
 settings-node-logs = 日志与调试
 settings-node-backup = 备份、导出与重置
@@ -103,6 +103,7 @@ settings-node-about = 关于
 # §8.2 General → UI.
 settings-ui-theme = 主题
 settings-ui-run-bg = 在后台运行
+settings-ui-run-bg-hint = 关闭窗口后，Sourcerer 会在托盘中继续运行（需要托盘图标才能回来）；文件 › 退出 可将其关闭。
 settings-ui-show-tray = 显示托盘 / 菜单栏图标
 settings-ui-single-click-tray = 单击托盘 / 菜单栏
 settings-ui-new-window-from-tray = 从托盘图标打开新窗口
@@ -347,14 +348,9 @@ settings-custom-trust = 信任
 settings-custom-refresh-hashes = 刷新哈希值
 
 # §8.21-§8.22 Network.
-settings-net-https-enable = 启用 HTTPS 服务器
-settings-net-bind = 绑定到网络接口
+settings-net-bind = 监听地址
 settings-net-port = 监听端口
-settings-net-force-https = 强制使用 HTTPS
-settings-net-legacy-auth = 传统 HTTP 基本认证
-settings-net-token-regen = 重新生成令牌
-settings-net-api-enable = 启用 API 服务器
-settings-net-legacy-ftp = 传统明文 FTP/ETP 支持
+settings-net-token-regen = 生成新令牌
 
 # §8.23 Privacy & Updates.
 settings-privacy-auto-update = 自动更新
@@ -443,12 +439,6 @@ about-close = 关闭
 about-notices = 第三方声明
 
 # Connect endpoint dialog.
-connect-ftp-title = 连接到 FTP 服务器
-connect-ftp-host = 主机：
-connect-ftp-port = 端口：
-connect-ftp-username = 用户名：
-connect-ftp-password = 密码：
-connect-ftp-link-type = 连接类型：
 
 # UI panel.
 ui-hint = 主题、托盘 / 菜单栏集成、边输入边搜索、行密度。与 voidtools-Everything 直接对等，并附带标有 (+) 的 Freally Sourcerer 新增功能。
@@ -530,6 +520,9 @@ folders-section-title-dynamic = { $path } 的设置
 folders-section-schedule = 重新扫描计划
 folders-schedule-daily = 每天 HH:MM
 folders-schedule-hours = 每 N 小时
+folders-schedule-minutes = 每 N 分钟
+folders-minutes = 分钟
+folders-network-note = 位于另一台机器上的文件夹：它没有这台电脑能读取的更改日志，因此不会被监视，而是按计划重新扫描（除非你更改，否则每 30 分钟一次）。
 folders-schedule-never = 从不
 folders-hour = 小时
 folders-minute = 分钟
@@ -662,8 +655,8 @@ menu-bookmarks-organize = 整理书签…
 
 # Tools menu.
 menu-tools-hint = 包含工具命令。
-menu-tools-connect = 连接到 FTP 服务器…
-menu-tools-disconnect = 从 FTP 服务器断开连接
+menu-tools-connect = 连接到另一台 Sourcerer…
+menu-tools-disconnect = 断开与另一台 Sourcerer 的连接
 menu-tools-file-list-editor = 文件列表编辑器…
 menu-tools-index-maintenance = 索引维护
 menu-tools-index-maintenance-hint = 索引维护工具。
@@ -711,7 +704,7 @@ section-logging = 日志记录
 section-tools = 工具
 section-privacy = 隐私
 section-auto-update = 自动更新 (+)
-section-bind = 绑定
+section-bind = 服务器
 section-lens = 透镜
 section-budgets = 预算
 section-other = 其他
@@ -723,7 +716,7 @@ section-top-level = 顶层
 section-file-globs = 文件 glob
 section-file-list-settings = 选定文件列表的设置
 section-editor-format = 编辑器 + 格式（E + +）
-section-api-server = API 服务器（E 改编）
+section-api-server = 已连接的电脑
 section-freally-extras = Freally Sourcerer 附加功能 (+)
 section-freally-additions = Freally Sourcerer 新增功能 (+)
 section-freally-extensions = Freally Sourcerer 扩展功能 (+)
@@ -1289,3 +1282,43 @@ a11y-motion-system = 跟随系统
 a11y-motion-on = 减少
 a11y-motion-off = 完整
 a11y-text-size = 文字大小
+
+# Build 13 (2026-12-05): search another PC's Sourcerer, and let other PCs search this one
+lan-intro = 让同一家庭网络中的其他电脑搜索这台电脑的索引。它们能看到文件和文件夹的名称、位置、大小和日期，绝不会看到文件里的内容。只有处于私有网络地址且持有令牌的电脑才能进入。在你打开之前没有任何监听，也不会在网络上广播任何信息。
+lan-enable = 允许其他电脑搜索这台电脑
+lan-listening = 正在监听 { $address }。
+lan-not-listening = 未在监听：{ $error }
+lan-off = 已关闭：没有任何监听。
+lan-started = 现在其他电脑可以搜索这台电脑了。
+lan-fingerprint = 这台电脑的证书（另一台电脑首次连接时会显示同一个）：
+lan-token-section = 令牌
+lan-token-once = 令牌只显示这一次。请把它复制到另一台电脑：
+lan-token-copy = 复制令牌
+lan-token-copied = 已复制令牌。
+lan-token-kept = 已设置令牌。令牌只在生成时显示：如需再次使用，请生成新令牌（旧令牌随即失效）。
+lan-token-none = 首次打开时会生成令牌。
+lan-token-made = 已生成新令牌，旧令牌不再有效。
+lan-failed = 失败：{ $error }
+lan-remotes-intro = 这台电脑连接过的电脑，以及每台电脑第一次出示的证书。对方生成新证书后，先忘记它再重新连接。
+lan-remotes-none = 还没有。工具 › 连接到另一台 Sourcerer… 可连接一台。
+lan-remotes-forget = 忘记
+lan-remotes-forget-named = 忘记 { $name }
+lan-remotes-searched = 正在搜索
+connect-title = 连接到另一台 Sourcerer
+connect-address = 地址：
+connect-token = 令牌：
+connect-hint = 另一台电脑在家庭网络中的地址，例如 192.168.1.20（如果端口不是 7437，请加上 :端口），以及它在 选项 › 从另一台电脑搜索 中显示的令牌。对于以前连接过的电脑，令牌可以留空。
+connect-go = 连接
+connect-trust-question = 应答的是这个证书。请与那台电脑 选项 › 从另一台电脑搜索 中的证书对比，只有一致时才连接：
+connect-trust = 一致：连接
+connect-connected = 正在搜索 { $name }。
+connect-error-address = 这不是一个地址。
+connect-error-unreachable = 无法连接：{ $error }
+connect-error-changed = 自上次连接以来，它的证书已更改。如果那台电脑生成了新证书，请在 选项 › 其他电脑 中忘记它，然后重新连接。
+connect-error-token = 令牌被拒绝。
+connect-error-tries = 错误令牌过多：请一分钟后再试。
+connect-error-not-connected = 未连接到其他电脑。
+connect-error-refused = 被拒绝：{ $error }
+results-remote-badge = 在 { $name } 上
+results-remote-badge-title = 在另一台电脑上找到：它在那台电脑上打开，而不是这里
+remote-open-there = { $name } 在 { $pc } 上：请在那台电脑上打开。

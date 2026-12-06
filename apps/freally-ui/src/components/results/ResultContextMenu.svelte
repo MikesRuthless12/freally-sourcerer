@@ -42,7 +42,7 @@
     const path = target?.path;
     handlersLoaded = false;
     handlers = [];
-    if (!path) return;
+    if (!path || target?.remote) return;
     let cancelled = false;
     shell
       .openWithCandidates(path)
@@ -66,7 +66,7 @@
   $effect(() => {
     const path = target?.path;
     inCollections = [];
-    if (!path) return;
+    if (!path || target?.remote) return;
     let cancelled = false;
     annotationsStore
       .of([path])
@@ -144,6 +144,20 @@
     style="left: {contextMenuStore.x}px; top: {contextMenuStore.y}px;"
     onkeydown={onKeydown}
   >
+    {#if target.remote}
+    <!-- Build 13 (TASK-071): a row another PC found is that PC's file: its name and path can
+         be copied, and nothing here opens, previews or changes it. -->
+    <span class="hint">{t("results-remote-badge-title")}</span>
+    <div class="group" role="group" aria-label={t("ctx-copy-path-list")}>
+      <span class="group-title">{t("ctx-copy-path-list")}</span>
+      <button type="button" role="menuitem" onclick={() => copyList("lines")}>
+        {t("ctx-quote-lines")}
+      </button>
+      <button type="button" role="menuitem" onclick={() => copyList("quoted")}>
+        {t("ctx-quote-quoted")}
+      </button>
+    </div>
+    {:else}
     <button
       type="button"
       role="menuitem"
@@ -318,6 +332,7 @@
     <button type="button" role="menuitem" onclick={() => guard(t("ctx-delete"), (_row, paths) => deleteToTrash(paths))}>
       {t("ctx-delete")}
     </button>
+    {/if}
   </div>
 {/if}
 

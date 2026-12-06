@@ -52,8 +52,8 @@
     {
       labelKey: "settings-group-network",
       children: [
-        { id: "network.https", labelKey: "settings-node-https-server", keywords: ["axum", "rustls", "token"] },
-        { id: "network.api", labelKey: "settings-node-etp-api", keywords: ["legacy", "ftp"] }
+        { id: "network.https", labelKey: "settings-node-https-server", keywords: ["server", "https", "token", "certificate", "lan"] },
+        { id: "network.api", labelKey: "settings-node-etp-api", keywords: ["remote", "connect", "certificate", "lan"] }
       ]
     },
     { id: "privacy", labelKey: "settings-group-privacy", keywords: ["auto-update", "telemetry"] },
