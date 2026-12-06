@@ -1,17 +1,16 @@
 #!/usr/bin/env node
 /**
- * The `commit-msg` hook's check: a commit message must carry `[skip ci]`.
+ * The `commit-msg` hook's check: a commit message must NOT carry `[skip ci]`.
  * Ported from Freally Flipcopy's `scripts/commit-msg.mjs`.
  *
- * ⛔ The owner, 2026-09-30: *"let's go back to ensuring that all 4 apps are
- * private repos … ensuring that i have a [skip ci] for the macOS, and do local
- * ci runners for Windows and Linux again"*, and 2026-10-01: *"i'm only doing
- * local:ci and linux:ci self-hosted from now on and skipping ci's to github
- * actions"*. CI runs on the owner's machine (`npm run ci:local`, `npm run
- * ci:linux`) before every push; GitHub skips every workflow for a push whose
- * message says `[skip ci]` (or one of its other spellings, below), and no
- * workflow here has an automatic trigger at all (`scripts/workflows.test.mjs`),
- * so this is the second of two locks.
+ * ⛔ The owner, 2026-12-06 (TASK-074A, the fleet rule *GitHub's free public
+ * runners first*: *"github does the ci runners and only if githubs free public
+ * runners cannot be run, then do my own local runners"*): Sourcerer is public,
+ * so `ci.yml` runs on GitHub's standard runners on every push and is made fully
+ * green there. GitHub skips every workflow for a push whose message says
+ * `[skip ci]` (or one of its other spellings, below), so the hook refuses one.
+ * Before 2026-12-06 it was the other way round: CI ran only on the owner's
+ * machine and every commit had to carry `[skip ci]` (2026-09-30, 2026-10-01).
  *
  * Usage (from `.githooks/commit-msg`): node scripts/commit-msg.mjs <message-file>
  */
@@ -47,9 +46,8 @@ export function withoutComments(message, commentChar = '#') {
 export function refusal(message, commentChar = '#') {
   const text = withoutComments(message, commentChar).trim();
   if (text === '') return null; // git aborts an empty message itself
-  // A merge or revert git writes for you still needs it: it is pushed too.
-  if (!SKIP.test(text)) {
-    return 'this repository never runs CI on push (ci:local and ci:linux run it): add [skip ci] to the commit message';
+  if (SKIP.test(text)) {
+    return 'CI runs on GitHub on every push (the owner, 2026-12-06): take [skip ci] out of the commit message';
   }
   return null;
 }

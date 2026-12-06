@@ -1,15 +1,13 @@
 /**
- * ⛔ CI is local: no workflow starts by itself. Run with `node --test`.
+ * ⛔ Which workflows start by themselves, and that none keeps a build. Run with `node --test`.
  *
- * The owner, 2026-10-01: *"i'm only doing local:ci and linux:ci self-hosted
- * from now on and skipping ci's to github actions"*. `npm run ci:local` and
- * `npm run ci:linux` are the gates; the workflows under `.github/workflows/`
- * stay as references a person can start by hand (`workflow_dispatch`), and
- * nothing else may start one: not a push, not a pull request, not a tag, not a
- * schedule. A tag pushed at a closeout must never build or publish anything.
- *
- * The `commit-msg` hook (`[skip ci]` on every commit) is the second lock; this
- * is the first.
+ * The owner, 2026-12-06 (TASK-074A, the fleet rule *GitHub's free public runners first*: *"github does the
+ * ci runners and only if githubs free public runners cannot be run, then do my own local runners"*):
+ * Sourcerer is public, so `ci.yml` runs on GitHub's standard runners on every push to a branch, on every
+ * pull request, and by hand. Never on a tag: a tag pushed at a closeout must never build or publish
+ * anything. Every other workflow (`release.yml`) starts only when a person starts it. `npm run ci:local`
+ * and `npm run ci:linux` stay complete as the fallback. (Before 2026-12-06, CI was local only and every
+ * workflow started by hand: the owner, 2026-10-01.)
  */
 
 import assert from 'node:assert/strict';
@@ -125,8 +123,17 @@ describe('no workflow starts by itself', () => {
       assert.deepEqual(kept, [], `${file} keeps a build on GitHub: ${kept.join('; ')}`);
     });
 
-    it(`${file} starts only when a person starts it`, () => {
-      const triggers = triggersOf(readFileSync(join(WORKFLOWS, file), 'utf8'));
+    it(`${file} starts only as allowed`, () => {
+      const text = readFileSync(join(WORKFLOWS, file), 'utf8');
+      const triggers = triggersOf(text);
+      if (file === 'ci.yml') {
+        // Every push to a branch, every pull request, and by hand: CI on GitHub's free runners.
+        assert.deepEqual(triggers, ['push', 'pull_request', BY_HAND], `${file} starts on ${triggers.join(', ')}`);
+        assert.match(text, /^\s+push\s*:\s*\r?\n\s+branches\s*:/m, `${file}'s push must be filtered to branches`);
+        // A `branches` filter is what keeps a pushed tag from starting it; never a `tags` filter.
+        assert.doesNotMatch(text, /^\s+tags\s*:/m, `${file} must not start on a tag`);
+        return;
+      }
       assert.deepEqual(
         triggers,
         [BY_HAND],

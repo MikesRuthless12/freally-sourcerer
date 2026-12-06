@@ -1,6 +1,7 @@
 #!/bin/sh
-# ⛔ Every commit to Freally Sourcerer says [skip ci] (the owner, 2026-09-30 and
-# 2026-10-01): CI runs on the owner's machine (npm run ci:local and npm run
-# ci:linux) before every push, and nothing runs on GitHub Actions on a push.
+# ⛔ No commit to Freally Sourcerer says [skip ci] (the owner, 2026-12-06): it is
+# public, and CI runs on GitHub's free runners on every push (ci.yml), made fully
+# green there; ci:local and ci:linux stay as the fallback. (Before 2026-12-06 every
+# commit had to say [skip ci], while CI ran only on the owner's machine.)
 # Installed by `npm install` (scripts/install-hooks.mjs sets core.hooksPath).
 exec node "$(git rev-parse --show-toplevel)/scripts/commit-msg.mjs" "$1"

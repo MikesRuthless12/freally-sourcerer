@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * `npm install` → `prepare` → this: point git at `.githooks/`, where the
- * `commit-msg` hook refuses a message without `[skip ci]`. Ported from Freally
+ * `commit-msg` hook refuses a message that carries `[skip ci]` (since 2026-12-06: CI
+ * runs on GitHub on every push). Ported from Freally
  * Flipcopy's `scripts/install-hooks.mjs`.
  *
  * Quietly does nothing outside a git checkout (a source archive, the Linux CI

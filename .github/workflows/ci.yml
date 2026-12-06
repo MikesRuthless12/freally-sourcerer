@@ -1,11 +1,16 @@
 name: ci
 
-# ⛔ CI is local (the owner, 2026-10-01: "i'm only doing local:ci and linux:ci
-# self-hosted from now on and skipping ci's to github actions"): `npm run
-# ci:local` and `npm run ci:linux` are the gates. This workflow is kept as a
-# reference and starts only when a person starts it; no push and no pull
-# request starts anything (`scripts/workflows.test.mjs` holds that).
+# ⛔ CI on GitHub's free public runners first (the owner, 2026-12-06, fleet-wide:
+# "github does the ci runners and only if githubs free public runners cannot be run,
+# then do my own local runners"; TASK-074A): Sourcerer is public, so this runs on
+# every push to a branch, every pull request, and by hand, on Windows, macOS and Linux,
+# and is made fully green here. Never on a tag (a branches filter keeps tags out), never
+# a larger or billed runner. `npm run ci:local` and `npm run ci:linux` stay complete as
+# the fallback. `scripts/workflows.test.mjs` holds all of this.
 on:
+  push:
+    branches: ['**']
+  pull_request:
   workflow_dispatch:
 
 # One run per ref. Pushing twice in a minute used to leave the first
