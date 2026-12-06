@@ -116,7 +116,7 @@ impl Manifest {
     }
 }
 
-/// Parse a magic-byte spec like `"0x23 0x20"` or `"PK"` into
+/// Parse a magic-byte spec like `"0x23 0x20"` or `"PK\x03\x04"` into
 /// a byte sequence. Hex bytes only for now (simplest secure default).
 pub fn parse_magic(spec: &str) -> Result<Vec<u8>, ManifestError> {
     let mut out = Vec::new();

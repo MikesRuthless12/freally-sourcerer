@@ -9,8 +9,9 @@
 //!      drives `FSCTL_ENUM_USN_DATA` over the entire MFT). This is the
 //!      same mechanism Everything uses; it walks ~1M files in seconds.
 //!      Events are filtered by path-prefix so picking a sub-folder still
-//!      works.
-//!   2. **`walkdir` fallback** — used on non-Windows, on non-NTFS
+//!      works. Only for a folder of 50,000 entries or more: it reads the
+//!      whole volume first, which a small folder never waits for.
+//!   2. **`walkdir` fallback** — used for a smaller folder, on non-Windows, on non-NTFS
 //!      volumes, when the user lacks the privileges needed to open
 //!      `\\.\C:` (FILE_FLAG_BACKUP_SEMANTICS — usually admin), or when
 //!      the MFT path errors out.
@@ -73,7 +74,7 @@ pub fn scan_folder(
     let mut batch: Vec<JournalEvent> = Vec::with_capacity(BATCH_SIZE);
     let mut since_progress: u64 = 0;
     // What this walk found, and what it could not read (still there, only unseen): the rest
-    // of the rows under oot are files gone since the last walk (`forget_gone`).
+    // of the rows under `root` are files gone since the last walk (`forget_gone`).
     let mut seen: HashSet<i64> = HashSet::new();
     let mut spared: Vec<PathBuf> = Vec::new();
     let mut unreadable: Vec<PathBuf> = Vec::new();
@@ -216,15 +217,22 @@ fn forget_gone(idx: &Index, root: &Path, seen: &HashSet<i64>, spared: &[PathBuf]
     }
 }
 
+/// A folder with fewer entries than this is walked, never read from the MFT: the MFT path
+/// enumerates the whole volume before any of the folder's files land, which on a large disk
+/// takes far longer than walking a small folder (found 2026-12-05: a few files waited 31.5 s
+/// on GitHub's runner). Walking this many entries takes about a second.
+#[cfg(windows)]
+const MFT_FROM_ENTRIES: usize = 50_000;
+
 /// Spawn the scan on a blocking thread so the RPC handler returns
 /// immediately and the indexd worker pool isn't held by a multi-minute
-/// directory walk. Tries the MFT fast path on Windows; falls back to
-/// `walkdir` if that errors.
+/// directory walk. Tries the MFT fast path on Windows for a folder of
+/// `MFT_FROM_ENTRIES` or more; falls back to `walkdir` if that errors.
 pub fn spawn_scan(idx: Arc<Index>, root: &Path, ledger: Option<Ledger>) {
     let root = root.to_path_buf();
     tokio::task::spawn_blocking(move || {
         #[cfg(windows)]
-        {
+        if !mft::fewer_entries_than(&root, MFT_FROM_ENTRIES) {
             match mft::try_mft_scan(idx.clone(), &root) {
                 Ok(n) => {
                     info!(root = %root.display(), files = n, "MFT scan ok");
@@ -375,6 +383,17 @@ mod mft {
         }
     }
 
+    /// Whether `root` holds fewer than `cap` entries (itself included), counted by walking
+    /// it and stopping at `cap`: at most `cap` entries are ever read.
+    pub fn fewer_entries_than(root: &Path, cap: usize) -> bool {
+        WalkDir::new(root)
+            .follow_links(false)
+            .into_iter()
+            .take(cap)
+            .count()
+            < cap
+    }
+
     /// Returns the volume root (e.g. `C:\`) for a path like `C:\Users\…`.
     /// Returns `None` for UNC paths, paths without a drive letter, etc.
     fn volume_root_of(p: &Path) -> Option<PathBuf> {
@@ -393,6 +412,25 @@ mod mft {
     #[cfg(test)]
     mod tests {
         use super::*;
+
+        /// Found 2026-12-05 by the hosted Windows run (`build_12_cli_parity`): elevated, a
+        /// folder of a few files waited on the whole volume's MFT before any of them landed
+        /// (31.5 s on the runner's C:, the test's 30 s gone). A folder that small is walked.
+        #[test]
+        fn a_small_folder_is_walked_and_a_large_one_journal_scanned() {
+            let tmp = tempfile::tempdir().unwrap();
+            for i in 0..3 {
+                std::fs::write(tmp.path().join(format!("{i}.txt")), b"x").unwrap();
+            }
+            assert!(fewer_entries_than(tmp.path(), 10), "4 entries, under 10");
+            for i in 3..12 {
+                std::fs::write(tmp.path().join(format!("{i}.txt")), b"x").unwrap();
+            }
+            assert!(
+                !fewer_entries_than(tmp.path(), 10),
+                "13 entries, not under 10"
+            );
+        }
 
         /// Found 2026-12-05 by the hosted Windows run (an elevated runner,
         /// so the MFT path): a folder added by another spelling of its path
