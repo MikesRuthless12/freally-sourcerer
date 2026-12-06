@@ -1,3 +1,10 @@
+## ▶▶▶ IN PROGRESS — 2026-12-05 evening (this app's session, the owner's *"start the handoff and then start the next phase"*)
+
+- **Done:** step 1 below, the freally-bugs pin (`38553c9`, pushed); step 4's credits for `.claude/` (`9152558`); `release.yml` builds and keeps nothing (`a204c14`, the no-installer rule); the hosted-Windows parity test's cause fixed (`37d7494`: a folder under 50,000 entries is walked, never left waiting on the whole volume's MFT).
+- **The owner's answers, ~19:00** (TASK-068, Live-To-Do § 1): the server by typed address + HTTPS token, private addresses only, no discovery, the menu renamed *Connect to Another Sourcerer…*; network folders rescanned every 30 min, adjustable; *Run in background* real, off by default; **the address scrub (step 3) at the end of this session, after everything is pushed and green** (he makes it public himself).
+- **Now:** Build 13's TASK-070, 071, 072, 073A, then its closeout (TASK-074), then steps 2 to 4 below.
+- **New, the owner's word relayed by File Manager's session (19:10):** at most 2 heavy jobs on the PC at once (CI runs, release builds, big test compiles), a second only while 11-12 GB stays free; message the other sessions before each one.
+
 ## ▶▶▶ BEFORE GOING PUBLIC — 2026-12-05 morning (from the Havoc Software session, the owner's word)
 
 **Stays private until the owner does these steps himself, with this session, every CI run fully green first** (his words, 2026-12-05: *"do not make sourcerer or file manager public, i want to re-run their ci runners or whatever their handoff says to do first with theirs being fully green and i know that file manager's is not yet and i will do their last steps before being fully public in my next session with them"*). In order:
