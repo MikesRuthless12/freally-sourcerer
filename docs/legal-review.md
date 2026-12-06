@@ -86,6 +86,7 @@ Every decision taken here, with the other side's facts first and Sourcerer's aft
 ## Found and changed
 
 - **2026-12-05 — the audio attributes decoded AAC:** out, and banned (above).
+- **2026-12-05 — a real producer's name in two planning documents:** `product-roadmap.md` and `Live-To-Do-List.md` described the old intro's beat (retired 2026-12-04) as *"<a producer's name>-type"*, against the rule that no real person's name goes into a public repository. Found during Build 13's closeout, after the whole-codebase check had missed it; the tip now says *a dark trap beat*. ⛔ **Flagged:** the history still holds it (from 2026-11-17), so it goes out of the history with the intro's old beat and the address scrub, before this repository goes public; each commit is listed to the owner first.
 - **2026-12-05 — the report crate came from a private repository:** now from the public Freally Bugs (above), so a public Sourcerer builds.
 
 ## The licence: AGPL-3.0-only, with a commercial licence on request (2026-12-04)
