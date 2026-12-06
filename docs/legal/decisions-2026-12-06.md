@@ -71,3 +71,4 @@ The owner's, 2026-12-06, in the words above.
 - **The decision**, the owner's, 2026-12-06: *"if i can just delete the private repo, and nothing else needs to be
   done, then i only need the one that is public, why would i keep the old repo that is private unless i absolutely need
   it, and if i can do that and don't need to send a ticket to github, let's just do that"*.
+- **Done:** deleted on 2026-12-06 ~12:10, once he had granted the permission (`gh auth refresh -s delete_repo`); GitHub answers that no such repository exists. With it went the two old pull requests, the old commits GitHub kept, and the two old secrets (the updater key, backed up on his PC). The public `freally-sourcerer` was not touched.
