@@ -141,7 +141,7 @@ He went to bed while Builds 11 to 13 were being done and asked (*"put anything i
 ## Where it stands
 
 - **Tagged and pushed** (the repository private): `v0.24.0` (Build 4), `v0.26.0` (Builds 5, 5.9 and 6), `v0.27.0` (Build 7), `v0.28.0` (Build 8), `v0.29.0` (Build 9), `v0.30.0` (Build 10), `v0.31.0` (Build 11), `v0.32.0` (Build 12), **`v0.33.0` (Build 13, LAN, catalogues and index tools, `078e8a6`)**. Every closeout step run; the Done blocks say how. ⚠ The address scrub rewrites every commit id (the maps are kept in `Havoc Software\_rewrite-backups\2026-12-05\address-scrub\freally-sourcerer.commit-map.txt`): the ids in this file and the roadmap are the ones from before it.
-- **The release builds** in `target\release-app\`: `0.32.0\` and `0.33.0\` (2026-12-06 03:18, signed for the updater with the key from `..\freally-updater-key-BACKUP\`); `install-release.ps1 -WhatIf` passed on 0.33.0. The rest of `target\` was pruned at his word (build intermediates only).
+- **The release builds** in `target\release-app\`: `0.32.0\` and `0.33.0\` (2026-12-06 03:18, signed for the updater with the key from `..\freally-updater-key-BACKUP\`); `install-release.ps1 -WhatIf` passed on 0.33.0. The rest of `target\` was pruned at his word (build intermediates only), and again right after the release build under his rule of 2026-12-06 (⛔ *the target clean right after every release build*: `target-prune.py plan` then `prune`, both build folders, only the release files kept, for the CDP app leg and his Live-To-Do; every other test on GitHub's free runners once public).
 - **The site is published** (2026-12-06, pages `6ef5517`): `v0.33.0` done, `v1.0.0` the goal, no downloads.
 - **Status 94/114.** `main` matches origin.
 
