@@ -51,7 +51,9 @@ jobs:
       matrix:
         # macOS only once the repository is public (free there); while it is private, Linux and
         # Windows only: macOS minutes count ten times (the owner, 2026-12-05).
-        os: ${{ github.event.repository.private && fromJSON('["windows-latest","ubuntu-22.04"]') || fromJSON('["windows-latest","macos-14","ubuntu-22.04"]') }}
+        # `macos-latest`, not a pinned image: GitHub retired `macos-14` (2026-12-06: "the configuration
+        # 'macos-14-arm64-us-default' is not supported").
+        os: ${{ github.event.repository.private && fromJSON('["windows-latest","ubuntu-22.04"]') || fromJSON('["windows-latest","macos-latest","ubuntu-22.04"]') }}
 
     steps:
       - name: Checkout
