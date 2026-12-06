@@ -47,6 +47,7 @@ pub(crate) fn is_unc(path: &str) -> bool {
 }
 
 /// The file systems that live on another machine.
+#[cfg(any(target_os = "linux", target_os = "macos", test))]
 pub(crate) fn network_fs(fs: &str) -> bool {
     matches!(
         fs,
@@ -71,6 +72,7 @@ pub(crate) fn network_fs(fs: &str) -> bool {
 }
 
 /// The file system of the mount `path` lies under: the longest mount point it starts with.
+#[cfg(any(target_os = "linux", target_os = "macos", test))]
 pub(crate) fn mount_type_of<'a>(path: &str, mounts: &'a [(String, String)]) -> Option<&'a str> {
     mounts
         .iter()
