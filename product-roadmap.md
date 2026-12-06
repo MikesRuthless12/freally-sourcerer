@@ -57,6 +57,26 @@ The rule in full is in `~/.claude/CLAUDE.md` › *The local CI runner stays, alw
   3. the local `ci:linux` kept in step;
   4. then no more `[skip ci]`.
 
+## ⛔⛔ THE LEGAL REVIEW — nothing of anyone else's, checked before any task list starts (owner, 2026-12-05 night; every Freally repository)
+
+The owner, word for word (in Freally Wavelyne's and Freally OS's chats, relayed to this session the same night; the global `CLAUDE.md` › *Nothing of anyone else's* carries them):
+
+1. *"ensure you check all patents/copyrights/trademarks before you even start the first task on the task list"*; *"that goes for fleet wide global and repo wide every project"*
+2. *"no, before you start the entire task list whatsoever, you do a check on the entire task list/build-prompts guide/roadmap etc., then start doing the task list"*; *"and if it's a feature update, even if it's in memory from the session before, then that needs checked"*
+3. *"start checking the patents/etc. before you start any coding/tasks on the task list altogether"*
+4. Asked whether a patent its owner licenses royalty-free to every implementer counts: *"Allowed if free to all"*. Royalty-free, irrevocable, open to every implementer: allowed, each written in the register with its licence (AV1, VP8/VP9, Opus, WebP, AVIF, W3C's royalty-free standards, Microsoft's Open Specification Promise, Adobe's PDF licence). A paid or negotiated licence stays out (H.264, HEVC, AAC, HEIC, RAR …).
+5. *"it can use a background agent to check the docs/code/repo, and then another background agent to check the patents that are in place, then once i okay everything and make my choices, then that goes in the roadmap as my choice and the build-prompts guides if they need to change whatsoever and in the changelog, to ensure nothing is ever infringed upon"*; *"that includes all repos"*; *"and that should be a global rule"*.
+
+**How a session works here, from now on:** before **any** task of a task list is worked on, (1) what is built, and what the task list, this roadmap and the build-prompts-guide will build, is listed as features and techniques; (2) the patents in force are checked against that list (each technique searched; every near hit's own page read for its status and its claims), and the copyright of every outside file and every brand mention with them; (3) the findings go to the owner with a recommendation, and **nothing is built until he okays them and chooses**; (4) each choice is written here as his choice (dated, his words), in the build-prompts-guide where it changes the plan, and in the changelog; every verdict in `docs/legal-review.md`. Every feature update counts, whatever its source: the chat, the session before (memory, the handoff, uncommitted work) or the plan. Only what this plan's own documents already show clean (searched, its verdict in the register, or a plan rule that keeps it clean) passes without a new search. ⚠ This repository's standing rule is that its work is done in the main window, never by agents (the owner, 2026-11-17); rule 5 says a background agent *can* run the two checks.
+
+**His choices of 2026-12-05 night** (the first whole-codebase check, TASK-073B; `docs/legal-review.md` › *The whole-codebase check*):
+- **The hover preview** (Apple's US 8,117,548, live until 2027-09-29): his choice *"Still on hover until 2027 (Recommended)"*: a picture drawn still, a sound or a video waiting for Play; the old behaviour may come back after 2027-09-29.
+- **The name** (two SOURCERER marks registered or pending for unrelated software): his choice *"Keep "Freally Sourcerer" (Recommended)"*; the pending one watched, the official USPTO search his to run.
+- **Sourcerer's own large preview** is no longer titled with Apple's *Quick Look* (his rule: plain factual mentions only): the *Large Preview*.
+- **TASK-084B, his guided pass**, is held outside WalkMe's US 12,136,422 and US 12,405,809: steps written, never recorded from his actions; a control found by its test id alone.
+
+---
+
 # Freally Sourcerer — The Roadmap
 
 > Written 2026-10-06 for the work still to do, from what Sourcerer's docs site (`docs/`), `README.md`, `docs/CHANGELOG.md`, `docs/ladder.json` and the repository itself say. Work that is already done is recorded briefly, not planned again.

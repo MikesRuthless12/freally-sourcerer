@@ -1,3 +1,9 @@
+## ⛔ Before any task list starts: the legal check (the owner, 2026-12-05 night)
+
+Every prompt below starts here. Before the first task of any task list is worked on, the whole task list, `product-roadmap.md` and this guide (every item not yet done) are checked for patents, copyright and trademarks, the findings go to the owner with a recommendation, and nothing is built until he okays them and chooses. His words, the method and his choices so far are in `product-roadmap.md` › *THE LEGAL REVIEW*; every verdict is in `docs/legal-review.md`. ⚠ This guide is only partly recovered (2026-11-26): the roadmap's per-build phase prompts are the plan where it is missing.
+
+---
+
 
 ⟦RECOVERY: 65536 bytes of this file could not be recovered here⟧
 changing that is the owner's decision, made in Freally Bugs, not here.

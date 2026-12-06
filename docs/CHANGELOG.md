@@ -6,6 +6,21 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Legal
+
+- **Nothing of anyone else's, checked before any work starts** (the owner's rule, 2026-12-05). The
+  whole codebase, every branch, the site and the plan were checked for patents, copyright and
+  trademarks; every verdict is in [`legal-review.md`](legal-review.md). Before any new task list is
+  worked on, its items, the roadmap and the build guide are checked the same way, and nothing is
+  built until the owner has okayed the findings and made his choices. A patent its owner licenses
+  royalty-free to everyone may be used; one needing a paid licence never.
+- **The hover preview holds still until 2027-09-29** (the owner's choice): a picture is drawn still
+  (an animated one shows its first frame), and a sound or a video waits for **Play** in the square,
+  then plays from the start with its sound. A live patent (Apple's US 8,117,548) claims a preview,
+  opened by resting the pointer, that shows more of a file the longer it rests.
+- **Quick Look is now called the Large Preview**: *Quick Look* is Apple's name for the macOS
+  feature, which Sourcerer still offers to open a file in.
+
 ### Licence
 
 - **AGPL-3.0-only from 2026-12-04, with a closed-source commercial licence on request**
