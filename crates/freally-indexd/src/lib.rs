@@ -21,6 +21,7 @@ pub mod catalogs;
 pub mod health;
 pub mod history;
 pub mod installed;
+pub mod lan;
 pub mod permissions;
 pub mod scanner;
 pub mod service;
@@ -71,6 +72,8 @@ pub async fn spawn_with(state: Arc<DaemonState>, cfg: ServerConfig) -> Result<Jo
     // the daemon last shut down. Without this the index would only move
     // when something explicitly triggered a scan.
     state.reconcile_watchers().await;
+    // Build 13 (TASK-070): the server another PC searches, if the person left it on.
+    lan::restore(&state).await;
     let service = Arc::new(IndexdService::new(state));
     Ok(Server::new(cfg).spawn(service))
 }

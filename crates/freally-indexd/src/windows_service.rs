@@ -94,7 +94,57 @@ pub fn install(binary_override: Option<&str>) -> Result<()> {
     }
 
     println!("Installed service `{SERVICE_NAME}` -> `{image_path}` (start type: auto).");
+    firewall(&firewall_remove_args());
+    if !firewall(&firewall_add_args(&binary_path)) {
+        println!("Note: the firewall rule for searching from another PC was not added.");
+    }
     Ok(())
+}
+
+/// Build 13 (TASK-070): Windows Firewall lets no one reach a service unless a rule says
+/// so, and asks no one. This rule lets another PC on the **same private network** reach
+/// the indexer; nothing listens until the person turns the server on, so by itself it lets
+/// nothing in. Scoped to this program, TCP, the private profile and the local subnet.
+const FIREWALL_RULE: &str = "Freally Sourcerer: search from another PC";
+
+fn firewall_add_args(binary: &str) -> Vec<String> {
+    vec![
+        "advfirewall".into(),
+        "firewall".into(),
+        "add".into(),
+        "rule".into(),
+        format!("name={FIREWALL_RULE}"),
+        "dir=in".into(),
+        "action=allow".into(),
+        format!("program={binary}"),
+        "protocol=TCP".into(),
+        "profile=private".into(),
+        "remoteip=LocalSubnet".into(),
+        "enable=yes".into(),
+    ]
+}
+
+fn firewall_remove_args() -> Vec<String> {
+    vec![
+        "advfirewall".into(),
+        "firewall".into(),
+        "delete".into(),
+        "rule".into(),
+        format!("name={FIREWALL_RULE}"),
+    ]
+}
+
+/// `netsh` with `args`, no window; whether it succeeded.
+fn firewall(args: &[String]) -> bool {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    std::process::Command::new("netsh")
+        .args(args)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .creation_flags(CREATE_NO_WINDOW)
+        .status()
+        .is_ok_and(|s| s.success())
 }
 
 /// What the SCM runs: the `service` subcommand, for the account installing
@@ -122,6 +172,8 @@ pub fn uninstall() -> Result<()> {
         let _svc_guard = ScHandleGuard(service);
         DeleteService(service).context("DeleteService failed")?;
     }
+    // Its own rule goes with it (TASK-070).
+    firewall(&firewall_remove_args());
     println!("Uninstalled service `{SERVICE_NAME}`.");
     Ok(())
 }
@@ -360,5 +412,28 @@ mod tests {
             service_command(r"C:\Freally\freally-indexd.exe", "S-1-5-21-1-2-3-1001"),
             r#""C:\Freally\freally-indexd.exe" service --owner S-1-5-21-1-2-3-1001"#
         );
+    }
+
+    /// Build 13 (TASK-070): the rule lets in only this program, over TCP, from the local
+    /// subnet on a private network; and the rule removed is the one added.
+    #[test]
+    fn the_firewall_rule_is_this_program_on_the_private_network_alone() {
+        let add = firewall_add_args(r"C:\Freally\freally-indexd.exe");
+        for want in [
+            "dir=in",
+            "action=allow",
+            r"program=C:\Freally\freally-indexd.exe",
+            "protocol=TCP",
+            "profile=private",
+            "remoteip=LocalSubnet",
+        ] {
+            assert!(add.iter().any(|a| a == want), "missing {want}: {add:?}");
+        }
+        assert!(
+            !add.iter()
+                .any(|a| a.contains("public") || a.contains("domain") || a == "remoteip=any")
+        );
+        let name = |args: &[String]| args.iter().find(|a| a.starts_with("name=")).cloned();
+        assert_eq!(name(&add), name(&firewall_remove_args()));
     }
 }

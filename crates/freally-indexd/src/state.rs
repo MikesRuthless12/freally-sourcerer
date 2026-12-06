@@ -71,6 +71,8 @@ pub struct DaemonState {
     pub folders: RwLock<Vec<WatchedFolder>>,
     pub excludes: RwLock<ExcludeRules>,
     pub network: RwLock<NetworkState>,
+    /// Build 13 (TASK-070): the server, when the person has turned it on.
+    pub server: tokio::sync::Mutex<ServerSlot>,
     pub history: RwLock<HistoryConfig>,
     /// SRC-M14 — every device we have indexed, attached or not.
     pub catalogs: RwLock<CatalogRegistry>,
@@ -136,14 +138,31 @@ pub struct VolumeOverride {
     pub monitor_changes: Option<bool>,
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+/// Build 13 (TASK-070): the server another PC searches, as the person left it.
+///
+/// ⛔ Every field is new. The switch before it (`https_running`, `api_running`) saved a
+/// tick and never listened, and a settings file may still say it was on; read past, it can
+/// never start a server nobody chose to start.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NetworkState {
-    pub https_running: bool,
-    pub https_bind: Option<String>,
-    pub https_port: Option<u16>,
-    pub https_token_fingerprint: Option<String>,
-    pub api_running: bool,
-    pub api_port: Option<u16>,
+    #[serde(default)]
+    pub server_on: bool,
+    /// The address to listen on; `0.0.0.0` (every network this PC is on, private peers
+    /// only) when none was given.
+    #[serde(default)]
+    pub bind: Option<String>,
+    #[serde(default)]
+    pub port: Option<u16>,
+    /// The token's SHA-256. The token itself is shown to the person once, never kept.
+    #[serde(default)]
+    pub token_hash: Option<String>,
+}
+
+/// The running server, or why it is not running though it was asked to.
+#[derive(Default)]
+pub struct ServerSlot {
+    pub running: Option<freally_http::Running>,
+    pub error: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -262,6 +281,7 @@ impl DaemonState {
             folders: RwLock::new(folders),
             excludes: RwLock::new(excludes),
             network: RwLock::new(network),
+            server: tokio::sync::Mutex::new(ServerSlot::default()),
             history: RwLock::new(history),
             catalogs: RwLock::new(catalogs),
             operations: RwLock::new(operations),

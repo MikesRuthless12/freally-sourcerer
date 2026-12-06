@@ -39,6 +39,8 @@ freally-audio = { path = "../freally-audio" }
 freally-properties = { path = "../freally-properties" }
 freally-similarity = { path = "../freally-similarity" }
 freally-extractor-host = { path = "../freally-extractor-host" }
+# Build 13 (TASK-070): the server another PC searches, off until the person turns it on.
+freally-http = { path = "../freally-http" }
 
 [target.'cfg(windows)'.dependencies]
 freally-journal-win = { path = "../freally-journal-win" }

@@ -120,6 +120,7 @@ where
     // whatever it has pending on the way out, so returning without this
     // abandons applied-but-uncommitted events.
     state.watchers.shutdown();
+    crate::lan::stop(&state).await;
     let _ = state.persist().await;
     state.flush_property_cache();
     tracing::info!("installed daemon: clean shutdown");

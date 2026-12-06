@@ -124,34 +124,3 @@ impl SettingsApply {
         Ok(())
     }
 }
-
-/// A short fingerprint the UI shows for the HTTPS API's token.
-///
-/// ⚠ There is no token yet: the HTTPS server is unbuilt and only records
-/// its switch (Live-To-Do row 49, the roadmap's open decision 28), so this
-/// is made from the clock and stands for nothing. When the server is
-/// built, the token is minted from the OS's randomness, kept owner-only,
-/// and this fingerprint derived from it with BLAKE3 (Gemini's review,
-/// S-32).
-pub fn random_token_fingerprint() -> String {
-    use std::time::{SystemTime, UNIX_EPOCH};
-    let n = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
-    let h = blake_hash(&n.to_le_bytes());
-    h.chars().take(12).collect()
-}
-
-fn blake_hash(b: &[u8]) -> String {
-    // Avoid pulling in blake3 just for this — use a tiny FNV-1a so the
-    // crate stays leaner. The fingerprint is non-secret display text.
-    const FNV_OFFSET: u64 = 0xcbf29ce484222325;
-    const FNV_PRIME: u64 = 0x100000001b3;
-    let mut h = FNV_OFFSET;
-    for &c in b {
-        h ^= c as u64;
-        h = h.wrapping_mul(FNV_PRIME);
-    }
-    format!("{h:016x}")
-}

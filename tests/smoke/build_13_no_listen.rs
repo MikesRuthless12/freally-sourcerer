@@ -1,12 +1,10 @@
-//! Build 13 (TASK-073): with the server off, nothing listens. The indexer is started with its
-//! default settings and this process's own sockets are read from the system: nothing may listen
-//! or be bound on the network, only the local RPC (a named pipe or a Unix socket, neither a
-//! network socket). The server is switched on and off (`network.start_https`,
-//! `network.start_api`, then their stops), and with it off again the same holds.
-//!
-//! Until the server is built (TASK-070, waiting on the owner), switching it on listens on nothing
-//! either; this test holds the promise that matters whatever the server becomes: off means
-//! nothing listens.
+//! Build 13 (TASK-073, and TASK-070's server): off, nothing listens; on, the server and nothing
+//! else. The indexer is started with its default settings and this process's own sockets are
+//! read from the system: nothing may listen or be bound on the network, only the local RPC (a
+//! named pipe or a Unix socket, neither a network socket). An old settings file whose switch
+//! (`https_running`) said "on" from before the server listened starts nothing. Switched on
+//! (`network.start`), the server listens on its one port and answers over the wire, never with
+//! a lens that opens files; switched off (`network.stop`), nothing listens again.
 
 use std::time::Duration;
 
@@ -111,10 +109,27 @@ async fn connect(socket: &SocketPath) -> ClientHandle {
     panic!("could not connect to the daemon")
 }
 
+/// A port free on this PC now, for the server to take.
+fn free_port() -> u16 {
+    std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port()
+}
+
 #[test]
-fn with_the_server_off_nothing_listens() {
+fn off_nothing_listens_and_on_only_the_server_does() {
     let tmp = tempdir().unwrap();
     let root = tmp.path().join("index");
+    // ⛔ The switch before the server saved a tick and never listened: a settings file
+    // that says it was on starts nothing.
+    std::fs::create_dir_all(root.join("config")).unwrap();
+    std::fs::write(
+        root.join("config").join("network.json"),
+        r#"{"https_running":true,"https_bind":"0.0.0.0","https_port":7437,"api_running":true,"api_port":7438}"#,
+    )
+    .unwrap();
     let socket = scratch_socket(tmp.path());
     let (ready_tx, ready_rx) = std::sync::mpsc::channel::<()>();
     let (stop_tx, stop_rx) = tokio::sync::oneshot::channel::<()>();
@@ -130,12 +145,13 @@ fn with_the_server_off_nothing_listens() {
                 ..Default::default()
             })
             .map_err(|e| e.to_string())?;
-            let handle = freally_indexd::spawn_at(state, socket_for_daemon)
+            let handle = freally_indexd::spawn_at(state.clone(), socket_for_daemon)
                 .await
                 .map_err(|e| e.to_string())?;
             let _ = ready_tx.send(());
             let _ = stop_rx.await;
             handle.abort();
+            freally_indexd::lan::stop(&state).await;
             Ok::<(), String>(())
         })
     });
@@ -143,29 +159,99 @@ fn with_the_server_off_nothing_listens() {
         .recv_timeout(Duration::from_secs(30))
         .expect("the daemon never reported ready");
 
-    assert_eq!(listening(), Vec::<String>::new(), "the indexer, started");
+    assert_eq!(
+        listening(),
+        Vec::<String>::new(),
+        "the indexer, started with an old settings file that says the old switch was on"
+    );
 
+    let port = free_port();
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
         .unwrap();
-    rt.block_on(async {
+    let on = rt.block_on(async {
         let c = connect(&socket).await;
-        let _: Value = c
+        let status: Value = c.call("network.status", Value::Null).await.unwrap();
+        assert_eq!(status["server_on"], false, "{status}");
+        assert_eq!(status["listening"], Value::Null, "{status}");
+
+        let on: Value = c
             .call(
-                "network.start_https",
-                json!({ "bind": "127.0.0.1", "port": 48123 }),
+                "network.start",
+                json!({ "bind": "127.0.0.1", "port": port }),
             )
             .await
             .unwrap();
-        let _: Value = c
-            .call("network.start_api", json!({ "port": 48124 }))
+        assert_eq!(on["listening"], format!("127.0.0.1:{port}"), "{on}");
+        assert_eq!(on["token_set"], true, "{on}");
+        let token = on["token"]
+            .as_str()
+            .expect("the first start shows the token once");
+        let again: Value = c
+            .call(
+                "network.start",
+                json!({ "bind": "127.0.0.1", "port": port }),
+            )
             .await
             .unwrap();
-        let _: Value = c.call("network.stop_https", Value::Null).await.unwrap();
-        let _: Value = c.call("network.stop_api", Value::Null).await.unwrap();
-        let status: Value = c.call("network.status", Value::Null).await.unwrap();
-        assert_eq!(status["https_running"], false, "{status}");
+        assert_eq!(
+            again["token"],
+            Value::Null,
+            "the token is shown only when made"
+        );
+
+        // Over the wire, as another PC would ask.
+        let remote = freally_http::Remote {
+            address: format!("127.0.0.1:{port}"),
+            token: token.to_string(),
+            fingerprint: on["fingerprint"].as_str().unwrap().to_string(),
+        };
+        let hello = freally_http::hello(&remote).await.unwrap();
+        assert_eq!(hello.product, "Freally Sourcerer");
+        let found = freally_http::search(
+            &remote,
+            &freally_http::SearchRequest {
+                query: "*".into(),
+                limit: 10,
+            },
+        )
+        .await
+        .unwrap();
+        assert!(found.rows.is_empty(), "an empty index finds nothing");
+        // ⛔ Never a lens that opens files.
+        for reads_files in ["sha256:abcd1234", "dupe:content", "width:>10", "length:>1s"] {
+            let refused = freally_http::search(
+                &remote,
+                &freally_http::SearchRequest {
+                    query: reads_files.into(),
+                    limit: 10,
+                },
+            )
+            .await;
+            assert!(
+                matches!(
+                    refused,
+                    Err(freally_http::ClientError::Refused { status: 400, .. })
+                ),
+                "`{reads_files}` from another PC: {refused:?}"
+            );
+        }
+        on
+    });
+    let open = listening();
+    assert_eq!(open.len(), 1, "the server and nothing else: {open:?}");
+    assert!(open[0].contains(&format!(":{port}")), "{open:?}");
+
+    rt.block_on(async {
+        let c = connect(&socket).await;
+        let off: Value = c.call("network.stop", Value::Null).await.unwrap();
+        assert_eq!(off["server_on"], false, "{off}");
+        assert_eq!(off["listening"], Value::Null, "{off}");
+        assert_eq!(
+            off["fingerprint"], on["fingerprint"],
+            "the certificate is kept"
+        );
     });
     assert_eq!(
         listening(),

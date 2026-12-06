@@ -11,8 +11,8 @@
 //! - `folders.list` `folders.add` `folders.remove` `folders.rescan`
 //!   `folders.rescan_all` `folders.update`
 //! - `excludes.get` `excludes.set`
-//! - `network.status` `network.start_https` `network.stop_https`
-//!   `network.regen_token` `network.start_api` `network.stop_api`
+//! - `network.status` `network.start` `network.stop` `network.new_token`
+//!   (Build 13: the server another PC searches, `lan.rs`)
 //! - `custom_extractors.list` `custom_extractors.set_trusted`
 //!   `custom_extractors.refresh_hashes`
 //! - `history.get` `history.set` `history.clear`
@@ -143,11 +143,9 @@ impl Service for IndexdService {
                 "excludes.get" => excludes_get(&self).await,
                 "excludes.set" => excludes_set(&self, params).await,
                 "network.status" => network_status(&self).await,
-                "network.start_https" => network_start_https(&self, params).await,
-                "network.stop_https" => network_stop_https(&self).await,
-                "network.regen_token" => network_regen_token(&self).await,
-                "network.start_api" => network_start_api(&self, params).await,
-                "network.stop_api" => network_stop_api(&self).await,
+                "network.start" => network_start(&self, params).await,
+                "network.stop" => network_stop(&self).await,
+                "network.new_token" => network_new_token(&self).await,
                 "custom_extractors.list" => custom_extractors_list(&self).await,
                 "custom_extractors.set_trusted" => {
                     custom_extractors_set_trusted(&self, params).await
@@ -2301,106 +2299,79 @@ async fn excludes_set(svc: &IndexdService, params: Value) -> Result<Value, RpcEr
     Ok(json!({ "ok": true }))
 }
 
-// ---------- network ----------
+// ---------- network (Build 13, TASK-070: the server another PC searches) ----------
 
 async fn network_status(svc: &IndexdService) -> Result<Value, RpcError> {
-    let cur = svc.state.network.read().await.clone();
-    Ok(json!({
-        "https_running": cur.https_running,
-        "https_bind": cur.https_bind,
-        "https_port": cur.https_port,
-        "https_token_fingerprint": cur.https_token_fingerprint,
-        "api_running": cur.api_running,
-        "api_port": cur.api_port,
-    }))
+    Ok(serde_json::to_value(crate::lan::status(&svc.state).await)?)
 }
 
 #[derive(Debug, Deserialize)]
-struct StartHttpsParams {
-    bind: String,
-    port: u16,
+struct NetworkStartParams {
     #[serde(default)]
-    force_https: bool,
+    bind: Option<String>,
     #[serde(default)]
-    legacy_auth: bool,
+    port: Option<u16>,
 }
 
-async fn network_start_https(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
-    let p: StartHttpsParams = serde_json::from_value(params)?;
-    let _ = p.force_https;
-    let _ = p.legacy_auth;
-    let mut cur = svc.state.network.write().await;
-    cur.https_running = true;
-    cur.https_bind = Some(p.bind);
-    cur.https_port = Some(p.port);
-    cur.https_token_fingerprint = Some(crate::settings::random_token_fingerprint());
-    let cur_clone = cur.clone();
-    drop(cur);
+/// Turns the server on, where the person said, and keeps it on across restarts. The first
+/// time, a token is made and returned in this one answer (`token`): only its hash is kept.
+/// A server that could not start says why in the status (`error`), and stays on, to try
+/// again at the next start.
+async fn network_start(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
+    let p: NetworkStartParams = serde_json::from_value(params)?;
+    let bind = p
+        .bind
+        .map(|b| b.trim().to_string())
+        .filter(|b| !b.is_empty());
+    crate::lan::bind_address(bind.as_deref(), p.port).map_err(|message| RpcError::Remote {
+        code: codes::INVALID_PARAMS,
+        message,
+        data: None,
+    })?;
+    let token = {
+        let mut cur = svc.state.network.write().await;
+        cur.server_on = true;
+        cur.bind = bind;
+        cur.port = p.port;
+        if cur.token_hash.is_none() {
+            let token = freally_http::new_token();
+            cur.token_hash = Some(freally_http::hash_token(&token));
+            Some(token)
+        } else {
+            None
+        }
+    };
     svc.state
         .persist()
         .await
         .map_err(|e| RpcError::Other(e.to_string()))?;
-    Ok(json!({
-        "https_running": cur_clone.https_running,
-        "https_bind": cur_clone.https_bind,
-        "https_port": cur_clone.https_port,
-        "https_token_fingerprint": cur_clone.https_token_fingerprint,
-    }))
+    let _ = crate::lan::start(&svc.state).await;
+    let mut out = serde_json::to_value(crate::lan::status(&svc.state).await)?;
+    out["token"] = json!(token);
+    Ok(out)
 }
 
-async fn network_stop_https(svc: &IndexdService) -> Result<Value, RpcError> {
-    let mut cur = svc.state.network.write().await;
-    cur.https_running = false;
-    drop(cur);
+/// Turns the server off: nothing listens once this returns.
+async fn network_stop(svc: &IndexdService) -> Result<Value, RpcError> {
+    svc.state.network.write().await.server_on = false;
+    crate::lan::stop(&svc.state).await;
     svc.state
         .persist()
         .await
         .map_err(|e| RpcError::Other(e.to_string()))?;
-    Ok(json!({ "ok": true }))
+    Ok(serde_json::to_value(crate::lan::status(&svc.state).await)?)
 }
 
-async fn network_regen_token(svc: &IndexdService) -> Result<Value, RpcError> {
-    let mut cur = svc.state.network.write().await;
-    cur.https_token_fingerprint = Some(crate::settings::random_token_fingerprint());
-    let fp = cur.https_token_fingerprint.clone();
-    drop(cur);
+/// A new token, returned this once; the old one stops working at once, on a server
+/// already running too.
+async fn network_new_token(svc: &IndexdService) -> Result<Value, RpcError> {
+    let token = freally_http::new_token();
+    svc.state.network.write().await.token_hash = Some(freally_http::hash_token(&token));
     svc.state
         .persist()
         .await
         .map_err(|e| RpcError::Other(e.to_string()))?;
-    Ok(json!({ "fingerprint": fp }))
-}
-
-#[derive(Debug, Deserialize)]
-struct StartApiParams {
-    port: u16,
-    #[serde(default)]
-    legacy_ftp: bool,
-}
-
-async fn network_start_api(svc: &IndexdService, params: Value) -> Result<Value, RpcError> {
-    let p: StartApiParams = serde_json::from_value(params)?;
-    let _ = p.legacy_ftp;
-    let mut cur = svc.state.network.write().await;
-    cur.api_running = true;
-    cur.api_port = Some(p.port);
-    drop(cur);
-    svc.state
-        .persist()
-        .await
-        .map_err(|e| RpcError::Other(e.to_string()))?;
-    Ok(json!({ "ok": true }))
-}
-
-async fn network_stop_api(svc: &IndexdService) -> Result<Value, RpcError> {
-    let mut cur = svc.state.network.write().await;
-    cur.api_running = false;
-    drop(cur);
-    svc.state
-        .persist()
-        .await
-        .map_err(|e| RpcError::Other(e.to_string()))?;
-    Ok(json!({ "ok": true }))
+    Ok(json!({ "token": token }))
 }
 
 // ---------- custom extractors ----------

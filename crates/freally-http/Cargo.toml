@@ -7,10 +7,26 @@ license.workspace = true
 repository.workspace = true
 authors.workspace = true
 publish.workspace = true
-description = "Freally HTTPS API server — axum + rustls."
+description = "Search another PC's Sourcerer: the HTTPS server (off by default) and its client."
 
 [lib]
 path = "src/lib.rs"
 
+# Build 13 (TASK-070, the owner's design of 2026-12-05): TLS 1.3 through rustls on ring
+# (Apache-2.0 AND ISC), a certificate made here by rcgen (MIT OR Apache-2.0), and a
+# request parsed by httparse (MIT OR Apache-2.0). No HTTP framework and no HTTP client
+# crate: `deny.toml` keeps the updater's the only one.
 [dependencies]
+httparse = "1.10"
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring"] }
+ring = "0.17"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "logging"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
 thiserror = { workspace = true }
+tokio = { workspace = true }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring"] }
+tracing = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"
