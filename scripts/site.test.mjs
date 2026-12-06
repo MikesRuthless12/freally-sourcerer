@@ -381,7 +381,7 @@ describe("the docs site: free today, never a promise", () => {
     /** The kit's notice says it *might not* be free forever; that is the one allowed use. */
     // ⛔ Owner, 2026-11-30: free, forever, never "free today" or "may be sold" (this test said the
     // opposite until 2026-12-04); free software under the GNU AGPL since 2026-12-04.
-    it("no page and no English string says it is free only today, or proprietary", () => {
+    it("no page and no English string says it is free only today, proprietary, or its source private", () => {
         for (const [name, text] of [
             ...Object.entries(html),
             ["i18n/en.json", read("i18n", "en.json")],
@@ -389,7 +389,7 @@ describe("the docs site: free today, never a promise", () => {
         ]) {
             assert.doesNotMatch(
                 text,
-                /free today|free to use today|may be sold|might not be free|all rights reserved|proprietary/i,
+                /free today|free to use today|may be sold|might not be free|all rights reserved|proprietary|source code is private/i,
                 name,
             );
         }

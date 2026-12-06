@@ -109,7 +109,7 @@
   "docs.start.p1": "Sourcerer 由两部分组成：一个保持索引最新的后台索引器 <code>freally-indexd</code>，以及你用来搜索的应用。安装程序会同时安装两者，索引器会在你登录时启动。",
   "docs.start.p2": "应用首次打开时，一个简短的设置向导会询问要索引哪些文件夹、把应用调到前台的热键，以及你的语言和主题。这些都可以稍后在设置中更改。",
   "docs.start.p3": "然后它开始建立索引。在 Windows 上它读取 NTFS 变更日志，速度很快；在 macOS 和 Linux 上它遍历你的文件夹，在大磁盘上需要几分钟。它工作期间你就可以搜索：结果会随进度陆续出现。",
-  "docs.start.p4": "1.0.0 版之前不提供下载，源代码也不公开。",
+  "docs.start.p4": "1.0.0 版之前不提供下载。",
   "docs.start.title": "快速上手",
   "docs.syntax.basics": "基础",
   "docs.syntax.boolean": "空格或 <code>AND</code> 表示“且”，<code>|</code> 或 <code>OR</code> 表示“或”，<code>!</code> 或 <code>NOT</code> 表示“非”，括号用于分组：<code>(budget | forecast) !draft</code>。",

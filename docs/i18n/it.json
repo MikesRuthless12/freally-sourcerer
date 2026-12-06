@@ -109,7 +109,7 @@
   "docs.start.p1": "Sourcerer funziona in due parti: un indicizzatore in background, <code>freally-indexd</code>, che mantiene aggiornato l'indice, e l'app da cui cerchi. Il programma di installazione configura entrambe, e l'indicizzatore si avvia quando accedi.",
   "docs.start.p2": "La prima volta che l'app si apre, una breve configurazione ti chiede quali cartelle indicizzare, la scorciatoia che porta l'app in primo piano, la lingua e il tema. Puoi modificarli tutti in seguito nelle Impostazioni.",
   "docs.start.p3": "Poi costruisce l'indice. Su Windows legge il journal delle modifiche NTFS, ed è rapido; su macOS e Linux percorre le tue cartelle, il che richiede minuti su un disco grande. Puoi cercare mentre lavora: i risultati si riempiono man mano.",
-  "docs.start.p4": "Non ci sono download prima della versione 1.0.0, e il codice sorgente è privato.",
+  "docs.start.p4": "Non ci sono download prima della versione 1.0.0.",
   "docs.start.title": "Per iniziare",
   "docs.syntax.basics": "Le basi",
   "docs.syntax.boolean": "Uno spazio o <code>AND</code> richiedono entrambi i termini, <code>|</code> o <code>OR</code> l'uno o l'altro, <code>!</code> o <code>NOT</code> escludono un termine, e le parentesi raggruppano: <code>(budget | forecast) !draft</code>.",

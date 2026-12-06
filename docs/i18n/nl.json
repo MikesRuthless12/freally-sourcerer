@@ -109,7 +109,7 @@
   "docs.start.p1": "Sourcerer bestaat uit twee delen: een indexeerder op de achtergrond, <code>freally-indexd</code>, die de index actueel houdt, en de app waarin je zoekt. Het installatieprogramma zet beide op, en de indexeerder start wanneer je je aanmeldt.",
   "docs.start.p2": "De eerste keer dat de app opent, vraagt een korte installatiewizard welke mappen geïndexeerd moeten worden, welke sneltoets de app naar voren haalt, en je taal en thema. Je kunt dat later allemaal wijzigen in Instellingen.",
   "docs.start.p3": "Daarna bouwt het de index op. Op Windows leest het het NTFS-wijzigingsjournaal, wat snel gaat; op macOS en Linux loopt het je mappen door, wat op een grote schijf minuten duurt. Je kunt al zoeken terwijl het bezig is: de resultaten vullen zich gaandeweg aan.",
-  "docs.start.p4": "Er zijn geen downloads vóór versie 1.0.0, en de broncode is privé.",
+  "docs.start.p4": "Er zijn geen downloads vóór versie 1.0.0.",
   "docs.start.title": "Aan de slag",
   "docs.syntax.basics": "De basis",
   "docs.syntax.boolean": "Een spatie of <code>AND</code> betekent allebei, <code>|</code> of <code>OR</code> een van beide, <code>!</code> of <code>NOT</code> niet, en haakjes groeperen: <code>(budget | forecast) !draft</code>.",

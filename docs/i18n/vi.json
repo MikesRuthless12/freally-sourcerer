@@ -109,7 +109,7 @@
   "docs.start.p1": "Sourcerer chạy thành hai phần: một trình lập chỉ mục chạy nền, <code>freally-indexd</code>, giữ cho chỉ mục luôn cập nhật, và ứng dụng mà bạn dùng để tìm kiếm. Trình cài đặt thiết lập cả hai, và trình lập chỉ mục khởi động khi bạn đăng nhập.",
   "docs.start.p2": "Lần đầu tiên ứng dụng mở ra, một bước thiết lập ngắn sẽ hỏi những thư mục nào cần lập chỉ mục, phím tắt dùng để gọi ứng dụng lên, cùng ngôn ngữ và giao diện của bạn. Bạn có thể đổi tất cả những thứ đó sau trong Cài đặt.",
   "docs.start.p3": "Sau đó nó xây dựng chỉ mục. Trên Windows nó đọc nhật ký thay đổi NTFS, việc này nhanh; trên macOS và Linux nó đi qua các thư mục của bạn, việc này mất vài phút trên một ổ đĩa lớn. Bạn có thể tìm kiếm trong lúc nó làm việc: kết quả sẽ lần lượt hiện ra.",
-  "docs.start.p4": "Chưa có bản tải xuống nào trước phiên bản 1.0.0, và mã nguồn là riêng tư.",
+  "docs.start.p4": "Chưa có bản tải xuống nào trước phiên bản 1.0.0.",
   "docs.start.title": "Bắt đầu",
   "docs.syntax.basics": "Những điều cơ bản",
   "docs.syntax.boolean": "Dấu cách hoặc <code>AND</code> nghĩa là cả hai, <code>|</code> hoặc <code>OR</code> là một trong hai, <code>!</code> hoặc <code>NOT</code> là không, và dấu ngoặc dùng để nhóm: <code>(budget | forecast) !draft</code>.",

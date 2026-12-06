@@ -21,6 +21,12 @@ Current contents were generated for **v0.23.2**.
 
 ---
 
+> ⛔ **Superseded, 2026-12-05/06 (the owner's rules):** no installer, archive or build is posted anywhere, GitHub included,
+> and nothing paid is planned. These manifests stay as they were drafted, unused: none is submitted, and no channel
+> is used until the owner says where downloads live (`HANDOFF.md`, the global rules *No installer on GitHub, ever* and
+> *Free to make, too*). Where this file plans Apple's paid Developer ID and notarization, the free way stands instead:
+> ad-hoc signed, not notarized.
+
 ## What still needs a human, per channel
 
 None of these can be submitted from here. Every one needs an account and a
@@ -67,15 +73,16 @@ problem as TASK-101's dropped `.pkg` target, one certificate class over.
 
 Uses `extra-data`, so the user's own machine fetches the vendor `.deb` at
 install time and **Flathub never hosts the binary**. That is deliberate: it
-means this channel needs no redistribution grant for a proprietary licence.
+meant this channel needed no redistribution grant while the licence was proprietary (it is
+AGPL-3.0-only since 2026-12-04, which allows redistribution).
 
 Two things a reviewer will raise:
 
 - **`--filesystem=home`, `/media` and `/mnt`.** A filesystem search engine
   that cannot read the filesystem is not one. Say so plainly in the PR; it
   is the single permission the whole app depends on.
-- **`LicenseRef-proprietary`.** Legal for AppStream, and Flathub does host
-  proprietary apps, but the submission needs the owner to confirm they are
+- **The licence, `AGPL-3.0-only`** (2026-12-04; it was `LicenseRef-proprietary`
+  until 2026-12-06). The submission still needs the owner to confirm he is
   the copyright holder.
 
 The manifest has not been built. Before submitting, run

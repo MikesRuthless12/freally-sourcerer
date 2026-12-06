@@ -116,7 +116,7 @@
   "docs.start.p1": "Sourcerer runs as two parts: a background indexer, <code>freally-indexd</code>, that keeps the index current, and the app you search from. The installer sets up both, and the indexer starts when you sign in.",
   "docs.start.p2": "The first time the app opens, a short setup asks which folders to index, the hotkey that brings the app forward, and your language and theme. You can change all of them later in Settings.",
   "docs.start.p3": "Then it builds the index. On Windows it reads the NTFS change journal, which is quick; on macOS and Linux it walks your folders, which takes minutes on a large disk. You can search while it works: results fill in as it goes.",
-  "docs.start.p4": "There are no downloads before version 1.0.0, and the source code is private.",
+  "docs.start.p4": "There are no downloads before version 1.0.0.",
   "docs.start.title": "Getting started",
   "docs.syntax.basics": "The basics",
   "docs.syntax.boolean": "A space or <code>AND</code> means both, <code>|</code> or <code>OR</code> either, <code>!</code> or <code>NOT</code> neither, and parentheses group: <code>(budget | forecast) !draft</code>.",

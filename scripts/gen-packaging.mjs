@@ -137,9 +137,9 @@ PublisherUrl: ${HOMEPAGE}
 PublisherSupportUrl: ${HOMEPAGE}/issues
 PackageName: ${PRODUCT}
 PackageUrl: ${HOMEPAGE}
-License: Proprietary
+License: AGPL-3.0-only
 LicenseUrl: ${HOMEPAGE}/blob/main/LICENSE.md
-Copyright: Copyright (c) 2026 ${PUBLISHER}. All rights reserved.
+Copyright: Copyright (c) 2026 ${PUBLISHER}
 ShortDescription: ${SHORT}
 Description: ${LONG}
 Moniker: freally
@@ -177,7 +177,7 @@ write(
     <authors>${PUBLISHER}</authors>
     <projectUrl>${HOMEPAGE}</projectUrl>
     <iconUrl>https://raw.githubusercontent.com/${REPO}/main/assets/icons/freally.svg</iconUrl>
-    <copyright>Copyright (c) 2026 ${PUBLISHER}. All rights reserved.</copyright>
+    <copyright>Copyright (c) 2026 ${PUBLISHER}</copyright>
     <licenseUrl>${HOMEPAGE}/blob/main/LICENSE.md</licenseUrl>
     <requireLicenseAcceptance>true</requireLicenseAcceptance>
     <projectSourceUrl>${HOMEPAGE}</projectSourceUrl>
@@ -372,7 +372,7 @@ write(
   </developer>
   <update_contact>${CONTACT}</update_contact>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>LicenseRef-proprietary</project_license>
+  <project_license>AGPL-3.0-only</project_license>
   <description>
     <p>${LONG}</p>
   </description>
@@ -414,7 +414,7 @@ version: '${version}'
 summary: ${SHORT}
 description: |
   ${LONG}
-license: LicenseRef-proprietary
+license: AGPL-3.0-only
 website: ${HOMEPAGE}
 contact: ${CONTACT}
 grade: stable

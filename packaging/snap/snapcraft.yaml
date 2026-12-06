@@ -4,7 +4,7 @@ version: '0.23.2'
 summary: One search. Every source. Every OS.
 description: |
   Freally is a cross-platform realtime filesystem search engine — filename, content, audio, and similarity lenses on one journal-fed index.
-license: LicenseRef-proprietary
+license: AGPL-3.0-only
 website: https://github.com/MikesRuthless12/freally-sourcerer
 contact: freallyproducts@gmail.com
 grade: stable

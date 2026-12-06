@@ -9,7 +9,7 @@ PackageName: Freally Sourcerer
 PackageUrl: https://github.com/MikesRuthless12/freally-sourcerer
 License: AGPL-3.0-only
 LicenseUrl: https://github.com/MikesRuthless12/freally-sourcerer/blob/main/LICENSE.md
-Copyright: Copyright (c) 2026 Mike Weaver. All rights reserved.
+Copyright: Copyright (c) 2026 Mike Weaver
 ShortDescription: One search. Every source. Every OS.
 Description: Freally is a cross-platform realtime filesystem search engine — filename, content, audio, and similarity lenses on one journal-fed index.
 Moniker: freally

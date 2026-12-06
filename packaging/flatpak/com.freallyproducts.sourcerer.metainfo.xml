@@ -8,7 +8,7 @@
   </developer>
   <update_contact>freallyproducts@gmail.com</update_contact>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>LicenseRef-proprietary</project_license>
+  <project_license>AGPL-3.0-only</project_license>
   <description>
     <p>Freally is a cross-platform realtime filesystem search engine — filename, content, audio, and similarity lenses on one journal-fed index.</p>
   </description>

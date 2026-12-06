@@ -109,7 +109,7 @@
   "docs.start.p1": "Sourcerer는 두 부분으로 동작합니다. 색인을 최신으로 유지하는 백그라운드 색인기 <code>freally-indexd</code>와, 검색할 때 쓰는 앱입니다. 설치 프로그램이 둘 다 설정하며, 색인기는 로그인할 때 시작됩니다.",
   "docs.start.p2": "앱을 처음 열면 짧은 설정 과정에서 색인할 폴더, 앱을 앞으로 불러오는 단축키, 언어와 테마를 묻습니다. 모두 나중에 설정에서 바꿀 수 있습니다.",
   "docs.start.p3": "그런 다음 색인을 만듭니다. Windows에서는 NTFS 변경 저널을 읽으므로 빠르고, macOS와 Linux에서는 폴더를 훑으므로 큰 디스크에서는 몇 분이 걸립니다. 작업하는 동안에도 검색할 수 있으며, 결과는 진행에 따라 채워집니다.",
-  "docs.start.p4": "버전 1.0.0 전에는 다운로드가 없으며, 소스 코드는 비공개입니다.",
+  "docs.start.p4": "버전 1.0.0 전에는 다운로드가 없습니다.",
   "docs.start.title": "시작하기",
   "docs.syntax.basics": "기본",
   "docs.syntax.boolean": "공백이나 <code>AND</code>는 둘 다, <code>|</code>나 <code>OR</code>는 둘 중 하나, <code>!</code>나 <code>NOT</code>은 제외를 뜻하며, 괄호로 묶을 수 있습니다: <code>(budget | forecast) !draft</code>.",

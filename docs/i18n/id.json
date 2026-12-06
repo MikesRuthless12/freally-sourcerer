@@ -109,7 +109,7 @@
   "docs.start.p1": "Sourcerer berjalan dalam dua bagian: pengindeks latar belakang, <code>freally-indexd</code>, yang menjaga indeks tetap mutakhir, dan aplikasi tempat Anda mencari. Installer menyiapkan keduanya, dan pengindeks mulai berjalan saat Anda masuk ke akun.",
   "docs.start.p2": "Saat aplikasi pertama kali dibuka, penyiapan singkat menanyakan folder mana yang akan diindeks, tombol pintas yang memunculkan aplikasi, serta bahasa dan tema Anda. Anda dapat mengubah semuanya nanti di Pengaturan.",
   "docs.start.p3": "Kemudian ia membangun indeks. Di Windows ia membaca change journal NTFS, yang cepat; di macOS dan Linux ia menelusuri folder Anda, yang memakan waktu beberapa menit pada disk yang besar. Anda dapat mencari selama prosesnya berjalan: hasil terisi seiring berjalannya proses.",
-  "docs.start.p4": "Tidak ada unduhan sebelum versi 1.0.0, dan kode sumbernya privat.",
+  "docs.start.p4": "Tidak ada unduhan sebelum versi 1.0.0.",
   "docs.start.title": "Memulai",
   "docs.syntax.basics": "Dasar-dasarnya",
   "docs.syntax.boolean": "Spasi atau <code>AND</code> berarti keduanya, <code>|</code> atau <code>OR</code> berarti salah satunya, <code>!</code> atau <code>NOT</code> berarti bukan, dan tanda kurung mengelompokkan: <code>(budget | forecast) !draft</code>.",

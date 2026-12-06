@@ -109,7 +109,7 @@
   "docs.start.p1": "Sourcerer iki parça olarak çalışır: dizini güncel tutan bir arka plan dizinleyicisi, <code>freally-indexd</code>, ve arama yaptığınız uygulama. Yükleyici ikisini de kurar ve dizinleyici siz oturum açtığınızda başlar.",
   "docs.start.p2": "Uygulama ilk kez açıldığında kısa bir kurulum; hangi klasörlerin dizinleneceğini, uygulamayı öne getiren kısayol tuşunu, dilinizi ve temanızı sorar. Bunların hepsini daha sonra Ayarlar'dan değiştirebilirsiniz.",
   "docs.start.p3": "Ardından dizini oluşturur. Windows'ta hızlı olan NTFS değişiklik günlüğünü okur; macOS ve Linux'ta ise klasörlerinizi dolaşır ve bu, büyük bir diskte dakikalar sürer. O çalışırken arama yapabilirsiniz: sonuçlar ilerledikçe dolar.",
-  "docs.start.p4": "Sürüm 1.0.0'dan önce indirme yok ve kaynak kodu özeldir.",
+  "docs.start.p4": "Sürüm 1.0.0'dan önce indirme yok.",
   "docs.start.title": "Başlarken",
   "docs.syntax.basics": "Temeller",
   "docs.syntax.boolean": "Boşluk ya da <code>AND</code> ikisi birden, <code>|</code> ya da <code>OR</code> herhangi biri, <code>!</code> ya da <code>NOT</code> hiçbiri anlamına gelir; parantezler gruplar: <code>(budget | forecast) !draft</code>.",
