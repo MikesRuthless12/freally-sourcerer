@@ -1155,8 +1155,8 @@ async fn index_renamed(svc: &IndexdService, params: Value) -> Result<Value, RpcE
                 old_free && std::fs::symlink_metadata(&i.to).is_ok()
             })
             .map(|i| freally_journal::JournalEvent::Rename {
-                old_path: std::path::PathBuf::from(&i.from),
-                new_path: std::path::PathBuf::from(&i.to),
+                old_path: as_indexed(&i.from),
+                new_path: as_indexed(&i.to),
             })
             .collect();
         if !events.is_empty() {
@@ -1193,7 +1193,8 @@ async fn index_touched(svc: &IndexdService, params: Value) -> Result<Value, RpcE
     let applied = tokio::task::spawn_blocking(move || {
         let mut gone = 0u64;
         let mut events: Vec<freally_journal::JournalEvent> = Vec::new();
-        for path in p.paths.iter().map(std::path::Path::new) {
+        for path in p.paths.iter().map(|path| as_indexed(path)) {
+            let path = path.as_path();
             if std::fs::symlink_metadata(path).is_err() {
                 // Gone, and everything that was in it (a folder's own row
                 // says nothing of its files): every row under it the disk
@@ -1227,6 +1228,40 @@ async fn index_touched(svc: &IndexdService, params: Value) -> Result<Value, RpcE
     .map_err(|e| RpcError::Other(e.to_string()))?
     .map_err(|e| RpcError::Other(e.to_string()))?;
     Ok(json!({ "applied": applied }))
+}
+
+/// A path the app names, spelled as the index and the change watchers spell it. On macOS and
+/// Linux the watchers name every file by its real path (a Mac's `/var/…` is `/private/var/…`),
+/// so the folder the path is in is resolved and the name kept as it is (a renamed link is not
+/// followed): one file, one spelling. Found by GitHub's macOS run, 2026-12-06: the app's
+/// rename and the watcher's each added the new name, under two spellings. Elsewhere, as given.
+#[cfg(unix)]
+fn as_indexed(path: &str) -> std::path::PathBuf {
+    let given = std::path::Path::new(path);
+    given
+        .parent()
+        .zip(given.file_name())
+        .and_then(|(dir, name)| std::fs::canonicalize(dir).ok().map(|dir| dir.join(name)))
+        .unwrap_or_else(|| given.to_path_buf())
+}
+
+#[cfg(not(unix))]
+fn as_indexed(path: &str) -> std::path::PathBuf {
+    std::path::PathBuf::from(path)
+}
+
+/// A folder's real path on macOS and Linux, as the change watchers name its files (they
+/// resolve the folder they watch): a folder added through a link is scanned, kept and shown
+/// by the path it really has, so a change the watcher reports lands on the row the scan made.
+/// As given when it can't be resolved, and everywhere else.
+#[cfg(unix)]
+fn real_folder(path: String) -> String {
+    std::fs::canonicalize(&path).map_or(path, |real| real.to_string_lossy().into_owned())
+}
+
+#[cfg(not(unix))]
+fn real_folder(path: String) -> String {
+    path
 }
 
 /// Whether the folder `path` is in is a row of the index.
@@ -2208,6 +2243,7 @@ async fn folders_list(svc: &IndexdService) -> Result<Value, RpcError> {
 /// is on another machine, which has no change journal to watch, and a just-added one's
 /// schedule then (every 30 minutes); a schedule in minutes kept within its bounds.
 fn as_the_indexer_sees_it(mut folder: WatchedFolder, added: bool) -> WatchedFolder {
+    folder.path = real_folder(std::mem::take(&mut folder.path));
     folder.network = crate::network_paths::is_network_path(&folder.path);
     if folder.network {
         folder.monitor_changes = false;
@@ -2514,6 +2550,33 @@ mod tests {
             rescan_schedule: schedule,
             network: false,
         }
+    }
+
+    /// A folder added through a link is kept by its real path, and a file the app renames in
+    /// it is named the same way, as the change watchers name it (GitHub's macOS run,
+    /// 2026-12-06: the new name was found twice, once under each spelling).
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_added_through_a_link_is_kept_by_its_real_path() {
+        let real = tempfile::tempdir().unwrap();
+        let links = tempfile::tempdir().unwrap();
+        let link = links.path().join("through-a-link");
+        std::os::unix::fs::symlink(real.path(), &link).unwrap();
+        let resolved = std::fs::canonicalize(real.path()).unwrap();
+
+        let kept = as_the_indexer_sees_it(
+            folder(
+                &link.to_string_lossy(),
+                freally_rpc::RescanSchedule::AtTime { hour: 3, minute: 0 },
+            ),
+            true,
+        );
+        assert_eq!(kept.path, resolved.to_string_lossy());
+        assert_eq!(
+            as_indexed(&link.join("renamed.txt").to_string_lossy()),
+            resolved.join("renamed.txt"),
+            "a file the app names through the link is named by its real folder"
+        );
     }
 
     /// Build 13 (TASK-072, the owner, 2026-12-05): a share is the indexer's to call network,

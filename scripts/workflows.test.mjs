@@ -132,6 +132,10 @@ describe('no workflow starts by itself', () => {
         assert.match(text, /^\s+push\s*:\s*\r?\n\s+branches\s*:/m, `${file}'s push must be filtered to branches`);
         // A `branches` filter is what keeps a pushed tag from starting it; never a `tags` filter.
         assert.doesNotMatch(text, /^\s+tags\s*:/m, `${file} must not start on a tag`);
+        // A push runs all three systems; one alone only when a person picks it by hand
+        // (the owner, 2026-12-06: "next time … that all 3 run instead of just running the macOS runner").
+        assert.match(text, /fromJSON\('\["windows-latest","macos-latest","ubuntu-22\.04"\]'\)/, `${file} must run Windows, macOS and Linux`);
+        assert.match(text, /^\s+default:\s*all\s*$/m, `${file}'s by-hand choice must default to all three`);
         return;
       }
       assert.deepEqual(

@@ -12,6 +12,14 @@ on:
     branches: ['**']
   pull_request:
   workflow_dispatch:
+    # By hand only: one system alone, to re-run the one that was red (the owner, 2026-12-06:
+    # "rerun just the macOS runner … just for this time"). A push always runs all three.
+    inputs:
+      os:
+        description: 'Which system: all three, or one alone'
+        type: choice
+        options: [all, windows-latest, macos-latest, ubuntu-22.04]
+        default: all
 
 # One run per ref. Pushing twice in a minute used to leave the first
 # push's three runners grinding to completion on code nobody will look
@@ -53,7 +61,8 @@ jobs:
         # Windows only: macOS minutes count ten times (the owner, 2026-12-05).
         # `macos-latest`, not a pinned image: GitHub retired `macos-14` (2026-12-06: "the configuration
         # 'macos-14-arm64-us-default' is not supported").
-        os: ${{ github.event.repository.private && fromJSON('["windows-latest","ubuntu-22.04"]') || fromJSON('["windows-latest","macos-latest","ubuntu-22.04"]') }}
+        # A run started by hand for one system runs that one alone; every other run, all of them.
+        os: ${{ inputs.os && inputs.os != 'all' && fromJSON(format('["{0}"]', inputs.os)) || github.event.repository.private && fromJSON('["windows-latest","ubuntu-22.04"]') || fromJSON('["windows-latest","macos-latest","ubuntu-22.04"]') }}
 
     steps:
       - name: Checkout
