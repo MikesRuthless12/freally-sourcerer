@@ -977,7 +977,7 @@ regex-cheat-alt = Either one or the other
 regex-cheat-inline-flag = Ignore case from here on
 regex-cheat-noncapturing = Group without capturing
 regex-cheat-escape = Escape a special character
-quicklook-title = Quick Look
+quicklook-title = Large Preview
 quicklook-position = { $at } of { $total }
 quicklook-hint = Arrow keys move through results · Space or Esc closes
 quicklook-open-native = Open in macOS Quick Look
@@ -1161,6 +1161,7 @@ titlebar-close = Close
 
 ## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
 hover-preview-label = Preview of { $name }
+peek-play = Play
 
 ## Build 8: tags, notes and collections (kept beside the index, never in the files)
 ctx-tags = Tags…

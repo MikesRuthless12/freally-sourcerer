@@ -314,7 +314,10 @@ word, under the Apache License 2.0, its text beside it in \
 - **`.claude/skills/security-audit-skill-main/`**, the *security-audit* skill by Cloudflare, \
 Inc., word for word, under the MIT License, its text and copyright notice beside it in \
 [`LICENSE`](.claude/skills/security-audit-skill-main/LICENSE). Source: \
-<https://github.com/cloudflare/security-audit-skill>.\n\n";
+<https://github.com/cloudflare/security-audit-skill>.\n\n\
+The file-hash tests check the published digests of the three letters \"abc\": SHA-256 and \
+SHA-1 from NIST's FIPS 180-4 (a work of the United States government, in the public domain) and \
+MD5 from RFC 1321's test suite (a fact about the function, quoted from the RFC).\n\n";
 
 fn render(rust: &BTreeSet<Credit>, js: &[Credit]) -> String {
     let mut out = String::new();
@@ -412,6 +415,8 @@ mod tests {
             "`.claude/skills/security-audit-skill-main/`",
             "Cloudflare, Inc.",
             "Permission is hereby granted, free of charge",
+            "FIPS 180-4",
+            "RFC 1321",
         ] {
             assert!(out.contains(needle), "the notices lack {needle}");
         }

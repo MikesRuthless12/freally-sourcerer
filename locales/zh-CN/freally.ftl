@@ -1155,6 +1155,7 @@ titlebar-close = 关闭
 
 ## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
 hover-preview-label = { $name } 的预览
+peek-play = 播放
 
 ## Build 8: tags, notes and collections (kept beside the index, never in the files)
 ctx-tags = 标签…

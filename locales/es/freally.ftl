@@ -1155,6 +1155,7 @@ titlebar-close = Cerrar
 
 ## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
 hover-preview-label = Vista previa de { $name }
+peek-play = Reproducir
 
 ## Build 8: tags, notes and collections (kept beside the index, never in the files)
 ctx-tags = Etiquetas…

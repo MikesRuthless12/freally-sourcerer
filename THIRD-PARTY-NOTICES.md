@@ -936,3 +936,5 @@ These files guide Claude Code while it works in this repository. They are never 
 - **`.claude/skills/frontend-design/`**, the *frontend-design* skill by Anthropic, word for word, under the Apache License 2.0, its text beside it in [`LICENSE.txt`](.claude/skills/frontend-design/LICENSE.txt). Source: <https://github.com/anthropics/skills/tree/main/skills/frontend-design>.
 - **`.claude/skills/security-audit-skill-main/`**, the *security-audit* skill by Cloudflare, Inc., word for word, under the MIT License, its text and copyright notice beside it in [`LICENSE`](.claude/skills/security-audit-skill-main/LICENSE). Source: <https://github.com/cloudflare/security-audit-skill>.
 
+The file-hash tests check the published digests of the three letters "abc": SHA-256 and SHA-1 from NIST's FIPS 180-4 (a work of the United States government, in the public domain) and MD5 from RFC 1321's test suite (a fact about the function, quoted from the RFC).
+

@@ -978,7 +978,7 @@ regex-cheat-alt = どちらか一方
 regex-cheat-inline-flag = ここ以降は大文字小文字を無視
 regex-cheat-noncapturing = キャプチャせずにグループ化
 regex-cheat-escape = 特殊文字をエスケープ
-quicklook-title = クイックルック
+quicklook-title = 大きなプレビュー
 quicklook-position = { $total } 件中 { $at } 件目
 quicklook-hint = 矢印キーで結果を移動 · スペースまたは Esc で閉じる
 quicklook-open-native = macOS のクイックルックで開く
@@ -1155,6 +1155,7 @@ titlebar-close = 閉じる
 
 ## The hover preview: a square beside the pointer after three seconds on a file name (the owner, 2026-11-17)
 hover-preview-label = { $name } のプレビュー
+peek-play = 再生
 
 ## Build 8: tags, notes and collections (kept beside the index, never in the files)
 ctx-tags = タグ…

@@ -217,36 +217,64 @@ describe("what it shows", () => {
     expect(calls).toEqual(["files_preview"]);
   });
 
-  it("a picture", async () => {
+  // ⛔ Since 2026-12-05 a picture is drawn once onto a canvas, still, never as an image that could
+  // animate (Apple's US 8,117,548, live until 2027-09-29; `hover_still.test.ts`). jsdom loads no
+  // pictures, so the picture's own load and error are played by a stand-in.
+  class StandInImage {
+    static made: StandInImage[] = [];
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    naturalWidth = 1200;
+    naturalHeight = 800;
+    src = "";
+    constructor() {
+      StandInImage.made.push(this);
+    }
+  }
+  const lastImage = () => StandInImage.made.at(-1)!;
+
+  it("a picture, drawn still from what the preview gave", async () => {
+    vi.stubGlobal("Image", StandInImage);
     answer = { kind: "image", data_url: "data:image/png;base64,AAAA" };
     render(HoverPeek);
     await openOn(photo);
     const square = await screen.findByTestId("hover-peek");
-    expect(square.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,AAAA");
+    await vi.waitFor(() => expect(lastImage().src).toBe("data:image/png;base64,AAAA"));
+    expect(square.querySelector("img")).toBeNull();
+    expect(square.querySelector('canvas[data-testid="peek-still"]')).not.toBeNull();
+    vi.unstubAllGlobals();
   });
 
   // ⛔ Found by the owner, 2026-11-18, watching the app leg: a picture that will not draw (the leg's
   // header-only PNG; on a person's disk, a damaged one) showed the browser's broken picture and its
   // name. Unseen until it has drawn, and nothing at all if it never does.
   it("a picture is unseen until it has drawn", async () => {
+    vi.stubGlobal("Image", StandInImage);
     answer = { kind: "image", data_url: "data:image/png;base64,AAAA" };
     render(HoverPeek);
     await openOn(photo);
     const square = await screen.findByTestId("hover-peek");
     expect(square.classList.contains("drawing"), "unseen while it draws").toBe(true);
-    await fireEvent.load(square.querySelector("img")!);
+    // jsdom draws nothing: the canvas's own drawing is the browser's.
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    await vi.waitFor(() => expect(lastImage().onload).not.toBeNull());
+    lastImage().onload!();
     flushSync();
     expect(square.classList.contains("drawing"), "seen once drawn").toBe(false);
+    vi.unstubAllGlobals();
   });
 
   it("a picture that will not draw opens nothing", async () => {
+    vi.stubGlobal("Image", StandInImage);
     answer = { kind: "image", data_url: "data:image/png;base64,AAAA" };
     render(HoverPeek);
     await openOn(photo);
-    const square = await screen.findByTestId("hover-peek");
-    await fireEvent.error(square.querySelector("img")!);
+    await screen.findByTestId("hover-peek");
+    await vi.waitFor(() => expect(lastImage().onerror).not.toBeNull());
+    lastImage().onerror!();
     flushSync();
     expect(screen.queryByTestId("hover-peek")).toBeNull();
+    vi.unstubAllGlobals();
   });
 
   it("a sound or a video gets the square's own player", async () => {
@@ -260,7 +288,9 @@ describe("what it shows", () => {
   // The owner, 2026-11-18: a sound or a video in the square *"should just start from the beginning
   // and play"*, *"with sound … unless you specifically ask it not to"*, with *"the waveform and the
   // timeline … but you should not be able to ffwd, rwd, or stop or pause"*, *"the time on the file
-  // out of the total"*.
+  // out of the total"*. ⛔ Since 2026-12-05 (his rule *Nothing of anyone else's*), until 2027-09-29
+  // it starts when Play is pressed, never because the pointer rests (Apple's US 8,117,548); the
+  // rest holds: from the start, with its sound, once, nothing else to press.
   const clip = { path: "C:\\fx\\srcfx-clip.mp4", name: "srcfx-clip.mp4", ext: "mp4" };
   const tone = { path: "C:\\fx\\srcfx-tone-3s.wav", name: "srcfx-tone-3s.wav", ext: "wav" };
   const wave = {
@@ -281,10 +311,14 @@ describe("what it shows", () => {
       if (cmd === "media_waveform") return waveform as T;
       return undefined as T;
     });
-  const nothingToPress = (square: HTMLElement) =>
-    expect(square.querySelectorAll("button, input, [role=slider], [role=button], .wave-seek")).toHaveLength(0);
+  /** Play, and nothing else: no seek, stop, pause or slider. */
+  const onlyPlay = (square: HTMLElement) => {
+    expect(square.querySelectorAll("input, [role=slider], [role=button], .wave-seek")).toHaveLength(0);
+    const buttons = [...square.querySelectorAll("button")];
+    expect(buttons.map((b) => b.dataset.testid)).toEqual(["peek-play"]);
+  };
 
-  it("a video plays at once from the start, with its sound, once; nothing to press; the time out of the total", async () => {
+  it("a video waits for Play, then plays from the start, with its sound, once; the time out of the total", async () => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:test", revokeObjectURL: () => {} }));
     answering(wave);
     render(HoverPeek);
@@ -292,17 +326,17 @@ describe("what it shows", () => {
     const square = await screen.findByTestId("hover-peek");
     await vi.waitFor(() => expect(square.querySelector("video")).not.toBeNull());
     const video = square.querySelector("video")!;
-    expect(video.autoplay, "plays at once").toBe(true);
+    expect(video.autoplay, "never played by the pointer resting").toBe(false);
     expect(video.muted, "with its sound").toBe(false);
     expect(video.loop, "once").toBe(false);
     expect(video.controls, "no controls of its own").toBe(false);
     await vi.waitFor(() => expect(square.querySelector(".plot-wave-peak"), "its waveform").not.toBeNull());
     expect(square.querySelector('[data-testid="peek-time"]')?.textContent?.trim()).toMatch(/^0:00 \/ \d+:\d\d$/);
-    nothingToPress(square);
+    onlyPlay(square);
     vi.unstubAllGlobals();
   });
 
-  it("a sound plays at once with its waveform and the time out of the total; nothing to press", async () => {
+  it("a sound waits for Play, with its waveform and the time out of the total", async () => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:test", revokeObjectURL: () => {} }));
     answering(wave);
     render(HoverPeek);
@@ -310,12 +344,12 @@ describe("what it shows", () => {
     const square = await screen.findByTestId("hover-peek");
     await vi.waitFor(() => expect(square.querySelector("audio")).not.toBeNull());
     const audio = square.querySelector("audio")!;
-    expect(audio.autoplay).toBe(true);
+    expect(audio.autoplay).toBe(false);
     expect(audio.muted).toBe(false);
     expect(audio.loop).toBe(false);
     await vi.waitFor(() => expect(square.querySelector(".plot-wave-peak")).not.toBeNull());
     expect(square.querySelector('[data-testid="peek-time"]')?.textContent?.trim()).toMatch(/^0:00 \/ \d+:\d\d$/);
-    nothingToPress(square);
+    onlyPlay(square);
     vi.unstubAllGlobals();
   });
 

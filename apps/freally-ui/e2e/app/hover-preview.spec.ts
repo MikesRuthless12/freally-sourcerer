@@ -6,7 +6,7 @@ import { expect, found, test } from "./window";
  * ⛔ The hover preview (the owner, 2026-11-17): *"when hovering over a file's name for more than 3
  * seconds, can you open a square prevoiewer to the right of the mouse that previews the text,
  * image, video, whatever it is if it is previewable"*; and 2026-11-18: a second's rest on a file's
- * entry (Options › View: 0.25 to 1.5 s, or no preview), a sound or a video playing from the start
+ * entry (Options › View: 0.25 to 1.5 s, or no preview), a sound or a video waiting for Play (until 2027-09-29) then playing from the start
  * with its sound, its waveform and the time out of the total, nothing to press. On the release
  * app, with the leg's own files: a text file's words, a picture and a sound, each in a square to
  * the right of the pointer, opened at a second and not before, and gone once the pointer has left.
@@ -48,15 +48,16 @@ test("a file's entry rested on for a second opens a square preview beside the po
   await page.mouse.move(search.x + 40, search.y + search.height / 2, { steps: 4 });
   await expect(square(page)).toHaveCount(0);
 
-  // A picture, shown as a picture.
+  // A picture, drawn still (Apple's US 8,117,548 until 2027-09-29: nothing in the square moves
+  // because the pointer rests; the owner's word, 2026-12-05).
   expect(await found(page, "srcfx-wide-photo")).toEqual(["srcfx-wide-photo.png"]);
   await restOnName(page, /srcfx-wide-photo/);
-  await expect(square(page).locator("img")).toBeVisible();
+  const still = square(page).getByTestId("peek-still");
+  await expect(still).toBeVisible();
+  await expect(square(page).locator("img")).toHaveCount(0);
   // Drawn, not the browser's broken picture (found by the owner, 2026-11-18).
   expect(
-    await square(page)
-      .locator("img")
-      .evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+    await still.evaluate((c: HTMLCanvasElement) => c.width > 1 && c.height > 1),
     "the picture drew"
   ).toBe(true);
   await info.attach("hover-preview-picture", { body: await page.screenshot(), contentType: "image/png" });
@@ -65,13 +66,18 @@ test("a file's entry rested on for a second opens a square preview beside the po
   await page.keyboard.press("Shift");
   await expect(square(page)).toHaveCount(0);
 
-  // A sound plays at once, from the start, with its waveform and the time out of the total, and
-  // nothing in the square to press (the owner, 2026-11-18). The leg's page is muted
-  // (`--mute-audio`), so "with its sound" is the element's own: not muted.
+  // A sound waits for Play while the pointer rests (Apple's US 8,117,548 until 2027-09-29), then
+  // plays from the start, with its waveform and the time out of the total, Play the one thing to
+  // press (the owner, 2026-11-18 and 2026-12-05). The leg's page is muted (`--mute-audio`), so
+  // "with its sound" is the element's own: not muted.
   expect(await found(page, "srcfx-tone-3s")).toEqual(["srcfx-tone-3s.wav"]);
   await restOnName(page, /srcfx-tone-3s/);
   const audio = square(page).locator("audio");
   await expect(audio).toHaveCount(1);
+  await page.waitForTimeout(1_000);
+  expect(await audio.evaluate((a: HTMLAudioElement) => a.paused && a.currentTime === 0), "still while the pointer rests").toBe(true);
+  await expect(square(page).locator("button")).toHaveCount(1);
+  await square(page).getByTestId("peek-play").click();
   await expect
     .poll(() => audio.evaluate((a: HTMLAudioElement) => !a.paused && !a.muted && a.currentTime > 0), {
       message: "playing, with its sound, from the start"
@@ -89,6 +95,7 @@ test("a file's entry rested on for a second opens a square preview beside the po
   expect(await found(page, "srcfx-kick-hit")).toEqual(["srcfx-kick-hit.aiff"]);
   await restOnName(page, /srcfx-kick-hit/);
   const kick = square(page).locator("audio");
+  await square(page).getByTestId("peek-play").click();
   await expect
     .poll(() => kick.evaluate((a: HTMLAudioElement) => !a.paused && a.currentTime > 0 && a.error === null), {
       message: "the AIFF playing"

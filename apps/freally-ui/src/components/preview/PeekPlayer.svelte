@@ -5,8 +5,13 @@
   // waveform and the timeline for the sound or video file, but you should not be able to ffwd,
   // rwd, or stop or pause"*: *"with the time on the file out of the total"*.
   //
-  // So: no controls of the element's own and no button of ours; it plays once from the start; the
-  // waveform (the plot kit's screen, which seeks nowhere here) and a timeline that moves on its own.
+  // So: no controls of the element's own; it plays once from the start; the waveform (the plot
+  // kit's screen, which seeks nowhere here) and a timeline that moves on its own.
+  //
+  // ⛔ Until 2027-09-29 it waits for Play (the owner's word of 2026-12-05, his rule *Nothing of
+  // anyone else's*): Apple's US 8,117,548 claims a rollover preview that shows more of a file the
+  // longer the pointer stays, so nothing here plays because the pointer rests. One button, Play;
+  // still no seek, stop or pause (`hover_still.test.ts`).
   import * as media from "../../lib/ipc/media";
   import type { Waveform } from "../../lib/ipc/media";
   import { settingsStore } from "../../lib/stores/settings.svelte";
@@ -27,6 +32,8 @@
   let error = $state<string | null>(null);
   let position = $state(0);
   let duration = $state(0);
+  let player = $state<HTMLMediaElement | null>(null);
+  let started = $state(false);
   const muted = $derived(settingsStore.state.hover_preview_sound === false);
   // The analysis knows the length before the element has read it.
   const total = $derived(duration > 0 ? duration : (waveform?.duration_ms ?? 0) / 1000);
@@ -40,6 +47,7 @@
     waveform = undefined;
     position = 0;
     duration = 0;
+    started = false;
     // A video's sound track draws its waveform too; none, and the timeline stands alone.
     const wave = media.waveform(target).catch(() => null);
     void (async () => {
@@ -68,10 +76,17 @@
     <p class="hint">{t("preview-loading")}</p>
   {:else if kind === "video"}
     <!-- svelte-ignore a11y_media_has_caption -->
-    <video {src} class="video" autoplay {muted} bind:currentTime={position} bind:duration aria-label={name}
+    <video {src} class="video" bind:this={player} {muted} bind:currentTime={position} bind:duration aria-label={name}
     ></video>
   {:else}
-    <audio {src} autoplay {muted} bind:currentTime={position} bind:duration aria-label={name}></audio>
+    <audio {src} bind:this={player} {muted} bind:currentTime={position} bind:duration aria-label={name}></audio>
+  {/if}
+  {#if src && !error && !started}
+    <button type="button" class="freally-textbutton play" data-testid="peek-play"
+      onclick={() => {
+        started = true;
+        void player?.play();
+      }}>{t("peek-play")}</button>
   {/if}
   {#if !error && waveform !== null}
     <WaveScreen {name} {waveform} {position} duration={total} />
@@ -91,6 +106,10 @@
     gap: 8px;
     flex: 1;
     min-height: 0;
+  }
+  .play {
+    flex: none;
+    align-self: flex-start;
   }
   .hint {
     margin: 0;

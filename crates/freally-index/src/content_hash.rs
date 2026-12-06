@@ -20,6 +20,13 @@
 //! A file that is not on this machine (a cloud placeholder: offline, or
 //! recalled on access) is never read, because reading it would download
 //! it; nor is a link, which "duplicates" the file it points at.
+//!
+//! ⛔ Kept outside a live patent (the legal register, 2026-12-05): Magnet
+//! Forensics' US 12,182,069 (to 2041) claims size, then a stored size
+//! threshold choosing whether to skip the partial hash, then comparing **only
+//! a portion** of the partial hash's value, then a full hash. Here the head's
+//! whole digest is compared, every same-size file's head is hashed (no
+//! threshold skips it), and that is to stay so.
 
 use std::collections::HashMap;
 use std::fs::File;

@@ -6,7 +6,7 @@
   // format that shows in one shows here. A sound or a video plays in a player of its own
   // (`PeekPlayer.svelte`): from the start, with sound, nothing to press. What can't be previewed
   // opens nothing at all: no square that only says so.
-  import { hoverPeekStore, placeBeside } from "../../lib/stores/hover_peek.svelte";
+  import { PEEK_SIDE, hoverPeekStore, placeBeside } from "../../lib/stores/hover_peek.svelte";
   import * as files from "../../lib/ipc/files";
   import { mediaKind } from "../../lib/ipc/media";
   import { t } from "../../lib/i18n/t";
@@ -32,6 +32,31 @@
         })
       : null
   );
+  // ⛔ A picture is drawn once onto a canvas, still (an animated GIF, PNG or WebP shows its first
+  // frame), never as an image that plays: Apple's US 8,117,548 (live until 2027-09-29) claims a
+  // rollover preview showing more of a file the longer the pointer stays (the owner's word,
+  // 2026-12-05; `hover_still.test.ts`).
+  let still = $state<HTMLCanvasElement | null>(null);
+  $effect(() => {
+    const url = picture;
+    const canvas = still;
+    if (!url || !canvas) return;
+    const img = new Image();
+    img.onload = () => {
+      const most = PEEK_SIDE * (globalThis.devicePixelRatio || 1);
+      const scale = Math.min(1, most / Math.max(img.naturalWidth, img.naturalHeight, 1));
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+      drawn = true;
+    };
+    img.onerror = () => (broken = true);
+    img.src = url;
+    return () => {
+      img.onload = null;
+      img.onerror = null;
+    };
+  });
   const text = $derived(payload?.kind === "text" && payload.text ? payload.text : null);
   const picture = $derived(payload?.kind === "image" && payload.data_url ? payload.data_url : null);
 
@@ -96,7 +121,7 @@
       {:else if text !== null}
         <pre class="text">{text}</pre>
       {:else if picture !== null}
-        <img src={picture} alt={target.name} onload={() => (drawn = true)} onerror={() => (broken = true)} />
+        <canvas bind:this={still} data-testid="peek-still" role="img" aria-label={target.name}></canvas>
       {/if}
     </div>
   </aside>
@@ -151,7 +176,7 @@
     word-break: break-word;
     overflow: hidden;
   }
-  img {
+  canvas {
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
