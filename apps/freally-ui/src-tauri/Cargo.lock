@@ -1874,7 +1874,7 @@ dependencies = [
 [[package]]
 name = "freally-report"
 version = "1.0.0"
-source = "git+https://github.com/MikesRuthless12/freally-bugs?tag=report-v1#09cab68012b17e209c77c54afe7a30ba07abe04a"
+source = "git+https://github.com/MikesRuthless12/freally-bugs?tag=report-v1#ccf6c505fd45d4cd0a9981d0a8cf79a7ad86cff1"
 dependencies = [
  "freally-window-picture",
  "serde",
@@ -1949,7 +1949,7 @@ dependencies = [
 [[package]]
 name = "freally-window-picture"
 version = "1.0.0"
-source = "git+https://github.com/MikesRuthless12/freally-bugs?tag=report-v1#09cab68012b17e209c77c54afe7a30ba07abe04a"
+source = "git+https://github.com/MikesRuthless12/freally-bugs?tag=report-v1#ccf6c505fd45d4cd0a9981d0a8cf79a7ad86cff1"
 
 [[package]]
 name = "fs4"
