@@ -78,7 +78,13 @@ fn listening() -> Vec<String> {
                 continue;
             }
             if listening_state.is_none_or(|s| cols[3] == s) {
-                found.push(format!("{table} {line}"));
+                // `/proc` writes the local port in hex (`0100007F:9BD3`); give it in decimal
+                // first, as netstat and lsof do, so a line can be matched by its port.
+                let port = cols[1]
+                    .rsplit_once(':')
+                    .and_then(|(_, hex)| u16::from_str_radix(hex, 16).ok())
+                    .map_or_else(String::new, |p| format!(":{p} "));
+                found.push(format!("{table} {port}{line}"));
             }
         }
     }
