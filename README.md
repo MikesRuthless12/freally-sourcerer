@@ -13,7 +13,7 @@
 
 **Freally Sourcerer is the next *Everything*** — but for Windows, macOS, *and* Linux, with full-text content search, audio-attribute search, file properties and fuzzy-name matching all riding on the same realtime journal-fed index. It's what voidtools' *Everything* would be if it had been written for the world that exists today.
 
-**Free, forever, and dual-licensed:** AGPL-3.0-only, with a closed-source commercial licence on request (freallyproducts@gmail.com). There are no downloads before version 1.0.0, and the source stays private until its turn to go public. Where it stands, version by version: [the road to 1.0](https://freallyproducts.com/freally-sourcerer/).
+**Free, forever, and dual-licensed:** AGPL-3.0-only, with a closed-source commercial licence on request (freallyproducts@gmail.com). There are no downloads: build it from source on your own machine ([Building from source](#building-from-source)). Where it stands, version by version: [the road to 1.0](https://freallyproducts.com/freally-sourcerer/).
 
 ---
 
