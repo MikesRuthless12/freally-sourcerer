@@ -265,6 +265,16 @@ Nothing held; the constraint stays on TASK-084B.
 
 ---
 
+## Under the rules added later the same night
+
+The owner's rules of 2026-12-05 night, after these records were written (`product-roadmap.md` › THE LEGAL REVIEW, 10 and 11): a workaround is offered only when it is **free** for him and every user, **proven** (already used openly by others for the same job, named here) and **tested end to end** in the app; a paid route is not a workaround and moves to [`paid-options.md`](paid-options.md); nothing is signed with a platform. Each record above, read again under them:
+
+1. **The hover preview held still.** Free. Proven: a preview that shows a picture still and a sound or video with a player the person starts is how Windows' File Explorer's preview pane has long shown them, and how Sourcerer's own preview pane already did. Workaround 2, opening only by a selection or a key, is how that pane and macOS's Finder (Quick Look on Space) open. Tested: `hover_still.test.ts`, `hover_peek.test.ts`, and the app leg's `hover-preview.spec.ts` on the release build at this closeout. The licence from Apple (workaround 4) moves to `paid-options.md`.
+2. **AAC left out.** Free. Proven: Freally MIDI Master and Freally File Manager left it out the same way, as Linux distributions long shipped without patented codecs by default. Tested: `no_aac_decoder_is_built_in`, and `deny.toml`'s ban in `ci:local`'s cargo-deny gate. The operating system's own decoder (workaround 2) is free and used openly (Firefox decodes AAC through Windows' Media Foundation), but it is untested here, so it is not offered until it is built and tested end to end. The pool's licence (workaround 3) moves to `paid-options.md`.
+3. **The Large Preview.** Free; proven (a plain descriptive name, as Windows' *Preview pane*); tested by the app leg's preview specs, which find it by its test id.
+4. **Keeping *Freally Sourcerer*.** Free; nothing to test. Filing his own trademark application (workaround 3) moves to `paid-options.md`.
+5. **The guided pass's written steps and test ids.** Free. Proven: finding a control by its test id is one of Playwright's own documented locators (`getByTestId`), used openly in test suites, and every Freally app leg already does it. Tested when TASK-084B is built. A licence from WalkMe (workaround 3) moves to `paid-options.md`.
+
 ## Corrections
 
 - **2026-12-05, the same night:** `legal-review.md` first gave the WalkMe patents' ends as 2042 and
