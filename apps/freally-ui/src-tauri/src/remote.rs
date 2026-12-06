@@ -144,7 +144,10 @@ impl RemoteStore {
     }
 
     fn remembered(&self, address: &str) -> Option<Known> {
-        self.known().iter().find(|k| same_address(&k.address, address)).cloned()
+        self.known()
+            .iter()
+            .find(|k| same_address(&k.address, address))
+            .cloned()
     }
 
     fn views(&self) -> Vec<KnownView> {
@@ -222,7 +225,10 @@ pub struct Probe {
 }
 
 #[tauri::command]
-pub async fn remote_probe(address: String, store: State<'_, RemoteStore>) -> Result<Probe, RemoteError> {
+pub async fn remote_probe(
+    address: String,
+    store: State<'_, RemoteStore>,
+) -> Result<Probe, RemoteError> {
     let fingerprint = freally_http::fingerprint_of(&address).await?;
     let remembered = store.remembered(&address);
     Ok(Probe {
@@ -295,7 +301,11 @@ pub fn remote_known(store: State<'_, RemoteStore>) -> Vec<KnownView> {
 }
 
 #[tauri::command]
-pub fn remote_forget(address: String, app: AppHandle, store: State<'_, RemoteStore>) -> Vec<KnownView> {
+pub fn remote_forget(
+    address: String,
+    app: AppHandle,
+    store: State<'_, RemoteStore>,
+) -> Vec<KnownView> {
     store.forget(&address);
     let _ = app.emit(CHANGED, ());
     store.views()
@@ -351,7 +361,10 @@ mod tests {
         let store = RemoteStore::at(dir.path().join("remotes.json"));
         store.remember(pc("desk-pc", "AA"));
         store.set_active(store.remembered("desk-pc"));
-        assert!(local_files_only().is_err(), "connected: this PC's files are not acted on");
+        assert!(
+            local_files_only().is_err(),
+            "connected: this PC's files are not acted on"
+        );
         store.forget("DESK-PC");
         assert!(store.views().is_empty());
         assert!(store.active().is_none());
@@ -363,14 +376,46 @@ mod tests {
     #[test]
     fn no_file_command_forgets_it() {
         let commands = [
-            ("files.rs", ["files_open", "files_reveal", "quick_look_native", "files_delete", "files_thumbnail", "files_preview", "files_go_to"].as_slice()),
+            (
+                "files.rs",
+                [
+                    "files_open",
+                    "files_reveal",
+                    "quick_look_native",
+                    "files_delete",
+                    "files_thumbnail",
+                    "files_preview",
+                    "files_go_to",
+                ]
+                .as_slice(),
+            ),
             ("media.rs", &["media_waveform", "media_bytes"]),
-            ("shell_verbs.rs", &["open_with_candidates", "open_with", "copy_file_contents", "copy_files_as_objects", "open_terminal_here", "run_custom_command"]),
+            (
+                "shell_verbs.rs",
+                &[
+                    "open_with_candidates",
+                    "open_with",
+                    "copy_file_contents",
+                    "copy_files_as_objects",
+                    "open_terminal_here",
+                    "run_custom_command",
+                ],
+            ),
             ("content_view.rs", &["content_document"]),
             ("rename.rs", &["files_rename_preview", "files_rename_apply"]),
-            ("annotations.rs", &["annotations_tags", "annotations_note", "collections_add", "collections_remove"]),
+            (
+                "annotations.rs",
+                &[
+                    "annotations_tags",
+                    "annotations_note",
+                    "collections_add",
+                    "collections_remove",
+                ],
+            ),
         ];
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join("commands");
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("src")
+            .join("commands");
         for (file, names) in commands {
             let text = std::fs::read_to_string(dir.join(file)).unwrap();
             for name in names {
@@ -395,17 +440,25 @@ mod tests {
     fn every_window_is_told_when_the_pc_searched_changes() {
         let src = include_str!("remote.rs");
         for name in ["remote_connect", "remote_disconnect", "remote_forget"] {
-            let at = src.find(&format!("pub fn {name}(")).or_else(|| src.find(&format!("pub async fn {name}(")));
+            let at = src
+                .find(&format!("pub fn {name}("))
+                .or_else(|| src.find(&format!("pub async fn {name}(")));
             let body = &src[at.unwrap_or_else(|| panic!("no {name}"))..];
             let end = body.find("\n}\n").unwrap();
-            assert!(body[..end].contains("app.emit(CHANGED"), "{name} does not tell the windows");
+            assert!(
+                body[..end].contains("app.emit(CHANGED"),
+                "{name} does not tell the windows"
+            );
         }
     }
 
     #[test]
     fn the_page_is_never_given_a_token() {
         let view = serde_json::to_string(&KnownView::from(&pc("desk-pc", "AA"))).unwrap();
-        assert!(!view.contains("secret-token") && !view.contains("token"), "{view}");
+        assert!(
+            !view.contains("secret-token") && !view.contains("token"),
+            "{view}"
+        );
     }
 
     #[test]
@@ -428,7 +481,18 @@ mod tests {
         .into_iter()
         .map(|e| RemoteError::from(e).kind)
         .collect();
-        assert_eq!(kinds, ["address", "unreachable", "changed", "token", "tries", "refused", "timeout"]);
+        assert_eq!(
+            kinds,
+            [
+                "address",
+                "unreachable",
+                "changed",
+                "token",
+                "tries",
+                "refused",
+                "timeout"
+            ]
+        );
         assert_eq!(
             RemoteError::from(ClientError::Refused {
                 status: 403,

@@ -12,8 +12,15 @@ pub async fn network_status() -> Result<serde_json::Value, String> {
 /// Turns it on at `bind`:`port` (each the default when absent). The first time, the answer
 /// carries the new token, this once.
 #[tauri::command]
-pub async fn network_start(bind: Option<String>, port: Option<u16>) -> Result<serde_json::Value, String> {
-    daemon::ask("network.start", serde_json::json!({ "bind": bind, "port": port })).await
+pub async fn network_start(
+    bind: Option<String>,
+    port: Option<u16>,
+) -> Result<serde_json::Value, String> {
+    daemon::ask(
+        "network.start",
+        serde_json::json!({ "bind": bind, "port": port }),
+    )
+    .await
 }
 
 #[tauri::command]

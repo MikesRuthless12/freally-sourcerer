@@ -512,10 +512,17 @@ pub struct WatchedFolder {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
 pub enum RescanSchedule {
-    AtTime { hour: u8, minute: u8 },
-    EveryHours { hours: u32 },
+    AtTime {
+        hour: u8,
+        minute: u8,
+    },
+    EveryHours {
+        hours: u32,
+    },
     /// Build 13 (TASK-072): a network folder's, every 30 minutes unless the person says.
-    EveryMinutes { minutes: u32 },
+    EveryMinutes {
+        minutes: u32,
+    },
     Never,
 }
 

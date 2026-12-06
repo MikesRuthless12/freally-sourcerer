@@ -2526,16 +2526,30 @@ mod tests {
         let share = as_the_indexer_sees_it(folder(r"\\nas\music", daily.clone()), true);
         assert!(share.network && !share.monitor_changes);
         assert_eq!(share.rescan_schedule, S::EveryMinutes { minutes: 30 });
-        let kept = as_the_indexer_sees_it(folder(r"\\nas\music", S::EveryHours { hours: 6 }), false);
-        assert_eq!(kept.rescan_schedule, S::EveryHours { hours: 6 }, "the person's own schedule kept");
-        let too_often = as_the_indexer_sees_it(folder(r"\\nas\music", S::EveryMinutes { minutes: 1 }), false);
+        let kept =
+            as_the_indexer_sees_it(folder(r"\\nas\music", S::EveryHours { hours: 6 }), false);
+        assert_eq!(
+            kept.rescan_schedule,
+            S::EveryHours { hours: 6 },
+            "the person's own schedule kept"
+        );
+        let too_often = as_the_indexer_sees_it(
+            folder(r"\\nas\music", S::EveryMinutes { minutes: 1 }),
+            false,
+        );
         assert_eq!(too_often.rescan_schedule, S::EveryMinutes { minutes: 5 });
         let here = std::env::temp_dir();
         let local = as_the_indexer_sees_it(folder(&here.to_string_lossy(), daily.clone()), true);
         assert!(!local.network && local.monitor_changes);
         assert_eq!(local.rescan_schedule, daily);
-        let lied = WatchedFolder { network: true, ..folder(&here.to_string_lossy(), daily) };
-        assert!(!as_the_indexer_sees_it(lied, false).network, "the client's word is read past");
+        let lied = WatchedFolder {
+            network: true,
+            ..folder(&here.to_string_lossy(), daily)
+        };
+        assert!(
+            !as_the_indexer_sees_it(lied, false).network,
+            "the client's word is read past"
+        );
     }
 
     /// S-2 (Gemini, 2026-12-01): `pkexec … elevate` runs the indexer as root,

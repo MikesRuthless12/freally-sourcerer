@@ -38,16 +38,35 @@ pub(crate) fn is_unc(path: &str) -> bool {
     if let Some(rest) = p.strip_prefix(r"\\?\") {
         return rest.len() > 4 && rest[..4].eq_ignore_ascii_case(r"UNC\");
     }
-    p.strip_prefix(r"\\")
-        .is_some_and(|rest| !rest.starts_with('.') && !rest.starts_with('?') && rest.contains('\\') && !rest.starts_with('\\'))
+    p.strip_prefix(r"\\").is_some_and(|rest| {
+        !rest.starts_with('.')
+            && !rest.starts_with('?')
+            && rest.contains('\\')
+            && !rest.starts_with('\\')
+    })
 }
 
 /// The file systems that live on another machine.
 pub(crate) fn network_fs(fs: &str) -> bool {
     matches!(
         fs,
-        "nfs" | "nfs4" | "cifs" | "smb3" | "smbfs" | "afpfs" | "webdav" | "davfs" | "fuse.davfs" | "9p"
-            | "afs" | "ceph" | "glusterfs" | "fuse.glusterfs" | "fuse.sshfs" | "sshfs" | "fuse.rclone"
+        "nfs"
+            | "nfs4"
+            | "cifs"
+            | "smb3"
+            | "smbfs"
+            | "afpfs"
+            | "webdav"
+            | "davfs"
+            | "fuse.davfs"
+            | "9p"
+            | "afs"
+            | "ceph"
+            | "glusterfs"
+            | "fuse.glusterfs"
+            | "fuse.sshfs"
+            | "sshfs"
+            | "fuse.rclone"
     )
 }
 
@@ -95,7 +114,10 @@ fn drive_is_remote(path: &str) -> bool {
     if b.len() < 2 || b[1] != b':' || !b[0].is_ascii_alphabetic() {
         return false;
     }
-    let root: Vec<u16> = format!("{}:\\", b[0] as char).encode_utf16().chain(Some(0)).collect();
+    let root: Vec<u16> = format!("{}:\\", b[0] as char)
+        .encode_utf16()
+        .chain(Some(0))
+        .collect();
     const DRIVE_REMOTE: u32 = 4;
     // SAFETY: `root` is a NUL-terminated wide string that outlives the call.
     unsafe { GetDriveTypeW(windows::core::PCWSTR(root.as_ptr())) == DRIVE_REMOTE }
@@ -107,10 +129,22 @@ mod tests {
 
     #[test]
     fn a_windows_share_is_on_another_machine() {
-        for p in [r"\\nas\music", r"\\nas\music\Albums", "//nas/music", r"\\?\UNC\nas\music"] {
+        for p in [
+            r"\\nas\music",
+            r"\\nas\music\Albums",
+            "//nas/music",
+            r"\\?\UNC\nas\music",
+        ] {
             assert!(is_unc(p), "{p}");
         }
-        for p in [r"C:\Users", r"\\.\PhysicalDrive0", r"\\?\C:\Users", r"\\nas", "/home/me", r"\\\x"] {
+        for p in [
+            r"C:\Users",
+            r"\\.\PhysicalDrive0",
+            r"\\?\C:\Users",
+            r"\\nas",
+            "/home/me",
+            r"\\\x",
+        ] {
             assert!(!is_unc(p), "{p}");
         }
     }
@@ -122,7 +156,11 @@ mod tests {
         );
         assert_eq!(mount_type_of("/mnt/music/Albums", &linux), Some("cifs"));
         assert_eq!(mount_type_of("/mnt/srv x/a", &linux), Some("nfs4"));
-        assert_eq!(mount_type_of("/mnt/musicbox", &linux), Some("ext4"), "a mount point is a whole name");
+        assert_eq!(
+            mount_type_of("/mnt/musicbox", &linux),
+            Some("ext4"),
+            "a mount point is a whole name"
+        );
         assert!(network_fs("cifs") && network_fs("nfs4") && !network_fs("ext4"));
 
         let mac = mac_mounts(

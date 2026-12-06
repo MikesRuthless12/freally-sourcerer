@@ -309,15 +309,27 @@ mod tests {
             shown: false,
             ..DEFAULTS
         };
-        assert!(!keeps_running(true, no_icon, true), "no icon to come back by");
-        assert!(!keeps_running(true, DEFAULTS, false), "a desktop with no tray");
+        assert!(
+            !keeps_running(true, no_icon, true),
+            "no icon to come back by"
+        );
+        assert!(
+            !keeps_running(true, DEFAULTS, false),
+            "a desktop with no tray"
+        );
 
         let mut settings = SettingsState::defaults();
-        assert_eq!(settings.extras.get(BACKGROUND), Some(&serde_json::Value::Bool(false)));
+        assert_eq!(
+            settings.extras.get(BACKGROUND),
+            Some(&serde_json::Value::Bool(false))
+        );
         settings
             .extras
             .insert("run_in_background".into(), serde_json::Value::Bool(true));
-        let background = settings.extras.get(BACKGROUND).and_then(serde_json::Value::as_bool);
+        let background = settings
+            .extras
+            .get(BACKGROUND)
+            .and_then(serde_json::Value::as_bool);
         assert_eq!(background, Some(false), "the old key's tick is read past");
     }
 

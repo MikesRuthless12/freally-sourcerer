@@ -31,9 +31,12 @@ class NetworkStore {
   async hydrate() {
     this.shownToken = null;
     try {
-      this.status = await ipc.status();
-      this.desiredBind = this.status.bind;
-      this.desiredPort = this.status.port;
+      // Read before it is kept: an answer that is not a status leaves the last one, so
+      // Cancel (`rollback`) always has an address and a port to go back to.
+      const status = await ipc.status();
+      this.desiredBind = status.bind;
+      this.desiredPort = status.port;
+      this.status = status;
     } catch (e) {
       console.warn("[network] hydrate failed:", e);
     }

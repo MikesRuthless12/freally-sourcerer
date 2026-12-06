@@ -32,13 +32,17 @@ pub fn due(schedule: &RescanSchedule, last_ms: i64, now_ms: i64, offset_ms: i64)
             let minutes = minutes.clamp(*MINUTES_RANGE.start(), *MINUTES_RANGE.end());
             now_ms - last_ms >= i64::from(minutes) * MINUTE_MS
         }
-        RescanSchedule::EveryHours { hours } => now_ms - last_ms >= i64::from(hours.max(1)) * 60 * MINUTE_MS,
+        RescanSchedule::EveryHours { hours } => {
+            now_ms - last_ms >= i64::from(hours.max(1)) * 60 * MINUTE_MS
+        }
         RescanSchedule::AtTime { hour, minute } => {
             // Today's time, in local time, as a Unix instant; due once it has passed and the
             // last scan was before it.
             let local_now = now_ms + offset_ms;
             let midnight = local_now - local_now.rem_euclid(24 * 60 * MINUTE_MS);
-            let at = midnight + (i64::from(hour.min(23)) * 60 + i64::from(minute.min(59))) * MINUTE_MS - offset_ms;
+            let at = midnight
+                + (i64::from(hour.min(23)) * 60 + i64::from(minute.min(59))) * MINUTE_MS
+                - offset_ms;
             now_ms >= at && last_ms < at
         }
     }
@@ -56,7 +60,12 @@ fn local_offset_ms() -> i64 {
 
 /// One look at every folder at `now_ms`: each due one rescanned, and counted from now. A folder
 /// not seen before counts from now (never rescanned at once). Returns the ids rescanned.
-pub async fn tick(state: &DaemonState, last: &mut HashMap<String, i64>, now_ms: i64, offset_ms: i64) -> Vec<String> {
+pub async fn tick(
+    state: &DaemonState,
+    last: &mut HashMap<String, i64>,
+    now_ms: i64,
+    offset_ms: i64,
+) -> Vec<String> {
     let folders = state.folders.read().await.clone();
     last.retain(|id, _| folders.iter().any(|f| &f.id == id));
     let mut rescanned = Vec::new();
@@ -116,8 +125,14 @@ mod tests {
         // UTC: due after 03:00, once.
         assert!(!due(&at3, base, base + 2 * HOUR, 0));
         assert!(due(&at3, base, base + 3 * HOUR, 0));
-        assert!(!due(&at3, base + 3 * HOUR, base + 5 * HOUR, 0), "once a day");
-        assert!(due(&at3, base + 3 * HOUR, base + day + 3 * HOUR, 0), "and again the next");
+        assert!(
+            !due(&at3, base + 3 * HOUR, base + 5 * HOUR, 0),
+            "once a day"
+        );
+        assert!(
+            due(&at3, base + 3 * HOUR, base + day + 3 * HOUR, 0),
+            "and again the next"
+        );
         // Five hours behind UTC: 03:00 local is 08:00 UTC.
         let offset = -5 * HOUR;
         assert!(!due(&at3, base, base + 7 * HOUR, offset));
