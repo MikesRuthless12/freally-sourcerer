@@ -8,9 +8,168 @@ Gathered from the history by Freally Bugs' `fixes/harvest.py` (the owner, 2026-1
 cause and everything as a part of my changelogs"*). It is run again after each fix;
 a fix's commit says what broke, why, and how it was fixed.
 
-107 fixes, the newest on 2026-12-05.
+116 fixes, the newest on 2026-12-06.
 
 ## 2026-12
+
+### App leg: Make a new token driven on the release app, and the old token refused (the command inventory's one red)
+
+`6e1e2c2`, 2026-12-06
+
+Build 13's closeout app leg (2026-12-06 02:31, cold release build) passed
+116 of 117 specs; the one red was the inventory, @commands: the bridge
+command network_new_token was registered and no spec drove it.
+network.spec.ts now presses Options › Search From Another PC › Make a new
+token: a fresh 48-digit token is shown, the old one is refused when
+connecting ("The token was refused."), and the new one connects. Then the
+specs whole again on the same build (03:02): 117 of 117, 121 features in
+7 min 20 s, every one a passed test.
+
+The showcase's preview tour is titled "the Large Preview" (internal; the
+clip, a still photo, is unchanged by the held-still hover).
+
+### fix: what the pre-public audit found: the site said the source is private, the Linux packages said proprietary, the old store plan read as current
+
+`fb6aada`, 2026-12-06
+
+The pre-public audit (public_audit.py, read-only, 2026-12-06 ~01:00, before
+the address scrub) found three things still saying what is no longer so:
+
+- The site's Getting started: "There are no downloads before version
+  1.0.0, and the source code is private." The licence is AGPL-3.0-only and
+  the repository is about to go public: the clause is gone in all 18
+  languages, and site.test.mjs now refuses "source code is private" beside
+  "proprietary" and "free today" (the old en.json matched it; 45/45 green).
+- The packaging manifests: Flatpak's AppStream and Snap said
+  LicenseRef-proprietary, Chocolatey's and winget's copyright "All rights
+  reserved", and gen-packaging.mjs would write them again. All AGPL-3.0-only
+  now. packaging/README.md says the manifests stay unused (no installer is
+  posted anywhere) and that Apple's paid notarization gives way to the free
+  ad-hoc signing.
+- product-roadmap.md's 2026-10-09 selling plan (Polar, a trial, licence
+  keys) was still headed "above everything below": marked superseded by the
+  owner's Free, always (2026-11-30), kept as the record; and its "free
+  today, not promised forever" line struck through.
+
+### fix: build_13_no_listen on Linux: a socket's port is read from /proc in decimal, as netstat and lsof give it
+
+`4f55d24`, 2026-12-05
+
+Build 13's closeout ci:linux (2026-12-05 21:49, 26 of 27) went red at
+rust: nextest: off_nothing_listens_and_on_only_the_server_does panicked at
+"the server and nothing else" on Linux only. The server had listened, and
+nothing else had: the one line found was 127.0.0.1's socket. But the Linux
+helper passed /proc/net/tcp's line through raw, whose local port is hex
+(0100007F:9BD3, port 39891), and the test looks for ":39891". The helper now
+puts the port, decoded, at the front of the line, as netstat (Windows) and
+lsof (macOS) already show it. A test fix; the server is unchanged. The run
+had stopped 402 of 1,324 tests at the failure; ci:linux --only="rust:
+nextest" ran them all: 1 of 1 green.
+
+### fix: clippy on Windows: the network folders' Linux and macOS mount helpers built only where they are used
+
+`92f5a45`, 2026-12-05
+
+ci:local's re-run (21:34, 29 of 30) stopped at rust: clippy: network_fs()
+and mount_type_of() in freally-indexd's network_paths.rs serve only the
+Linux and macOS branches of is_network_path(), so a Windows library build
+never called them and -D dead-code refused it (the first run had stopped
+earlier, at freally-http's unused import, so it never got this far). Both
+now carry #[cfg(any(target_os = "linux", target_os = "macos", test))], as
+their neighbours linux_mounts() and mac_mounts() already did; their tests
+still run everywhere. ci:local --only="rust: clippy": 1 of 1 green.
+
+### fix: Build 13's closeout ci:local reds: Settings' Cancel no longer throws before the server's state is known; rustfmt and clippy over Build 13's code
+
+`fcfd60d`, 2026-12-05
+
+Build 13's closeout ci:local (2026-12-05 21:05, 26 of 30 green) found four
+reds, all in Build 13's own code:
+
+- ui: vitest unit. Options' Cancel calls the network store's rollback(),
+  which reads the server's address and port from its last status.
+  hydrate() kept whatever ipc.status() answered before reading it, so an
+  answer that was not a status (as a test's bridge gives every store it
+  does not mock) left the store holding null, and Cancel threw
+  "Cannot read properties of null (reading 'bind')". The six tests of
+  settings_apply_cancel.test.ts went red (watched failing in that run).
+  Fix: hydrate() reads the answer before keeping it, so the last status
+  (off, at first) stays and Cancel always has an address and port to go
+  back to. All 91 unit test files green.
+- rust: clippy. freally-http's server.rs still imported tracing's warn
+  after the review (fa5c676) took its last use out.
+- rust: fmt, rust: fmt (src-tauri). cargo fmt over the files Build 13
+  touched (dto.rs, network_paths.rs, schedule.rs, service.rs, remote.rs,
+  tray.rs, commands/network.rs); layout only.
+
+### fix: Build 13's review, in slices: every window follows the PC searched, one scan of a folder at a time, the kinds and statistics while connected
+
+`fa5c676`, 2026-12-05
+
+The closeout's reviews (simplify, code review, security review), done by this
+session slice by slice: freally-http, the indexer's server and network
+folders, the app's client and guard, the page. Every fix with its test,
+watched failing first.
+
+(the rest: `git show fa5c676`)
+
+### TASK-071, 072, 073A: search another PC's Sourcerer, network folders rescanned, Run in background real
+
+`7f23662`, 2026-12-05
+
+Build 13, as the owner approved it on 2026-12-05.
+
+TASK-071, Tools › Connect to Another Sourcerer… (the "FTP" words gone): an
+address typed by hand and the token the other PC showed. The first time, the
+certificate that answers is shown to compare with the one on that PC before
+anything is sent; accepted, it is remembered (remotes.json beside
+settings.json, token and all, never handed back to the page); a remembered PC
+whose certificate changed is refused until it is forgotten in Options › Other
+PCs. Connected, the window searches that PC: each row badged "on <PC>", the
+status bar says which. ⛔ A row from another PC is that PC's file, and the same
+path here is another file: the page never opens, previews or changes it (a copy-
+only result menu, a word instead of opening), and the app refuses every command
+that opens, reads or changes a result's file while connected
+(remote::local_files_only, held by no_file_command_forgets_it, watched failing
+on a missing guard first). Disconnect searches this PC again.
+
+(the rest: `git show 7f23662`)
+
+### fix: a small folder is walked, never left waiting on the whole volume's MFT
+
+`37d7494`, 2026-12-05
+
+What broke: `build_12_cli_parity` failed on GitHub's Windows runner only
+("the scan never landed" after its 30 s; it took 31.5 s). The runner is
+elevated, so the indexer scanned the test's folder of a few files through the
+MFT, and that path enumerates the WHOLE volume (FSCTL_ENUM_USN_DATA) before any
+of the folder's files land. On a large C: that outlasts a small walk by far,
+and the same held for anyone running the elevated service (every install) who
+added a small folder: nothing showed until the volume was read.
+
+The fix: before the MFT path, the folder's entries are counted, stopping at
+50,000 (`fewer_entries_than`, reading at most that many). A smaller folder is
+walked, as on every other system; a folder that large still gets the MFT's
+speed. Test first: `a_small_folder_is_walked_and_a_large_one_journal_scanned`
+(watched failing on a stub), with the 8.3/slash spelling test beside it.
+
+Also mended, found on the way: two comments whose escapes an earlier scripted
+edit had turned into control bytes (scanner.rs "under `root`", a CR;
+manifest.rs's `"PK\x03\x04"`, the bytes 0x03 0x04).
+
+### fix: freally-report pinned at report-v1's new commit (ccf6c50), so a fresh checkout builds again
+
+`38553c9`, 2026-12-05
+
+What broke: on 2026-12-05 the public freally-bugs history was rewritten (the
+address scrub), so its tags have new commit ids. The app's Cargo.lock still
+pinned report-v1 at 09cab68, which no branch or tag holds any more: a fresh
+checkout (GitHub's runners, anyone building from source) could not fetch it.
+
+The fix: the lock points at ccf6c505fd45d4cd0a9981d0a8cf79a7ad86cff1, the tag's
+commit now. `cargo fetch --locked` passes, and the two checkouts' files are
+identical (`diff -r` over 09cab68 and ccf6c50: no difference), so nothing the
+app builds changes. Capture (d651075) and Teleprompt (cdbe978) did the same.
 
 ### fix: security updates: calamine 0.39 (crafted spreadsheets), wasmtime 48.0.11; the notices regenerated
 
