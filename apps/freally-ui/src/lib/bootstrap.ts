@@ -149,6 +149,14 @@ async function bindNativeEvents() {
     // Build 11 (TASK-060): a run recorded or cleared, in this window or another.
     await listen("run-history-changed", () => void runHistoryStore.hydrate());
 
+    // Build 13 (TASK-071): another PC connected, disconnected or forgotten, in this window or
+    // another: every window searches what the app does (the review found a second window
+    // searching this PC while the app refused this PC's files).
+    await listen("remote-changed", async () => {
+      await remoteStore.hydrate();
+      await resultsStore.run(queryStore.source);
+    });
+
     if (windowRole() === "search") return;
 
     // Build 11 (TASK-061A): the tray icon's menu, in the person's language; its Options… opens

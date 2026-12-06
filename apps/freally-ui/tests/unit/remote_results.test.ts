@@ -70,3 +70,40 @@ describe("searching another PC", () => {
     expect(toastStore.current?.message).toContain("DESK");
   });
 });
+
+describe("what counts this PC's index stays shut while another PC is searched", () => {
+  it("the result count opens no statistics: they would be this PC's", async () => {
+    const { render } = await import("@testing-library/svelte");
+    const StatusBar = (await import("../../src/components/statusbar/StatusBar.svelte")).default;
+    setIpcMock(async <T,>(): Promise<T> => null as T);
+    remoteStore.active = DESK;
+    const { container } = render(StatusBar);
+    const count = container.querySelector<HTMLButtonElement>('[data-testid="result-count"]');
+    expect(count?.disabled).toBe(true);
+  });
+});
+
+describe("the kinds narrow another PC's search too", () => {
+  it("the Filters toolbar's kinds go with the words", async () => {
+    const { typeFilterStore } = await import("../../src/lib/stores/type_filter.svelte");
+    let query: unknown = "never asked";
+    setIpcMock(async <T,>(cmd: string, args?: Record<string, unknown>): Promise<T> => {
+      if (cmd === "remote_search") query = args?.query;
+      return { rows: [], truncated: false } as T;
+    });
+    remoteStore.active = DESK;
+    typeFilterStore.setFromIds(["picture"]);
+    try {
+      await resultsStore.run("holiday");
+      expect(query).toBe("picture: holiday");
+      typeFilterStore.setFromIds([]);
+      query = "never asked";
+      await resultsStore.run("holiday");
+      expect(query, "no kind chosen: nothing to ask").toBe("never asked");
+      expect(resultsStore.batches.flatMap((b) => b.hits)).toEqual([]);
+    } finally {
+      typeFilterStore.toggleEverything();
+      if (!typeFilterStore.isEverythingChecked()) typeFilterStore.toggleEverything();
+    }
+  });
+});

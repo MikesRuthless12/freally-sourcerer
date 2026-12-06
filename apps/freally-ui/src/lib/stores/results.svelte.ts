@@ -275,10 +275,16 @@ class ResultsStore {
       const pc = remoteStore.active.name;
       const started = performance.now();
       let hits: QueryHit[] = [];
+      // The kinds the Filters toolbar narrows to go with the words (the review of Build 13
+      // found them ignored); none chosen, nothing is asked.
+      const request = searchRequest(source);
       try {
-        const limit = settingsStore.state.default_lens_result_limits.filename;
-        const found = await ipcRemote.search(source.trim() || "*", limit);
-        hits = found.rows.map((row) => remoteHit(row, pc));
+        if (request) {
+          const limit = settingsStore.state.default_lens_result_limits.filename;
+          const query = [request.opts.filter, request.source].filter((s) => s && s.length > 0).join(" ");
+          const found = await ipcRemote.search(query, limit);
+          hits = found.rows.map((row) => remoteHit(row, pc));
+        }
       } catch (e) {
         if (my !== this.seq) return;
         toastStore.error(t("toast-search-failed", { error: remoteErrorText(e) }), e);

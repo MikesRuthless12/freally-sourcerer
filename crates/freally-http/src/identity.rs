@@ -49,6 +49,14 @@ impl Identity {
         })
     }
 
+    /// The fingerprint of the certificate kept in `dir`, if one was ever made there; reads the
+    /// certificate alone, never the key.
+    pub fn fingerprint_in(dir: &Path) -> Option<String> {
+        std::fs::read(dir.join(CERT_FILE))
+            .ok()
+            .map(|cert| fingerprint(&cert))
+    }
+
     pub fn key(&self) -> PrivateKeyDer<'static> {
         PrivateKeyDer::Pkcs8(self.key.clone_key())
     }
@@ -104,6 +112,16 @@ mod tests {
             first.fingerprint(),
             again.fingerprint(),
             "kept, not made again"
+        );
+        assert_eq!(
+            Identity::fingerprint_in(dir.path()),
+            Some(first.fingerprint())
+        );
+        let none_yet = tempfile::tempdir().unwrap();
+        assert_eq!(
+            Identity::fingerprint_in(none_yet.path()),
+            None,
+            "never made by asking"
         );
         let other = tempfile::tempdir().unwrap();
         assert_ne!(

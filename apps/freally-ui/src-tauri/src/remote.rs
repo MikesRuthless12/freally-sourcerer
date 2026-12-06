@@ -14,7 +14,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use freally_http::{ClientError, Remote, SearchRequest, SearchResponse};
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, State};
+
+/// Told to every window when the PC searched changes, so each searches what the app does.
+pub const CHANGED: &str = "remote-changed";
 
 /// Whether the app is connected to another PC (every window searches it then).
 static CONNECTED: AtomicBool = AtomicBool::new(false);
@@ -241,6 +244,7 @@ pub async fn remote_connect(
     address: String,
     token: String,
     fingerprint: String,
+    app: AppHandle,
     store: State<'_, RemoteStore>,
 ) -> Result<KnownView, RemoteError> {
     let remembered = store.remembered(&address);
@@ -270,12 +274,14 @@ pub async fn remote_connect(
     store.remember(known.clone());
     let view = KnownView::from(&known);
     store.set_active(Some(known));
+    let _ = app.emit(CHANGED, ());
     Ok(view)
 }
 
 #[tauri::command]
-pub fn remote_disconnect(store: State<'_, RemoteStore>) {
+pub fn remote_disconnect(app: AppHandle, store: State<'_, RemoteStore>) {
     store.set_active(None);
+    let _ = app.emit(CHANGED, ());
 }
 
 #[tauri::command]
@@ -289,8 +295,9 @@ pub fn remote_known(store: State<'_, RemoteStore>) -> Vec<KnownView> {
 }
 
 #[tauri::command]
-pub fn remote_forget(address: String, store: State<'_, RemoteStore>) -> Vec<KnownView> {
+pub fn remote_forget(address: String, app: AppHandle, store: State<'_, RemoteStore>) -> Vec<KnownView> {
     store.forget(&address);
+    let _ = app.emit(CHANGED, ());
     store.views()
 }
 
@@ -379,6 +386,19 @@ mod tests {
                     "{file}: {name} acts on a file without asking whether it is this PC's"
                 );
             }
+        }
+    }
+
+    /// Review of Build 13: a window opened before the app connected kept searching this PC
+    /// while the app refused that PC's files. Every change of the PC searched tells every window.
+    #[test]
+    fn every_window_is_told_when_the_pc_searched_changes() {
+        let src = include_str!("remote.rs");
+        for name in ["remote_connect", "remote_disconnect", "remote_forget"] {
+            let at = src.find(&format!("pub fn {name}(")).or_else(|| src.find(&format!("pub async fn {name}(")));
+            let body = &src[at.unwrap_or_else(|| panic!("no {name}"))..];
+            let end = body.find("\n}\n").unwrap();
+            assert!(body[..end].contains("app.emit(CHANGED"), "{name} does not tell the windows");
         }
     }
 

@@ -48,7 +48,7 @@ fn identity_dir(state: &DaemonState) -> std::path::PathBuf {
 pub async fn status(state: &DaemonState) -> Status {
     let network = state.network.read().await.clone();
     let slot = state.server.lock().await;
-    let fingerprint = Identity::load_existing(&identity_dir(state)).map(|id| id.fingerprint());
+    let fingerprint = Identity::fingerprint_in(&identity_dir(state));
     Status {
         server_on: network.server_on,
         listening: slot.running.as_ref().map(|r| r.local_addr().to_string()),

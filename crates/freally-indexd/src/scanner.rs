@@ -230,7 +230,14 @@ const MFT_FROM_ENTRIES: usize = 50_000;
 /// `MFT_FROM_ENTRIES` or more; falls back to `walkdir` if that errors.
 pub fn spawn_scan(idx: Arc<Index>, root: &Path, ledger: Option<Ledger>) {
     let root = root.to_path_buf();
+    // Review of Build 13: a share whose walk outlasts its schedule (every 30 minutes), or a
+    // Rescan Now pressed twice, must never run two walks of one folder at once.
+    let Some(claim) = ScanClaim::of(&root) else {
+        info!(root = %root.display(), "scan: already under way; not started again");
+        return;
+    };
     tokio::task::spawn_blocking(move || {
+        let _claim = claim;
         // A network folder is walked: it has no volume journal here, and counting it first
         // would read the share twice (Build 13, TASK-072).
         #[cfg(windows)]
@@ -255,6 +262,55 @@ pub fn spawn_scan(idx: Arc<Index>, root: &Path, ledger: Option<Ledger>) {
             warn!(root = %root.display(), error = %e, "scan failed");
         }
     });
+}
+
+/// The folders being scanned now: one walk a folder at a time. Released when dropped.
+pub(crate) struct ScanClaim(PathBuf);
+
+fn scanning() -> &'static std::sync::Mutex<HashSet<PathBuf>> {
+    static SCANNING: std::sync::OnceLock<std::sync::Mutex<HashSet<PathBuf>>> =
+        std::sync::OnceLock::new();
+    SCANNING.get_or_init(Default::default)
+}
+
+impl ScanClaim {
+    /// The folder claimed for one scan, or `None` while another scan of it runs.
+    pub(crate) fn of(root: &Path) -> Option<Self> {
+        let mut now = scanning().lock().unwrap_or_else(|e| e.into_inner());
+        now.insert(root.to_path_buf())
+            .then(|| Self(root.to_path_buf()))
+    }
+}
+
+impl Drop for ScanClaim {
+    fn drop(&mut self) {
+        scanning()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&self.0);
+    }
+}
+
+#[cfg(test)]
+mod claim_tests {
+    use super::*;
+
+    /// Review of Build 13: one walk of a folder at a time; the next may start once it ends.
+    #[test]
+    fn a_folder_is_scanned_once_at_a_time() {
+        let root = std::env::temp_dir().join("freally-claim-test-one-at-a-time");
+        let first = ScanClaim::of(&root).expect("free");
+        assert!(
+            ScanClaim::of(&root).is_none(),
+            "a second scan of it while the first runs"
+        );
+        assert!(
+            ScanClaim::of(&root.join("other")).is_some(),
+            "another folder is free"
+        );
+        drop(first);
+        assert!(ScanClaim::of(&root).is_some(), "free again once it ended");
+    }
 }
 
 #[cfg(windows)]

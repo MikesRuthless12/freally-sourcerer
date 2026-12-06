@@ -152,7 +152,9 @@ pub async fn start(
                         }
                     };
                     if !is_private(peer.ip()) {
-                        warn!(%peer, "server: dropped a peer that is not on a private address");
+                        // Debug, not warn: with the port forwarded by mistake, every scan
+                        // from the internet would write a line.
+                        debug!(%peer, "server: dropped a peer that is not on a private address");
                         continue;
                     }
                     let Ok(slot) = slots.clone().try_acquire_owned() else {

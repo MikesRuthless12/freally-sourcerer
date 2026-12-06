@@ -86,7 +86,8 @@
       type="button"
       class="seg count"
       data-testid="result-count"
-      onclick={() => (statsOpen = !statsOpen)}
+      disabled={remoteStore.active !== null}
+      onclick={() => (statsOpen = remoteStore.active ? false : !statsOpen)}
       aria-haspopup="dialog"
       aria-expanded={statsOpen}
       title={t("stats-open-hint")}
@@ -106,7 +107,8 @@
       {/if}
     </button>
 
-    {#if statsOpen}
+    <!-- Build 13: the statistics count this PC's index, so none while another PC is searched. -->
+    {#if statsOpen && !remoteStore.active}
       <StatsPopover source={statsSource} onClose={() => (statsOpen = false)} />
     {/if}
 
