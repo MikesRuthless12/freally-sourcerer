@@ -4,8 +4,8 @@
 >
 > One search bar that conjures any file from any source on any OS — instant filename, full-text, audio attributes, and fuzzy-name matches, all from the same realtime journal-fed index.
 
-[![license](https://img.shields.io/badge/license-All%20Rights%20Reserved-d33)](LICENSE.md)
-[![version](https://img.shields.io/badge/version-0.32.0-79d920)](#status)
+[![license](https://img.shields.io/badge/license-AGPL--3.0--only-79d920)](LICENSE.md)
+[![version](https://img.shields.io/badge/version-0.33.0-79d920)](#status)
 [![platforms](https://img.shields.io/badge/platforms-Win%20%7C%20macOS%20%7C%20Linux-success)](#)
 [![rust](https://img.shields.io/badge/rust-2024%20edition-orange)](https://www.rust-lang.org)
 
@@ -13,7 +13,7 @@
 
 **Freally Sourcerer is the next *Everything*** — but for Windows, macOS, *and* Linux, with full-text content search, audio-attribute search, file properties and fuzzy-name matching all riding on the same realtime journal-fed index. It's what voidtools' *Everything* would be if it had been written for the world that exists today.
 
-**Free, forever.** There are no downloads before version 1.0.0, and the source stays private until its turn to go public. Where it stands, version by version: [the road to 1.0](https://freallyproducts.com/freally-sourcerer/).
+**Free, forever, and dual-licensed:** AGPL-3.0-only, with a closed-source commercial licence on request (freallyproducts@gmail.com). There are no downloads before version 1.0.0, and the source stays private until its turn to go public. Where it stands, version by version: [the road to 1.0](https://freallyproducts.com/freally-sourcerer/).
 
 ---
 
@@ -108,13 +108,13 @@ The aim is **every** feature voidtools' *Everything* offers, on **all three** op
 | Multiple languages | ✅ (~40) | ✅ — 18 ship (see [Languages](#languages)) |
 | Highlighting in results | ✅ | ✅ |
 | Service mode (background daemon) | ✅ (Win Service) | ✅ — Win Service / launchd agent / systemd user unit |
-| HTTP server for browser search | ✅ | *Planned* (v0.33.0): a placeholder today |
-| ETP/FTP server for remote search | ✅ | *Planned* (v0.33.0): an HTTPS API, off by default; a placeholder today |
+| HTTP server for browser search | ✅ | Not built: there is no web page to search from; another PC's Sourcerer, or `curl`, asks the HTTPS API (v0.33.0) |
+| ETP/FTP server for remote search | ✅ | ✅ v0.33.0: an HTTPS API with a token, off by default, answering only your home network (Options › Search From Another PC; Tools › Connect to Another Sourcerer…) |
 | CLI | ✅ (`es.exe`) | ✅ — `freally` CLI on every OS, and `freally tui` in a terminal |
 | URL protocol handler (`everything://`) | ✅ | ✅ — `freally://` |
 | Database file format | ✅ | ✅ — its own index, on your own disk |
 | Volume / path / extension excludes | ✅ | ✅ |
-| Network folder indexing | ✅ (limited) | *Planned* (v0.33.0) |
+| Network folder indexing | ✅ (limited) | ✅ v0.33.0: rescanned on a schedule (every 30 minutes unless you change it), since a share has no change journal to watch |
 
 ### Freally Sourcerer's additions (the *"and then some"*)
 
@@ -158,7 +158,7 @@ tracked in this repository.
 
 ## Status
 
-The current release is **v0.32.0** (23 November 2026), built and tagged: the command line and the terminal. `freally tui` searches in a terminal with the keyboard alone and prints the path you choose; `freally bookmark list` and `freally search --bookmark` reach the bookmarks kept in the app; and a test proves the command line and the app return the same rows. Before it, **v0.31.0** (23 November 2026): the launcher and the tray. The next, **v0.33.0**, is planned. A version that is done is built and tagged, never a download: **there are no downloads before version 1.0.0**, and none is offered anywhere.
+The current release is **v0.33.0** (5 December 2026), built and tagged: your home network. Another of your PCs can search this one when you turn the server on (HTTPS, a token you copy, private addresses only), Tools › Connect to Another Sourcerer… searches another, network folders are rescanned on a schedule, drives' catalogues can be renamed and forgotten, and Run in background keeps Sourcerer in the tray. Before it, **v0.32.0** (23 November 2026): the command line and the terminal. The next, **v1.0.0**, is the goal. A version that is done is built and tagged, never a download: **there are no downloads before version 1.0.0**, and none is offered anywhere.
 
 Where every version stands, done and still to come, is on the site: [the road to 1.0](https://freallyproducts.com/freally-sourcerer/). What changed in each is in [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 
@@ -281,7 +281,7 @@ measure the cap.
 
 ## Building from source
 
-> Freally Sourcerer's source is private, and licensed for viewing only. See [`LICENSE.md`](LICENSE.md) before building or running. No redistribution rights are granted.
+> Freally Sourcerer is free software under the GNU Affero General Public License, version 3 only ([`LICENSE.md`](LICENSE.md)); a closed-source commercial licence is offered on request (freallyproducts@gmail.com).
 
 **Prerequisites**
 

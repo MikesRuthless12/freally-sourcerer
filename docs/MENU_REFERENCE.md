@@ -150,8 +150,8 @@ Contains tools commands.
 
 | Item | Shortcut |
 | --- | --- |
-| Connect to FTP Server… | — |
-| Disconnect from FTP Server | — |
+| Connect to Another Sourcerer… | — |
+| Disconnect from Another Sourcerer | — |
 | File List Editor… | — |
 | Index maintenance → Index Health… | — |
 | Index maintenance → Permission Health… | — |

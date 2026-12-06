@@ -75,9 +75,9 @@
     },
     {
       "version": "v0.33.0",
-      "phase": "Build 13 — LAN, catalogs and index pro",
-      "state": "planned",
-      "summary": "Searching across your local network, catalogues, and index tools for power users."
+      "phase": "Build 13 — LAN, catalogues and index tools",
+      "state": "done",
+      "summary": "Search another PC's Sourcerer on your home network, network folders, and catalogues."
     },
     {
       "version": "v1.0.0",

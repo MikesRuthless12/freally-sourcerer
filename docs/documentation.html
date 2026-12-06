@@ -62,7 +62,7 @@
 <div class="wrap manual">
 <nav class="manual-toc" data-spy aria-label="Contents" data-i18n-attr="aria-label:kit.docs.contents">
 <span class="label" data-i18n="kit.docs.contents">Contents</span>
-<ol><li><a href="#start" data-i18n="docs.start.title">Getting started</a></li><li><a href="#search" data-i18n="docs.search.title">Searching</a></li><li><a href="#lenses" data-i18n="docs.lenses.title">The five lenses</a></li><li><a href="#syntax" data-i18n="docs.syntax.title">The query syntax</a></li><li><a href="#filters" data-i18n="docs.filters.title">Quick filters</a></li><li><a href="#bookmarks" data-i18n="docs.bookmarks.title">Bookmarks and the sidebar</a></li><li><a href="#results" data-i18n="docs.results.title">Working with results</a></li><li><a href="#rename" data-i18n="docs.rename.title">Renaming in bulk</a></li><li><a href="#preview" data-i18n="docs.preview.title">Preview and Quick Look</a></li><li><a href="#drives" data-i18n="docs.drives.title">Unplugged drives and file lists</a></li><li><a href="#health" data-i18n="docs.health.title">Index Health and skipped folders</a></li><li><a href="#portable" data-i18n="docs.portable.title">Portable mode</a></li><li><a href="#settings" data-i18n="docs.settings.title">Settings and the hotkey</a></li><li><a href="#language" data-i18n="docs.language.title">Languages</a></li><li><a href="#cli" data-i18n="docs.cli.title">The command line</a></li><li><a href="#privacy" data-i18n="docs.privacy.title">Privacy and the network</a></li><li><a href="#faq" data-i18n="docs.faq.title">Questions</a></li></ol>
+<ol><li><a href="#start" data-i18n="docs.start.title">Getting started</a></li><li><a href="#search" data-i18n="docs.search.title">Searching</a></li><li><a href="#lenses" data-i18n="docs.lenses.title">The five lenses</a></li><li><a href="#syntax" data-i18n="docs.syntax.title">The query syntax</a></li><li><a href="#filters" data-i18n="docs.filters.title">Quick filters</a></li><li><a href="#bookmarks" data-i18n="docs.bookmarks.title">Bookmarks and the sidebar</a></li><li><a href="#results" data-i18n="docs.results.title">Working with results</a></li><li><a href="#rename" data-i18n="docs.rename.title">Renaming in bulk</a></li><li><a href="#preview" data-i18n="docs.preview.title">Previews</a></li><li><a href="#drives" data-i18n="docs.drives.title">Unplugged drives and file lists</a></li><li><a href="#network" data-i18n="docs.lan.title">Your home network</a></li><li><a href="#health" data-i18n="docs.health.title">Index Health and skipped folders</a></li><li><a href="#portable" data-i18n="docs.portable.title">Portable mode</a></li><li><a href="#settings" data-i18n="docs.settings.title">Settings and the hotkey</a></li><li><a href="#language" data-i18n="docs.language.title">Languages</a></li><li><a href="#cli" data-i18n="docs.cli.title">The command line</a></li><li><a href="#privacy" data-i18n="docs.privacy.title">Privacy and the network</a></li><li><a href="#faq" data-i18n="docs.faq.title">Questions</a></li></ol>
 </nav>
 <div class="manual-body"><section>
     <h2 id="start" data-i18n="docs.start.title">Getting started</h2>
@@ -237,13 +237,13 @@
   </section>
 
   <section>
-    <h2 id="preview" data-i18n="docs.preview.title">Preview and Quick Look</h2>
+    <h2 id="preview" data-i18n="docs.preview.title">Previews</h2>
     <ul>
       <li data-i18n-html="docs.preview.pane"><strong>View → Preview</strong> (<kbd>Alt+P</kbd>) shows the selected file beside the results: pictures, text and code, and documents.</li>
       <li data-i18n="docs.preview.play">Audio and video play in the pane, with play and pause, seeking, looping and volume. Audio draws a waveform you can click, with its codec, sample rate, channels and loudness beneath it.</li>
-      <li data-i18n-html="docs.preview.quickLook"><kbd>Space</kbd> opens Quick Look, a large preview over the window. The arrow keys keep moving through the results while it is open, and <kbd>Space</kbd> or <kbd>Esc</kbd> closes it.</li>
-      <li data-i18n="docs.preview.hover">Rest the pointer on a file's entry for a second and a large square preview opens beside it: the text, big enough to read; the picture, a GIF playing; a sound or a video, playing from the start with its sound, its waveform and the time out of the total, with nothing to press. It closes when the pointer moves away, or at a click or a key. Options › View sets the wait, from a quarter of a second to a second and a half, turns the sound off, or turns the preview off.</li>
-      <li data-i18n="docs.preview.mac">On macOS, Quick Look also offers to open a file in the system's own Quick Look, for formats the system can show and Sourcerer cannot.</li>
+      <li data-i18n-html="docs.preview.quickLook"><kbd>Space</kbd> opens the Large Preview over the window. The arrow keys keep moving through the results while it is open, and <kbd>Space</kbd> or <kbd>Esc</kbd> closes it.</li>
+      <li data-i18n="docs.preview.hover">Rest the pointer on a file's entry for a second and a large square preview opens beside it: the text, big enough to read; the picture, still; a sound or a video with its waveform and the time out of the total, playing from the start with its sound when you press Play in the square. It closes when the pointer moves away, or at a click or a key. Options › View sets the wait, from a quarter of a second to a second and a half, turns the sound off, or turns the preview off. Until 2027-09-29 nothing in the square moves or plays on its own: a patent in force covers a preview that shows more the longer the pointer rests.</li>
+      <li data-i18n="docs.preview.mac">On macOS, the Large Preview also offers to open a file in the system's own Quick Look, for formats the system can show and Sourcerer cannot.</li>
     </ul>
     <figure class="demo">
       <video src="demos/preview.webm" poster="demos/preview.jpg" width="1650" height="1080" autoplay muted loop playsinline preload="metadata"></video>
@@ -255,10 +255,18 @@
     <h2 id="drives" data-i18n="docs.drives.title">Unplugged drives and file lists</h2>
     <p data-i18n-html="docs.drives.unplugged">When you unplug a drive, everything indexed on it stays searchable. Its results carry a badge with the drive's name, so they also answer which drive a file is on, and <code>volume:</code> searches one drive by its name. A drive that comes back on another letter or mount point is still recognised.</p>
     <p data-i18n-html="docs.drives.lists"><strong>File → Export Results…</strong> (<kbd>Ctrl+S</kbd>) saves the results as Everything's <code>.efu</code> file list, CSV, plain text, an M3U playlist of the audio files, or NDJSON for a script. <strong>File → Open File List…</strong> (<kbd>Ctrl+O</kbd>) searches inside a list, Everything's included, instead of the index, until you choose <strong>Close File List</strong>.</p>
+    <p data-i18n-html="docs.drives.catalogues"><strong>Options → Indexes → Catalogues</strong> lists every drive Sourcerer has indexed, plugged in or not, and what each holds. A catalogue can be renamed, and one whose drive is not plugged in can be forgotten, after a question; the files on the drive are never touched.</p>
     <figure class="demo">
       <video src="demos/drives.webm" poster="demos/drives.jpg" width="1650" height="1080" autoplay muted loop playsinline preload="metadata"></video>
       <figcaption data-i18n="docs.drives.demo">Options › Volumes lists every drive Sourcerer knows, plugged in or not.</figcaption>
     </figure>
+  </section>
+
+  <section>
+    <h2 id="network" data-i18n="docs.lan.title">Your home network</h2>
+    <p data-i18n-html="docs.lan.server"><strong>Tools → Options… → Search From Another PC</strong> lets your other PCs on the same home network search this one. It is off until you turn it on. Then it answers only a PC on a private network address that shows the token, which this PC shows you once, when it is made; it speaks HTTPS with a certificate it makes itself and announces nothing on the network. Another PC sees names, folders, sizes and dates, never what is inside a file, and nothing at all while Privacy Mode is on. On Windows the installed indexer is let through the firewall on private networks only.</p>
+    <p data-i18n-html="docs.lan.connect"><strong>Tools → Connect to Another Sourcerer…</strong> asks for the other PC's address (such as <code>192.168.1.20</code>) and its token. The first time, it shows the certificate that answered: compare it with the one in that PC's Options, and connect only if they match. The window then searches that PC, each result marked with its name; its files are opened on that PC, never here. <strong>Tools → Disconnect from Another Sourcerer</strong> searches this PC again, and <strong>Options → Other PCs</strong> lists the PCs you have connected to.</p>
+    <p data-i18n-html="docs.lan.folders">A network folder (a share such as <code>\\nas\music</code>, a mapped network drive, or a network folder mounted on macOS or Linux) can be added in <strong>Options → Folders</strong>. It has no change journal this PC can read, so it is not watched: it is rescanned every 30 minutes, or as often as its schedule there says, from five minutes to once a day.</p>
   </section>
 
   <section>
@@ -281,8 +289,9 @@
     <h2 id="settings" data-i18n="docs.settings.title">Settings and the hotkey</h2>
     <p data-i18n-html="docs.settings.open"><strong>Tools → Options…</strong> (<kbd>Ctrl+,</kbd>) opens Settings, laid out like Everything's Options: a tree of panels on the left, a box above it that filters panels and options as you type, and <strong>OK</strong>, <strong>Cancel</strong> and <strong>Apply</strong>.</p>
     <p data-i18n="docs.settings.panels">The panels cover the look of the app, search behaviour, results, keyboard shortcuts, the folders, drives and exclusions that make up the index, each lens, privacy and updates, logs, backup and reset, and the language.</p>
+    <p data-i18n-html="docs.settings.a11y"><strong>Options → General → Accessibility</strong> repaints every colour that carries a meaning for red-green, blue-yellow or monochrome vision, raises the contrast, stills the motion and sets the text size from 100 to 200 percent. Each follows the system until you choose, and no meaning is told by colour alone.</p>
     <p data-i18n-html="docs.settings.hotkey">A global hotkey brings the app forward from anywhere, with the search bar ready. Set it in <strong>Settings → General → Keyboard</strong>. A link of the form <code>freally://search?q=…</code> opens the app with that search.</p>
-    <p data-i18n-html="docs.settings.tray">The tray icon (in the menu bar on macOS) brings the app forward, or opens a new search window, as <strong>Settings → General → UI → Tray / Menu Bar</strong> says: on Windows a double click, or a single one if you choose. Its menu has Show Freally Sourcerer, New Search Window, Options… and Exit. On Linux it shows on desktops that show indicators; GNOME as it ships does not. Closing the window still quits the app.</p>
+    <p data-i18n-html="docs.settings.tray">The tray icon (in the menu bar on macOS) brings the app forward, or opens a new search window, as <strong>Settings → General → UI → Tray / Menu Bar</strong> says: on Windows a double click, or a single one if you choose. Its menu has Show Freally Sourcerer, New Search Window, Options… and Exit. On Linux it shows on desktops that show indicators; GNOME as it ships does not. Closing the window quits the app, unless <strong>Run in background</strong> is ticked there: then Sourcerer and its indexer stay in the tray until <strong>File → Exit</strong> or the tray's Exit.</p>
     <figure class="demo">
       <video src="demos/settings.webm" poster="demos/settings.jpg" width="1650" height="1080" autoplay muted loop playsinline preload="metadata"></video>
       <figcaption data-i18n="docs.settings.demo">Options opens on a tree of panels, with OK, Cancel and Apply at its foot.</figcaption>
@@ -323,13 +332,14 @@ freally completions bash</code></pre>
     <ul>
       <li data-i18n="docs.privacy.telemetry">There is no telemetry. The index is built and kept on your own computer, and nothing about your files or your searches is sent anywhere.</li>
       <li data-i18n-html="docs.privacy.updates">The app asks whether a newer version exists once a day; in <strong>Settings → Privacy &amp; Updates</strong> you can make that weekly, monthly or never, or check now. It asks before installing anything, naming both versions, and a portable copy never checks.</li>
+      <li data-i18n="docs.privacy.lan">Searching this PC from another is off until you turn it on, and then answers only your home network, with the token.</li>
       <li data-i18n="docs.privacy.mode">Privacy Mode stops recording recent searches and the files you open, and switches off the property lens, which reads inside files.</li>
     </ul>
     <h3 id="privacy-reports" data-i18n="docs.privacy.reports.title">Reporting a problem</h3>
     <ul>
       <li data-i18n-html="docs.privacy.reports.where">When the app runs into an error, its message has a <strong>Report</strong> button beside it. After a crash, the next launch offers <strong>Report</strong> or <strong>Dismiss</strong>.</li>
-      <li data-i18n-html="docs.privacy.reports.page"><strong>Report</strong> opens the report page, <code>freallyproducts.com/freally-sourcerer/report/</code>, in your browser, with the technical facts already filled in: you can read them but not change them. You add what you were doing and, if you like, an email address.</li>
-      <li data-i18n-html="docs.privacy.reports.send">Nothing is sent unless you press <strong>Send</strong> on that page, and nothing is ever sent in the background.</li>
+      <li data-i18n-html="docs.privacy.reports.page"><strong>Report</strong> opens the report page, <code>freallyproducts.com/freally-sourcerer/report/</code>, in your browser, with the technical facts already filled in. It writes them as a GitHub issue, or as an email to freallyproducts@gmail.com in your own mail, for you to read, add to and send; a picture of Sourcerer's window waits on the clipboard to be pasted.</li>
+      <li data-i18n-html="docs.privacy.reports.send">Sourcerer itself sends nothing: a report goes only if you send it, and nothing is ever sent in the background.</li>
     </ul>
   </section>
 
@@ -364,7 +374,7 @@ freally completions bash</code></pre>
         </div>
         <div class="footer__bottom">
           <div class="footer__legal"><p data-i18n="footer.licence">Free software under the GNU AGPL, version 3. © Mike Weaver. Free to use, forever.</p><p data-i18n="footer.everything">Everything is a trademark of voidtools, named here only to compare. Freally Sourcerer is not affiliated with voidtools.</p></div>
-          <span class="status" data-i18n="kit.status.devVersion">In development · v0.32.0</span>
+          <span class="status" data-i18n="kit.status.devVersion">In development · v0.33.0</span>
         </div>
       </div>
     </footer>

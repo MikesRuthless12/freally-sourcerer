@@ -6,6 +6,69 @@ All notable changes documented here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.33.0] — 2026-12-05 — Build 13 · LAN, catalogues and index tools
+
+### Added
+
+- **[all platforms]** **Search another PC's Sourcerer.** Options › Search From Another PC lets your
+  other PCs on the same home network search this one: off until you turn it on, then only for a PC
+  on a private network address that holds the token this PC shows you once, over HTTPS with a
+  certificate it makes itself. Nothing is announced on the network. They see names, folders,
+  sizes and dates, never what is inside a file, and nothing at all in Privacy Mode.
+- **[all platforms]** **Tools › Connect to Another Sourcerer…** Type the other PC's address and its
+  token; the first time, compare the certificate it shows with the one on that PC, and it is
+  remembered (Options › Other PCs). The window then searches that PC, each row marked with its name;
+  its files are opened on that PC, never here. Tools › Disconnect searches this PC again.
+- **[all platforms]** **Network folders.** A share, a mapped network drive or a mounted network
+  folder can be indexed: it has no change journal this PC can read, so it is rescanned every 30
+  minutes, or as often as Options › Folders says (5 minutes to a day).
+- **[all platforms]** **Catalogues.** Options › Indexes › Catalogues lists every drive indexed,
+  plugged in or not: rename one, see what it holds, or forget one that is not plugged in (the files
+  on it are never touched).
+- **[all platforms]** **Run in background**, off unless you tick it: closing the window then leaves
+  Sourcerer and its indexer running in the tray, until File › Exit or the tray's Exit.
+- **[all platforms]** **Settings › Accessibility:** colour vision (red-green, blue-yellow,
+  monochrome), contrast, motion and text size, following the system until you choose.
+
+### Changed
+
+- **[all platforms]** The hover preview holds still until 2027-09-29: a picture is drawn still, and a
+  sound or a video waits for Play in the square (see *Legal*).
+- **[all platforms]** The large preview that Space opens is called the Large Preview.
+- **[all platforms]** A folder's rescan schedule in Options › Folders now runs: it was saved and never
+  acted on.
+- **[all platforms]** The intro is the website's scanner over Sourcerer's icon, silent, on the first
+  start only; the setting to skip it is gone.
+- **[all platforms]** The app's name in the title bar is plain text.
+- **[all platforms]** The indexer starts only once the licence agreement is accepted.
+- **[all platforms]** AAC files (`.m4a`, `.aac`) are no longer measured by the audio lens: their
+  decoder is left out, for its patents.
+- **[all platforms]** A bug report keeps only each path's file name, never your folders or account
+  name.
+
+### Fixed
+
+- **[Windows]** Run elevated (as the installed indexer is), a small folder no longer waits while the
+  whole drive's file table is read, and a folder is found however its path is spelled.
+- **[all platforms]** The first-run wizard no longer loses the folder you chose while the indexer is
+  starting.
+- **[Linux]** The fanotify watcher resolves its events at all, and indexes only what happens under
+  the watched folders.
+- **[all platforms]** Dozens of fixes from an outside code review, among them: a rename over an
+  indexed file replaces it, a rescan adds no duplicates, wildcards follow Match Case and accents,
+  e-mail parts after an attachment are read, Restore Defaults resets only its own panel, and
+  thumbnails redraw only their own tile. Every fix, with its cause: [`bug-fixes.md`](bug-fixes.md).
+
+### Security
+
+- **[Windows]** The installed indexer serves only the account that installed it, reads no file for
+  a caller, and a client checks who serves the pipe it talks to.
+- **[all platforms]** Only a search's own results, or what you picked in a dialog, are opened or
+  previewed; a custom command's approval covers its arguments; a CSV export never starts with a
+  formula; imported settings show their commands whole first.
+- **[all platforms]** Updated libraries against crafted spreadsheets and archives (calamine 0.39,
+  sevenz-rust2), and wasmtime 48.0.11 for the sandbox that runs community extractors.
+
 ### Legal
 
 - **Nothing of anyone else's, checked before any work starts** (the owner's rule, 2026-12-05). The

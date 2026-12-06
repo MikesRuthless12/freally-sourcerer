@@ -34,7 +34,7 @@ window.FREALLY_SEARCH_INDEX = [
  {
   "url": "features.html#results",
   "heading": "Everything you do with a result",
-  "text": "Open, reveal, Open with, copy the path, the name, the contents or the file itself, open a terminal there, and run commands you define. Space opens Quick Look, audio and video play in the preview, and the result count opens statistics for the whole set."
+  "text": "Open, reveal, Open with, copy the path, the name, the contents or the file itself, open a terminal there, and run commands you define. Space opens a large preview, audio and video play in the preview, and the result count opens statistics for the whole set."
  },
  {
   "url": "features.html#rename",
@@ -123,13 +123,18 @@ window.FREALLY_SEARCH_INDEX = [
  },
  {
   "url": "documentation.html#preview",
-  "heading": "Preview and Quick Look",
-  "text": "View → Preview ( Alt+P ) shows the selected file beside the results: pictures, text and code, and documents. Audio and video play in the pane, with play and pause, seeking, looping and volume. Audio draws a waveform you can click, with its codec, sample rate, channels and loudness beneath it. Space opens Quick Look, a large preview over the window. The arrow keys keep moving through the results while it is open, and Space or Esc closes it. Rest the pointer on a file's entry for a second and a large square preview opens beside it: the text, big enough to read; the picture, a GIF playing; a sound or a video, playing from the start with its sound, its waveform and the time out of the total, with nothing to press. It closes when the pointer moves away, or at a click or a key. Options › View sets the wait, from a quarter of a second to a second and a half, turns the sound off, or turns the preview off. On macOS, Quick Look also offers to open a file in the system's own Quick Look, for formats the system can show and Sourcerer cannot. The preview pane shows the selected file; rest the pointer on a file's entry for a second and the large square opens beside it."
+  "heading": "Previews",
+  "text": "View → Preview ( Alt+P ) shows the selected file beside the results: pictures, text and code, and documents. Audio and video play in the pane, with play and pause, seeking, looping and volume. Audio draws a waveform you can click, with its codec, sample rate, channels and loudness beneath it. Space opens the Large Preview over the window. The arrow keys keep moving through the results while it is open, and Space or Esc closes it. Rest the pointer on a file's entry for a second and a large square preview opens beside it: the text, big enough to read; the picture, still; a sound or a video with its waveform and the time out of the total, playing from the start with its sound when you press Play in the square. It closes when the pointer moves away, or at a click or a key. Options › View sets the wait, from a quarter of a second to a second and a half, turns the sound off, or turns the preview off. Until 2027-09-29 nothing in the square moves or plays on its own: a patent in force covers a preview that shows more the longer the pointer rests. On macOS, the Large Preview also offers to open a file in the system's own Quick Look, for formats the system can show and Sourcerer cannot. The "
  },
  {
   "url": "documentation.html#drives",
   "heading": "Unplugged drives and file lists",
-  "text": "When you unplug a drive, everything indexed on it stays searchable. Its results carry a badge with the drive's name, so they also answer which drive a file is on, and volume: searches one drive by its name. A drive that comes back on another letter or mount point is still recognised. File → Export Results… ( Ctrl+S ) saves the results as Everything's .efu file list, CSV, plain text, an M3U playlist of the audio files, or NDJSON for a script. File → Open File List… ( Ctrl+O ) searches inside a list, Everything's included, instead of the index, until you choose Close File List . Options › Volumes lists every drive Sourcerer knows, plugged in or not."
+  "text": "When you unplug a drive, everything indexed on it stays searchable. Its results carry a badge with the drive's name, so they also answer which drive a file is on, and volume: searches one drive by its name. A drive that comes back on another letter or mount point is still recognised. File → Export Results… ( Ctrl+S ) saves the results as Everything's .efu file list, CSV, plain text, an M3U playlist of the audio files, or NDJSON for a script. File → Open File List… ( Ctrl+O ) searches inside a list, Everything's included, instead of the index, until you choose Close File List . Options → Indexes → Catalogues lists every drive Sourcerer has indexed, plugged in or not, and what each holds. A catalogue can be renamed, and one whose drive is not plugged in can be forgotten, after a question; the files on the drive are never touched. Options › Volumes lists every drive Sourcerer knows, plugged in or not."
+ },
+ {
+  "url": "documentation.html#network",
+  "heading": "Your home network",
+  "text": "Tools → Options… → Search From Another PC lets your other PCs on the same home network search this one. It is off until you turn it on. Then it answers only a PC on a private network address that shows the token, which this PC shows you once, when it is made; it speaks HTTPS with a certificate it makes itself and announces nothing on the network. Another PC sees names, folders, sizes and dates, never what is inside a file, and nothing at all while Privacy Mode is on. On Windows the installed indexer is let through the firewall on private networks only. Tools → Connect to Another Sourcerer… asks for the other PC's address (such as 192.168.1.20 ) and its token. The first time, it shows the certificate that answered: compare it with the one in that PC's Options, and connect only if they match. The window then searches that PC, each result marked with its name; its files are opened on that PC, never here. Tools → Disconnect from Another Sourcerer searches this PC again, and Options → Other PCs lists the PCs you have connected to. A network folder (a share such as \\\\nas\\music , a mapped network drive, or a network folder mounted on macOS or Linux) can be added in Options → Folders . It "
  },
  {
   "url": "documentation.html#health",
@@ -144,7 +149,7 @@ window.FREALLY_SEARCH_INDEX = [
  {
   "url": "documentation.html#settings",
   "heading": "Settings and the hotkey",
-  "text": "Tools → Options… ( Ctrl+, ) opens Settings, laid out like Everything's Options: a tree of panels on the left, a box above it that filters panels and options as you type, and OK , Cancel and Apply . The panels cover the look of the app, search behaviour, results, keyboard shortcuts, the folders, drives and exclusions that make up the index, each lens, privacy and updates, logs, backup and reset, and the language. A global hotkey brings the app forward from anywhere, with the search bar ready. Set it in Settings → General → Keyboard . A link of the form freally://search?q=… opens the app with that search. The tray icon (in the menu bar on macOS) brings the app forward, or opens a new search window, as Settings → General → UI → Tray / Menu Bar says: on Windows a double click, or a single one if you choose. Its menu has Show Freally Sourcerer, New Search Window, Options… and Exit. On Linux it shows on desktops that show indicators; GNOME as it ships does not. Closing the window still quits the app. Options opens on a tree of panels, with OK, Cancel and Apply at its foot."
+  "text": "Tools → Options… ( Ctrl+, ) opens Settings, laid out like Everything's Options: a tree of panels on the left, a box above it that filters panels and options as you type, and OK , Cancel and Apply . The panels cover the look of the app, search behaviour, results, keyboard shortcuts, the folders, drives and exclusions that make up the index, each lens, privacy and updates, logs, backup and reset, and the language. Options → General → Accessibility repaints every colour that carries a meaning for red-green, blue-yellow or monochrome vision, raises the contrast, stills the motion and sets the text size from 100 to 200 percent. Each follows the system until you choose, and no meaning is told by colour alone. A global hotkey brings the app forward from anywhere, with the search bar ready. Set it in Settings → General → Keyboard . A link of the form freally://search?q=… opens the app with that search. The tray icon (in the menu bar on macOS) brings the app forward, or opens a new search window, as Settings → General → UI → Tray / Menu Bar says: on Windows a double click, or a single one if you choose. Its menu has Show Freally Sourcerer, New Search Window, Options… and Exit. On Linux it s"
  },
  {
   "url": "documentation.html#language",
@@ -159,12 +164,12 @@ window.FREALLY_SEARCH_INDEX = [
  {
   "url": "documentation.html#privacy",
   "heading": "Privacy and the network",
-  "text": "There is no telemetry. The index is built and kept on your own computer, and nothing about your files or your searches is sent anywhere. The app asks whether a newer version exists once a day; in Settings → Privacy & Updates you can make that weekly, monthly or never, or check now. It asks before installing anything, naming both versions, and a portable copy never checks. Privacy Mode stops recording recent searches and the files you open, and switches off the property lens, which reads inside files."
+  "text": "There is no telemetry. The index is built and kept on your own computer, and nothing about your files or your searches is sent anywhere. The app asks whether a newer version exists once a day; in Settings → Privacy & Updates you can make that weekly, monthly or never, or check now. It asks before installing anything, naming both versions, and a portable copy never checks. Searching this PC from another is off until you turn it on, and then answers only your home network, with the token. Privacy Mode stops recording recent searches and the files you open, and switches off the property lens, which reads inside files."
  },
  {
   "url": "documentation.html#privacy-reports",
   "heading": "Reporting a problem",
-  "text": "When the app runs into an error, its message has a Report button beside it. After a crash, the next launch offers Report or Dismiss . Report opens the report page, freallyproducts.com/freally-sourcerer/report/ , in your browser, with the technical facts already filled in: you can read them but not change them. You add what you were doing and, if you like, an email address. Nothing is sent unless you press Send on that page, and nothing is ever sent in the background."
+  "text": "When the app runs into an error, its message has a Report button beside it. After a crash, the next launch offers Report or Dismiss . Report opens the report page, freallyproducts.com/freally-sourcerer/report/ , in your browser, with the technical facts already filled in. It writes them as a GitHub issue, or as an email to freallyproducts@gmail.com in your own mail, for you to read, add to and send; a picture of Sourcerer's window waits on the clipboard to be pasted. Sourcerer itself sends nothing: a report goes only if you send it, and nothing is ever sent in the background."
  },
  {
   "url": "documentation.html#faq",
@@ -187,7 +192,32 @@ window.FREALLY_SEARCH_INDEX = [
   "text": "Your tags, notes and collections are not part of the index: a rebuild, a verify or a compact keeps every one. Your snapshots, monitors and macros are kept beside it too. Tools → Index maintenance → Force Rebuild Index… clears the index and builds it again from the start. Verify Index… and Compact Index… in the same menu check it and make it smaller."
  },
  {
-  "url": "changelog.html#unreleased-licence",
+  "url": "changelog.html#0-33-0-2026-12-05-build-13-lan-catalogues-and-index-tools-added",
+  "heading": "Added",
+  "text": "[all platforms] Search another PC's Sourcerer. Options › Search From Another PC lets your other PCs on the same home network search this one: off until you turn it on, then only for a PC on a private network address that holds the token this PC shows you once, over HTTPS with a certificate it makes itself. Nothing is announced on the network. They see names, folders, sizes and dates, never what is inside a file, and nothing at all in Privacy Mode. [all platforms] Tools › Connect to Another Sourcerer… Type the other PC's address and its token; the first time, compare the certificate it shows with the one on that PC, and it is remembered (Options › Other PCs). The window then searches that PC, each row marked with its name; its files are opened on that PC, never here. Tools › Disconnect searches this PC again. [all platforms] Network folders. A share, a mapped network drive or a mounted network folder can be indexed: it has no change journal this PC can read, so it is rescanned every 30 minutes, or as often as Options › Folders says (5 minutes to a day). [all platforms] Catalogues. Options › Indexes › Catalogues lists every drive indexed, plugged in or not: rename one, see what it ho"
+ },
+ {
+  "url": "changelog.html#0-33-0-2026-12-05-build-13-lan-catalogues-and-index-tools-changed",
+  "heading": "Changed",
+  "text": "[all platforms] The hover preview holds still until 2027-09-29: a picture is drawn still, and a sound or a video waits for Play in the square (see Legal ). [all platforms] The large preview that Space opens is called the Large Preview. [all platforms] A folder's rescan schedule in Options › Folders now runs: it was saved and never acted on. [all platforms] The intro is the website's scanner over Sourcerer's icon, silent, on the first start only; the setting to skip it is gone. [all platforms] The app's name in the title bar is plain text. [all platforms] The indexer starts only once the licence agreement is accepted. [all platforms] AAC files ( .m4a , .aac ) are no longer measured by the audio lens: their decoder is left out, for its patents. [all platforms] A bug report keeps only each path's file name, never your folders or account name."
+ },
+ {
+  "url": "changelog.html#0-33-0-2026-12-05-build-13-lan-catalogues-and-index-tools-fixed",
+  "heading": "Fixed",
+  "text": "[Windows] Run elevated (as the installed indexer is), a small folder no longer waits while the whole drive's file table is read, and a folder is found however its path is spelled. [all platforms] The first-run wizard no longer loses the folder you chose while the indexer is starting. [Linux] The fanotify watcher resolves its events at all, and indexes only what happens under the watched folders. [all platforms] Dozens of fixes from an outside code review, among them: a rename over an indexed file replaces it, a rescan adds no duplicates, wildcards follow Match Case and accents, e-mail parts after an attachment are read, Restore Defaults resets only its own panel, and thumbnails redraw only their own tile. Every fix, with its cause: bug-fixes.md ."
+ },
+ {
+  "url": "changelog.html#0-33-0-2026-12-05-build-13-lan-catalogues-and-index-tools-security",
+  "heading": "Security",
+  "text": "[Windows] The installed indexer serves only the account that installed it, reads no file for a caller, and a client checks who serves the pipe it talks to. [all platforms] Only a search's own results, or what you picked in a dialog, are opened or previewed; a custom command's approval covers its arguments; a CSV export never starts with a formula; imported settings show their commands whole first. [all platforms] Updated libraries against crafted spreadsheets and archives (calamine 0.39, sevenz-rust2), and wasmtime 48.0.11 for the sandbox that runs community extractors."
+ },
+ {
+  "url": "changelog.html#0-33-0-2026-12-05-build-13-lan-catalogues-and-index-tools-legal",
+  "heading": "Legal",
+  "text": "Nothing of anyone else's, checked before any work starts (the owner's rule, 2026-12-05). The whole codebase, every branch, the site and the plan were checked for patents, copyright and trademarks; every verdict is in legal-review.md . Before any new task list is worked on, its items, the roadmap and the build guide are checked the same way, and nothing is built until the owner has okayed the findings and made his choices. A patent its owner licenses royalty-free to everyone may be used; one needing a paid licence never. The hover preview holds still until 2027-09-29 (the owner's choice): a picture is drawn still (an animated one shows its first frame), and a sound or a video waits for Play in the square, then plays from the start with its sound. A live patent (Apple's US 8,117,548) claims a preview, opened by resting the pointer, that shows more of a file the longer it rests. Quick Look is now called the Large Preview : Quick Look is Apple's name for the macOS feature, which Sourcerer still offers to open a file in."
+ },
+ {
+  "url": "changelog.html#0-33-0-2026-12-05-build-13-lan-catalogues-and-index-tools-licence",
   "heading": "Licence",
   "text": "AGPL-3.0-only from 2026-12-04, with a closed-source commercial licence on request (freallyproducts@gmail.com). It stays free for everyone, forever. Versions published before this keep the licence they were published with. The licence agreement is shown once more at the next start, since its wording changed. v0.32.0 2026-11-23 Build 12 · CLI, TUI and automation"
  },
