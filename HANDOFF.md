@@ -1,3 +1,13 @@
+## ▶▶▶ FIRST, IN THE NEXT SESSION — read the full CI run already pushed (2026-12-06 evening)
+
+His word: *"go ahead and push it, if it's red i will get an email about it, and run all 3 runners, i will open a new session and you can put in the handoff that you already pushed it and how to check for it"*. **Already pushed:** the commit that wrote this section (*"HANDOFF: pushed for all three runners …"*, the newest on `main` at the end of 2026-12-06) started `ci.yml` on **Windows, macOS and Linux**, the first run of all three over the two macOS fixes (`cbeefdf`, `ea7cc84`). Nothing was cancelled. **To check it:**
+
+1. `gh run list -R MikesRuthless12/freally-sourcerer --branch main --event push --limit 3`: the newest `push` run is the one (its commit is this section's).
+2. `gh run view <id> -R MikesRuthless12/freally-sourcerer` for each system's result; `gh run view <id> -R MikesRuthless12/freally-sourcerer --log-failed` for a red step (the log comes only once the whole run has ended).
+3. **Read Linux first:** the fixes change Linux's code too (it shares macOS's), and Linux has not run them; macOS ran them green (`47709173421`, 25.9 min) and Windows' code did not change.
+4. **All three green:** tick TASK-074A in `product-roadmap.md` (with its Done block: the runs and their times) and in `Live-To-Do-List.md`, and regenerate `docs/bug-fixes.md` (Freally Bugs' `fixes/harvest.py`, with `--redact`) so the two fixes are in it; commit and push (that push runs all three again, which is right).
+5. **A red:** read its log, fix it test-first, push; the run on that push tells.
+
 ## ▶▶▶ RESUME HERE — 2026-12-06 afternoon (the owner at 96 % of his usage; it resets at 10 PM CST tonight)
 
 His word, sent to every open session: *"you are being left unattended, keep going and full report when you are done...i am at 96% usage, so keep that in mind and update the handoff for this current session and all my other current sessions right now to keep theirs up-to-date with my task list and what will need to be done, but my usage limits reset at 10 PM CST tonight, so i will resume coding then if i need to"*.
